@@ -1,7 +1,7 @@
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=78';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=festival1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=41';
-import {createHallCamera} from './arena-world-hall-camera.mjs?v=2';
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=festival1';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // The display draws four 450 x 63 rows at x=75 and y=72+i*64.
 export function lengthChoiceAtUV(u,v){
@@ -126,7 +126,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  }
  const status=host.querySelector('.length-status');if(status){const count=r.players.filter(p=>p.answered).length;status.textContent=r.phase==='lit'?count+' / '+r.players.length+' oyuncu cevapladı':r.players.length+' oyuncu hazır';}
  }
- function render(renderer){if(!state?.length)return false;activeCamera=hallCamera.frame(renderer);if(renderCanvas!==renderer.domElement){renderCanvas?.removeEventListener?.('pointerdown',pick);renderCanvas=renderer.domElement;renderCanvas?.addEventListener?.('pointerdown',pick);}const r=state.length,timer=host.querySelector('.length-timer');if(timer&&r.endsAt!==null){const left=lengthRemaining(r,received,performance.now()),duration=phaseDuration;timer.textContent=(left/1000).toFixed(1)+' sn';const fill=host.querySelector('.length-clock-rail i');if(fill)fill.style.transform='scaleX('+Math.min(1,left/duration)+')';if(left<=0&&['preview','lit'].includes(r.phase)){const target=host.querySelector('.length-target'),grid=host.querySelector('.length-options');if(target)target.style.visibility='hidden';if(grid){grid.style.visibility='hidden';for(const b of grid.querySelectorAll('button'))b.disabled=true;}paint('SÜRE DOLDU',null,'expired',r);}}
+ function render(renderer){if(!state?.length)return false;host.dataset.dock="bottom";activeCamera=hallCamera.frame(renderer);if(renderCanvas!==renderer.domElement){renderCanvas?.removeEventListener?.('pointerdown',pick);renderCanvas=renderer.domElement;renderCanvas?.addEventListener?.('pointerdown',pick);}const r=state.length,timer=host.querySelector('.length-timer');if(timer&&r.endsAt!==null){const left=lengthRemaining(r,received,performance.now()),duration=phaseDuration;timer.textContent=(left/1000).toFixed(1)+' sn';const fill=host.querySelector('.length-clock-rail i');if(fill)fill.style.transform='scaleX('+Math.min(1,left/duration)+')';if(left<=0&&['preview','lit'].includes(r.phase)){const target=host.querySelector('.length-target'),grid=host.querySelector('.length-options');if(target)target.style.visibility='hidden';if(grid){grid.style.visibility='hidden';for(const b of grid.querySelectorAll('button'))b.disabled=true;}paint('SÜRE DOLDU',null,'expired',r);}}
 
  for(const p of r.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));const cap=g.userData.answerKey;cap.material.emissiveIntensity=p.answered?.65:.23;style.respond(g,getActor?.(p.slot),r.id+':'+epoch,Number(state.connected&&!reduced&&p.answered&&!answerBaseline.get(p.slot)));}}
  host.dataset.avatarCount=String(r.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'length'))(performance.now());renderer.render(scene,activeCamera);return true;}

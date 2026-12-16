@@ -20,7 +20,23 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
  let finishedNotified=false;
  let opening=openingEnabled?{deadline:gateNow()+32000,start:null,duration:4200+expected*1050}:null;
  const info=()=>match.phaseInfo?.()??match.snapshot();
- const stateFor=(s,state=match.snapshot())=>{return {...state,streamSequence:++streamSequence,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],expiresAt:intro.expiresAt,launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,reflex:reflex?{...reflex.snapshot(),autoAdvance:reflexAutoAdvance,round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,color:color?{...color.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,length:length?{...length.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,timing:timing?{...timing.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,luck:luck?{...luck.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,glass:glass?{...glass.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,balance:balance?{...balance.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,ice:ice?{...ice.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};};
+ const stateFor=(s,state=match.snapshot())=>{const packet={...state,streamSequence:++streamSequence,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],expiresAt:intro.expiresAt,launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,reflex:reflex?{...reflex.snapshot(),autoAdvance:reflexAutoAdvance,round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,color:color?{...color.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,length:length?{...length.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,timing:timing?{...timing.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,luck:luck?{...luck.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,glass:glass?{...glass.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,balance:balance?{...balance.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,ice:ice?{...ice.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};
+  if(state.economy?.branching){
+   for(const kind of enabled){
+    const game=packet[kind];
+    if(game?.phase!=='results'||!game.ranking)continue;
+    const people=state.economy.players;
+    game.awards=game.ranking.map((row,i)=>{
+     const p=people.find(q=>q.slot===row.slot);
+     const qualified=kind==='reflex'?row.hits>0:kind==='timing'?row.answered>0:['color','length'].includes(kind)?row.correct>0:true;
+     if(!qualified)return {slot:p.slot,ka:0};
+     const b=require('./crown-vitality.cjs').bonus(p,i,people,state.round);
+     return {slot:p.slot,ka:state.economy.rewards[i],bonus:b.card!=null?state.economy.catalog[b.card].name:b.heal?'+'+b.heal+' ♥':'+'+b.cash+' KA'};
+    });
+   }
+  }
+  return packet;
+ };
  const send=s=>s.emit('board:state',stateFor(s));
  const broadcast=()=>{
   if(!connections.size)return;

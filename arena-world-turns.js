@@ -7,7 +7,7 @@ const {compareGlass,ROWS:GLASS_ROWS,DURATION:GLASS_DURATION,STEP:GLASS_STEP,RESP
 // Timing constants are visual synchronization timings, not approved gameplay time limits.
 const {randomInt,randomUUID}=require('node:crypto');
 const {createRace,forks,jump}=require('./arena-world-crown');
-const {routePath}=require('./crown-routes.cjs');
+const {routePath,skyways}=require('./crown-routes.cjs');
 const {ATTEMPTS,PENALTY_MS}=require('./arena-world-reflex');
 const {RANGES:TIMING_RANGES,WINDOW_MS:TIMING_WINDOW,PENALTY_MS:TIMING_PENALTY,compareTiming}=require('./arena-world-timing');
 const VISUAL_TIMING=Object.freeze({dice:2250,reveal:700,step:1050});
@@ -32,7 +32,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  const current=()=>seats[(index+first+(race&&maxRounds%5===0?round-1:0))%seats.length];
  const slotFor=id=>seats.find(p=>p.id===id)?.slot??null;
  function publicEconomy(){if(race)return race.snapshot();if(!economy)return null;const e=economy.snapshot();const {active,offer}=e;return {revision:e.revision,players:e.players.map(({id,...a})=>({slot:slotFor(id),...a})),properties:e.properties.map(({owner,...p})=>({...p,ownerSlot:slotFor(owner)})),active:active?{turn:active.turn,node:active.node,slot:slotFor(active.id),upgraded:active.upgraded,due:active.due,creditorSlot:slotFor(active.creditor),buyOpen:active.buyOpen,arrivalDelta:active.arrivalDelta}:null,offer:offer?{id:offer.id,turn:offer.turn,fromSlot:slotFor(offer.from),toSlot:slotFor(offer.to),give:offer.give,take:offer.take}:null};}
- const decision=relaxedDecisions?{roll:60000,stop:45000,shop:60000,duel:20000,fork:20000}:{roll:30000,stop:20000,shop:35000,duel:7500,fork:5000};
+ const decision=relaxedDecisions?{roll:60000,stop:45000,shop:60000,duel:20000,fork:60000}:{roll:30000,stop:20000,shop:35000,duel:7500,fork:branching?60000:5000};
  let phaseLimit=null;
  function resetOffline(){
   if(race?.dueling()){offlineDeadline=phaseLimit=now()+decision.duel;return}
@@ -68,22 +68,32 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!current().online)return fail('OFFLINE');
   return startRoll();
  }
+ function queueFork(start){
+  const {path,from,stepMs,moveAt}=motion;
+  for(let index=start;index<path.length;index++){
+   const node=index?path[index-1]:from;
+   if(!forks.includes(node)||!branching&&skyways.has(node))continue;
+   const at=moveAt+index*stepMs+(motion.pausedMs||0);
+   motion.fork={node,index,at,until:at+decision.fork,...(branching?{paths:{main:path.slice(index),side:routePath(node,path.length-index,true)},crossing:skyways.get(node)}:{})};
+   motion.endsAt+=decision.fork;break;
+  }
+ }
  function startRoll(){
   const rolled=race?.roll(current(),random);const value=rolled?.value??random(1,7);if(!Number.isInteger(value)||value<1||value>6)throw Error('Invalid server random source');
   const path=rolled?.path??[];let n=current().node;if(!race)for(let i=0;i<value;i++){n=route.get(n);path.push(n);}
   const startedAt=now(),moveAt=startedAt+VISUAL_TIMING.dice+VISUAL_TIMING.reveal;
   motion={...rolled,slot:current().slot,turn,from:current().node,value,path,startedAt,moveAt,stepMs:race?650:VISUAL_TIMING.step,endsAt:moveAt+path.length*(race?650:VISUAL_TIMING.step)};
   if(race&&current().online&&!race.snapshot().fast){
-   const index=[current().node,...path.slice(0,-1)].findIndex(n=>forks.includes(n));
-   if(index>=0){
-    const node=index?path[index-1]:current().node,at=moveAt+index*motion.stepMs;
-    motion.fork={node,index,at,until:at+decision.fork,...(branching?{paths:{main:path.slice(index),side:routePath(node,path.length-index,true)}}:{})};motion.endsAt+=decision.fork;
-   }
+   queueFork(0);
   }
   phase='moving';offlineDeadline=null;revision++;
   return {ok:true,state:snapshot()};
  }
  function setOnline(playerId,online){const p=seats.find(p=>p.id===playerId);if(!p||typeof online!=='boolean')return false;if(p.online!==online){p.online=online;if(p===current()){
+   if(!online&&phase==='moving'&&motion.fork&&!motion.fork.chosen){
+    const f=motion.fork,deadline=Math.max(f.at,now())+4500;
+    if(deadline<f.until){motion.endsAt-=f.until-deadline;f.until=deadline}
+   }
    if(!race)resetOffline();
    else if(!race.dueling()&&offlineDeadline!==null)offlineDeadline=online?phaseLimit:Math.min(offlineDeadline,now()+4500);
   }revision++;}return true;}
@@ -101,9 +111,14 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
    if(actor!==current())return fail('NOT_YOUR_TURN');
    if(phase==='moving'&&request.action==='fork'){
     const f=motion.fork,t=now();
-    if(!f||f.chosen||typeof request.fast!=='boolean'||t<f.at||t>=f.until)return fail('INVALID_ACTION');
+    if(!f||f.chosen||(motion.pausedMs!==undefined&&request.index!==f.index)||(request.index!==undefined&&request.index!==f.index)||typeof request.fast!=='boolean'||t<f.at||t>=f.until)return fail('INVALID_ACTION');
     f.chosen=true;motion.endsAt-=f.until-t;f.until=t;
     if(request.fast){if(branching)motion.path.splice(f.index,motion.path.length-f.index,...f.paths.side);else for(let i=f.index;i<motion.path.length;i++)motion.path[i]=jump(motion.path[i]+3);}
+    if(branching){
+     const pause=motion.pausedMs??0;
+     motion.pausedMs=pause+t-f.at;queueFork(f.index+1);
+     if(motion.fork===f)motion.pausedMs=pause;
+    }
     revision++;return {ok:true}
    }
    if(phase==='await-roll'){if(!race.use(current(),request))return fail('INVALID_ACTION')}

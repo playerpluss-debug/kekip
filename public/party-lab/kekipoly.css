@@ -18,8 +18,8 @@
 .live-arena #roll-dice::before{content:"⚄";font:26px/1 system-ui;transform:rotate(-14deg)}
 .live-arena #roll-dice:disabled{filter:saturate(.55);opacity:.76}
 .live-arena button,.kp-ready,.kp-chat button{transition:transform .16s,filter .18s,opacity .18s}
-@media(hover:hover){.live-arena button:enabled:hover{filter:brightness(1.15);transform:translateY(-2px)}}
-.live-arena button:enabled:active{transform:translateY(2px) scale(.97)}
+@media(hover:hover){.live-arena button:enabled:hover{filter:brightness(1.15)}}
+.live-arena button:enabled:active{filter:brightness(.92)}
 .live-arena button:focus-visible,summary:focus-visible{outline:3px solid #ffd58c}
 .live-arena #economy-panel{border-radius:19px;border-color:#d0afff55;background:linear-gradient(155deg,#372051f5,#1f162ff5);box-shadow:0 9px 30px #10042244}
 .live-arena #economy-panel button{border-radius:11px}

@@ -8,7 +8,7 @@ export function fitPortraitFrame(points,{width,height,top,bottom,left=0,right=wi
  return {left:centerX-halfW,right:centerX+halfW,bottom:centerY-halfH,top:centerY+halfH};
 }
 export function createHallCamera(T,{desktop,host,kind,stations,screenBounds}){
- const portrait=new T.OrthographicCamera(-1,1,1,-1,.1,120);portrait.position.set(0,19,24);portrait.lookAt(0,1,-1);portrait.updateMatrixWorld(true);
+ const portrait=new T.OrthographicCamera(-1,1,1,-1,.1,120);portrait.position.set(0,kind==="reflex"?19:14,26);portrait.lookAt(0,1,-1);portrait.updateMatrixWorld(true);
  let lastMode=null,lastKey='',points=[],cached;
  const size=new T.Vector2(),v=new T.Vector3();
  function layout(mobile){for(const [slot,group] of stations){if(mobile&&kind==='reflex'){group.position.x=slot%2?2.45:-2.45;group.position.z=-3.8+Math.floor(slot/2)*3.2;}else{group.position.x=(slot%4-1.5)*4;group.position.z=slot<4?(kind==='reflex'?-.9:-.65):3.5;}}}
@@ -19,13 +19,13 @@ export function createHallCamera(T,{desktop,host,kind,stations,screenBounds}){
  function frame(renderer){renderer.getSize(size);const w=size.x,h=Math.max(1,size.y),aspect=w/h,mobile=aspect<.85;
  if(mobile!==lastMode){layout(mobile);sample();lastMode=mobile;lastKey='';}
  host.dataset.cameraMode=mobile?'portrait':'desktop';
- if(!mobile&&kind!=='color'){desktop.aspect=aspect;const z=kind==='reflex'?Math.max(23,26.5/aspect+4):Math.max(25,28/aspect);desktop.position.set(0,kind==='reflex'?13+Math.max(0,z-23)*.25:14+Math.max(0,z-25)*.2,z);desktop.lookAt(0,kind==='reflex'?1:2,-1);desktop.updateProjectionMatrix();return desktop;}
+ if(!mobile&&kind==='reflex'){desktop.aspect=aspect;const z=kind==='reflex'?Math.max(23,26.5/aspect+4):Math.max(25,28/aspect);desktop.position.set(0,kind==='reflex'?13+Math.max(0,z-23)*.25:14+Math.max(0,z-25)*.2,z);desktop.lookAt(0,kind==='reflex'?1:2,-1);desktop.updateProjectionMatrix();return desktop;}
  const phase=host.dataset.phase,rect=renderer.domElement.getBoundingClientRect(),ratio=h/Math.max(1,rect.height);
  const info=host.querySelector('.reflex-info'),button=host.querySelector('#reflex-press');
  let top=0,bottom=h,left=0,right=w;
  if(phase!=='results'){
   if(kind==='reflex'){top=info?Math.max(0,(info.getBoundingClientRect().bottom-rect.top)*ratio):0;bottom=button?Math.min(h,(button.getBoundingClientRect().top-rect.top)*ratio):h;}
-  else if(mobile){bottom=Math.min(h,(host.getBoundingClientRect().top-rect.top)*ratio);}else{right=Math.min(w,(host.getBoundingClientRect().left-rect.left)*w/Math.max(1,rect.width));}
+  else if(mobile||host.dataset.dock==='bottom'){top=document.body.classList.contains('kp-clock-visible')?Math.min(78,h*.2):12;bottom=Math.min(h,(host.getBoundingClientRect().top-rect.top)*ratio);}else{right=Math.min(w,(host.getBoundingClientRect().left-rect.left)*w/Math.max(1,rect.width));}
  }
  // Keep the stage visible even on extremely short displays.
  if(bottom-top<100){top=0;bottom=h;}if(right-left<100){left=0;right=w;}

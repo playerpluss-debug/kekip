@@ -1,5 +1,5 @@
 import {glassSpectator} from './crown-hall-transitions.mjs?v=1';
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=78';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=festival1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createGlassEffects} from './arena-world-glass-effects.mjs?v=75';
 import {createGlassAudio} from './arena-world-glass-audio.mjs?v=56';

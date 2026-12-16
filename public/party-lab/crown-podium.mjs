@@ -1,3 +1,8 @@
+function salute(network,row,winner,age,reduced){
+ const actor=network.getActor?.(row.slot);
+ actor?.update({front:true,dt:0,mode:'idle',heading:0,gesture:reduced?null:{kind:winner?'cheer':'clap',age:age%2.4},
+ choreography:reduced||winner?null:{pitch:.14*Math.sin(Math.PI*Math.min(1,age/1.4))}});
+}
 // A separate scene for the existing result hold. No new network phase or timer.
 export function podiumLayout(aspect,count){
  const a=Number.isFinite(aspect)&&aspect>0?aspect:1;
@@ -45,7 +50,10 @@ export function createPodium(T,reduced){
   if(id!==round.id){start=t;id=round.id}
   const age=Math.max(0,(t-start)/1000),restore=[];
   camera.aspect=renderer.domElement.width/Math.max(1,renderer.domElement.height);
-  const layout=podiumLayout(camera.aspect,rows.length);
+  const panel=globalThis.document?.querySelector('.kp-awards:not([hidden])')??globalThis.document?.querySelector('[data-phase=results]:not([hidden]) .reflex-info')??globalThis.document?.querySelector('[id$="-panel"][data-phase=results]:not([hidden])');
+  const rect=renderer.domElement.getBoundingClientRect?.()??renderer.domElement,safe=panel?Math.max(.6,Math.min(1,(panel.getBoundingClientRect().top-rect.top-6)/rect.height)):1;
+  const layout=podiumLayout(camera.aspect/safe,rows.length);
+  layout.distance/=safe;camera.setViewOffset(rect.width,rect.height,0,rect.height*(1-safe)/2,rect.width,rect.height);
   camera.position.set(0,3.9,layout.distance+(reduced?0:1.1*Math.exp(-age*3)));
   camera.lookAt(0,layout.target,0);camera.updateProjectionMatrix();
   confetti.visible=!reduced&&age<2.2;
@@ -66,7 +74,7 @@ export function createPodium(T,reduced){
     const [x,z]=layout.positions[i];
     group.position.set(x,height,z);
     group.add(pawn);pawn.visible=true;pawn.rotation.set(0,0,0);
-    const jump=!reduced&&i===0&&age<1.4?.27*Math.abs(Math.sin(age*Math.PI/.7)):0;
+    salute(network,row,(row.rank??i+1)===1,age,reduced);const jump=!reduced&&i===0&&age<1.4?.27*Math.abs(Math.sin(age*Math.PI/.7)):0;
     pawn.position.set(0,jump,0);
    }
    if(!restore.length)return false;
@@ -135,7 +143,7 @@ export function createFinalPodium(T,reduced){
     const parent=pawn.parent,pos=pawn.position.clone(),rot=pawn.quaternion.clone(),visible=pawn.visible,label=pawn.userData.label,labelVisible=label?.visible;
     restore.push(()=>{group.remove(pawn);parent?.add(pawn);pawn.position.copy(pos);pawn.quaternion.copy(rot);pawn.visible=visible;if(label)label.visible=labelVisible});
     group.add(pawn);pawn.visible=true;pawn.position.set(0,0,0);pawn.rotation.set(0,0,0);if(label)label.visible=!winner;
-    crown.visible=winner;crown.position.set(0,(label?.position.y??2.2)+.45+(reduced?0:Math.max(0,2-age)*.8),0);crown.rotation.y=reduced?0:age*.65;
+    salute(network,row,winner,age,reduced);crown.visible=winner;crown.position.set(0,(label?.position.y??2.2)+.45+(reduced?0:Math.max(0,2-age)*.8),0);crown.rotation.y=reduced?0:age*.65;
    }
    if(!restore.length)return false;renderer.render(scene,camera);return true;
   }finally{for(const reset of restore)reset()}

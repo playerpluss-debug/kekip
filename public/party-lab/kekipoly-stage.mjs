@@ -112,6 +112,27 @@ export function decorate(T,scene,kind){
   for(let i=0;i<17;i++){const x=(i-8)*1.3;box('#543459',x,1.2,-9,.77,4,.8);gem(gold,x,3.7,-9,.22,.42,.22)}
   for(const x of [-9,9])rings.push([c,x,3,-6,2.3,2.3,2.3]);
  }
+ // Each silhouette uses the existing instance batches. Keep timed cues motionless.
+ for(const side of [-1,1]){
+  if(kind==='length'){
+   // Surveyor's brass calipers flanking the measuring wall.
+   box(gold,side*6.35,3.72,-5.2,.12,6.84,.2);
+   for(const y of [1,6.5])box(c,side*6.74,y,-5.2,.95,.36,.3,0,0,side*.25);
+  }else if(kind==='color'){
+   for(let k=0;k<3;k++)gem(['#6bded9','#cd92de','#ffe09e'][k],side*(4.9+k*.69),3.9,-5.32,.43,1.4-.27*k,.45,0,.5,side*.1);
+  }else if(kind==='timing'){
+   for(let j=0;j<7;j++)box(gold,side*(6.6+j*.49),1.1,-5.2,.27,1.2+j*.4,.33);
+  }else if(kind==='glass'){
+   for(let j=0;j<8;j++)box(c,side*5,1.8+Math.abs(3.5-j)*.32,-j*2.65,.08,.08,2.7,j<4?-.12:.12);
+  }else if(kind==='ice'){
+   for(let j=0;j<18;j++)box(j%2?'#84e2ce':'#9ea9ff',side*(j+.5),4+1.5*Math.sin(j*.38),-16,.94,1+1.2*Math.sin(j*.38)**2,.15,0,0,.16);
+  }else if(kind==='luck'){
+   for(let j=0;j<5;j++)gem(j%2?gold:c,side*(4+j),3+Math.cos(j),-8,.56,.78,.3,0,0,side*.3);
+  }else if(kind==='balance'){
+   for(let j=0;j<8;j++)box(gold,side*10,-3-j*.6,0,.32,.56,.32,0,j*.6);
+   gem(c,side*10,-8,0,1,1.5,1);
+  }else for(let j=0;j<6;j++)box(j%2?gold:c,side*8.6,.75+j*.81,-4.8,1.6,.18,.18,0,0,side*.32);
+ }
  // Architectural depth outside the playable footprint. Instanced repeated geometry,
  // no collisions, no new lights per prop and no changes to cameras or game rules.
  const structures=[],columns=[],arches=[],trim=[],crystals=[];

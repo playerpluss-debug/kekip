@@ -1,6 +1,6 @@
-import {routePath} from './crown-routes.mjs?v=42';
-import {createLiveHud} from './crown-live-hud.mjs?v=70';
-import {cardDetails,merchantQuote} from './crown-card-details.mjs?v=1';
+import {routePath} from './crown-routes.mjs?v=festival1';
+import {createLiveHud} from './crown-live-hud.mjs?v=festival1';
+import {cardDetails,merchantQuote} from './crown-card-details.mjs?v=festival1';
 export const zones=['Korsan Sahili','Büyülü Orman','Buz Vadisi','Kraliyet Krallığı','Volkan Diyarı','Kayıp Tapınak'];
 export const zone=id=>Math.floor((id-1)*6/44);
 export const colors=['#30a8aa','#975acd','#65bfee','#d79834','#d95740','#648e78'];
@@ -19,6 +19,14 @@ const iconShapes=[
  [['M2 18L7 11H25L30 18V25L25 30H7L2 25Z','amber'],['M4 19L9 15H23L28 19 23 24H9Z','violet'],['M4 7L8 14 11 5 15 14 19 5 23 14 28 7 26 20H6Z','gold'],['M12 18L16 15 20 18 16 22Z','cream']],
  [['M3 9L16 2 29 9V24L16 31 3 24Z','gold'],['M3 9L16 16 29 9 16 2Z','cream'],['M16 16V31L29 24V9Z','amber'],['M7 12L12 15V23L7 20Z M20 16L25 13V20L20 23Z','violet'],['M13 8L16 6 19 8 16 10Z','violet']]
 ];
+iconShapes.push(
+ [['M2 27L16 9 29 3 24 16 5 30Z','violet'],['M21 0L24 7 32 10 24 13 21 21 18 13 10 10 18 7Z','gold']],
+ [['M1 17L9 12 7 4 16 9 25 4 23 12 31 17 24 21 24 28 16 24 8 28 8 21Z','violet'],['M16 9L23 17 16 24 9 17Z','amber']],
+ [['M11 3H21V10Q35 24 20 29H12Q-3 24 11 10Z','cyan'],['M9 2H23V6H9Z','gold'],['M14 13H18V17H22V21H18V25H14V21H10V17H14Z','cream']],
+ [['M2 6L16 2 11 13 16 16 10 27 4 20Z','blue'],['M30 6L20 3 15 12 21 15 14 30 27 20Z','gold']],
+ [['M3 16Q1 8 9 8Q18 -4 24 8Q33 8 29 16Z','blue'],['M15 10L7 22H15L12 32 26 15H19L23 10Z','gold']],
+ [['M3 3H29V8L20 16 29 24V29H3V24L12 16 3 8Z','gold'],['M8 8H24L16 15ZM8 24L16 18 24 24Z','violet']]
+);
 const artColors={violet:['#efccff','#a06aed','#59317e'],gold:['#fff2b1','#ecb454','#a66224'],amber:['#dca058','#ac6828','#603719'],cream:['#fffdf4','#ffe1a0','#c69955'],blue:['#e6fcff','#79d4f1','#346eae'],cyan:['#e1ffff','#59b8dc','#347aab']};
 let artSerial=0;
 function decorateItem(button,item){
@@ -104,11 +112,15 @@ export function crownUI({host,shopHost,send,nodes,focus}){
      const info=cardDetails(item.id),quote=merchantQuote(p,item);card.dataset.category=info.category;
      el('small',item.rarity+' · '+info.category,card);el('strong',item.name,card);el('p',item.info,card);
      el('span',info.timing,card).className='kp-card-timing';el('b',item.price+' KA',card);
-     el('span',quote.full?'Üç eşya yuvası dolu':quote.missing?quote.missing+' KA eksik':'Alınca kalan: '+quote.remaining+' KA',card).className='kp-card-quote';
+     el('span',quote.full?'Dolu · Değiştirmek istediğin kartı seç':quote.missing?quote.missing+' KA eksik':'Alınca kalan: '+quote.remaining+' KA',card).className='kp-card-quote';
      const nextCard=button('›',()=>change(1),false,browse);nextCard.className='kp-shop-arrow';nextCard.setAttribute('aria-label','Sonraki kart');
      shopGrid=el('div','',shopHost);shopGrid.className='kp-shop-strip';
      catalog.forEach((q,i)=>{const b=button('',()=>{shopSelection=i;shopKey=null;update(s,true)},false,shopGrid);b.dataset.selected=String(i===shopSelection);b.dataset.affordable=String(!full&&p.cash>=q.price);b.dataset.rarity=q.rarity;b.setAttribute('aria-label',q.name+' · '+q.price+' KA');b.setAttribute('aria-pressed',String(i===shopSelection));decorateItem(b,q);el('small',String(i+1),b);});
-     const buy=button(full?'Envanter dolu':p.cash<item.price?'KA yetersiz':'Satın al · '+item.price+' KA',()=>act('shop',{item:item.id}),full||p.cash<item.price,shopHost);buy.className='kp-shop-buy';
+     if(full&&e.branching){
+      const replace=el('div','',shopHost);replace.className='kp-replace';
+      p.items.forEach((old,i)=>button(catalog[old].name+' → '+item.name,()=>act('shop',{item:item.id,replace:i,previous:old}),p.cash<item.price,replace));
+     }else{
+     const buy=button(full?'Envanter dolu':p.cash<item.price?'KA yetersiz':'Satın al · '+item.price+' KA',()=>act('shop',{item:item.id}),full||p.cash<item.price,shopHost);buy.className='kp-shop-buy';}
     }else{
     el('p','Bir kart seç, yarışta avantaj kazan. Bu durakta en fazla bir eşya alınabilir.',shopHost).className='crown-shop-intro';
     shopGrid=el('div','',shopHost);shopGrid.className='crown-shop-grid';
@@ -157,7 +169,9 @@ export function crownUI({host,shopHost,send,nodes,focus}){
     const lane=e.contracts?.find(q=>q.fork===p.contract.fork)?.lanes[p.contract.index];
     if(lane)el('small',lane.name+' · '+p.contract.next+'/'+lane.steps.length+' · Sıradaki #'+lane.steps[p.contract.next]+' · +'+lane.reward+' KA');
    }
-   if(e.traps.length)el('small','Tuzaklar · '+e.traps.map(x=>'#'+x.node).join(' '));
+   if(e.branching)el('small','Altın hatlar can karşılığı kestirmedir. Sıfır canda en çok 15 KA kaybedip limana dönersin. Bir sonraki turun sonuna kadar korunursun. Tur başına en çok iki doğrudan saldırı alırsın.');
+   for(const x of e.traps)el('small','#'+x.node+' · '+(e.catalog[x.kind]?.name||'Tuzak')+' · '+who(x)+(x.expires?' · '+(x.expires-s.round+1)+' tur':''));
+   if(e.branching)el('small','↗ Yeni bir kavşak var. Varış, sonraki seçimlerde ana yoldan gideceğin varsayımıyla gösterilir. Taç uzaklığı yürüyüş ağı üzerinden hesaplanır.');
    if(s.motion)rolling={node:el('strong','Zar dönüyor…'),at:received+s.motion.moveAt-700-s.serverTime,text:'Zar · '+s.motion.faces.join(' + ')+(s.motion.total>s.motion.value&&s.motion.faces.length===1?' + 5':'')+' → '+s.motion.total+' adım'};
    if(!modern&&mine&&s.phase==='await-roll'){
     const node=s.players.find(x=>x.slot===s.you).node;

@@ -13,11 +13,11 @@ test('world choice is only visible to the connected active player during the ser
  for(const change of [{connected:false},{you:1},{opening:{}},{phase:'await-roll'},{economy:{branching:false}},{motion:{fork:{...fork,chosen:true}}}])assert.equal(activeFork({...s,...change},101),null);
 });
 
-test('live decision profile gives a 20-second junction and validates lane ownership and deadline',()=>{
+test('live decision profile gives a 60-second junction and validates lane ownership and deadline',()=>{
  let time=0;const m=turns.createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,crownRace:true,branching:true,maxRounds:5,relaxedDecisions:true,random:()=>3,economyRandom:lo=>lo,now:()=>time});
  m.beginClock();assert.equal(m.snapshot().offlineDeadline,60000);
  const req={matchId:m.snapshot().id,turn:1};assert.ok(m.roll('a',req).ok);
- const f=m.snapshot().motion.fork;assert.equal(f.until-f.at,20000);
+ const f=m.snapshot().motion.fork;assert.equal(f.until-f.at,60000);
  const pick=id=>m.propertyAction(id,{...req,action:'fork',fast:true});
  assert.equal(pick('a').ok,false);time=f.at+12000;assert.equal(pick('b').ok,false);assert.ok(pick('a').ok);assert.equal(pick('a').ok,false);
  assert.deepEqual(m.snapshot().motion.path.slice(f.index),f.paths.side);

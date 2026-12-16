@@ -13,6 +13,17 @@ for(const j of junctions){
  alternates.set(j.fork,b[1]);
  for(let i=1;i<b.length-1;i++)primary.set(b[i],b[i+1]);
 }
+// One die step per crossing. Every departure is a distinct binary junction.
+const skyways=new Map([
+ [6,{to:1,name:'Liman dönüşü',damage:9}],
+ [13,{to:39,name:'Ay geçidi',damage:18}],
+ [18,{to:10,name:'Kırağı kemeri',damage:10}],
+ [25,{to:16,name:'Kraliyet hattı',damage:14}],
+ [34,{to:24,name:'Kor asansörü',damage:16}],
+ [41,{to:33,name:'Tapınak bağı',damage:11}],
+ [5,{to:20,name:'Kutup rüzgârı',damage:15}]
+]);
+for(const [from,{to}] of skyways)alternates.set(from,to);
 function routePath(start,steps,side=false){
  const path=[];let n=start,choice=side;
  for(let i=0;i<steps;i++){if(choice&&alternates.has(n)){n=alternates.get(n);choice=false}else n=primary.get(n);path.push(n)}
@@ -29,7 +40,7 @@ function shortCrownOptions(eligible,seats,walks,buyers){
  const funded=reachable.filter(n=>walks.some((m,i)=>buyers.includes(seats[i].slot)&&near(m,n)));
  return funded.length?funded:reachable;
 }
-function chooseCrown(seats,crowns,old,random,links=[],buyers=[],short=false){
+function chooseCrown(seats,crowns,old,random,links=[],buyers=[],short=false,scores=[]){
  const occupied=new Set(seats.map(p=>p.node));
  const valid=Array.from({length:44},(_,i)=>i+1).filter(n=>n!==old&&!crowns.includes(n)&&!occupied.has(n));
  if(!valid.length)throw Error('No vacant crown location');
@@ -46,7 +57,17 @@ function chooseCrown(seats,crowns,old,random,links=[],buyers=[],short=false){
  // A five-round opening should be reachable in roughly two ordinary rolls.
  const walks=short?seats.map(p=>distances(p.node)):[];
  const shortList=short?shortCrownOptions(eligible,seats,walks,buyers):null;
- const options=shortList?.length?shortList:candidates;
+ let options=shortList?.length?shortList:candidates;
+ // Within the same safety and distance constraints, favor a contested crown
+ // that a trailing player can also reach. Never exclude a region outright.
+ if(scores.length===seats.length&&Math.min(...scores)<Math.max(...scores)){
+  const walksOnly=seats.map(p=>distances(p.node));
+  const contested=options.filter(n=>{
+   const steps=walksOnly.map(m=>m.get(n));
+   return steps.some((d,i)=>scores[i]===Math.min(...scores)&&d<=Math.min(...steps)+2);
+  });
+  if(contested.length&&random(0,100)<65)options=contested;
+ }
  // In Final Chaos, spread concurrent crowns across regions whenever the
  // already-selected safe/reachable pool permits it. Never relax affordability
  // or occupied-stop constraints just to obtain regional variety.
@@ -61,4 +82,4 @@ function chooseCrown(seats,crowns,old,random,links=[],buyers=[],short=false){
  return pool[random(0,pool.length)];
 }
 
-module.exports={junctions,primary,alternates,routePath,distances,chooseCrown,shortCrownOptions};
+module.exports={junctions,skyways,primary,alternates,routePath,distances,chooseCrown,shortCrownOptions};

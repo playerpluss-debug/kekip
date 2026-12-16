@@ -1,5 +1,5 @@
 // Read-only, server-authoritative landing announcement; independent from purchase controls.
-import {zones,zone} from './crown-ui.mjs?v=34';
+import {zones,zone} from './crown-ui.mjs?v=festival1';
 export const stops=Object.freeze({
  safe:{name:'Güvenli Durak',symbol:'✦',tone:'safe',info:'Bu durakta ek kazanç veya kayıp yok.'},
  gain:{name:'Kazanç Durağı',symbol:'+',tone:'gain',info:'Kasana 14 KA eklenir.'},
@@ -12,7 +12,7 @@ export const stops=Object.freeze({
 });
 export function landingSummary(a){
  if(!a||!stops[a.tile])return null;
- const d=stops[a.tile],parts=[];
+ const d=stops[a.tile],parts=[];if(a.impact)parts.push(a.impact);
  if(a.cashDelta)parts.push((a.cashDelta>0?'+':'−')+Math.abs(a.cashDelta)+' KA');
  if(a.item)parts.push(a.item+' kazanıldı');
  if(a.contractReward)parts.push('Görev payı '+a.contractReward+' KA');
@@ -29,7 +29,7 @@ export function createArrivalCard(host){
  function update(s,now=performance.now()){
   if(!s?.connected||!s.economy?.race||s.opening||!['property-action','await-roll'].includes(s.phase)){hide();return}
   const a=s.economy.arrival,d=landingSummary(a);
-  if(s.phase!=='property-action'||!d)return;
+  if(s.phase!=='property-action'||!d){hide();return}
   const next=[s.id,s.turn,a.serial,a.slot].join(':');if(next===key)return;
   key=next;expires=now+4200;host.replaceChildren();host.dataset.tone=d.tone;
   const icon=make('div','arrival-symbol',d.symbol);icon.setAttribute('aria-hidden','true');

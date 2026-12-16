@@ -1,9 +1,11 @@
-import {zone,colors} from './crown-ui.mjs?v=4';
+import {combat} from './crown-combat.mjs';
+import {zone,colors} from './crown-ui.mjs?v=festival1';
 // Client-only presentation. No economy or game timing changes.
 const itemEffects=[
  ['#e9bbff','orbit'],['#ffb56e','rise'],['#8ee8ff','crystal'],['#c8a6ff','orbit'],
  ['#9decc6','shield'],['#ffd06a','rise'],['#f0a9df','orbit'],['#ffe6a4','crystal'],
- ['#ef938e','shield'],['#cab2ff','rise']
+ ['#ef938e','shield'],['#cab2ff','rise'],['#ffaf63','crystal'],['#fa6685','orbit'],
+ ['#8ffacf','rise'],['#dfa1ff','crystal'],['#ffcd65','orbit'],['#9deeff','rise']
 ];
 export function crownEffect(previous,next){
  if(!previous||!next||previous.serial===next.serial)return null;
@@ -229,6 +231,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   if(lava&&links.length&&!lava.active)lava.group.visible=true;
  }
  const trophy=crown();trophy.group.visible=false;trophy.group.children[0].visible=false;
+ const effects=combat(T,root,geos,nodes,still);
  let seq=null,burst=0,slot=null,effect=null,previousEconomy=null,lastMatch=null;
  const fx=new T.Group();fx.visible=false;root.add(fx);
  const fxMat=new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.78,depthWrite:false});
@@ -242,7 +245,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  function drawCard(t,pawn,network){
   const cue=state.cardCue,u=cue?(t-cue.start)/1200:-1,id=cue?.id;
   pawn=cue&&network?.getPawn(cue.slot);
-  props.visible=!!pawn&&state.connected&&state.phase==='await-roll'&&cue.turn===state.turn&&Number.isInteger(id)&&!still&&!finish&&u>=0&&u<1;
+  props.visible=!!pawn&&state.connected&&(state.phase==='await-roll'||state.phase==='moving')&&cue.turn===state.turn&&Number.isInteger(id)&&!still&&!finish&&u>=0&&u<1;
   if(!props.visible)return;
   props.position.copy(pawn.position);
   const target=cue.target!=null?network?.getPawn(cue.target):null;
@@ -285,7 +288,27 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
     const f=Math.min(1,Math.max(0,u*1.65-i*.08));
     part('disk',0,delta.x*(1-f),1+delta.y*(1-f)+2*Math.sin(Math.PI*f),delta.z*(1-f),.34,.07,.34,1.2,a+i);
    }
-  }else if(id===8){
+  }else if(id===10||id===13){
+   // Short wind-up, arcing flight, then a radial burst against the target.
+   const f=Math.min(1,Math.max(0,(u-.13)/.49)),x=delta.x*f,y=1.3+delta.y*f+Math.sin(Math.PI*f)*2,z=delta.z*f;
+   if(f<1){
+    part('gem',id===10?0:1,x,y,z,.62,.82,.62,a,a);
+    part('ring',3,x,y,z,.5,.5,.5,a,a);
+   }else for(let i=0;i<10;i++){
+    const angle=i*.628,r=(u-.62)*4;
+    part('gem',i%2?0:3,x+Math.sin(angle)*r,y+Math.sin(angle*3)*r,z+Math.cos(angle)*r,.2,.44,.2,a,angle);
+   }
+  }else if(id===12){
+   for(let i=0;i<5;i++){
+    const b=a+i*1.257;
+    for(const w of [.09,.39])part('box',2,Math.cos(b)*.7,2.5*u,Math.sin(b)*.7,w,.48-w,.09,0,b);
+   }
+  }else if(id===14||id===15){
+   for(let i=0;i<4;i++){
+    const r=id===14?.3+u*(4+i):.45+(1-u)*.65;
+    part('ring',i%2?2:0,0,id===14?.32+i*.18:.24+i*.56,0,r,r,r,Math.PI/2,0,a);
+   }
+  }else if(id===8||id===11){
    for(const sign of [-1,1])for(let i=-3;i<=3;i++)part('spire',i%2?0:1,i*.19,.3,sign*(.5-.4*u),.2,.36,.2,-sign*u,0);
   }else{
    part('box',1,0,h,0,.93,.68,.88,0,0,.09*Math.sin(a*5));
@@ -328,11 +351,11 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   targets.forEach(({group},i)=>{const n=nodes[s.economy.crowns[i]-1];group.visible=!!n;if(n){if(group.userData.id!==n.id)group.userData.born=performance.now();group.userData.id=n.id;group.position.set(n.x,(n.y??.34)-.34,n.z)}});
   if(s.phase==='finished'&&!finish)finish=performance.now();else if(s.phase!=='finished')finish=0;
  },update(t,network,camera,controls){
-  if(!state)return;ambient(t);
+  if(!state)return;ambient(t);effects.frame(t,network,state);
   const m=state.motion;
   trail.count=0;
   if(m&&network){
-   const step=(network.clock(t)-m.moveAt-(m.fork?Math.max(0,Math.min(network.clock(t),m.fork.until)-m.fork.at):0))/m.stepMs;
+   const step=(network.clock(t)-m.moveAt-(m.pausedMs||0)-(m.fork?Math.max(0,Math.min(network.clock(t),m.fork.until)-m.fork.at):0))/m.stepMs;
    for(let i=0;i<m.path.length&&i<=step;i++){
     const n=nodes[m.path[i]-1],size=still?1.15:1+.25*Math.min(1,step-i);
     dummy.position.set(n.x,.47+((n.y??.34)-.34),n.z);dummy.rotation.set(Math.PI/2,0,0);dummy.scale.setScalar(size);dummy.updateMatrix();
@@ -366,5 +389,5 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   }
   drawCard(t,pawn,network);drawEffect(t,pawn);
   if(finish){podium.visible=false;confetti.visible=false;for(const target of targets)target.group.visible=false;}
- },dispose(){root.removeFromParent();paints.forEach(m=>m.dispose());root.traverse(o=>{o.material?.dispose();o.dispose?.()});Object.values(geos).forEach(g=>g.dispose())}};
+ },dispose(){effects.dispose();root.removeFromParent();paints.forEach(m=>m.dispose());root.traverse(o=>{o.material?.dispose();o.dispose?.()});Object.values(geos).forEach(g=>g.dispose())}};
 }

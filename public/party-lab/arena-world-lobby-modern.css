@@ -5,7 +5,7 @@ button:focus-visible{outline:3px solid #ffe5a8;outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){
 #room:not([hidden]),#entry:not([hidden]){animation:lobby-enter .36s ease-out}
 button:enabled{transition:transform .16s,filter .16s}
-button:enabled:active{transform:scale(.97)}
+button:enabled:active{filter:brightness(.9)}
 @keyframes lobby-enter{from{opacity:0;transform:translateY(9px)}}
 }
 
@@ -112,7 +112,7 @@ main,.embedded-lobby main{height:100dvh;max-width:1120px;min-height:0;display:fl
 @media(prefers-reduced-motion:no-preference){
  .seat{transition:background-color .18s,border-color .18s,box-shadow .18s}
  .seat.ready .seat-state{animation:readyIn .2s ease-out}
- @keyframes readyIn{from{transform:translateY(3px);opacity:.5}to{transform:none;opacity:1}}
+ @keyframes readyIn{from{opacity:.5}to{transform:none;opacity:1}}
 }
 
 /* Lobby 55: emphasize readiness and reserve space for all eight seats. */

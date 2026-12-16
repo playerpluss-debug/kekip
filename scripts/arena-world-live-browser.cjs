@@ -4,7 +4,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
 (async()=>{
  const root=path.resolve('public'),app=express();
  for(const page of ['arena-world-preview.html','arena-world-lobby.html'])app.get('/party-lab/'+page,(_q,r)=>r.type('html').send(fs.readFileSync(path.join(root,'party-lab',page),'utf8').replaceAll('https://cdn.jsdelivr.net/npm/three@0.170.0/','/__three/').replace('"imports":{','"imports":{"https://cdn.jsdelivr.net/npm/three@0.170.0/":"/__three/",')));
- app.get('/merchant-qa',(_q,res)=>res.type('html').send('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">'+fs.readFileSync(path.join(root,'party-lab','arena-world-preview.html'),'utf8').match(/<style[\s\S]*?<\/style>/g).join('')+'<link rel="stylesheet" href="/party-lab/arena-world-modern.css"><link rel="stylesheet" href="/party-lab/kekipoly.css"><link rel="stylesheet" href="/party-lab/crown.css"><body class="live-arena kp-clock-visible"><section id="economy-panel" hidden></section><section id="crown-shop" class="crown-shop" hidden></section></body>'));
+ app.get('/merchant-qa',(_q,res)=>res.type('html').send('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">'+fs.readFileSync(path.join(root,'party-lab','arena-world-preview.html'),'utf8').match(/<style[\s\S]*?<\/style>/g).join('')+'<link rel="stylesheet" href="/party-lab/arena-world-modern.css"><link rel="stylesheet" href="/party-lab/kekipoly.css"><link rel="stylesheet" href="/party-lab/crown.css"><link rel="stylesheet" href="/party-lab/crown-festival.css"><body class="live-arena kp-clock-visible"><section id="economy-panel" hidden></section><section id="crown-shop" class="crown-shop" hidden></section></body>'));
  app.use('/__three',express.static(path.resolve('node_modules/three')));app.use(express.static(root));
  const server=http.createServer(app),io=new Server(server);
  const accounts={async socketAccount(s){const id=/arenaQA=([ab])(?:;|$)/.exec(s.request.headers.cookie||'')?.[1];if(!id)throw Error('unauthorized');return {id,username:id==='a'?'Uzun oyuncu ismi masaüstü':'Mobil oyuncu',onboarded:true}},sessionToken:r=>r.get('cookie')};
@@ -17,7 +17,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   async function open(id,mobile){const ctx=await browser.newContext({hasTouch:mobile,deviceScaleFactor:mobile?3:1,viewport:mobile?{width:390,height:844}:{width:1100,height:760}});await ctx.addCookies([{name:'arenaQA',value:id,url:base}]);const p=await ctx.newPage();pages.push(p);p.setDefaultTimeout(90000);p.on('requestfailed',r=>console.error(r.url().slice(0,140),r.failure()));p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200))});p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});await p.goto(base+'/party-lab/arena-world-lobby.html');await p.locator('#entry').waitFor({state:'visible'});return p;}
   // Guaranteed shop case, independent of the random dice in the live match.
-  // Use the real economy ledger and UI, including all ten actual catalog items.
+  // Use the real economy ledger and UI, including all sixteen actual catalog items.
   {
    const seats=[{slot:0,node:1},{slot:1,node:1}],race=require('../arena-world-crown').createRace(seats,5,(lo,hi)=>lo,60,{branching:true});
    seats[0].node=5;race.arrive(seats[0],[4,5]);const economy=race.snapshot();assert.equal(economy.offer.shop,true);
@@ -32,10 +32,10 @@ const {attachArenaWorldLive}=require('../arena-world-live');
      window.merchantUI.update(state);window.merchantUI.frame(now);
     },economy);
     const shop=fixture.locator('#crown-shop'),strip=shop.locator('.kp-shop-strip button');
-    await shop.waitFor({state:'visible'});assert.equal(await strip.count(),10);
+    await shop.waitFor({state:'visible'});assert.equal(await strip.count(),16);
     for(const viewport of [{width:1100,height:760},{width:390,height:844},{width:320,height:568}]){
      await fixture.setViewportSize(viewport);
-     for(let i=0;i<10;i++){await strip.nth(i).click();assert.equal(await shop.locator('.kp-shop-feature strong').textContent(),economy.catalog[i].name);assert.equal(await strip.nth(i).getAttribute('aria-pressed'),'true');assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);}
+     for(let i=0;i<economy.catalog.length;i++){await strip.nth(i).click();assert.equal(await shop.locator('.kp-shop-feature strong').textContent(),economy.catalog[i].name);assert.equal(await strip.nth(i).getAttribute('aria-pressed'),'true');assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);}
      await strip.nth(3).click();const box=await shop.boundingBox();assert.ok(box&&box.x>=-.5&&box.y>=-.5&&box.x+box.width<=viewport.width+.5&&box.y+box.height<=viewport.height+.5,'Merchant outside viewport');
      const layout=await shop.evaluate(el=>{const strip=el.querySelector('.kp-shop-strip'),buy=el.querySelector('.kp-shop-buy'),footer=el.querySelector('.crown-shop-footer');return {rowsBottom:Math.max(...Array.from(strip.querySelectorAll('button'),b=>b.getBoundingClientRect().bottom)),buyTop:buy.getBoundingClientRect().top,buyBottom:buy.getBoundingClientRect().bottom,footerTop:footer.getBoundingClientRect().top,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight};});
      assert.ok(layout.rowsBottom<=layout.buyTop+.5&&layout.buyBottom<=layout.footerTop+.5,'Merchant controls overlap: '+JSON.stringify(layout));
@@ -45,7 +45,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     }
     await shop.locator('.kp-shop-buy').click();assert.deepEqual(await fixture.evaluate(()=>window.shopRequests.at(-1)),{action:'shop',item:3});
     await shop.locator('#eco-finish').click();assert.deepEqual(await fixture.evaluate(()=>window.shopRequests.at(-1)),{action:'finish'});
-    console.log('Merchant guaranteed fixture: ten cards, 3 viewport sizes, selection, purchase and finish verified.');
+    console.log('Merchant guaranteed fixture: sixteen cards, 3 viewport sizes, selection, purchase and finish verified.');
    }finally{await fixture.close();}
   }
   const a=await open('a',false),b=await open('b',true);
@@ -140,8 +140,8 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     const tracker=page.locator('.kp-route-tracker');
     assert.equal(await tracker.isVisible(),true);
     assert.match(await tracker.locator('strong').textContent(),/adım uzakta|Taç yok/);
-    await tracker.getByRole('button',{name:'Rotalara yaklaş',exact:true}).click();
-    assert.equal(await tracker.getByRole('button',{name:'Rotalara yaklaş',exact:true}).getAttribute('aria-pressed'),'true');
+    await tracker.getByRole('button',{name:'Karakterim',exact:true}).click();
+    assert.equal(await tracker.getByRole('button',{name:'Karakterim',exact:true}).getAttribute('aria-pressed'),'true');
     await tracker.getByRole('button',{name:'Taç ve yollar',exact:true}).click();
     assert.equal(await tracker.getByRole('button',{name:'Taç ve yollar',exact:true}).getAttribute('aria-pressed'),'true');
     for(const marker of await page.locator('.kp-route-marker').all()){const box=await marker.boundingBox();assert.ok(box&&box.x>=0&&box.x+box.width<=viewport.width+.5&&box.y>=0&&box.y+box.height<=viewport.height+.5);}
@@ -150,13 +150,15 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     assert.equal(await [a,b][1-slot].locator('.kp-route-world').isVisible(),false);
     await refreshBoard();
     const lane=slot===1?'side':'main',expected=fork.paths[lane];
-    await page.locator('.kp-route-marker.'+lane).click();
-    await page.waitForFunction(()=>window.arenaWorldAudit.network.motion?.fork?.chosen,null,{timeout:15000});
-    assert.deepEqual(await page.evaluate(()=>{const m=window.arenaWorldAudit.network.motion;return m.path.slice(m.fork.index)}),expected);
+    const target=page.locator('.kp-route-marker.'+lane),before=await target.boundingBox();
+    if(page===a){await target.hover();await page.waitForTimeout(200);assert.deepEqual(await target.boundingBox(),before)}
+    await target.click();
+    await page.waitForFunction(i=>{const f=window.arenaWorldAudit.network.motion?.fork;return f?.chosen||f?.index>i},fork.index,{timeout:15000});
+    assert.deepEqual(await page.evaluate(i=>window.arenaWorldAudit.network.motion.path.slice(i),fork.index),expected);
     await page.locator('.kp-route-world').waitFor({state:'hidden'});
    }
    const moving=await page.evaluate(()=>window.arenaWorldAudit.network.motion);
-   const walkingAt=moving.moveAt+(moving.fork?Math.max(0,moving.fork.until-moving.fork.at):0)+100;
+   const walkingAt=moving.moveAt+(moving.pausedMs||0)+(moving.fork?.chosen?Math.max(0,moving.fork.until-moving.fork.at):0)+100;
    const sample=Math.min(moving.endsAt-100,Math.max(clock+1,walkingAt));
    if(sample>clock){advance(sample-clock);await refreshBoard();await page.waitForFunction(()=>{const s=window.arenaWorldAudit.network;return s.visual.followMode==='active'&&s.visual.followSlot===s.activeSlot&&s.visual.cameraFraming?.phase==='walk'&&s.visual.cameraFraming.visible===true;},null,{timeout:15000});}
    const endsAt=await page.evaluate(()=>window.arenaWorldAudit.network.motion.endsAt);
@@ -169,7 +171,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    }
    if(await page.locator('#crown-shop').isVisible()){
     const shop=page.locator('#crown-shop'),strip=shop.locator('.kp-shop-strip button');
-    assert.equal(await strip.count(),10);
+    assert.equal(await strip.count(),16);
     assert.equal(await strip.locator('svg.kp-relief-art').count(),10);
     assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);
     assert.equal(await shop.locator('.kp-shop-strip button[aria-pressed="true"]').count(),1);
@@ -186,10 +188,14 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await b.locator('.kp-intro').waitFor({state:'visible'});await a.locator('.kp-intro').waitFor({state:'visible'});assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);const mobileSocket=[...io.of('/arena-world-match-'+code).sockets.values()].find(s=>s.data.boardSeat.id==='b');
   for(const p of [a,b]){
    const v=p.viewportSize();
+   const preview=p.locator('.hall-preview');await preview.waitFor({state:'visible',timeout:30000});
+   const ready=p.locator('.kp-ready'),before=await ready.boundingBox();
+   if(p===a){await ready.hover();await p.waitForTimeout(220);assert.deepEqual(await ready.boundingBox(),before)}
    for(const selector of ['.kp-intro-headline','.kp-intro-roster','.kp-ready']){
     const bounds=await p.locator(selector).boundingBox();assert.ok(bounds&&bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=v.width+.5&&bounds.y+bounds.height<=v.height+.5,'Intro outside viewport: '+selector);
    }
    const headline=await p.locator('.kp-intro-headline').boundingBox(),roster=await p.locator('.kp-intro-roster').boundingBox();
+   const picture=await preview.boundingBox();assert.ok(picture.y+picture.height<=headline.y);
    assert.ok(headline.y+headline.height<roster.y,'Intro headline overlaps ready roster');
    await p.screenshot({path:'arena-world-live-qa/intro-'+(p===a?'desktop':'mobile')+'.png'});
   }

@@ -1,5 +1,5 @@
 // Server-owned fork choices, freely inspectable board camera and world route previews.
-import {distances} from './crown-routes.mjs?v=42';
+import {distances} from './crown-routes.mjs?v=festival1';
 export function activeFork(s,now){
  const f=s?.motion?.fork;
  return s?.connected&&s.economy?.branching&&!s.opening&&s.phase==='moving'&&s.activeSlot===s.you&&f?.paths?.main?.length&&f?.paths?.side?.length&&!f.chosen&&now>=f.at&&now<f.until?f:null;
@@ -39,7 +39,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  const tracker=el('div','kp-route-tracker',overlay),crest=el('span','kp-route-crest',tracker,'♛'),trackerText=el('div','',tracker);
  el('small','',trackerText,'SONRAKİ TAÇ');const crownText=el('strong','',trackerText),crownDetail=el('small','',trackerText);
  const trackerActions=el('div','kp-route-actions',tracker);
- const crownButton=el('button','',trackerActions,'Taç ve yollar'),routeButton=el('button','',trackerActions,'Rotalara yaklaş');
+ const crownButton=el('button','',trackerActions,'Taç ve yollar'),routeButton=el('button','',trackerActions,'Karakterim');
  crownButton.type=routeButton.type='button';crownButton.onclick=()=>frame(true);routeButton.onclick=()=>frame(false);
  const palette=[{base:'#ad79ff',light:'#f5e1ff'},{base:'#f1b34f',light:'#fff3bd'}];
  const ringGeo=new T.TorusGeometry(.82,.045,8,40);
@@ -60,16 +60,17 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  const crownTags=[0,1].map(()=>({el:el('span','kp-route-crown-tag',overlay),anchor:new T.Vector3(),node:null}));
  const ray=new T.Raycaster(),mouse=new T.Vector2(),project=new T.Vector3();
  const still=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let glide=null;controls.addEventListener('start',stopGlide);function stopGlide(){glide=null}
  let key=null,busy=false,attempt=0,active=null,saved=null,down=null,from=null,routePoints=[],crownPoints=[],direction={x:0,z:1},lastAspect=0,withCrown=true;
  function clearLane(l){for(const g of l.owned)g.dispose();l.owned=[];l.group.clear();l.hit=[];l.arrows=[];}
  function hide(){
-  if(key!==null){attempt++;key=null;busy=false;active=null;down=null;controls.kpRouteActive=false;if(saved){controls.enabled=saved.enabled;controls.maxDistance=saved.maxDistance;camera.far=saved.far;camera.updateProjectionMatrix();controls.target.copy(saved.target);camera.position.copy(saved.eye);controls.update();saved=null;}}
+  stopGlide();if(key!==null){attempt++;key=null;busy=false;active=null;down=null;controls.kpRouteActive=false;if(saved){controls.enabled=saved.enabled;controls.maxDistance=saved.maxDistance;camera.far=saved.far;camera.updateProjectionMatrix();controls.target.copy(saved.target);camera.position.copy(saved.eye);controls.update();saved=null;}}
   overlay.hidden=true;root.visible=false;document.body.classList.remove('kp-route-active');
  }
  function choose(i){
   if(!active||busy||!key)return;busy=true;const ticket=++attempt,prior=key;
   for(const l of lanes)l.button.disabled=true;
-  send('fork',{fast:i===1},r=>{if(ticket!==attempt||key!==prior)return;if(!r?.ok){busy=false;for(const l of lanes)l.button.disabled=false;}});
+  send('fork',{fast:i===1,index:active.index},r=>{if(ticket!==attempt||key!==prior)return;if(!r?.ok){busy=false;for(const l of lanes)l.button.disabled=false;}});
  }
  lanes.forEach((l,i)=>{l.button.onclick=()=>choose(i)});
  function pointerdown(e){if(!active)return;if(e.isPrimary===false||e.button!==0){down=null;return}down={id:e.pointerId,x:e.clientX,y:e.clientY};}
@@ -83,10 +84,15 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  canvas.addEventListener('pointerdown',pointerdown);canvas.addEventListener('pointermove',pointermove);canvas.addEventListener('pointerup',pointerup);canvas.addEventListener('pointercancel',pointercancel);canvas.addEventListener('lostpointercapture',pointercancel);window.addEventListener('blur',pointercancel);window.addEventListener('keydown',keyboard);
  function frame(includeCrown=true){
   if(!from)return;withCrown=includeCrown;lastAspect=camera.aspect;
-  const fit=forkCameraBounds(includeCrown?[...routePoints,...crownPoints]:routePoints,camera.aspect,camera.fov);if(!fit)return;
+  const near=['main','side'].map(k=>byId.get(active.paths[k][0])).map(n=>{
+   const scale=Math.min(1,(camera.aspect<.85?3.5:5)/Math.max(.1,Math.hypot(n.x-from.x,n.z-from.z)));
+   return {x:from.x+(n.x-from.x)*scale,z:from.z+(n.z-from.z)*scale,y:from.y};
+  });
+  const fit=forkCameraBounds(includeCrown?[...routePoints,...crownPoints]:[from,...near],camera.aspect,camera.fov);if(!fit)return;
   controls.maxDistance=Math.max(saved?.maxDistance??260,fit.distance*1.08);camera.far=Math.max(saved?.far??400,controls.maxDistance+fit.radius+30);camera.updateProjectionMatrix();
-  controls.target.set(fit.x,fit.y,fit.z);camera.position.set(fit.x-direction.x*fit.distance*.43,fit.y+fit.distance*.903,fit.z-direction.z*fit.distance*.43);
-  camera.lookAt(controls.target);controls.update();camera.updateMatrixWorld();
+  const center=new T.Vector3(fit.x,fit.y,fit.z),eye=new T.Vector3(fit.x-direction.x*fit.distance*.43,fit.y+fit.distance*.903,fit.z-direction.z*fit.distance*.43);
+  glide={at:performance.now(),from:camera.position.clone(),base:controls.target.clone(),center,eye};
+  if(still){camera.position.copy(eye);controls.target.copy(center);controls.update();glide=null}
   crownButton.setAttribute('aria-pressed',String(includeCrown));routeButton.setAttribute('aria-pressed',String(!includeCrown));
  }
  function ribbon(a,b,width,height,start=.08,end=.94){
@@ -99,7 +105,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   from=byId.get(f.node);const first=[byId.get(f.paths.main[0]),byId.get(f.paths.side[0])];
   if(!from||first.some(n=>!n))return false;
   saved={enabled:controls.enabled,maxDistance:controls.maxDistance,far:camera.far,target:controls.target.clone(),eye:camera.position.clone()};controls.enabled=true;controls.kpRouteActive=true;
-  const info=forkCrownInfo(f,s.economy.crowns);routePoints=[from,...[...new Set([...f.paths.main,...f.paths.side])].map(n=>byId.get(n)).filter(Boolean)];
+  active=f;const info=forkCrownInfo(f,s.economy.crowns);routePoints=[from,...[...new Set([...f.paths.main,...f.paths.side])].map(n=>byId.get(n)).filter(Boolean)];
   crownPoints=s.economy.crowns.map(n=>byId.get(n)).filter(Boolean);
   const dx=(first[0].x+first[1].x)/2-from.x,dz=(first[0].z+first[1].z)/2-from.z,len=Math.max(.01,Math.hypot(dx,dz));direction={x:dx/len,z:dz/len};
   crownText.textContent=info.nearest?info.nearest.steps+' adım uzakta':'Taç yok';crownDetail.textContent=info.nearest?'Durak '+info.nearest.node+' · '+s.economy.price+' KA':'';
@@ -117,12 +123,15 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
     a=b;
    }
    const ring=new T.Mesh(ringGeo,l.arrowMat);ring.rotation.x=-Math.PI/2;ring.position.set(finish.x,(finish.y??.34)+.18,finish.z);ring.scale.setScalar(1.15);l.group.add(ring);
-   l.anchor.set(to.x,(to.y??.34)+.80,to.z);l.endAnchor.set(finish.x,(finish.y??.34)+.8,finish.z);l.endTag.textContent='VARIŞ '+finish.id;l.label.textContent=i?'2 · Yan yol':'1 · Ana yol';
+   l.anchor.set(to.x,(to.y??.34)+.80,to.z);l.endAnchor.set(finish.x,(finish.y??.34)+.8,finish.z);l.endTag.textContent='VARIŞ '+finish.id;l.label.textContent=i?f.crossing?f.crossing.name:'2 · Yan yol':'1 · Ana yol';
    const player=s.economy.players.find(p=>p.slot===s.you),quest=s.economy.contracts?.find(q=>q.fork===f.node),lane=quest&&!player?.completed?.includes(f.node)?quest.lanes[i]:null,traps=s.economy.traps?.filter(t=>t.slot!==s.you&&path.includes(t.node)).length??0;
-   l.detail.textContent=['Durak '+finish.id,lane?'+'+lane.reward+' KA':null,traps?traps+' tuzak':null].filter(Boolean).join(' · ');
+   l.detail.textContent=['#'+finish.id,i&&f.crossing?'−'+f.crossing.damage+' ♥':null,lane?'+'+lane.reward+' KA':null,traps?traps+' tuzak':null].filter(Boolean).join(' · ');
+   const hazard=s.economy.hazards?.[finish.id];
+   if(hazard)l.detail.textContent+=' · −'+hazard+' ♥';
+   if(path.slice(0,-1).some(n=>s.economy.forks?.includes(n)))l.label.textContent+=' ↗';
    const c=info.lanes[i];l.crown.textContent=c?c.landing?'♛ Taç durağı':c.onRoute?'♛ Taç geçişte':'♛ '+c.steps+' adım':'';
   }
-  frame(true);return true;
+  frame(false);return true;
  }
  function update(s,now){
   const f=activeFork(s,now);if(!f){hide();return}
@@ -130,14 +139,17 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   if(next!==key){hide();key=next;if(!setup(f,s)){hide();return}lanes.forEach(l=>l.button.disabled=false);}
   active=f;root.visible=true;overlay.hidden=false;document.body.classList.add('kp-route-active');
   if(Math.abs(lastAspect-camera.aspect)>.02)frame(withCrown);
+  if(glide){
+   const u=Math.min(1,(performance.now()-glide.at)/380),v=u*u*(3-2*u);
+   camera.position.lerpVectors(glide.from,glide.eye,v);controls.target.lerpVectors(glide.base,glide.center,v);controls.update();
+   if(u===1)glide=null;
+  }
   timer.textContent=Math.ceil((f.until-now)/1000)+' sn · Seçmezsen ana yol';
   const r=canvas.getBoundingClientRect(),spot=v=>{project.copy(v).project(camera);return {x:r.left+(project.x+1)*r.width/2,y:r.top+(1-project.y)*r.height/2,visible:project.z>=-1&&project.z<=1&&Math.abs(project.x)<.94&&Math.abs(project.y)<.87}};
-  const spots=lanes.map(l=>spot(l.anchor)),layout=routeDockLayout(r.width),width=layout.width,gap=width+10;
-  // Labels become a compact bottom dock if the player pans away or overlaps them.
-  const dock=spots.some(p=>!p.visible||p.y<r.top+(r.width<650?211:145)||p.y>r.bottom-86||p.x<r.left+width/2||p.x>r.right-width/2)||Math.abs(spots[0].x-spots[1].x)<gap&&Math.abs(spots[0].y-spots[1].y)<78;
-  overlay.dataset.docked=String(dock);
-  for(let i=0;i<2;i++){const l=lanes[i],p=spots[i];l.button.style.width=width+'px';l.button.style.left=(dock?r.left+r.width/2+(i?1:-1)*layout.offset:p.x)+'px';l.button.style.top=(dock?r.bottom-65:p.y-20)+'px';const e=spot(l.endAnchor);l.endTag.hidden=!e.visible||l.anchor.distanceTo(l.endAnchor)<.1;l.endTag.style.left=e.x+'px';l.endTag.style.top=(e.y-12)+'px';l.mat.opacity=still?.9:.81+.12*Math.sin(now*.004+i); }
+  const layout=routeDockLayout(r.width),width=layout.width;
+  overlay.dataset.docked='true';
+  for(let i=0;i<2;i++){const l=lanes[i];l.button.style.width=width+'px';l.button.style.left=(r.left+r.width/2+(i?1:-1)*layout.offset)+'px';l.button.style.top=(r.bottom-65)+'px';const e=spot(l.endAnchor);l.endTag.hidden=!e.visible||l.anchor.distanceTo(l.endAnchor)<.1;l.endTag.style.left=e.x+'px';l.endTag.style.top=(e.y-12)+'px';l.mat.opacity=still?.9:.81+.12*Math.sin(now*.004+i); }
   for(const tag of crownTags){const p=spot(tag.anchor);tag.el.hidden=tag.node===null||!p.visible||p.y<r.top+95;tag.el.style.left=p.x+'px';tag.el.style.top=p.y+'px';}
  }
- return {update,hide,get active(){return !!active},frame,dispose(){hide();canvas.removeEventListener('pointerdown',pointerdown);canvas.removeEventListener('pointermove',pointermove);canvas.removeEventListener('pointerup',pointerup);canvas.removeEventListener('pointercancel',pointercancel);canvas.removeEventListener('lostpointercapture',pointercancel);window.removeEventListener('blur',pointercancel);window.removeEventListener('keydown',keyboard);overlay.remove();root.removeFromParent();arrowGeo.dispose();ringGeo.dispose();for(const l of lanes){clearLane(l);for(const m of [l.mat,l.glow,l.core,l.arrowMat,l.hitMat])m.dispose();}}};
+ return {update,hide,get active(){return !!active},frame,dispose(){controls.removeEventListener('start',stopGlide);hide();canvas.removeEventListener('pointerdown',pointerdown);canvas.removeEventListener('pointermove',pointermove);canvas.removeEventListener('pointerup',pointerup);canvas.removeEventListener('pointercancel',pointercancel);canvas.removeEventListener('lostpointercapture',pointercancel);window.removeEventListener('blur',pointercancel);window.removeEventListener('keydown',keyboard);overlay.remove();root.removeFromParent();arrowGeo.dispose();ringGeo.dispose();for(const l of lanes){clearLane(l);for(const m of [l.mat,l.glow,l.core,l.arrowMat,l.hitMat])m.dispose();}}};
 }

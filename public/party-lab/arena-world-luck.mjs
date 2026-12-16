@@ -1,6 +1,6 @@
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=78';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=festival1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
-import {fitPortraitFrame} from './arena-world-hall-camera.mjs?v=2';
+import {fitPortraitFrame} from './arena-world-hall-camera.mjs?v=festival1';
 import {createLuckReactions,createLuckVisualClock} from './arena-world-luck-reactions.mjs?v=2';
 import {createLuckAudio} from './arena-world-luck-audio.mjs?v=18';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
@@ -183,7 +183,7 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
   }}
  renderer.getSize(size);const w=size.x,h=Math.max(1,size.y),rect=renderer.domElement.getBoundingClientRect(),panel=host.getBoundingClientRect(),mobile=w/h<.85;
  const right=mobile?w:Math.max(w*.48,Math.min(w,(panel.left-rect.left)*w/Math.max(1,rect.width))),bottom=mobile?Math.max(h*.40,Math.min(h,(panel.top-rect.top)*h/Math.max(1,rect.height))):h;
- const ck=[w,h,Math.round(right),Math.round(bottom)].join(':');if(ck!==cameraKey){cameraKey=ck;const points=[];for(const xx of [-8.85,8.85])for(const yy of [0,5.15])for(const zz of [-6.1,7.85]){const v=new T.Vector3(xx,yy,zz).applyMatrix4(portrait.matrixWorldInverse);points.push({x:v.x,y:v.y})}Object.assign(portrait,fitPortraitFrame(points,{width:w,height:h,top:0,bottom,left:0,right,padding:8}));portrait.updateProjectionMatrix()}
+ const ck=[w,h,Math.round(right),Math.round(bottom)].join(':');if(ck!==cameraKey){cameraKey=ck;const points=[];for(const xx of [-8.85,8.85])for(const yy of [0,5.15])for(const zz of [-6.1,7.85]){const v=new T.Vector3(xx,yy,zz).applyMatrix4(portrait.matrixWorldInverse);points.push({x:v.x,y:v.y})}Object.assign(portrait,fitPortraitFrame(points,{width:w,height:h,top:Math.min(76,h*.2),bottom,left:0,right,padding:8}));portrait.updateProjectionMatrix()}
  host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'luck'))(performance.now());renderer.render(scene,portrait);return true}
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'luck'))(performance.now());return scene

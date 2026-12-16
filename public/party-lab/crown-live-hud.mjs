@@ -1,7 +1,7 @@
 // Game HUD for the branching board. The existing guide and final result
 // remain available on demand; all commands still go through the server.
-import {cardDetails,cardBlockReason} from './crown-card-details.mjs?v=1';
-import {routePath} from './crown-routes.mjs?v=42';
+import {cardDetails,cardBlockReason} from './crown-card-details.mjs?v=festival1';
+import {routePath,distances} from './crown-routes.mjs?v=festival1';
 // Same tie rules as server standings; seat order stays stable while ranks update.
 export function liveHudRanks(players){
  const compare=(a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins;
@@ -32,7 +32,7 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
   if(context!==next){context=next;selected=null;pending=false;ticket++;guideOpen=false;}
   if(!canUse||!p.items.includes(selected))selected=null;
   latest={s,shopping};root.hidden=false;root.dataset.shopping=String(shopping);document.body.classList.add('kp-hud-mode');
-  const key=JSON.stringify([next,s.round,s.maxRounds,e.serial,e.used,e.duel,e.offer,p,s.activeSlot,s.players.map(q=>[q.slot,q.name,q.online,q.node]),e.players.map(q=>[q.slot,q.cash,q.crowns,q.wins,q.shield]),e.crowns,e.traps,e.chaos,shopping,selected,pending,guideOpen]);
+  const key=JSON.stringify([next,s.round,s.maxRounds,e.serial,e.used,e.duel,e.offer,p,s.activeSlot,s.players.map(q=>[q.slot,q.name,q.online,q.node]),e.players.map(q=>[q.slot,q.cash,q.crowns,q.wins,q.shield,q.hp,q.protected]),e.crowns,e.traps,e.chaos,shopping,selected,pending,guideOpen]);
   if(!force&&key===lastKey)return;lastKey=key;root.replaceChildren();
   const who=slot=>s.players.find(q=>q.slot===slot)?.name||'Oyuncu '+(slot+1);
   const act=(action,extra={})=>{
@@ -49,8 +49,8 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
   const ranks=liveHudRanks(e.players);
   for(const q of [...e.players].sort((a,b)=>a.slot-b.slot)){
    const seat=el('div','',roster,'kp-hud-seat');seat.dataset.active=String(q.slot===s.activeSlot);seat.dataset.self=String(q.slot===s.you);seat.dataset.offline=String(s.players.find(x=>x.slot===q.slot)?.online===false);
-   const chip=el('b',String(q.slot+1),seat,'kp-hud-seat-number');chip.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][q.slot]);
-   const text=el('div','',seat);const name=el('strong',who(q.slot),text);name.title=who(q.slot);el('small','♛ '+q.crowns+'  ·  '+q.cash+' KA',text);
+   const chip=el('b','',seat,'kp-hud-seat-number');chip.style.setProperty("--portrait","var(--face-"+q.slot+",none)");chip.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][q.slot]);
+   const text=el('div','',seat);const name=el('strong',who(q.slot),text);name.title=who(q.slot);el('small','♛ '+q.crowns+'  ·  '+q.cash+' KA',text);el('small',seat.dataset.offline==='true'?'Çevrimdışı':'♥ '+(q.hp??100)+(q.shield?' ⬡':q.protected?' ✧':''),text,'kp-health');
    const rank=ranks.get(q.slot);seat.dataset.leader=String(rank===1);const badge=el('span',rank+'.',seat,'kp-hud-rank');badge.setAttribute('aria-label',rank+'. sıra');
   }
   const status=el('div','',root,'kp-hud-status');
@@ -58,8 +58,10 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
   const crownBalance=el('span','',wallet,'kp-hud-crowns');el('small','TAÇ',crownBalance);el('b','♛ '+p.crowns,crownBalance);
   const cashBalance=el('span','',wallet,'kp-hud-cash');el('small','BAKİYE',cashBalance);el('b',p.cash+' KA',cashBalance);
   const book=button(guideOpen?'Rehberi kapat':'Rehber',()=>{guideOpen=!guideOpen;guide(guideOpen);update(s,shopping,true)},status,'kp-hud-guide',shopping);book.setAttribute('aria-expanded',String(guideOpen));
-  const goals=el('div','',root,'kp-hud-goals');for(const n of e.crowns)button('♛ '+n+' · '+e.price+' KA',()=>focus(nodes[n-1]),goals,'kp-hud-goal');
-  if(p.shield||p.ice||p.charm)el('small',[p.shield?'⬡ Kalkan':'',p.ice?'❄ Buz':'',p.charm?'✧ Tılsım':''].filter(Boolean).join(' · '),goals,'kp-hud-buffs');
+  const goals=el('div','',root,'kp-hud-goals');const here=s.players.find(x=>x.slot===s.you)?.node;
+  const steps=here&&s.phase!=='moving'?distances(here):null;
+  for(const n of e.crowns)button('♛ '+n+' · '+e.price+' KA'+(steps?' · '+steps.get(n)+' adım':''),()=>focus(nodes[n-1]),goals,'kp-hud-goal');
+  if(p.shield||p.ice||p.charm||p.protected)el('small',[p.protected?'Doğuş koruması':'',p.shield?'⬡ Kalkan':'',p.ice?'❄ Buz':'',p.charm?'✧ Tılsım':''].filter(Boolean).join(' · '),goals,'kp-hud-buffs');
   if(shopping)return;
   if(s.phase==='await-roll'){
    const slots=el('div','',root,'kp-hud-slots');slots.setAttribute('aria-label','Hızlı eşya yuvaları');
@@ -70,15 +72,18 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
    }
    const item=e.catalog[selected];
    if(canUse&&item){
-    const choice=el('div','',root,'kp-hud-action kp-hud-item-action');el('strong',item.name,choice);el('small',item.info,choice);
+    const choice=el('div','',root,'kp-hud-action kp-hud-item-action');el('strong',item.name+' · '+item.rarity+' · '+item.price+' KA',choice);el('small',item.info,choice);
     const detail=cardDetails(item.id),blocked=cardBlockReason(item.id,p);
     el('small',detail.category+' · '+detail.timing,choice,'kp-card-timing');if(blocked)el('small',blocked,choice,'kp-card-blocked');
     const row=el('div','',choice,'kp-hud-buttons');
-    if([2,3,5].includes(item.id))for(const q of e.players.filter(q=>q.slot!==s.you))button(who(q.slot)+(q.shield?' · Kalkan':''),()=>act('use',{item:item.id,toSlot:q.slot}),row,'',pending);
-    else if(item.id===8){const start=s.players.find(q=>q.slot===s.you)?.node;for(const offset of [1,2,3]){
-     const node=start?routePath(start,offset,false).at(-1):null,occupied=e.traps?.some(t=>t.node===node);
-     button('+'+offset+' durak'+(node?' · #'+node:'')+(occupied?' · Dolu':''),()=>act('use',{item:item.id,offset}),row,'',pending||!!occupied);
-    }}else button('Kullan',()=>act('use',{item:item.id}),row,'primary',pending||!!blocked);
+    if([2,3,5,10,13].includes(item.id))for(const q of e.players.filter(q=>q.slot!==s.you))button(who(q.slot)+' · '+(q.hp??100)+' ♥'+(q.shield?' · Kalkan':''),()=>act('use',{item:item.id,toSlot:q.slot}),row,'',pending||!!p.targets&&!p.targets[item.id].includes(q.slot));
+    else if([8,11].includes(item.id)){const start=s.players.find(q=>q.slot===s.you)?.node;const shown=new Set(),full=e.traps.filter(t=>t.slot===p.slot).length>=2;
+     if(full)el('small','Haritada en fazla iki tuzağın olabilir.',choice);
+     for(const side of [false,true])for(const offset of [1,2,3]){
+     const node=start?routePath(start,offset,side).at(-1):null,occupied=e.traps?.some(t=>t.node===node);
+     if(shown.has(node))continue;shown.add(node);
+     button((side?'Yan ':'')+'+'+offset+' durak'+(node?' · #'+node:'')+(occupied?' · Dolu':''),()=>act('use',{item:item.id,offset,side}),row,'',pending||!!occupied||node===1||full);
+    }}else button('Kullan',()=>act('use',{item:item.id}),row,'primary',pending||!!blocked||item.id===15&&p.origin===s.players.find(q=>q.slot===s.you)?.node);
     button('İptal',()=>{selected=null;update(s,shopping,true)},row,'',pending);
    }
   }

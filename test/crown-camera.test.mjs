@@ -43,9 +43,9 @@ test('card and crown shots use bounded windows and frame nearby recipients witho
   }
  }
 });
-test('all ten visual card poses are bounded and recipient reaction starts after the caster',()=>{
+test('all sixteen visual card poses are bounded and recipient reaction starts after the caster',()=>{
  const signatures=new Set();
- for(let id=0;id<10;id++){
+ for(let id=0;id<16;id++){
   assert.equal(cardBodyPose(id,0),null);assert.equal(cardBodyPose(id,1),null);
   assert.equal(cardBodyPose(id,.2,true),null);
   signatures.add(JSON.stringify(cardBodyPose(id,.5)));
@@ -57,6 +57,6 @@ test('all ten visual card poses are bounded and recipient reaction starts after 
    assert.ok(Object.values(p).every(Number.isFinite));
   }
  }
- assert.equal(signatures.size,10);
- assert.equal(cardBodyPose(10,.5),null);
+ assert.equal(signatures.size,16);
+ assert.equal(cardBodyPose(16,.5),null);
 });

@@ -1,11 +1,11 @@
 import {openingShot,openingGroupFrame} from './crown-opening-shot.mjs?v=1';
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {bindBoardConnection} from './crown-link.mjs?v=43';
-import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from './crown-camera.mjs?v=67';
+import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from './crown-camera.mjs?v=festival1';
 import {nextFollowMode,liveFollowMode,insideFollowFrame} from './crown-camera-follow.mjs?v=83';
 import {createBoardDice} from './arena-world-dice.mjs?v=30';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=68';
+import {loadBoardActor} from './arena-world-actor.mjs?v=festival1';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
 
 // Visual-only choreography. The authoritative snapshot owns the result;
@@ -14,13 +14,13 @@ export function freshCardCue(previous,next,connected){
  const p=previous?.economy,e=next?.economy,id=e?.itemCue;
  if(!connected||!previous||previous.id!==next.id||previous.turn!==next.turn||
     previous.activeSlot!==next.activeSlot||next.phase!=='await-roll'||next.opening||
-    !e?.race||!e.used||p?.used||!Number.isInteger(id)||id<0||id>9||
+    !e?.race||!e.used||p?.used||!Number.isInteger(id)||id<0||id>15||
     !Number.isInteger(e.serial)||p?.serial===e.serial)return null;
- return {id,slot:next.activeSlot,target:Number.isInteger(e.itemTarget)?e.itemTarget:null,
+ return {id,...(id===14?{victims:p.players?.find(q=>q.slot===next.activeSlot)?.targets?.[14]}:{}),slot:next.activeSlot,target:Number.isInteger(e.itemTarget)?e.itemTarget:null,
   blocked:typeof e.event==='string'&&e.event.includes('Kalkan saldırıyı durdurdu'),turn:next.turn,serial:e.serial};
 }
 export function cardReach(id,u,recipient=false,blocked=false){
- if(!Number.isFinite(u)||u<=0||u>=1||!Number.isInteger(id)||id<0||id>9)return null;
+ if(!Number.isFinite(u)||u<=0||u>=1||!Number.isInteger(id)||id<0||id>15)return null;
  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
  const weight=smooth(u/.18)*smooth((1-u)/.25);
  if(recipient){
@@ -30,7 +30,7 @@ export function cardReach(id,u,recipient=false,blocked=false){
  }
  const profiles=[[1.68,.58,.24],[1.38,.72,.08],[1.42,.83,.04],[1.52,.67,.08],[1.13,.34,-.18],
   [1.15,.68,.12],[1.44,.38,.12],[1.65,.52,.28],[.55,.66,.18],[1.05,.48,.16]];
- const [height,distance,side]=profiles[id];
+ const [height,distance,side]=profiles[id]??profiles[id===11?8:2];
  return {height:height+.12*Math.sin(u*Math.PI),distance,side,weight};
 }
 
@@ -50,7 +50,8 @@ export function diceReach(elapsed,duration){
  const throwPhase=smooth((t-.20)/.35);
  return {distance:.28+.58*throwPhase,height:1.16+.42*Math.sin(Math.PI*throwPhase),side:.20,weight:smooth(t/.18)*smooth((1-t)/.28)};
 }
-export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,onState,token,room=null}){
+import {portrait} from './crown-portrait.mjs';
+export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,controls,camera,onState,token,room=null}){
  const colors=['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'];
  const actors=new Map(),pending=new Map(),failed=new Set(),poseFrames=new Map(),abort=new AbortController();let queue=Promise.resolve(),formation={};
  const gestures=new Map();let cardCue=null,crownCue=null;
@@ -80,7 +81,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
   const p=pawn(slot);stats.visual.actors[slot]={state:'queued',character:appearance.character};pending.set(slot,true);
   queue=queue.then(async()=>{if(closed)return;stats.visual.actors[slot].state='loading';try{
    const actor=await loadBoardActor({THREE:T,loader:new GLTFLoader(),character:appearance.character,appearance,useAccount:false,signal:abort.signal});
-   if(closed){actor.dispose();return;}actors.set(slot,actor);p.add(actor.root);p.userData.fallback.forEach(o=>o.visible=false);
+   if(closed){actor.dispose();return;}try{portrait(T,renderer,actor,slot)}catch(err){console.warn("Portre",err)}actors.set(slot,actor);p.add(actor.root);p.userData.fallback.forEach(o=>o.visible=false);
    actor.root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(actor.root),height=box.max.y-box.min.y;
    // Preserve the shared character proportions; label remains above the loaded head.
    if(Number.isFinite(height)&&height>0)p.userData.label.position.y=Math.max(1.95,height+.32);
@@ -100,7 +101,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  function ingest(s){if(closed||!s||typeof s.id!=='string'||!Array.isArray(s.players)||!Number.isFinite(s.serverTime)||!Number.isInteger(s.revision)||!s.players.some(p=>p.slot===s.you))return false;if(state&&(s.id!==state.id||s.revision<state.revision))return false;
   const cue=freshCardCue(state,s,connected);
   if(cue)cardCue={...cue,start:performance.now()};
-  else if(!connected||s.turn!==state?.turn||s.phase!=='await-roll'||s.opening)cardCue=null;
+  else if(!connected||s.turn!==state?.turn||(s.phase!=='await-roll'&&s.phase!=='moving')||s.opening)cardCue=null;
   stats.cardCue=cardCue;
   const award=freshCrownCue(state,s,connected);
   if(award)crownCue={...award,start:performance.now()};
@@ -121,7 +122,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  function localTime(t){return state.serverTime+Math.max(0,t-received);}
  function update(t){if(!state)return;const now=localTime(t),m=state.motion;const inHall=!!(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice);
   for(const p of state.players){const o=pawn(p.slot),n=byId.get(p.node);let point=n,heading=n.yaw,mode='idle',speed=0;
-   if(m?.slot===p.slot&&now>=m.moveAt){const elapsed=Math.max(0,(now-m.moveAt-(m.fork?Math.max(0,Math.min(now,m.fork.until)-m.fork.at):0))/m.stepMs),i=Math.min(m.path.length-1,Math.floor(elapsed)),from=byId.get(i?m.path[i-1]:m.from),to=byId.get(m.path[i]),u=Math.min(1,elapsed-i);point=routeBetweenStops(from,to,u);const a=routeBetweenStops(from,to,Math.max(0,u-.015)),b=routeBetweenStops(from,to,Math.min(1,u+.015));heading=Math.atan2(b.x-a.x,b.z-a.z);if(now<m.endsAt&&!(m.fork&&now>=m.fork.at&&now<m.fork.until)){mode='run';const sampleSpan=Math.min(1,u+.015)-Math.max(0,u-.015);speed=Math.min(9,Math.max(1.2,Math.hypot(b.x-a.x,b.z-a.z)/Math.max(.001,sampleSpan*m.stepMs/1000)));}}
+   if(m?.slot===p.slot&&now>=m.moveAt){const elapsed=Math.max(0,(now-m.moveAt-(m.pausedMs||0)-(m.fork?Math.max(0,Math.min(now,m.fork.until)-m.fork.at):0))/m.stepMs),i=Math.min(m.path.length-1,Math.floor(elapsed)),from=byId.get(i?m.path[i-1]:m.from),to=byId.get(m.path[i]),u=Math.min(1,elapsed-i);point=routeBetweenStops(from,to,u);const a=routeBetweenStops(from,to,Math.max(0,u-.015)),b=routeBetweenStops(from,to,Math.min(1,u+.015));heading=Math.atan2(b.x-a.x,b.z-a.z);if(now<m.endsAt&&!(m.fork&&now>=m.fork.at&&now<m.fork.until)){mode='run';const sampleSpan=Math.min(1,u+.015)-Math.max(0,u-.015);speed=Math.min(9,Math.max(1.2,Math.hypot(b.x-a.x,b.z-a.z)/Math.max(.001,sampleSpan*m.stepMs/1000)));}}
    if(slide?.slot===p.slot){
     const u=Math.max(0,(t-slide.start)/820);
     if(u>=1||m||inHall)slide=null;
@@ -138,8 +139,8 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
  else gestures.delete(p.slot);
  if(state.phase==='finished'&&state.standings){gesture=reduceMotion?null:finalGesture(state,p.slot,now,finalStartedAt);heading=0}
  let reach=null,choreography=null;
- if(cardCue&&!reduceMotion&&!inHall&&!state.opening&&connected&&mode==='idle'&&state.phase==='await-roll'&&state.turn===cardCue.turn){
-  const recipient=p.slot===cardCue.target,casting=p.slot===cardCue.slot;
+ if(cardCue&&!reduceMotion&&!inHall&&!state.opening&&connected&&mode==='idle'&&(state.phase==='await-roll'||m&&now<m.moveAt)&&state.turn===cardCue.turn){
+  const recipient=p.slot===cardCue.target||cardCue.victims?.includes(p.slot),casting=p.slot===cardCue.slot;
   if(casting||recipient){
    const u=(t-cardCue.start)/1200;
    reach=cardReach(cardCue.id,u,recipient,cardCue.blocked);
@@ -253,7 +254,7 @@ export function mountBoardSync({T,scene,nodes,routeBetweenStops,controls,camera,
      if(choosing&&f.paths){const a=byId.get(f.paths.main[0]),b=byId.get(f.paths.side[0]);if(a&&b){x=(2*x+a.x+b.x)/4;z=(2*z+a.z+b.z)/4;}}
      else if(phase==='walk'){
       const pause=f?Math.max(0,Math.min(now,f.until)-f.at):0;
-      const next=byId.get(m.path[Math.floor((now-m.moveAt-pause)/m.stepMs)]);
+      const next=byId.get(m.path[Math.floor((now-m.moveAt-(m.pausedMs||0)-pause)/m.stepMs)]);
       if(next){x+=(next.x-x)*profile.lead;z+=(next.z-z)*profile.lead;}
      }
      followGoal.set(x,y,z);

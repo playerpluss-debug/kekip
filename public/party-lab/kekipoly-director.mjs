@@ -1,11 +1,26 @@
 import {openingShot} from './crown-opening-shot.mjs?v=1';
-import {createPodium,createFinalPodium} from './crown-podium.mjs?v=60';
+import {createPodium,createFinalPodium} from './crown-podium.mjs?v=festival1';
 import {score} from './kekipoly-score.mjs?v=78';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
-import {palettes} from './kekipoly-stage.mjs?v=78';
+import {palettes} from './kekipoly-stage.mjs?v=festival1';
 
 export function direct(T,scene,camera){
  const audio=score(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const awards=document.createElement('section');awards.className='kp-awards';awards.hidden=true;document.body.append(awards);
+ let awardId=null;
+ function showAwards(s,r){
+  awards.hidden=!r?.awards;
+  document.body.classList.toggle('kp-paying',!awards.hidden);
+  if(awards.hidden||awardId===r.id)return;
+  awardId=r.id;awards.replaceChildren();
+  for(const [i,a] of r.awards.entries()){
+   const row=document.createElement('div'),name=document.createElement('strong'),ka=document.createElement('b'),bonus=document.createElement('span');
+   row.dataset.mine=String(a.slot===s.you);name.textContent=(i+1)+'. '+(s.players.find(p=>p.slot===a.slot)?.name||'Oyuncu '+(a.slot+1));
+   ka.textContent='+'+a.ka+' KA';bonus.textContent=a.bonus||'—';const score=r.ranking[i],stat=document.createElement('small');
+   stat.textContent=score.hits!=null?score.hits+' isabet':score.correct!=null?score.correct+' doğru':score.totalErrorMs!=null?score.totalErrorMs+' ms sapma':score.falls!=null?score.falls+' düşüş':score.eliminatedMs!=null?(score.eliminatedMs/1000).toFixed(1)+' sn':score.eliminatedTurn!=null?score.eliminatedTurn+'. hamle':'';
+   name.append(stat);row.append(name,ka,bonus);awards.append(row);
+  }
+ }
  let podium=null,finalPodium=null,finalResult=null,result=null,paidRound=null,connected=false,matchId=null,seedFrame=false;
  const el=(cls)=>{const n=document.createElement('div');n.className=cls;n.hidden=true;document.body.append(n);return n};
  const title=el('kp-cue'),cast=el('kp-cast'),turn=el('kp-turn');
@@ -41,7 +56,7 @@ export function direct(T,scene,camera){
  }
  function update(s){
   if(s.chatEvent){if(connected)chat(s.chatEvent);return}
-  result=null;finalResult=null;
+  result=null;finalResult=null;showAwards(s,s.connected?kinds.map(k=>s[k]).find(r=>r?.phase==='results'):null);
   if(!s.connected||!s.players){
    connected=false;audio.setPaused(true);document.body.classList.remove('kp-final');turn.hidden=true;cast.hidden=true;title.hidden=true;lastCast=null;
    for(const b of bubbles.values())b.node.hidden=true;
@@ -89,7 +104,10 @@ export function direct(T,scene,camera){
    else if(eco.event.includes('Portal'))audio.play('passage');
    else if(eco.event.includes('Sandık'))audio.play('buy');
    else if(eco.duel)audio.play('duel');
-   else if(eco.itemCue!=null)audio.play('item'+eco.itemCue);
+   else if(eco.event.includes('Yeniden doğuş'))cue(eco.event,'out');
+   else if(eco.event.includes('Şifa'))cue(eco.event,'gain');
+   else if(eco.event.includes('♥'))cue(eco.event,'trap');
+   else if(eco.itemCue!=null)audio.play('item'+(eco.itemCue>=10?2:eco.itemCue));
   }
   if(eco?.race){
    for(const q of eco.players){
@@ -120,6 +138,7 @@ export function direct(T,scene,camera){
   }
   const r=s[kinds[game]],key=r.id+':'+r.phase,player=r.players?.find(p=>p.slot===s.you);
   if(eco?.race&&r.phase==='results')result=r;
+  if(r.phase!=='results'&&key!==startKey)title.hidden=true;
   if(roundKey!==r.id){roundKey=r.id;previousStatus=null;lastCount=null;if(!['glass','balance','ice','timing'].includes(kinds[game]))audio.play('go',.82+game*.07)}
   if(key!==startKey){
    startKey=key;
@@ -214,5 +233,5 @@ export function direct(T,scene,camera){
    node.style.opacity=Math.min(1,(b.messages.at(-1).until-t)/300);
   }
  }
- return {update,frame,showPodium(renderer,network,t){if(!network?.stats?.connected)return false;if(finalResult)return (finalPodium??=createFinalPodium(T,reduced)).render(renderer,network,t,finalResult);return result&&(podium??=createPodium(T,reduced)).render(renderer,network,t,result)},dispose(){document.body.classList.remove('kp-final');podium?.dispose();finalPodium?.dispose();for(const g of gains.values())g.node.remove();clearTimeout(timeout);audio.dispose();for(const b of bubbles.values())b.node.remove();for(const n of [title,cast,turn])n.remove();active.removeFromParent();active.geometry.dispose();active.material.dispose()}};
+ return {update,frame,showPodium(renderer,network,t){if(!network?.stats?.connected)return false;if(finalResult)return (finalPodium??=createFinalPodium(T,reduced)).render(renderer,network,t,finalResult);return result&&(podium??=createPodium(T,reduced)).render(renderer,network,t,result)},dispose(){awards.remove();document.body.classList.remove('kp-paying','kp-final');podium?.dispose();finalPodium?.dispose();for(const g of gains.values())g.node.remove();clearTimeout(timeout);audio.dispose();for(const b of bubbles.values())b.node.remove();for(const n of [title,cast,turn])n.remove();active.removeFromParent();active.geometry.dispose();active.material.dispose()}};
 }

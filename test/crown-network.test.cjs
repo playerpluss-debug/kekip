@@ -2,11 +2,11 @@ const {Server}=require('socket.io'),{io}=require('socket.io-client'),http=requir
 const test=require('node:test'),assert=require('node:assert/strict');
 const {attachBoardSync}=require('../arena-world-sync'),{createBoardMatch}=require('../arena-world-turns');
 const games='reflex color length timing luck glass balance ice'.split(' ');
-for(const [size,maxRounds] of [[2,5],[4,10],[6,15],[8,10]])test(size+' clients play '+maxRounds+' rounds over localhost with accelerated server time',{timeout:90000},async()=>{
+for(const [size,maxRounds,branching=false] of [[2,5],[4,10],[6,15],[8,10],[8,10,true]])test((branching?"Crown ":"")+size+' clients play '+maxRounds+' rounds over localhost with accelerated server time',{timeout:90000},async()=>{
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
  const server=http.createServer(),net=new Server(server),clients=[];
  let time=1000;const now=()=>time,players=Array.from({length:size},(_,slot)=>({slot,id:'p'+slot}));
- const match=createBoardMatch({players,nodes,now,crownRace:true,maxRounds});
+ const match=createBoardMatch({players,nodes,now,crownRace:true,branching,maxRounds});
  let finished=0;
  const sync=attachBoardSync(net,{intervalMs:5,match,gateNow:now,onFinished:()=>finished++,authorize:s=>players[s.handshake.auth.slot],requireMiniReady:true,reflexAutoAdvance:true,miniGameOrder:games,...Object.fromEntries(games.flatMap(k=>[[k+'Enabled',true],[k+'Options',{now}]]))});
  const wait=async(check,step=0)=>{for(let i=0;i<250;i++){if(check())return;time+=step;await new Promise(r=>setTimeout(r,6))}throw Error(JSON.stringify([match.snapshot().phase,match.snapshot().round,clients[0]?.state?.intro]))};
@@ -19,7 +19,9 @@ for(const [size,maxRounds] of [[2,5],[4,10],[6,15],[8,10]])test(size+' clients p
    for(let i=0;i<size;i++){
     const s=match.snapshot(),slot=s.activeSlot,req={turn:s.turn,matchId:s.id};
     assert.equal(s.economy.chaos,round>maxRounds-(maxRounds===5?1:maxRounds===10?2:3));
+    if(branching&&round===1){assert.ok((await send(slot,"property-action",{...req,action:"use",item:9})).ok);assert.equal((await send(slot,"property-action",{...req,action:"use",item:9})).ok,false)}
     const rolls=await Promise.all([send(slot,'roll',req),send(slot,'roll',req)]);assert.equal(rolls.filter(r=>r.ok).length,1);
+    if(branching){let f;while((f=match.snapshot().motion.fork)&&!f.chosen){time=f.at+50;assert.ok((await send(slot,"property-action",{...req,action:"fork",index:f.index,fast:slot%2===0})).ok)}}
     time=match.snapshot().motion.endsAt;await wait(()=>clients[slot].state.phase==='property-action');
     const e=clients[slot].state.economy;
     if(e.duel){
@@ -47,9 +49,10 @@ for(const [size,maxRounds] of [[2,5],[4,10],[6,15],[8,10]])test(size+' clients p
     assert.ok((await send(activeSlot,'luck-move',{id,turn,x:0,z:-1})).ok);
     const witness=(activeSlot+1)%size;
     clients[activeSlot].disconnect();await wait(()=>clients[witness].state.players.find(p=>p.slot===activeSlot).online===false);
-    const before=clients[witness].state.luck;await open(activeSlot);
+    const ledger=clients[witness].state.economy;const before=clients[witness].state.luck;await open(activeSlot);
     time+=500;await new Promise(r=>setTimeout(r,40));
     const recovered=await clients[activeSlot].timeout(3500).emitWithAck('board:state-request');
+    if(branching)assert.deepEqual(recovered.economy,ledger);
     assert.deepEqual(recovered.luck.position,before.position);assert.equal(recovered.luck.endsAt,before.endsAt);
    }else{
     const [event,body]={

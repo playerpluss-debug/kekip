@@ -5,7 +5,7 @@
 #economy-panel.race button:disabled{opacity:.6}.race-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}.race-row>*{flex:auto}.race details button{margin:2px;font-size:12px!important}
 @media(max-height:500px){.live-arena #economy-panel.race{top:56px;max-height:54dvh;width:230px}}
 .race-emotes{display:flex;gap:6px;padding:4px}.race-emotes button{flex:1;font-size:18px;min-height:36px;padding:4px}
-@media(prefers-reduced-motion:no-preference){.race button{transition:filter .15s,transform .15s}.race button:enabled:hover{filter:brightness(1.18)}.race button:enabled:active{transform:scale(.96)}}
+@media(prefers-reduced-motion:no-preference){.race button{transition:filter .15s,transform .15s}.race button:enabled:hover{filter:brightness(1.18)}.race button:enabled:active{filter:brightness(.9)}}
 .hall-preview{display:block;margin:0 auto 12px;width:min(100%,360px);height:auto;border-radius:16px;border:1px solid #e9d2ff55}
 .hall-preview~.kp-intro-icon{display:none}
 @media(max-height:620px){.hall-preview{display:none}}

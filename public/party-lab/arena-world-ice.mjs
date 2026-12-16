@@ -1,5 +1,5 @@
 import {landingTransition} from './crown-hall-transitions.mjs?v=1';
-import {decorate} from './kekipoly-stage.mjs?v=78';
+import {decorate} from './kekipoly-stage.mjs?v=festival1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
 import {createIceEffects} from './arena-world-ice-effects.mjs?v=77';
 import {createIceAudio} from './arena-world-ice-audio.mjs?v=56';
