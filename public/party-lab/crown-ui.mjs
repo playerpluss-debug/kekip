@@ -1,5 +1,5 @@
 import {routePath} from './crown-routes.mjs?v=festival1';
-import {createLiveHud} from './crown-live-hud.mjs?v=festival1';
+import {createLiveHud} from './crown-live-hud.mjs?v=starlight1';
 import {cardDetails,merchantQuote} from './crown-card-details.mjs?v=festival1';
 export const zones=['Korsan Sahili','Büyülü Orman','Buz Vadisi','Kraliyet Krallığı','Volkan Diyarı','Kayıp Tapınak'];
 export const zone=id=>Math.floor((id-1)*6/44);
@@ -234,7 +234,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
   if(final)el('small','Önce taç, sonra KA, ardından mini oyun galibiyeti. Eşitlikte ortak sıra.',list).className='race-ranking-rule';
   for(const q of s.standings||[...e.players].sort((a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins)){
    const rank=el('div','',list);rank.className='race-rank'+(q.slot===s.you?' self':'')+(final&&q.rank===1?' champion':'');
-   if(final){const top=el('div','',rank);top.className='race-final-row';el('b',q.rank+'.',top);el('strong',who(q),top);el('span','♛ '+q.crowns,top);el('span',q.cash+' KA',top);el('small',q.wins+' galibiyet · '+(q.uses??0)+' eşya · '+(q.completed?.length??0)+' görev (+'+(q.contractKA??0)+' KA)',rank);}else rank.textContent=who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet';
+   if(final){const top=el('div','',rank);top.className='race-final-row';el('b',q.rank+'.',top);el('strong',who(q),top);el('span','♛ '+q.crowns,top);el('span',q.cash+' KA',top);el('small',q.wins+' galibiyet · '+(q.damage??0)+' hasar · '+(q.uses??0)+' eşya · '+(q.completed?.length??0)+' görev (+'+(q.contractKA??0)+' KA)',rank);}else rank.textContent=who(q)+' · ♛ '+q.crowns+' · '+q.cash+' KA · '+q.wins+' galibiyet';
    if(q.titles?.length)el('small',q.titles.join(' · '),final?rank:list).className='race-titles';
   }
   if(!final){

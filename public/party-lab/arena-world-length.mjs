@@ -1,7 +1,8 @@
+import {seatName} from './crown-names.mjs';
 import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=festival1';
-import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
+import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=41';
-import {createHallCamera} from './arena-world-hall-camera.mjs?v=festival1';
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=starlight1';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // The display draws four 450 x 63 rows at x=75 and y=72+i*64.
 export function lengthChoiceAtUV(u,v){
@@ -21,7 +22,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  const mat=c=>{if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.7}));return materials.get(c);};
  function mesh(parent,geo,c,x,y,z,w,h,d){const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
  const box=(p,c,x,y,z,w,h,d)=>mesh(p,cube,c,x,y,z,w,h,d);
- box(scene,'#26384a',0,-.3,0,19,.6,14);box(scene,'#52677a',0,.04,0,17,.08,12);
+ box(scene,'#26384a',0,-.3,2,19,.6,18);box(scene,'#52677a',0,.04,2,17,.08,16);
  // Royal stage trim stays outside the stimulus display and sightlines.
  for(const x of [-8.3,8.3]){box(scene,'#a58bbd',x,.10,0,.055,.025,11.8);box(scene,'#39284f',x,.30,-4.9,.8,.5,.8);}
  for(const z of [-5.65,5.65])box(scene,'#a58bbd',0,.10,z,16.6,.025,.055);
@@ -39,7 +40,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  ctx.strokeStyle='#6b527d';ctx.beginPath();ctx.moveTo(24,32);ctx.lineTo(576,32);ctx.stroke();
  ctx.fillStyle='#f4e8ff';ctx.textAlign='center';ctx.font='bold 25px system-ui';ctx.fillText(text,300,61);
  if(phase==='prepare'){ctx.font='16px system-ui';ctx.fillStyle='#c9b7d9';ctx.fillText('Hedef birazdan gösterilecek',300,180);}
- if(phase==='results'&&r?.ranking){const rows=r.ranking.slice(0,3);for(let i=0;i<rows.length;i++){const p=rows[i],y=113+i*61;ctx.fillStyle=i===0?'#5d465d':'#413151';ctx.fillRect(65,y-30,470,48);ctx.fillStyle=i===0?'#ffdf9f':'#eadcf9';ctx.textAlign='left';ctx.font='bold 18px system-ui';ctx.fillText((r.ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1)+'.  Oyuncu '+(p.slot+1),82,y);ctx.textAlign='right';ctx.fillText(p.correct+'/3   ·   '+(p.totalMs/1000).toFixed(2)+' sn',518,y);}}
+ if(phase==='results'&&r?.ranking){const rows=r.ranking.slice(0,3);for(let i=0;i<rows.length;i++){const p=rows[i],y=113+i*61;ctx.fillStyle=i===0?'#5d465d':'#413151';ctx.fillRect(65,y-30,470,48);ctx.fillStyle=i===0?'#ffdf9f':'#eadcf9';ctx.textAlign='left';ctx.font='bold 18px system-ui';ctx.fillText((r.ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1)+'.  '+seatName(state,p.slot),82,y);ctx.textAlign='right';ctx.fillText(p.correct+'/3   ·   '+(p.totalMs/1000).toFixed(2)+' sn',518,y);}}
  tex.needsUpdate=true;
  if(image){const im=new Image();im.onload=()=>{if(ticket!==serial)return;ctx.imageSmoothingEnabled=false;
  // Both phases use exactly 1.5x scale. Four rows never overlap.
@@ -119,7 +120,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  if(r.phase==='lit'&&r.choice!==null)host.append(el('p','Diğer oyuncular bekleniyor…','length-wait'));
  if(r.phase!=='results')host.append(el('div',null,'length-status'));
  if(r.phase==='results'){
-  const table=el('div',null,'length-ranking');r.ranking.forEach((p,i)=>{const rank=r.ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1;const row=el('div',null,'length-result-row'+(rank===1?' winner':'')+(p.slot===s.you?' own':''));const who=el('div',null,'length-who');who.append(el('b',rank+'.'),el('span',p.slot===s.you?'Sen':'Oyuncu '+(p.slot+1)));row.append(who,el('strong',p.correct+'/'+r.questionCount),el('span',(p.totalMs/1000).toFixed(2)+' sn'));if(r.previewRewards)row.append(el('span','+'+(p.correct>0?((r.prizes??[60,45,30,15])[i]||0):0)+' KA','length-reward'));table.append(row);});host.append(table);
+  const table=el('div',null,'length-ranking');r.ranking.forEach((p,i)=>{const rank=r.ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1;const row=el('div',null,'length-result-row'+(rank===1?' winner':'')+(p.slot===s.you?' own':''));const who=el('div',null,'length-who');who.append(el('b',rank+'.'),el('span',p.slot===s.you?'Sen':seatName(state,p.slot)));row.append(who,el('strong',p.correct+'/'+r.questionCount),el('span',(p.totalMs/1000).toFixed(2)+' sn'));if(r.previewRewards)row.append(el('span','+'+(p.correct>0?((r.prizes??[60,45,30,15])[i]||0):0)+' KA','length-reward'));table.append(row);});host.append(table);
   if(r.answers?.length){host.append(el('small','TUR PERFORMANSIN','length-review-title'));const review=el('div',null,'length-review');r.answers.forEach((a,i)=>{const chip=el('div',null,a.status==='hit'?'hit':'miss');const label={hit:'Doğru',wrong:'Yanlış',miss:'Süre doldu',early:'Erken'}[a.status]||'—';chip.append(el('small','Tur '+(i+1)),el('b',label),el('span',(a.ms/1000).toFixed(2)+' sn'));review.append(chip);});host.append(review);}
   host.append(el('small','Ana haritaya dönüş hazırlanıyor…','length-return'));
  }

@@ -1,11 +1,12 @@
+import {seatName} from './crown-names.mjs';
 import {openingShot,openingGroupFrame} from './crown-opening-shot.mjs?v=1';
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {bindBoardConnection} from './crown-link.mjs?v=43';
 import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from './crown-camera.mjs?v=festival1';
 import {nextFollowMode,liveFollowMode,insideFollowFrame} from './crown-camera-follow.mjs?v=83';
-import {createBoardDice} from './arena-world-dice.mjs?v=30';
+import {createBoardDice} from './arena-world-dice.mjs?v=starlight1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=festival1';
+import {loadBoardActor} from './arena-world-actor.mjs?v=starlight1';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
 
 // Visual-only choreography. The authoritative snapshot owns the result;
@@ -75,7 +76,14 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  const stats={connected:false,transport:'loading',players:[],phase:'connecting',you:null,visual:{positions:{},dieTop:null,dieVisible:false,actors:{},poseUpdates:0,idleSkipped:0}};
  function pawn(slot){if(tokens.has(slot))return tokens.get(slot);const p=new T.Group(),m=new T.MeshStandardMaterial({color:colors[slot]});
   for(const [g,y] of [[base,.06],[body,.62],[sphere,1.23]]){const o=new T.Mesh(g,m);o.position.y=y;o.castShadow=true;p.add(o);}
-  const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d');ctx.fillStyle='#352047';ctx.beginPath();ctx.arc(32,32,29,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 38px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(slot+1),32,32);const tex=new T.CanvasTexture(c);const label=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false}));label.position.y=1.95;label.scale.set(.6,.6,.6);p.add(label);p.userData.fallback=p.children.filter(o=>o!==label);p.userData.label=label;root.add(p);tokens.set(slot,p);return p;}
+  const c=document.createElement('canvas');c.width=256;c.height=64;
+  const ctx=c.getContext('2d');ctx.fillStyle='#221631ec';ctx.beginPath();ctx.roundRect(2,2,252,60,25);ctx.fill();
+  ctx.strokeStyle=slot===state.you?'#ffdb85':'#cfb2f3';ctx.lineWidth=4;ctx.stroke();
+  ctx.fillStyle='#fff';ctx.font='bold 35px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(seatName(state,slot,11),128,31,228);
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
+  const label=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false,depthWrite:false}));
+  label.position.y=1.95;label.scale.set(1.84,.46,1);p.add(label);p.userData.fallback=p.children.filter(o=>o!==label);p.userData.label=label;root.add(p);tokens.set(slot,p);return p;}
  function ensureActor(player){
   const {slot,appearance}=player;if(!appearance||!['gece','golge'].includes(appearance.character)||actors.has(slot)||pending.has(slot)||failed.has(slot))return;
   const p=pawn(slot);stats.visual.actors[slot]={state:'queued',character:appearance.character};pending.set(slot,true);
@@ -84,7 +92,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    if(closed){actor.dispose();return;}try{portrait(T,renderer,actor,slot)}catch(err){console.warn("Portre",err)}actors.set(slot,actor);p.add(actor.root);p.userData.fallback.forEach(o=>o.visible=false);
    actor.root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(actor.root),height=box.max.y-box.min.y;
    // Preserve the shared character proportions; label remains above the loaded head.
-   if(Number.isFinite(height)&&height>0)p.userData.label.position.y=Math.max(1.95,height+.32);
+   if(Number.isFinite(height)&&height>0)p.userData.baseY=p.userData.label.position.y=Math.max(1.95,height+.32);
    stats.visual.actors[slot]={state:'ready',...actor.stats};
   }catch(e){if(!closed){failed.add(slot);stats.visual.actors[slot]={state:'error',character:appearance.character,error:String(e)};}}
   finally{pending.delete(slot);reportLoaded()}});
@@ -100,7 +108,18 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  }
  function ingest(s){if(closed||!s||typeof s.id!=='string'||!Array.isArray(s.players)||!Number.isFinite(s.serverTime)||!Number.isInteger(s.revision)||!s.players.some(p=>p.slot===s.you))return false;if(state&&(s.id!==state.id||s.revision<state.revision))return false;
   const cue=freshCardCue(state,s,connected);
-  if(cue)cardCue={...cue,start:performance.now()};
+  if(cue){
+   const impacts={};
+   for(const q of s.economy.players??[]){
+    if(q.slot!==cue.target&&!cue.victims?.includes(q.slot))continue;
+    const old=state.economy.players.find(x=>x.slot===q.slot);
+    if(!old)continue;
+    const reborn=q.protected&&!old.protected;
+    impacts[q.slot]={origin:state.players.find(p=>p.slot===q.slot)?.node,blocked:!!old.shield&&cue.id!==13,reborn,
+     damage:reborn?old.hp:Math.max(0,old.hp-q.hp),before:old.hp};
+   }
+   cardCue={...cue,impacts,start:performance.now()};
+  }
   else if(!connected||s.turn!==state?.turn||(s.phase!=='await-roll'&&s.phase!=='moving')||s.opening)cardCue=null;
   stats.cardCue=cardCue;
   const award=freshCrownCue(state,s,connected);
@@ -134,7 +153,17 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
      heading=Math.atan2(to.x-from.x,to.z-from.z);
     }
    }
-   const offset=formation[p.slot];if(!state.reflex&&!state.color&&!state.length&&!state.timing&&!state.luck&&!state.glass&&!state.balance&&!state.ice)o.position.set(point.x+offset.x,.39+((point.y??.34)-.34),point.z+offset.z);if(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice){heading=0;mode='idle';}o.visible=true;stats.visual.positions[p.slot]={x:o.position.x,z:o.position.z};const actor=actors.get(p.slot);if(actor&&!state.luck&&!state.glass&&!state.balance&&!state.ice){const frame=poseSchedule(poseFrames.get(p.slot),{time:t,mode,slot:p.slot,count:state.players.length});if(frame){let gesture=null;const g=gestures.get(p.slot);
+   // Finish the incoming arc at the previous stop before materialising at the harbour.
+   const impact=cardCue?.impacts?.[p.slot];
+   if(!reduceMotion&&!inHall&&impact?.reborn&&t-cardCue.start<744&&byId.has(impact.origin)){
+    point=byId.get(impact.origin);
+   }
+   const offset=formation[p.slot];
+   const crowded=!inHall&&state.players.some(q=>q.slot!==p.slot&&q.node===p.node);
+   o.userData.label.visible=!crowded||p.slot===state.activeSlot||p.slot===state.you;
+   if(!inHall)o.userData.label.position.y=(o.userData.baseY??=o.userData.label.position.y)+(crowded&&p.slot===state.you&&p.slot!==state.activeSlot?.55:0);
+   if(!state.reflex&&!state.color&&!state.length&&!state.timing&&!state.luck&&!state.glass&&!state.balance&&!state.ice)o.position.set(point.x+offset.x,.39+((point.y??.34)-.34),point.z+offset.z);if(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice){heading=0;mode='idle';}o.visible=true;stats.visual.positions[p.slot]={x:o.position.x,z:o.position.z};const actor=actors.get(p.slot);if(actor&&!state.luck&&!state.glass&&!state.balance&&!state.ice){const reacting=!reduceMotion&&cardCue&&t-cardCue.start<1200&&(p.slot===cardCue.slot||cardCue.impacts?.[p.slot]);
+ const frame=poseSchedule(poseFrames.get(p.slot),{time:t,mode:reacting?'cast':mode,slot:p.slot,count:state.players.length});if(frame){let gesture=null;const g=gestures.get(p.slot);
  if(g&&!inHall&&!state.opening&&mode==='idle'&&now-g.at<4800)gesture={kind:g.kind,age:(now-g.at)/1000};
  else gestures.delete(p.slot);
  if(state.phase==='finished'&&state.standings){gesture=reduceMotion?null:finalGesture(state,p.slot,now,finalStartedAt);heading=0}
@@ -143,8 +172,17 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   const recipient=p.slot===cardCue.target||cardCue.victims?.includes(p.slot),casting=p.slot===cardCue.slot;
   if(casting||recipient){
    const u=(t-cardCue.start)/1200;
-   reach=cardReach(cardCue.id,u,recipient,cardCue.blocked);
-   choreography=cardBodyPose(cardCue.id,u,recipient,cardCue.blocked);
+   if(u>=0&&u<1&&casting&&cardCue.id===14)heading+=Math.PI*2*u;
+   const hit=cardCue.impacts?.[p.slot],blocked=hit?.blocked??cardCue.blocked;
+   reach=cardReach(cardCue.id,u,recipient,blocked);
+   choreography=cardBodyPose(cardCue.id,u,recipient,blocked);
+   if(recipient&&hit&&u>=.62&&u<1){
+    const v=(u-.62)/.38;
+    const pulse=Math.sin(Math.PI*Math.sqrt(v)),force=blocked?.13:hit.damage?.46:.22;
+    choreography={...choreography,recoil:force*pulse,lift:hit.reborn?1-v:force*pulse*.62,
+     pitch:hit.reborn?.42*pulse:-force*1.2*pulse,lean:Math.sin(v*Math.PI*2)*force*.44,
+     brace:pulse*(blocked?1:.7)};
+   }
    if(reach){
     gesture=null;
     const other=state.players.find(q=>q.slot===(casting?cardCue.target:cardCue.slot));
@@ -233,6 +271,10 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
     const planar=shot.distance*Math.sqrt(1-shot.elevation**2);
     eventEye.set(eventGoal.x+(flat>.001?dx/flat:.6)*planar,eventGoal.y+shot.distance*shot.elevation,eventGoal.z+(flat>.001?dz/flat:.8)*planar);
     controls.target.copy(cut.target).lerp(eventGoal,shot.weight);camera.position.copy(cut.pos).lerp(eventEye,shot.weight);
+    if(cut.kind==='card'&&!reduceMotion&&[10,13,14].includes(cue.id)){
+     const hit=(t-cut.start-744)/220;
+     if(hit>0&&hit<1)camera.position.y+=.085*Math.sin(4*Math.PI*hit)*(1-hit)**2;
+    }
     stats.visual.cameraFraming={phase:cut.kind,distance:Math.round(camera.position.distanceTo(controls.target)*100)/100};
    }
   }

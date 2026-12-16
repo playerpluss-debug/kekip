@@ -85,7 +85,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  function frame(includeCrown=true){
   if(!from)return;withCrown=includeCrown;lastAspect=camera.aspect;
   const near=['main','side'].map(k=>byId.get(active.paths[k][0])).map(n=>{
-   const scale=Math.min(1,(camera.aspect<.85?3.5:5)/Math.max(.1,Math.hypot(n.x-from.x,n.z-from.z)));
+   const scale=Math.min(1,(camera.aspect<.85?2.65:4.5)/Math.max(.1,Math.hypot(n.x-from.x,n.z-from.z)));
    return {x:from.x+(n.x-from.x)*scale,z:from.z+(n.z-from.z)*scale,y:from.y};
   });
   const fit=forkCameraBounds(includeCrown?[...routePoints,...crownPoints]:[from,...near],camera.aspect,camera.fov);if(!fit)return;
@@ -126,10 +126,13 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    l.anchor.set(to.x,(to.y??.34)+.80,to.z);l.endAnchor.set(finish.x,(finish.y??.34)+.8,finish.z);l.endTag.textContent='VARIŞ '+finish.id;l.label.textContent=i?f.crossing?f.crossing.name:'2 · Yan yol':'1 · Ana yol';
    const player=s.economy.players.find(p=>p.slot===s.you),quest=s.economy.contracts?.find(q=>q.fork===f.node),lane=quest&&!player?.completed?.includes(f.node)?quest.lanes[i]:null,traps=s.economy.traps?.filter(t=>t.slot!==s.you&&path.includes(t.node)).length??0;
    l.detail.textContent=['#'+finish.id,i&&f.crossing?'−'+f.crossing.damage+' ♥':null,lane?'+'+lane.reward+' KA':null,traps?traps+' tuzak':null].filter(Boolean).join(' · ');
+   if(i&&f.crossing&&[5,13].includes(f.node)&&player&&!player.protected&&player.gateRound!==s.round){
+    l.detail.textContent+=' · +'+(s.economy.players.some(q=>q.crowns>player.crowns)?9:5)+' KA';
+   }
    const hazard=s.economy.hazards?.[finish.id];
    if(hazard)l.detail.textContent+=' · −'+hazard+' ♥';
    if(path.slice(0,-1).some(n=>s.economy.forks?.includes(n)))l.label.textContent+=' ↗';
-   const c=info.lanes[i];l.crown.textContent=c?c.landing?'♛ Taç durağı':c.onRoute?'♛ Taç geçişte':'♛ '+c.steps+' adım':'';
+   const c=info.lanes[i];l.crown.textContent=c?c.landing?'♛ Taç durağı':c.onRoute?'♛ Taç geçişte':'Sonra ♛ '+(c.steps-path.length)+' adım':'';
   }
   frame(false);return true;
  }
@@ -143,6 +146,12 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    const u=Math.min(1,(performance.now()-glide.at)/380),v=u*u*(3-2*u);
    camera.position.lerpVectors(glide.from,glide.eye,v);controls.target.lerpVectors(glide.base,glide.center,v);controls.update();
    if(u===1)glide=null;
+  }
+  if(!still)for(const lane of lanes){
+   lane.arrows.forEach((arrow,index)=>{
+    const wave=Math.sin(now*.005-index*1.3);
+    arrow.scale.setScalar(1.08+.09*wave);
+   });
   }
   timer.textContent=Math.ceil((f.until-now)/1000)+' sn · Seçmezsen ana yol';
   const r=canvas.getBoundingClientRect(),spot=v=>{project.copy(v).project(camera);return {x:r.left+(project.x+1)*r.width/2,y:r.top+(1-project.y)*r.height/2,visible:project.z>=-1&&project.z<=1&&Math.abs(project.x)<.94&&Math.abs(project.y)<.87}};

@@ -1,7 +1,7 @@
 function salute(network,row,winner,age,reduced){
  const actor=network.getActor?.(row.slot);
- actor?.update({front:true,dt:0,mode:'idle',heading:0,gesture:reduced?null:{kind:winner?'cheer':'clap',age:age%2.4},
- choreography:reduced||winner?null:{pitch:.14*Math.sin(Math.PI*Math.min(1,age/1.4))}});
+ actor?.update({front:true,dt:0,mode:'idle',heading:0,gesture:reduced?null:{kind:winner?'cheer':'clap',age:(age+row.slot*.24)%2.4},
+ choreography:reduced?null:winner?{lift:.24*Math.max(0,Math.sin(age*5+row.slot))**2,lean:.09*Math.sin(age*5+row.slot)}:{pitch:row.slot%2?.18:.06,lean:.045*Math.sin(age*3+row.slot)}});
 }
 // A separate scene for the existing result hold. No new network phase or timer.
 export function podiumLayout(aspect,count){

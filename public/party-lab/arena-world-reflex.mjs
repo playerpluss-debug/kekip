@@ -1,7 +1,8 @@
+import {seatName} from './crown-names.mjs';
 import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=festival1';
-import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=1';
+import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
-import {createHallCamera} from './arena-world-hall-camera.mjs?v=festival1';
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=starlight1';
 // Separate lightweight 3D competition hall; no second WebGL context.
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function reflexCue(phase){
@@ -111,12 +112,13 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
   for(const [slot,station] of stations){
    const p=r.players.find(q=>q.slot===slot),status=p?.status??'waiting';
    const color=status==='hit'?'#62e7a6':status==='early'?'#ff697e':status==='missed'?'#a396b1':ownerColors[slot];
+   station.group.scale.y=status==='early'?.88:status==='hit'?1.07:1;
    station.cap.material.color.set(color);station.statusHalo.material.color.set(color);
    station.statusHalo.material.emissive.set(color);station.statusHalo.material.emissiveIntensity=p&&status!=='waiting'?.7:.18;
   }
   let info=host.querySelector('.reflex-info');if(!info){info=el('div',null,'reflex-info');info.className='reflex-info';host.prepend(info);}const priorButton=host.querySelector('#reflex-press');info.replaceChildren();const h=el('h2','REFLEKS · '+r.attempt+'/'+r.attemptCount);info.append(h,el('strong',s.connected?reflexCue(r.phase).instruction:'Bağlantı bekleniyor','reflex-signal'));
-  const status=el('div',null,'reflex-status');status.className='reflex-status';for(const p of r.players){status.append(el('span',(p.slot+1)+': '+({waiting:'Bekliyor',hit:'Bastı',early:'Erken',missed:'Süre doldu'})[p.status]+' · '+(Number.isFinite(p.ms)&&!['results','intermission'].includes(r.phase)?p.ms+' ms / toplam '+(p.totalMs+p.ms):p.totalMs)+' ms'));}info.append(status);
-  if(r.phase==='results'){priorButton?.remove();const table=el('div',null,'reflex-ranks');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'reflex-rank');row.className='reflex-rank'+(i===0?' winner':'');const name=el('b',(i+1)+'. Oyuncu '+(p.slot+1));const splits=el('small',p.attempts.map(a=>a.ms+(a.status==='hit'?'':'*')).join(' + '));const total=el('strong',p.ms+' ms');row.append(name,splits,total);if(r.previewRewards)row.append(el('span','+'+(p.status==='hit'?((r.prizes??[60,45,30,15])[i]||0):0)+' KA'));table.append(row);}info.append(table);info.append(el('small',r.previewRewards?'Ödüller sunucu tarafından haritaya dönüşte verilecek.':r.autoAdvance?'Haritaya dönülüyor…':'Test sonucu · ödül henüz dağıtılmıyor.'));}
+  const status=el('div',null,'reflex-status');status.className='reflex-status';for(const p of r.players){status.append(el('span',seatName(state,p.slot,8)+': '+({waiting:'Bekliyor',hit:'Bastı',early:'Erken',missed:'Süre doldu'})[p.status]+' · '+(Number.isFinite(p.ms)&&!['results','intermission'].includes(r.phase)?p.ms+' ms / toplam '+(p.totalMs+p.ms):p.totalMs)+' ms'));}info.append(status);
+  if(r.phase==='results'){priorButton?.remove();const table=el('div',null,'reflex-ranks');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'reflex-rank');row.className='reflex-rank'+(i===0?' winner':'');const name=el('b',(i+1)+'. '+seatName(state,p.slot));const splits=el('small',p.attempts.map(a=>a.ms+(a.status==='hit'?'':'*')).join(' + '));const total=el('strong',p.ms+' ms');row.append(name,splits,total);if(r.previewRewards)row.append(el('span','+'+(p.status==='hit'?((r.prizes??[60,45,30,15])[i]||0):0)+' KA'));table.append(row);}info.append(table);info.append(el('small',r.previewRewards?'Ödüller sunucu tarafından haritaya dönüşte verilecek.':r.autoAdvance?'Haritaya dönülüyor…':'Test sonucu · ödül henüz dağıtılmıyor.'));}
   else if(r.phase==='intermission'){priorButton?.remove();info.append(el('small','Sonraki turda yeniden yeşili yakala.'));}else{const b=priorButton||el('button','BAS · E','reflex-press');b.disabled=!s.connected||r.players.find(p=>p.slot===s.you)?.status!=='waiting';b.onclick=attempt;if(!priorButton)host.append(b);}
  }
  function render(renderer,t=performance.now()){ if(!enabled)return false;const activeCamera=hallCamera.frame(renderer);

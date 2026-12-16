@@ -1,6 +1,6 @@
 // Crown-only landscape. Original procedural geometry; no external models.
 // All stop IDs, route positions, and rules remain owned by arena-world-layout / server.
-import {zone,zones} from './crown-ui.mjs?v=12';
+import {zone,zones} from './crown-ui.mjs?v=starlight1';
 import {routeAtDistance,routeLength,nodes as classicNodes} from './arena-world-layout.mjs?v=7';
 import {crownRoadLanes} from './crown-routes.mjs?v=42';
 import {biomeSurfaceStyle,applyCrownTerrainSurface} from './crown-terrain-surface.mjs?v=1';
@@ -297,6 +297,19 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  }
  // Curated smaller locations. Each stays inside its reserved horizontal footprint.
  function market(g){
+  const merchant=new T.Group();g.add(merchant);
+  merchant.position.set(0,.27,-.06);
+  const velvet=material('#563374'),amber=material('#ffc568',{emissive:'#80401a'});
+  mesh(orb,velvet,merchant,0,.28,0,.23,.29,.17);
+  mesh(orb,material('#32233e'),merchant,0,.57,0,.22,.21,.19);
+  for(const side of [-1,1])mesh(orb,amber,merchant,.08*side,.58,.175,.031,.046,.021);
+  disc(merchant,'#db9652',0,.73,0,.27,.055);
+  crystal(merchant,'#b25591',0,.8,0,.16,.14,.16);
+  const hand=mesh(orb,amber,merchant,.26,.37,.12,.07,.08,.07);
+  animated.push(t=>{
+   merchant.rotation.y=.32*Math.sin(t*1.6);
+   hand.position.y=.39+.19*Math.max(0,Math.sin(t*1.2))+.05*Math.sin(t*9);
+  });
   box(g,'#b99062',0,.12,0,1.65,.22,1.35);
   for(const x of [-.65,.65])for(const z of [-.48,.48])disc(g,'#765442',x,.70,z,.065,1.16);
   const awning=geometry(new T.PlaneGeometry(1.66,1.35,12,6));awning.rotateX(-Math.PI/2);const a=awning.attributes.position;

@@ -1,5 +1,5 @@
-import {combat} from './crown-combat.mjs';
-import {zone,colors} from './crown-ui.mjs?v=festival1';
+import {combat} from './crown-combat.mjs?v=starlight1';
+import {zone,colors} from './crown-ui.mjs?v=starlight1';
 // Client-only presentation. No economy or game timing changes.
 const itemEffects=[
  ['#e9bbff','orbit'],['#ffb56e','rise'],['#8ee8ff','crystal'],['#c8a6ff','orbit'],
@@ -256,8 +256,8 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    const o=pool[used++];o.visible=true;o.geometry=geos[k];o.material=paints[m];
    o.position.set(x,y,z);o.scale.set(w*s,b*s,d*s);o.rotation.set(rx,ry,rz);
   }
-  if(cue.blocked&&target&&u>.38){
-   const f=Math.min(1,(u-.38)/.62);
+  if(cue.blocked&&target&&u>.62){
+   const f=Math.min(1,(u-.62)/.38);
    for(let i=0;i<3;i++)part('ring',2,delta.x,delta.y+.65+i*.36,delta.z,.82+.13*f,.82+.13*f,.82+.13*f,Math.PI/2,0,a);
   }else if(id===0||id===7){
    for(let i=0;i<(id===0?2:3);i++){

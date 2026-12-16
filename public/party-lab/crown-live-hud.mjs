@@ -24,7 +24,7 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
  const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text??'';if(cls)n.className=cls;parent.append(n);return n};
  const button=(text,fn,parent,cls,disabled=false)=>{const b=el('button',text,parent,cls);b.type='button';b.disabled=disabled;b.onclick=fn;return b};
  let selected=null,context='',pending=false,ticket=0,latest=null,lastKey=null,guideOpen=false;
- function hide(){root.hidden=true;root.replaceChildren();selected=null;latest=null;context='';lastKey=null;pending=false;ticket++;guideOpen=false;document.body.classList.remove('kp-hud-mode');}
+ function hide(){root.hidden=true;root.dataset.aim='';root.replaceChildren();selected=null;latest=null;context='';lastKey=null;pending=false;ticket++;guideOpen=false;document.body.classList.remove('kp-hud-mode');}
  function update(s,shopping=false,force=false){
   const h=liveHudState(s);if(!h){hide();return;}
   const {e,p,mine,responding,canUse,atStop}=h;
@@ -33,7 +33,7 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
   if(!canUse||!p.items.includes(selected))selected=null;
   latest={s,shopping};root.hidden=false;root.dataset.shopping=String(shopping);document.body.classList.add('kp-hud-mode');
   const key=JSON.stringify([next,s.round,s.maxRounds,e.serial,e.used,e.duel,e.offer,p,s.activeSlot,s.players.map(q=>[q.slot,q.name,q.online,q.node]),e.players.map(q=>[q.slot,q.cash,q.crowns,q.wins,q.shield,q.hp,q.protected]),e.crowns,e.traps,e.chaos,shopping,selected,pending,guideOpen]);
-  if(!force&&key===lastKey)return;lastKey=key;root.replaceChildren();
+  if(!force&&key===lastKey)return;lastKey=key;root.replaceChildren();root.dataset.aim=selected??"";
   const who=slot=>s.players.find(q=>q.slot===slot)?.name||'Oyuncu '+(slot+1);
   const act=(action,extra={})=>{
    if(pending)return;pending=true;const n=++ticket,prior=context;update(s,shopping,true);
@@ -76,7 +76,11 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
     const detail=cardDetails(item.id),blocked=cardBlockReason(item.id,p);
     el('small',detail.category+' · '+detail.timing,choice,'kp-card-timing');if(blocked)el('small',blocked,choice,'kp-card-blocked');
     const row=el('div','',choice,'kp-hud-buttons');
-    if([2,3,5,10,13].includes(item.id))for(const q of e.players.filter(q=>q.slot!==s.you))button(who(q.slot)+' · '+(q.hp??100)+' ♥'+(q.shield?' · Kalkan':''),()=>act('use',{item:item.id,toSlot:q.slot}),row,'',pending||!!p.targets&&!p.targets[item.id].includes(q.slot));
+    if(item.id===14&&!blocked){
+     const names=(p.targets?.[14]??[]).map(who);
+     if(names.length)el('small','Etki alanı · '+names.join(', '),choice,'kp-area-targets');
+    }
+    if([2,3,5,10,13].includes(item.id))for(const q of e.players.filter(q=>q.slot!==s.you))button(who(q.slot)+' · #'+(s.players.find(a=>a.slot===q.slot)?.node??'–')+' · '+(q.hp??100)+' ♥'+(q.shield?' · Kalkan':''),()=>act('use',{item:item.id,toSlot:q.slot}),row,'',pending||!!p.targets&&!p.targets[item.id].includes(q.slot));
     else if([8,11].includes(item.id)){const start=s.players.find(q=>q.slot===s.you)?.node;const shown=new Set(),full=e.traps.filter(t=>t.slot===p.slot).length>=2;
      if(full)el('small','Haritada en fazla iki tuzağın olabilir.',choice);
      for(const side of [false,true])for(const offset of [1,2,3]){

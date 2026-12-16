@@ -1,5 +1,8 @@
 // Original event motifs. Frequencies, duration, envelope and timbre are independent of play logic.
 const cues={
+ item10:[[784,1319,1760],.082,'triangle'],item11:[[196,147,98],.12],
+ item12:[[440,554,659,880],.19],item13:[[1480,988,494],.105,'triangle'],
+ item14:[[165,110,82,55],.14,'triangle'],item15:[[1046,784,523,784,1046],.11],
  contract:[[523,659,784,1046],.18,'triangle'],
  passage:[[330,494,659,988],.24,'sine'],
  trap:[[165,110,82],.16,'triangle'],spawn:[[659,988,1319],.21],
@@ -158,6 +161,10 @@ export function score(host=document.querySelector('.tools')){
   if(!Object.hasOwn(cues,id)||!Number.isFinite(scale)||scale<=0)return;
   if(id==='crown'){
    for(const [i,f] of [196,294,392,494].entries())tone(f,1.35,'triangle',.06*i,'fx',.024,f);
+  }
+  if(['item10','item13','item14'].includes(id)){
+   tone(174,.21,'triangle',.744,'fx',.09,48);
+   tone(id==='item13'?1760:740,.12,'sine',.752,'fx',.035,196);
   }
   if(id==='gain'||id==='win')tone(392,.46,'sine',.14,'fx',.025,784);
   if(id==='crown')cues.spawn[0].forEach((n,i)=>tone(n,.27,'sine',1.2+i*.15,'fx',.045,n));

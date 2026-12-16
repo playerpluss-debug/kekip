@@ -172,7 +172,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    if(await page.locator('#crown-shop').isVisible()){
     const shop=page.locator('#crown-shop'),strip=shop.locator('.kp-shop-strip button');
     assert.equal(await strip.count(),16);
-    assert.equal(await strip.locator('svg.kp-relief-art').count(),10);
+    assert.equal(await strip.locator('svg.kp-relief-art').count(),16);
     assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);
     assert.equal(await shop.locator('.kp-shop-strip button[aria-pressed="true"]').count(),1);
 

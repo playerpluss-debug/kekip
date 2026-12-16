@@ -3,41 +3,58 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
 (async()=>{
  const app=express(),out='kekipoly-review';fs.mkdirSync(out,{recursive:true});
  app.use('/three',express.static('node_modules/three'));
- app.get('/qa',(_,res)=>res.type('html').send('<meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/","https://cdn.jsdelivr.net/npm/three@0.170.0/":"/three/"}}</script>'+fs.readFileSync('public/party-lab/arena-world-preview.html','utf8').match(/<style[\s\S]*?<\/style>/g).join('')+'<link rel="stylesheet" href="/party-lab/arena-world-modern.css"><link rel="stylesheet" href="/party-lab/kekipoly.css"><link rel="stylesheet" href="/party-lab/crown.css"><link rel="stylesheet" href="/party-lab/crown-halls.css"><body class="live-arena reflex-active"><canvas id="view"></canvas>'));
+ app.get('/qa',(_,res)=>res.type('html').send('<meta name="viewport" content="width=device-width,initial-scale=1"><script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/","https://cdn.jsdelivr.net/npm/three@0.170.0/":"/three/"}}</script>'+fs.readFileSync('public/party-lab/arena-world-preview.html','utf8').match(/<style[\s\S]*?<\/style>/g).join('')+'<link rel="stylesheet" href="/party-lab/arena-world-modern.css"><link rel="stylesheet" href="/party-lab/kekipoly.css"><link rel="stylesheet" href="/party-lab/crown.css"><link rel="stylesheet" href="/party-lab/crown-halls.css"><link rel="stylesheet" href="/party-lab/crown-festival.css"><body class="live-arena reflex-active"><canvas id="view"></canvas>'));
  app.use(express.static('public'));const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
- const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
+ const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try{
  const page=await b.newPage({viewport:{width:900,height:600}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto('http://127.0.0.1:'+server.address().port+'/qa');
+ page.on("response",r=>{if(r.status()>=400)console.log(r.url().slice(0,150))});await page.goto('http://127.0.0.1:'+server.address().port+'/qa');
  await page.evaluate(async()=>{window.T=await import('three');window.renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true})});
+ await page.evaluate(async()=>{
+ const {loadBoardActor}=await import('/party-lab/arena-world-actor.mjs'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ window.avatars=[];
+ for(let i=0;i<8;i++)avatars.push(await loadBoardActor({THREE:T,loader:new GLTFLoader(),character:i%2?'gece':'golge',appearance:{character:i%2?'gece':'golge',preview:{hair:{style:i%2?'bunsNatural':'shortCurls',color:i<4?'espresso':'black',fit:[1,1,1,0,0]}}},useAccount:false,signal:new AbortController().signal}));
+ for(const avatar of avatars)if(!avatar.stats.model||avatar.stats.warnings?.some(w=>String(w).includes('Maç saçı')))throw Error('Avatar load failed');
+ window.cast=avatars.map(a=>{const p=new T.Group();p.add(a.root);return p});
+ });
  for(const kind of ['reflex','color','length','timing','luck','glass','balance','ice']){
   const api=require('../arena-world-'+kind),create=Object.entries(api).find(([k])=>k.startsWith('create'))[1];
-  let clock=1000;const game=create({slots:[0,1],now:()=>clock});
-  const s={players:[{slot:0,name:'Melih'},{slot:1,name:'Ece'}],you:0,connected:true,[kind]:game.snapshot(0)};
+  let clock=1000;const game=create({slots:[0,1,2,3,4,5,6,7],now:()=>clock});
+  if(['timing','length','color'].includes(kind)){
+   for(let j=0;j<3;j++){
+    const r=game.snapshot(0);
+    if(['lit','active'].includes(r.phase))break;
+    clock=(r.endsAt??r.startsAt??clock+2000)+1;game.tick();
+   }
+   console.log(kind,game.snapshot(0).phase);
+  }
+  const s={players:Array.from({length:8},(_,slot)=>({slot,name:'Oyuncu '+slot})),you:0,connected:true,[kind]:game.snapshot(0)};
   for(const mobile of [false,true]){
    await page.setViewportSize(mobile?{width:390,height:844}:{width:900,height:600});
    await page.evaluate(async({kind,s})=>{
     const module=await import('/party-lab/arena-world-'+kind+'.mjs');
     const host=document.createElement('section');host.id=kind+'-panel';document.body.append(host);
     const create=module['create'+kind[0].toUpperCase()+kind.slice(1)+'Hall'];
-    const noop=()=>{},hall=create(T,{host,input:noop,press:noop,move:noop,choose:noop,getPawn:()=>null,getActor:()=>null});
+    const noop=()=>{},hall=create(T,{host,input:noop,press:noop,move:noop,choose:noop,getPawn:i=>cast[i],getActor:i=>avatars[i]});
     renderer.setSize(innerWidth,innerHeight);hall.update(s);
     if(!hall.render(renderer,performance.now())||renderer.info.render.calls===0)throw Error(kind);
     const rect=host.getBoundingClientRect();if(rect.width<=0||rect.height<=0||rect.left<-.5||rect.top<-.5||rect.right>innerWidth+.5||rect.bottom>innerHeight+.5)throw Error(kind+' HUD outside viewport');
     for(const control of host.querySelectorAll('button:not(:disabled),.glass-stick,.luck-stick')){const b=control.getBoundingClientRect();if(b.width&&b.height&&(b.left<-.5||b.top<-.5||b.right>innerWidth+.5||b.bottom>innerHeight+.5))throw Error(kind+' control outside viewport: '+control.className);}
-    window.cleanup=()=>{hall.dispose();host.remove()};
+    window.redraw=()=>hall.render(renderer,performance.now());window.cleanup=()=>{hall.dispose();host.remove()};
    },{kind,s});
+   await page.waitForTimeout(120);
+   await page.evaluate(()=>window.redraw());
    await page.screenshot({path:out+'/'+kind+(mobile?'-mobile':'')+'.png'});await page.evaluate(()=>cleanup());
   }
   console.log(kind,'desktop + mobile');
  }
- // Check the real ceremony renderer with an eight-seat tied fixture.
+ // Exercise both real rigs with a tied eight-seat podium.
  await page.evaluate(()=>{document.body.classList.remove('reflex-active','kp-clock-visible');document.body.classList.add('kp-final');});
  for(const mobile of [false,true]){
   await page.setViewportSize(mobile?{width:390,height:844}:{width:1100,height:760});
   await page.evaluate(async()=>{
    const {createFinalPodium}=await import('/party-lab/crown-podium.mjs');
-   const scene=new T.Scene(),pawns=Array.from({length:8},(_,i)=>{const p=new T.Group();const body=new T.Mesh(new T.CapsuleGeometry(.25,1,4,8),new T.MeshStandardMaterial({color:i%2?'#b18be5':'#7db7d6'}));body.position.y=.8;p.add(body);p.position.set(i,0,-2);scene.add(p);return p});
+   const scene=new T.Scene(),pawns=Array.from({length:8},(_,i)=>{const p=new T.Group();p.add(avatars[i].root);p.position.set(i,0,-2);scene.add(p);return p});
    const podium=createFinalPodium(T,true),originals=pawns.map(p=>p.position.clone());
    renderer.setSize(innerWidth,innerHeight);
    const panel=document.createElement('aside');panel.id='economy-panel';panel.className='race';panel.dataset.final='true';panel.style.cssText=innerWidth<=650?'position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:40vh;max-height:none':'position:fixed;right:0;left:auto;top:0;bottom:0;width:30%;height:100%;max-height:none';document.body.append(panel);
@@ -54,10 +71,10 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
      inspected++;
     }render(world,camera);
    };
-   try{if(!podium.render(renderer,{getPawn:i=>pawns[i]},performance.now(),{id:'fixture',ranking:pawns.map((_,slot)=>({slot,rank:slot<2?1:slot+1}))})||inspected!==8)throw Error('Final podium did not render every seat');}
+   try{if(!podium.render(renderer,{getPawn:i=>pawns[i],getActor:i=>avatars[i]},performance.now(),{id:'fixture',ranking:pawns.map((_,slot)=>({slot,rank:slot<2?1:slot+1}))})||inspected!==8)throw Error('Final podium did not render every seat');}
    finally{renderer.render=render;}
    for(let i=0;i<pawns.length;i++)if(pawns[i].parent!==scene||!pawns[i].position.equals(originals[i]))throw Error('Final ceremony failed to restore pawn');
-   window.cleanup=()=>{panel.remove();podium.dispose();for(const p of pawns)p.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})};
+   window.cleanup=()=>{panel.remove();podium.dispose()};
   });
   await page.screenshot({path:out+'/final-fixture'+(mobile?'-mobile':'')+'.png'});await page.evaluate(()=>cleanup());
  }

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=43';
+import {loadBoardActor} from './arena-world-actor.mjs?v=starlight1';
 // A shared renderer animates only visible outfits. Loading is serialized.
 export function createLobbyPortraits(){
  let renderer=null,closed=false,queue=Promise.resolve();const cache=new Map(),abort=new AbortController();
@@ -18,7 +18,10 @@ export function createLobbyPortraits(){
  function paint(entry,t){
   const began=performance.now();
   const {actor,camera,scene,views}=entry;
-  actor.update({mode:'idle',dt:Math.min(.1,(t-entry.last)/1000),heading:still.matches?0:.10*Math.sin(t*.001)});
+  const phase=t*.001+(actor.character==='gece'?0:2.4);
+  const wave=phase%9;
+  actor.update({mode:'idle',dt:Math.min(.1,(t-entry.last)/1000),heading:still.matches?0:.14*Math.sin(phase),
+   gesture:!still.matches&&wave<2.3?{kind:'wave',age:wave}:null});
   entry.last=t;renderer.render(scene,camera);
   for(const canvas of views){
    const g=canvas.getContext('2d');g.clearRect(0,0,192,225);g.drawImage(renderer.domElement,0,0);

@@ -38,8 +38,11 @@ export function createBoardDice(T,scene,{still=typeof matchMedia==='function'&&m
  body.position.y=Math.max(.82,support+.10)+(still?0:bounce);
  halo.scale.setScalar(still?1:1+(a===0?.04:.14)*(1-u)*(1-a));
  const impact=t<.467?0:Math.max(0,1-(t-a)*duration/220);
+ purple.emissiveIntensity=still?1:1+impact*2.4;
+ body.position.x=still?0:.24*Math.sin(Math.PI*t*3)*(1-t);
+ body.position.z=still?0:.17*Math.sin(Math.PI*t*2)*(1-t);
  ripple.visible=!still&&impact>0&&t<1;
  if(ripple.visible){ripple.scale.setScalar(1+.54*(1-impact));rippleMat.opacity=.54*impact}
  if(t<1)return null;body.quaternion.copy(final);body.position.y=.82;halo.scale.setScalar(1);ripple.visible=false;const value=roll.value;roll=null;return value;}
- return {root,body,start,update,reset(){roll=null;root.visible=false;body.quaternion.identity();halo.scale.setScalar(1);ripple.visible=false;},hide(){if(!roll)root.visible=false;},topValue(){const face=DICE_FACES.reduce((best,f)=>new T.Vector3(...f.axis).applyQuaternion(body.quaternion).y>new T.Vector3(...best.axis).applyQuaternion(body.quaternion).y?f:best);return face.value;},dispose(){root.removeFromParent();const gs=new Set(),ms=new Set();root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material)});for(const g of gs)g.dispose();for(const m of ms)m.dispose();}};
+ return {root,body,start,update,reset(){roll=null;root.visible=false;body.position.x=body.position.z=0;purple.emissiveIntensity=1;body.quaternion.identity();halo.scale.setScalar(1);ripple.visible=false;},hide(){if(!roll)root.visible=false;},topValue(){const face=DICE_FACES.reduce((best,f)=>new T.Vector3(...f.axis).applyQuaternion(body.quaternion).y>new T.Vector3(...best.axis).applyQuaternion(body.quaternion).y?f:best);return face.value;},dispose(){root.removeFromParent();const gs=new Set(),ms=new Set();root.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material)});for(const g of gs)g.dispose();for(const m of ms)m.dispose();}};
 }

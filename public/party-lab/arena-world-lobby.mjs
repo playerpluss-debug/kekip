@@ -1,4 +1,4 @@
-import {score} from './kekipoly-score.mjs?v=56';
+import {score} from './kekipoly-score.mjs?v=starlight1';
 const lobbyAudio=score(document.querySelector('.lobby-top'));
 lobbyAudio.theme(0,3);
 window.addEventListener('pagehide',()=>lobbyAudio.dispose(),{once:true});
@@ -7,7 +7,7 @@ const messages={ACCOUNT_REQUIRED:'Önce KEKIP hesabına giriş yap.',ARENA_UNAVA
 function normalizeInvite(raw){let code=String(raw??'').trim();if(/^https?:\/\//i.test(code)){const m=code.match(/[?&]room=([A-Fa-f0-9]{16})(?=[&#]|$)/);code=m?.[1]??'';}code=code.replace(/[\s-]/g,'').toUpperCase();return /^[A-F0-9]{16}$/.test(code)?code:null;}
 let room=null,busy=false,connected=false,session=0,request=0,invite=normalizeInvite(new URLSearchParams(location.search).get('room'))||'';
 if(/^[A-F0-9]{16}$/.test(invite))$('code').value=invite;
-let portraitTask=null,portraitManager=null,closed=false;function getPortrait(p,canvas){portraitTask??=import('./arena-world-lobby-portraits.mjs?v=5').then(m=>{if(closed)throw Error('Kapalı');return portraitManager=m.createLobbyPortraits();});return portraitTask.then(m=>m.get(p,canvas));}const embedded=window.parent!==window;const seats=new Map();let seatRoom=null;if(embedded){document.body.classList.add('embedded-lobby');$('city-back').onclick=e=>{e.preventDefault();window.parent.postMessage({type:'kekipoly-close'},location.origin);};}
+let portraitTask=null,portraitManager=null,closed=false;function getPortrait(p,canvas){portraitTask??=import('./arena-world-lobby-portraits.mjs?v=starlight1').then(m=>{if(closed)throw Error('Kapalı');return portraitManager=m.createLobbyPortraits();});return portraitTask.then(m=>m.get(p,canvas));}const embedded=window.parent!==window;const seats=new Map();let seatRoom=null;if(embedded){document.body.classList.add('embedded-lobby');$('city-back').onclick=e=>{e.preventDefault();window.parent.postMessage({type:'kekipoly-close'},location.origin);};}
 const status=t=>$('status').textContent=t;
 const modeInfo={5:'5 tur · 60 KA başlangıç · 60 KA / taç',10:'10 tur · 50 KA başlangıç · 65 KA / taç',15:'15 tur · 50 KA başlangıç · 80 KA / taç'};
 $('rounds').onchange=()=>{$('mode-info').textContent=modeInfo[$('rounds').value]};

@@ -136,3 +136,26 @@ body.kp-paying .kp-awards{touch-action:pan-y;overscroll-behavior:contain}
 }
 body.live-arena.reflex-active .kp-cue{pointer-events:none}
 body.live-arena:has(#crown-arrival:not([hidden])) .kp-cue{visibility:hidden}
+
+.kp-area-targets{display:block;overflow-wrap:anywhere;color:#ffdb98;line-height:1.35}
+@media(prefers-reduced-motion:no-preference){
+}
+/* Keep the square puzzle and its key map in the same order at all widths. */
+body.live-arena.reflex-active #color-panel .color-grid{grid-template-columns:repeat(3,minmax(44px,1fr));width:min(184px,52vw);gap:4px}
+body.live-arena.reflex-active #color-panel .color-cell{height:44px;min-height:44px}
+body.live-arena.reflex-active #color-panel:not([data-phase=results]):not([hidden]){width:min(396px,96vw)}
+body.live-arena.reflex-active #color-panel h2{max-width:125px;font-size:14px;line-height:1.3}
+body.live-arena.reflex-active #color-panel .color-clock{display:none}
+body.live-arena.reflex-active #timing-panel:not([data-phase=results]) .length-heading{display:none}
+body.live-arena.reflex-active #timing-panel .timing-press{background:linear-gradient(#ffe3a2,#e29a52);color:#352043;box-shadow:inset 0 -4px #ae5f45,0 0 18px #ffb74033;border:0;font-weight:900}
+body.live-arena.reflex-active #timing-panel .timing-press:disabled{background:#b8f6d7;box-shadow:inset 0 -4px #59888c}
+body.live-arena.reflex-active .reflex-status span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:520px){
+ body.live-arena.reflex-active #color-panel .color-grid{grid-template-columns:repeat(9,1fr);width:100%}
+ body.live-arena.reflex-active #color-panel h2{display:none}
+ body.live-arena.reflex-active #color-panel:not([data-phase=results]):not([hidden]){width:min(520px,96vw)}
+}
+@media(prefers-reduced-motion:no-preference){
+ body.live-arena .kp-intro .kp-intro-roster>*{animation:kp-in-seat .24s ease-out both}
+ @keyframes kp-in-seat{from{opacity:.15;filter:brightness(1.8)}to{opacity:1;filter:none}}
+}

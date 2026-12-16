@@ -161,3 +161,9 @@ main,.embedded-lobby main{height:100dvh;max-width:1120px;min-height:0;display:fl
  #room #talk{min-width:0}
  #room #talk button{flex:0 0 auto}
 }
+#players .seat.ready .seat-state{color:#a8ffe2;background:#105242;border:1px solid #56daa3;border-radius:20px;padding:2px 7px}
+#players .seat:not(.empty) .seat-portrait{background:radial-gradient(ellipse at 50% 80%,#9366d668,transparent 72%)}
+@media(prefers-reduced-motion:no-preference){
+ #players .seat.ready .seat-portrait{animation:kp-lit 2.7s ease-in-out infinite alternate}
+ @keyframes kp-lit{from{box-shadow:inset 0 -5px 14px #55ffc412}to{box-shadow:inset 0 -8px 22px #55ffc446}}
+}

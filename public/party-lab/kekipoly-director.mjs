@@ -1,6 +1,6 @@
 import {openingShot} from './crown-opening-shot.mjs?v=1';
-import {createPodium,createFinalPodium} from './crown-podium.mjs?v=festival1';
-import {score} from './kekipoly-score.mjs?v=78';
+import {createPodium,createFinalPodium} from './crown-podium.mjs?v=starlight1';
+import {score} from './kekipoly-score.mjs?v=starlight1';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs?v=festival1';
 
@@ -98,6 +98,10 @@ export function direct(T,scene,camera){
    eventNo=eco.serial;
    if(eco.event.includes('Taç alındı'))cue(eco.event,'crown');
    else if(eco.event.includes('Final Kaosu'))cue(eco.event,'chaos');
+   else if(eco.itemCue>=10&&eco.used){
+    audio.play('item'+eco.itemCue);
+    if(eco.itemCue===12)cue(eco.event);
+   }
    else if(eco.event.includes('Kalkan'))audio.play('item4');
    else if(eco.event.includes('Tuzak'))audio.play('trap');
    else if(eco.event.includes('alındı'))audio.play('buy');
@@ -155,6 +159,7 @@ export function direct(T,scene,camera){
    if(['wrong','early','miss'].includes(previousStatus))audio.play('miss');
   }
  }
+ let announced=null;
  function frame(t,network){
   for(const [id,{node,start}] of gains){
    const u=(t-start)/1300,pawn=network?.getPawn(id);
@@ -165,6 +170,18 @@ export function direct(T,scene,camera){
    node.style.opacity=String(Math.min(1,4*(1-u)));
   }
   const s=network?.stats;if(!s?.connected){active.visible=false;return}
+  const attack=s.cardCue;
+  if(attack&&attack!==announced&&t-attack.start>=744&&t-attack.start<1500&&game<0){
+   announced=attack;
+   const results=Object.entries(attack.impacts??{}).filter(([,hit])=>hit.damage||hit.blocked);
+   if(results.length){
+    const summary=results.map(([id,hit])=>{
+     const name=s.players.find(q=>q.slot===Number(id))?.name??'Rakip';
+     return Array.from(name).slice(0,12).join('')+' '+(hit.blocked?'◇ Kalkan':hit.reborn?'↻ Liman':'−'+hit.damage+' ♥');
+    });
+    cue(summary.length<=2?summary.join(' · '):results.length+' hedef · '+results.reduce((n,[,hit])=>n+hit.damage,0)+' hasar');
+   }
+  }
   const suppress=seedFrame;seedFrame=false;
   const slot=s.visual.presented,who=s.players.find(p=>p.slot===slot);
   if(opening&&s.opening){
@@ -201,7 +218,7 @@ export function direct(T,scene,camera){
    const p=network.getPawn(player.slot);if(!p)continue;
    v.copy(p.position);v.y+=p.userData.label?.position.y||2;v.project(camera);
    const x=(1+v.x)*innerWidth/2,y=(1-v.y)*innerHeight/2;
-   boxes.push({x:x-17,y:y-16,w:34,h:32});
+   boxes.push({x:x-52,y:y-16,w:104,h:32});
    if(s.visual.rollNumber?.slot===player.slot)boxes.push({x:x-38,y:y-96,w:76,h:76});
   }
   for(const [id,b] of bubbles){

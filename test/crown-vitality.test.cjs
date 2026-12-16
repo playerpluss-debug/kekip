@@ -36,13 +36,16 @@ test('attacks respect range, shield, health and one item per turn',()=>{
  const {seats:[a,b],r,buy,read,use}=setup();
  buy(b,4);assert.ok(use(b,4));r.reset();buy(a,10);
  assert.equal(use(a,10,{toSlot:0}),false);assert.ok(use(a,10,{toSlot:1}));assert.equal(read().players[1].hp,100);assert.equal(read().players[1].shield,false);
+ assert.equal(read().players[0].damage,0);
  assert.equal(use(a,9),false);r.reset();buy(a,10);assert.ok(use(a,10,{toSlot:1}));assert.equal(read().players[1].hp,68);
+ assert.equal(read().players[0].damage,32);
  r.reset();buy(b,12);assert.ok(use(b,12));assert.equal(read().players[1].hp,100);
  const {seats:[x,y],buy:shop,use:cast}=setup();shop(x,14);y.node=25;assert.equal(cast(x,14),false);y.node=2;assert.ok(cast(x,14));
 });
 test('mine cannot stack, hits once on pass, expires after three rounds',()=>{
  const {seats:[a,b],buy,use,r,read}=setup();buy(a,11);assert.ok(use(a,11,{offset:2}));r.reset();
  buy(b,11);assert.equal(use(b,11,{offset:2}),false);b.node=4;r.arrive(b,[2,3,4]);assert.equal(read().players[1].hp,74);assert.equal(read().traps.length,0);
+ assert.equal(read().players[0].damage,26);
  r.reset();assert.ok(use(b,11,{offset:1}));for(let i=0;i<3;i++)r.settle(['0','1'],0);assert.equal(read().traps.length,0);
 });
 test('defeat keeps crowns and inventory, caps cash loss and prevents consecutive focus',()=>{
@@ -53,6 +56,7 @@ test('defeat keeps crowns and inventory, caps cash loss and prevents consecutive
   assert.ok(use(seats[i],10,{toSlot:4}));r.reset();
  }
  const q=read().players[4];assert.equal(victim.node,1);assert.equal(q.hp,100);assert.equal(q.cash,41);assert.deepEqual(q.items,[9]);assert.ok(q.protected);
+ assert.equal(read().players[3].damage,4);assert.equal(read().players[3].knockouts,1);
  r.settle(seats.map(p=>p.id),0);assert.ok(read().players[4].protected);
  r.settle(seats.map(p=>p.id),0);assert.equal(read().players[4].protected,false);
 });
@@ -60,4 +64,15 @@ test('full shop needs matching replacement and payment, winner reward respects c
  const {seats:[a],r,read,buy}=setup();buy(a,8);buy(a,8);a.node=5;r.arrive(a,[5]);
  const req={action:'shop',item:4,replace:1};assert.equal(r.purchase(a,req),false);assert.ok(r.purchase(a,{...req,previous:8}));assert.equal(read().players[0].cash,16);
  r.settle(['0','1'],2);assert.deepEqual(read().players[0].items,[9,4,8]);assert.equal(read().players[0].bonus,'+3 KA');
+});
+test('central gates pay a single crossing bonus per round, even across different routes',()=>{
+ const {seats:[a],r,read}=setup();
+ function cross(from,to){
+  a.node=from;r.roll(a,lo=>lo);a.node=to;r.arrive(a,[to]);
+  const paid=read().event.includes('Yıldız Kapısı');r.reset();return paid;
+ }
+ assert.equal(cross(5,20),true);
+ assert.equal(cross(13,39),false);
+ r.settle(['0','1'],0);
+ assert.equal(cross(13,39),true);
 });

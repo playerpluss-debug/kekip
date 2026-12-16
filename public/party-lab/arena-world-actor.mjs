@@ -28,6 +28,13 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   const root=new T.Group(),visual=new T.Group();root.name='Arena '+character;visual.name='Presentation-only body motion';root.add(visual);visual.add(actor.avatar);
   const scale=.94;root.scale.setScalar(scale);
   let elapsed=0,phase=0,lastMode='idle',lastAir=false,yaw=0,reachSaved=null;
+  const braceBones=['shoulder_L','elbow_L','shoulder_R','elbow_R'].map(n=>actor.model.getObjectByName(n));
+  const saved=braceBones.map(()=>new T.Quaternion());
+  let braced=false;
+  function resetBrace(){
+   if(braced)braceBones.forEach((b,i)=>b?.quaternion.copy(saved[i]));
+   braced=false;
+  }
   const arm=['shoulder_R','elbow_R','wrist_R'].map(n=>actor.model.getObjectByName(n));
   function restoreReach(){if(!reachSaved)return;arm[0].quaternion.copy(reachSaved[0]);arm[1].quaternion.copy(reachSaved[1]);reachSaved=null;root.updateWorldMatrix(true,true);}
   // Short visual CCD reach on the shared arm rig. Never changes gameplay or root position.
@@ -36,16 +43,34 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    for(let pass=0;pass<4;pass++)for(const joint of [arm[1],arm[0]]){joint.getWorldPosition(a);arm[2].getWorldPosition(b);b.sub(a);c.copy(target).sub(a);if(b.lengthSq()<1e-8||c.lengthSq()<1e-8)continue;delta.setFromUnitVectors(b.normalize(),c.normalize());joint.parent.getWorldQuaternion(parent);delta.premultiply(parent.clone().invert()).multiply(parent);joint.quaternion.premultiply(delta).normalize();root.updateWorldMatrix(true,true);}
    arm.slice(0,2).forEach((joint,i)=>{const solved=joint.quaternion.clone();joint.quaternion.copy(reachSaved[i]).slerp(solved,weight);});root.updateWorldMatrix(true,true);return true;
   }
+  // Interpolate the rig only on changes of locomotion. All clothing follows the same bones.
+  const joints=[];
+  actor.model.traverse(b=>{if(b.isBone&&/shoulder|elbow|hip|thigh|knee|ankle|spine/i.test(b.name))joints.push([b,b.quaternion.clone()])});
+  let transition=1;
+  function blendGait(dt){
+   if(transition>=1)return;
+   transition=Math.min(1,transition+dt/.135);
+   const mix=transition*transition*(3-2*transition);
+   for(const [joint,from] of joints)joint.quaternion.slerp(from,1-mix);
+  }
   const duration=mode=>mode==='run'?(running?.profile?.duration||.82):mode==='walk'?(walking?.profile?.duration||actor.walkDuration||1.12):1;
   function update({front=false,dt=0,mode='idle',heading=0,speed=0,air=null,gesture=null,choreography=null}={}){
-   if(closed)return;emotes?.restore();dt=Number.isFinite(dt)?Math.min(.1,Math.max(0,dt)):0;elapsed+=dt;
+   if(closed)return;restoreReach();resetBrace();emotes?.restore();dt=Number.isFinite(dt)?Math.min(.1,Math.max(0,dt)):0;elapsed+=dt;
    // Restore the base standing pose immediately after a gait or airborne pose.
    // Keep the breathing loop alive even while an external gait overlays it.
    const airborne=!!air&&['jump','fall','land'].includes(air.kind);
+   if(front||!dt)transition=1;
+   else if(lastMode!==mode||lastAir!==airborne){
+    for(const [joint,from] of joints)from.copy(joint.quaternion);
+    transition=0;
+   }
    const resetGround=!airborne&&(lastAir||(lastMode!=='idle'&&mode==='idle'));
    lastAir=airborne;
    const idlePhase=(elapsed/3.2)%1;
    // The nested visual group leaves the authoritative pawn and actor root untouched.
+   const retreat=choreography?.recoil||0;
+   visual.position.x=-Math.sin(heading)*retreat;
+   visual.position.z=-Math.cos(heading)*retreat;
    visual.position.y=mode==='idle'&&!air?(choreography?.lift??0):0;
    visual.rotation.x=mode==='idle'&&!air?(choreography?.pitch??0):0;
    visual.rotation.z=mode==='idle'&&!air?(choreography?.lean??0):0;
@@ -61,11 +86,22 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
     const time=air.kind==='land'?JUMP.prepare+JUMP.air+u*JUMP.land:air.kind==='fall'?JUMP.prepare+JUMP.air*.5:JUMP.prepare+u*JUMP.air;
     if(character==='gece'){actor.update({action:'jump',yaw,phase:time/JUMP.duration,faceTime:elapsed,dt});}
     else{const pose=jumpPose(time,'run');pose.root=[0,0,0];if(air.kind==='fall'){for(const side of ['left','right']){pose.joints[side+'_shoulder']=[-.68,0,side==='left'?.55:-.55];pose.joints[side+'_elbow']=[-.42,0,0];}}actor.update({pose,yaw,faceTime:elapsed});}
-    return;
+    blendGait(dt);return;
    }
    if(character==='gece'){const action=mode==='idle'||(mode==='walk'&&walking)||(mode==='run'&&running)?'idle':mode;actor.update({action,yaw,phase:action==='idle'?idlePhase:phase,faceTime:elapsed,dt,immediate:front||resetGround});if(mode==='walk'&&walking)walking.apply(phase);}
    else{const pose=mode==='run'?runPose(phase*.82):mode==='walk'?walkPose(phase*1.12):idlePose(elapsed);actor.update({pose,yaw,faceTime:elapsed,walkPhase:mode==='walk'?phase:null,calibratedWalk:mode==='walk',standingIdle:mode==='idle',idlePose:mode==='idle'?pose:null});}
    if(mode==='run'&&running)running.apply(phase);
+   blendGait(dt);
+   if(choreography?.brace){
+    braced=true;
+    braceBones.forEach((bone,i)=>{
+     if(!bone)return;
+     saved[i].copy(bone.quaternion);
+     const k=choreography.brace;
+     bone.rotateX((i%2?-.72:-.49)*k);
+     bone.rotateZ((i<2?1:-1)*(i%2?.16:.41)*k);
+    });
+   }
    if(gesture&&mode==='idle')emotes?.apply(gesture.kind,gesture.age);
   }
   update({dt:0});

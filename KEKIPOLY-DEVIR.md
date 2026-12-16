@@ -1,15 +1,9 @@
-# KEKIPOLY · 16 Aralık 2026
+# KEKIPOLY · Yıldız Kapısı · 16 Aralık 2026
 
-GitHub main a23e047 üzerinden hazırlandı. Render yayını kullanıcıda. City mağazası, hesaplar ve ses dağıtımı değişmedi.
+Temel sürüm 0a9e1ae. İstemci sürümü starlight1. Render yayını kullanıcıda. City, hesap, CDN ve kayıtlı kombin verileri değişmedi.
 
-## Uygulananlar
-
-- arena-world-crown.js, arena-world-turns.js, arena-world-sync.js, crown-routes.cjs ve crown-vitality.cjs sunucu kurallarını taşır. 44 durak, 7 yeni tek yönlü hat, bir zarda birden fazla kavşak, 60 sn karar ve kopunca en fazla 4,5 sn kavşak beklemesi. Süre dolduğunda kalan adımlar ana yoldan gider. Koşullu geçişler yürüyüş sayacına dahil edilmez.
-- 100 can, limanda yeniden doğuş, en çok 15 KA ceza, sonraki turun sonuna kadar koruma. Turda iki doğrudan isabet girişimi, oyuncu başına iki tuzak, üç tur ömür. Kart sayısı 16. Saldırı menzili kalıcı yolların iki yönlü adım uzaklığıdır. Ödüller sunucuda hesaplanır.
-- public/party-lab altındaki arena-world, crown ve kekipoly modüllerinde geçiş, kamera, 8 salonun dekoru, portreler, savaş, tüccar ve podyum güncellendi. Dosya listesi bu değişikliğin GitHub karşılaştırmasındadır. İstemci giriş sürümü festival1.
-
-## Doğrulama ve devam
-
-- node --test test/crown-*.test.* test/arena-world-*.test.* ile 214/214 geçti. Socket.IO üzerinden 2, 4, 6, 8 istemci ve ayrıca yeni kurallarla 8 istemci 10 tur sınandı.
-- scripts/arena-world-live-browser.cjs iki Chromium oturumunda lobi, harita, takip, rota, kopma, hazırlık ve ilk mini oyun girişini geçti. Tüccar 320, 390, 1100 px genişlikte sınandı. Ayrı WebGL sahne denemelerinde sekiz oyun ve iki karakterli sonuç ekranı incelendi. Bunlar fiziksel cihaz veya sekiz kişilik görsel kabul değildir.
-- Sırada fiziksel telefonlarda dokunmatik kontrol, gecikmeli ağda çoklu kavşak ve saldırı takibi, farklı kombinlerde sekiz kişilik final, ses ve uzun maç dengesi var. Gerçek oyuncularda özellikle hasar, ödül ve hareket sürelerini değerlendir. Sunucu yeniden başlatılınca aktif maçlar kalıcı depodan geri yüklenmez.
+- arena-world-crown.js iki merkez geçişinde tur başına oyuncu başına tek ödeme yapar. 5→20 ve 13→39 aynı hakkı kullanır. Normal ödül 5 KA, taçta geride kalan için 9 KA. Doğuş korumasında ödeme yok. Hasar hesabı kalkanı ve kalan canı dikkate alır.
+- public/party-lab altında crown-constellation, crown-combat, crown-live-hud, crown-route-choice, arena-world-sync, arena-world-actor ve ilişkili sunum dosyaları köprüleri, hedefleri, hareketleri, isimleri ve sonuçları işler. Sekiz salon, lobi, zar ve sesler aynı pakettedir. Tam liste için bu commitin dosya farkına bak.
+- test/crown-vitality.test.cjs kapı, mayın, kalkan ve son vuruşu denetler. node --test test/crown-*.test.* test/arena-world-*.test.* ile 215 kontrol geçti. Bu kapsamda 2, 4, 6 ve 8 istemcili yerel Socket.IO maçları çalıştı.
+- scripts/kekipoly-halls.cjs Chromium WebGL ile 8 gerçek Gece/Gölge modeli, iki saç modeli, sekiz salon ve beraberlik içeren finali iki ekran oranında sınadı. Final paneli bu testte yer tutucudur. scripts/arena-world-live-browser.cjs ayrı iki istemcili akış testidir.
+- Fiziksel telefon, WAN gecikmesi, tüm kombinler, gerçek oyuncularla uzun maç dengesi ve işitsel kabul açık. Silah ve hareket sunumları mevcut rig üzerindeki animasyonları kullanır. Sonraki adım özellikle uzak hedef, limana dönüş ve aynı anda birden fazla isabeti gerçek maçta izlemek. Haritanın dış halkası korunuyor.
