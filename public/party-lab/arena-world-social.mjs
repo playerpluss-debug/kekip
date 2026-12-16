@@ -1,12 +1,12 @@
 const RULES={
- reflex:['Refleks','Yeşil sinyal geldiğinde hemen bas. Erken basmak cezalandırılır. En hızlı oyuncu kazanır.','⚡'],
+ reflex:['Refleks','Gong yeşile dönünce vur. Erken vuruş ceza getirir.','⚡'],
  color:['Renk Farkı','Farklı renkteki kareyi bul ve süre dolmadan seç. Doğru cevap ve hız önemlidir.','◈'],
- length:['Hedef Boyu','Hedefe en uygun uzunluğu seç. Doğruluk ve cevap süresi sıralamayı belirler.','↔'],
+ length:['Hedef Boyu','Uzunluğu aklında tut ve aynı boydaki çubuğu bul.','↔'],
  timing:['Tam Zamanında','Gösterilen süreyi aklında tut; sayaç görünmeden doğru anda bas.','◷'],
  luck:['Şans Butonları','Sıran geldiğinde bir butona yaklaş ve seç. Gizli tuzağı seçersen elenirsin.','?'],
  glass:['Cam Geçit','3 × 8 camlı köprüde güvenli camları bul. Düşersen yeniden başlarsın. 150 saniyen var.','◇'],
- balance:['Denge Savaşı','Eğilen platformda dengeni koru. Kenardan düşmeden en uzun süre dayan.','⚖'],
- ice:['Buz Pistinde İtişme','Rakipleri daralan buz pistinden it, kendin pistte kal. Son kalan kazanır.','❄']
+ balance:['Denge Savaşı','İniş dalganla rakipleri it. Dalga 3 saniyede dolar. Zıplayarak savuştur.','⚖'],
+ ice:['Buz Pistinde İtişme','Rakipleri pistten it. Karşılıklı aynı anda iterseniz ikiniz de sekersiniz.','❄']
 };
 const el=(tag,cls,text)=>{const o=document.createElement(tag);if(cls)o.className=cls;if(text!==undefined)o.textContent=text;return o;};
 export function mountBoardSocial({send,ready}){
@@ -30,8 +30,8 @@ export function mountBoardSocial({send,ready}){
   cover.hidden=!connected||!s.intro;if(cover.hidden){introState=null;renderKey='';roundKey=null;waiting=false;readyTicket++;return;}
   const v=s.intro,rule=RULES[v.kind]||['Mini oyun','Hazırlan!','★'];cover.dataset.kind=v.kind;cover.dataset.launch=String(v.launchAt!==null);const nextRound=v.round+':'+v.kind;if(nextRound!==roundKey){roundKey=nextRound;waiting=false;readyTicket++;}introState={...v,you:s.you,offline:s.players.some(p=>!p.online),received:performance.now()};
   const key=JSON.stringify([v.round,v.kind,v.ready,v.launchAt,s.players.map(p=>[p.slot,p.online,p.name,p.appearance?.character])]);if(key!==renderKey){renderKey=key;icon.textContent=rule[2];eyebrow.textContent='TUR '+v.round+' · SIRADAKİ MİNİ OYUN';title.textContent=rule[0];prize.textContent=s.economy?.rewards?'♛ Birincilik  ·  '+s.economy.rewards[0]+' KA  +  kart veya can':'';description.textContent=rule[1]+' '+({
-   reflex:'E veya Boşluk',color:'1–9 veya kareye dokun',length:'1–4 veya seçeneğe dokun',timing:'Boşluk veya ekrandaki düğme',luck:'WASD / joystick · sütuna yaklaş · E veya Bas',
-   glass:'WASD · Shift koş · Boşluk zıpla',balance:'WASD · Shift koş · Boşluk zıpla',ice:'WASD · Shift koş · Boşluk zıpla · E it'
+   reflex:'Dokun, E veya Boşluk',color:'1–9 veya kareye dokun',length:'1–4 veya seçeneğe dokun',timing:'Boşluk veya ekrandaki düğme',luck:'WASD / joystick · sütuna yaklaş · E veya Bas',
+   glass:'Cama dokun veya WASD ve Boşluk kullan',balance:'WASD · Shift koş · Boşluk zıpla',ice:'WASD · Shift koş · Boşluk zıpla · E it'
   })[v.kind];roster.replaceChildren();for(const p of s.players){const r=el('div','kp-intro-player'),badge=el('i','kp-intro-seat',String(p.slot+1)),n=el('span',null,p.name||'Oyuncu '+(p.slot+1)),state=el('b',null,!p.online?'Çevrimdışı':v.ready.includes(p.slot)?'✓ Hazır':'Bekliyor');badge.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][p.slot]);r.classList.toggle('is-ready',v.ready.includes(p.slot)&&p.online);r.classList.toggle('is-self',p.slot===s.you);r.append(badge,n,state);roster.append(r);}button.textContent=v.ready.includes(s.you)?'✓ Hazır · İptal':'Hazırım';button.setAttribute('aria-pressed',String(v.ready.includes(s.you)));}button.disabled=waiting||v.launchAt!==null;if(v.launchAt!==null)button.textContent='Başlıyor…';countdown();
  },dispose(){clearInterval(timer);chat.remove();cover.remove();}};
 }

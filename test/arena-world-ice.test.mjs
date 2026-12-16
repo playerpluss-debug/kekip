@@ -24,3 +24,14 @@ test('board validates credit totals and pays once',()=>{let t=1000;const m=board
  for(const [i,id] of ['a','b','c'].entries()){assert.equal(m.roll(id,{matchId:'board',turn:i+1}).ok,true);t=m.snapshot().motion.endsAt;m.tick();assert.equal(m.propertyAction(id,{matchId:'board',turn:i+1,action:'finish'}).ok,true);}
  const r=[{slot:0,rank:1,kills:1,eliminatedMs:null,eliminatedBy:null,distanceMm:1400,status:'winner'},{slot:1,rank:2,kills:0,eliminatedMs:50000,eliminatedBy:0,distanceMm:8500,status:'eliminated'},{slot:2,rank:3,kills:0,eliminatedMs:25000,eliminatedBy:null,distanceMm:8500,status:'eliminated'}];
  assert.equal(m.completeIce(1,[{...r[0],kills:2},r[1],r[2]]),false);assert.equal(m.completeIce(1,r),true);assert.equal(m.completeIce(1,r),false);assert.equal(m.snapshot().lastMiniGame.kind,'ice');assert.deepEqual(m.snapshot().economy.players.map(p=>p.cash),[660,645,630]);});
+test('facing simultaneous shoves rebound and spend both cooldowns',()=>{
+ const h=setup();h.tick(COUNTDOWN);
+ for(let i=0;i<50&&h.read(0).x-h.read(1).x>1.55;i++){
+  h.input(0,-1,0,true);h.input(1,1,0,true);h.tick();
+ }
+ h.input(0,-1,0,false,true);h.input(1,1,0,false,true);h.tick();
+ const a=h.read(0),b=h.read(1);
+ assert.ok(a.clashAt>0);assert.equal(a.clashAt,b.clashAt);
+ assert.ok(a.vx>0&&b.vx<0);
+ for(const q of [a,b]){assert.equal(q.pushReadyAt,q.clashAt+COOLDOWN);assert.equal(q.pushTarget,null)}
+});

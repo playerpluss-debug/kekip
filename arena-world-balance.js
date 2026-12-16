@@ -34,6 +34,25 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
    if(pass===0){const closing=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(closing>0){const impulse=Math.min(2.8,closing*(elapsed<GRACE?.5:stage==='final'?.76:.68));a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;}}
   }
  }
+ // Landing on the disk sends one shallow wave. Jump over it to evade.
+ // One strongest wave per target per step, with a short stagger immunity.
+ function waves(list,t){
+  const sources=list.filter(p=>p.waveAt===t);
+  if(!sources.length)return;
+  for(const p of list){
+   if(!p.grounded||p.waveAt===t||t-(p.staggerAt??-Infinity)<650)continue;
+   let source=null,d=2.35;
+   for(const q of sources){
+    const r=Math.hypot(p.x-q.x,p.z-q.z);
+    if(r<d&&r>.001){d=r;source=q}
+   }
+   if(!source)continue;
+   const force=Math.min(3.8,(2.35-d)*2.4);
+   p.vx+=force*(p.x-source.x)/d;p.vz+=force*(p.z-source.z)/d;
+   const cap=Math.max(1,Math.hypot(p.vx,p.vz)/8);
+   p.vx/=cap;p.vz/=cap;p.staggerAt=t;
+  }
+ }
  function eliminate(p,elapsed){p.status='eliminated';p.slip=0;p.eliminatedMs=elapsed;p.distanceMm=Math.round(Math.hypot(p.x,p.z)*1000);p.grounded=false;p.vy=Math.min(-.6,p.vy);p.input={x:0,z:0,run:false,until:sim};p.jumpQueued=false;}
  function finish(){phase='results';ranking=[...players.values()].map(p=>({slot:p.slot,eliminatedMs:p.eliminatedMs,distanceMm:p.status==='active'?Math.round(Math.hypot(p.x,p.z)*1000):p.distanceMm})).sort(compareBalance).map((p,i)=>({...p,rank:i+1,status:i===0?'winner':p.eliminatedMs===null?'survivor':'eliminated'}));revision++;}
  function step(t){const dt=STEP/1000,elapsed=t-startsAt,list=living();tilt(list,elapsed,dt);
@@ -52,9 +71,10 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
    const angle=Math.hypot(downhillX,downhillZ),residual=angle>1e-5?((p.vx-v.x*speed)*downhillX+(p.vz-v.z*speed)*downhillZ)/angle:0;
    p.slip=p.grounded?clamp((residual-.35)/2.3,0,1)*clamp((angle-.07)/.19,0,1):0;
    p.x+=p.vx*dt;p.z+=p.vz*dt;
-   if(!p.grounded){p.vy-=GRAVITY*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0;p.grounded=true;}}
+   if(!p.grounded){p.vy-=GRAVITY*dt;p.y+=p.vy*dt;if(p.y<=0){p.y=0;p.vy=0;p.grounded=true;
+     if(elapsed>=GRACE&&Math.hypot(p.x,p.z)<=RADIUS&&t-(p.waveAt??-Infinity)>=3000)p.waveAt=t;}}
   }
-  collide(list,elapsed);
+  collide(list,elapsed);waves(list,t);
   for(const p of list){if((p.grounded||elapsed>=DURATION)&&Math.hypot(p.x,p.z)>RADIUS){if(elapsed<GRACE){const d=Math.hypot(p.x,p.z);p.x*= (RADIUS-.1)/d;p.z*=(RADIUS-.1)/d;p.vx*=.15;p.vz*=.15;}else eliminate(p,elapsed);}}
   for(const p of players.values())if(p.status==='eliminated'&&p.y>-10){p.vy-=GRAVITY*dt;p.y=Math.max(-10,p.y+p.vy*dt);}
   if(living().length<=1){finish();return;}
@@ -67,7 +87,7 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
   tick();if(phase!=='play'||p.status!=='active')return {ok:false,error:'PHASE_LOCKED'};
   const len=Math.max(1,Math.hypot(r.x,r.z));p.seq=r.seq;p.input={x:r.x/len,z:r.z/len,run:r.run,until:now()+TTL};if(r.jump&&p.grounded)p.jumpQueued=true;return {ok:true};
  }
- function snapshot(){return {id,kind:'balance',phase,revision,serverTime:now(),startsAt,endsAt,stage,radius:RADIUS,downhillX,downhillZ,players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,heading:p.heading,grounded:p.grounded,status:p.status,eliminatedMs:p.eliminatedMs,inputSeq:p.seq,slip:p.slip,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
+ function snapshot(){return {id,kind:'balance',phase,revision,serverTime:now(),startsAt,endsAt,stage,radius:RADIUS,downhillX,downhillZ,players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,heading:p.heading,grounded:p.grounded,status:p.status,eliminatedMs:p.eliminatedMs,inputSeq:p.seq,waveAt:p.waveAt??null,staggerAt:p.staggerAt??null,slip:p.slip,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
  // Disconnect cancels intent, not existing physical momentum or game time.
  function clearInput(slot){const p=players.get(slot);if(!p)return;tick();p.input={x:0,z:0,run:false,until:now()};p.jumpQueued=false;}
  return {tick,input,clearInput,snapshot,result:()=>ranking?.map(p=>({...p}))??null};

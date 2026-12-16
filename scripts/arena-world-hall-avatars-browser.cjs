@@ -13,7 +13,7 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  let browser;const errors=[];
  try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
- browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1100,height:760}});
  page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js',r=>r.fulfill({contentType:'application/javascript',headers:{'Access-Control-Allow-Origin':'*'},body:'export * from '+JSON.stringify(origin+'/__three/build/three.module.js')+';'}));
@@ -22,7 +22,10 @@ const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=requi
  await page.waitForFunction(()=>{const a=window.arenaWorldAudit?.network?.visual?.actors;return a&&Object.keys(a).length===2&&Object.values(a).every(p=>p.state==='ready'||p.state==='error');},{},{timeout:240000,polling:500});
  const read=()=>page.evaluate(()=>window.arenaWorldAudit.network);
  const initial=await read();for(const i of [0,1]){assert.equal(initial.visual.actors[i].state,'ready',JSON.stringify(initial.visual.actors[i]));assert.equal(initial.visual.actors[i].character,appearances[i].character);}
- const phase=async(kind,name)=>page.waitForFunction(([k,p])=>window.arenaWorldAudit.network[k]?.phase===p,[kind,name],{timeout:45000,polling:100});
+ const phase=async(kind,name)=>page.waitForFunction(([k,p])=>{
+  const panel=document.getElementById(k+'-panel');
+  return window.arenaWorldAudit.network[k]?.phase===p&&panel?.dataset.phase===p;
+ },[kind,name],{timeout:45000,polling:100});
  const capture=async(name)=>page.screenshot({path:'arena-world-hall-avatars-qa/'+name+'.png',timeout:90000});
  fs.mkdirSync('arena-world-hall-avatars-qa',{recursive:true});start=true;await phase('reflex','dark');
  clock=3600;await phase('reflex','green');await page.waitForFunction(()=>document.querySelector('#reflex-panel').dataset.avatarCount==='2',{},{timeout:45000});const sizes=JSON.parse(await page.locator('#reflex-panel').getAttribute('data-avatar-heights'));assert.equal(sizes.length,2);assert.ok(sizes.every(a=>a.height>=1.5&&a.height<=2.5),JSON.stringify(sizes));assert.equal(await page.locator('#reflex-status').evaluate(e=>getComputedStyle(e).display),'flex');await capture('reflex-gece-golge-desktop');

@@ -1,7 +1,21 @@
+function stageLights(T,scene){
+ const light=new T.SpotLight('#ffddaa',85,18,.44,.75,1.7);
+ light.position.set(-1,8,3);scene.add(light,light.target);
+ const beam=new T.CylinderGeometry(.1,1.7,9,20,1,true);
+ const glow=new T.MeshBasicMaterial({color:'#ffe0a3',blending:T.AdditiveBlending,transparent:true,opacity:.068,depthWrite:false});
+ const cone=new T.Mesh(beam,glow);scene.add(cone);
+ function follow(x,y,z,age){
+  light.target.position.set(x,y,z);
+  light.position.set(x+Math.sin(age*.9)*1.7,y+8,z+3);
+  cone.position.copy(light.position).lerp(light.target.position,.5);
+  cone.rotation.set(.36,0,-.2*Math.sin(age*.9));
+ }
+ return {follow,dispose(){beam.dispose();glow.dispose();light.dispose()}};
+}
 function salute(network,row,winner,age,reduced){
  const actor=network.getActor?.(row.slot);
- actor?.update({front:true,dt:0,mode:'idle',heading:0,gesture:reduced?null:{kind:winner?'cheer':'clap',age:(age+row.slot*.24)%(winner?1.8:2.4)},
- choreography:reduced?null:winner?{lift:.24*Math.max(0,Math.sin(age*5+row.slot))**2,lean:.09*Math.sin(age*5+row.slot)}:{pitch:row.slot%2?.18:.06,lean:.045*Math.sin(age*3+row.slot)}});
+ actor?.update({front:true,dt:0,mode:'idle',heading:0,gesture:reduced||(!winner&&row.rank>3)?null:{kind:winner?'cheer':'clap',age:(age+row.slot*.24)%(winner?1.8:2.4)},
+ choreography:reduced?null:winner?{lift:.24*Math.max(0,Math.sin(age*5+row.slot))**2,lean:.09*Math.sin(age*5+row.slot)}:{action:'sad',force:row.rank>3?.75+.19*Math.sin(age*2+row.slot):0,pitch:row.slot%2?.18:.06,lean:.045*Math.sin(age*3+row.slot)}});
 }
 // A separate scene for the existing result hold. No new network phase or timer.
 export function podiumLayout(aspect,count){
@@ -15,7 +29,7 @@ export function podiumLayout(aspect,count){
  return {positions,distance,target:portrait?1.65:1.85};
 }
 export function createPodium(T,reduced){
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,200);
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,1,.1,200),spot=stageLights(T,scene);
  scene.background=new T.Color('#241638');
  const key=new T.DirectionalLight('#fff1c4',2.4);
  key.position.set(4,7,6);scene.add(key,new T.HemisphereLight('#f9eaff','#a884c9',1.8));
@@ -74,6 +88,7 @@ export function createPodium(T,reduced){
     const [x,z]=layout.positions[i];
     group.position.set(x,height,z);
     group.add(pawn);pawn.visible=true;pawn.rotation.set(0,0,0);
+    if(i===0)spot.follow(group.position.x,group.position.y,group.position.z,reduced?0:age);
     salute(network,row,(row.rank??i+1)===1,age,reduced);const jump=!reduced&&i===0&&age<1.4?.27*Math.abs(Math.sin(age*Math.PI/.7)):0;
     pawn.position.set(0,jump,0);
    }
@@ -81,7 +96,7 @@ export function createPodium(T,reduced){
    renderer.render(scene,camera);return true;
   }finally{for(const reset of restore)reset()}
  }
- return {render,dispose(){cylinders.dispose();torus.dispose();velvet.dispose();floorMaterial.dispose();confettiGeometry.dispose();confettiMaterial.dispose();confetti.dispose();columns.forEach(c=>c.accent.dispose())}};
+ return {render,dispose(){spot.dispose();cylinders.dispose();torus.dispose();velvet.dispose();floorMaterial.dispose();confettiGeometry.dispose();confettiMaterial.dispose();confetti.dispose();columns.forEach(c=>c.accent.dispose())}};
 }
 
 
@@ -97,7 +112,7 @@ export function finalPodiumLayout(rows,aspect){
  return {positions,halfWidth:Math.max(...positions.map(p=>Math.abs(p.x)))+1.2,depth:Math.max(...positions.map(p=>Math.abs(p.z)))+1.1,height:Math.max(...positions.map(p=>p.y))+3.4};
 }
 export function createFinalPodium(T,reduced){
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,200);
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(36,1,.1,200),spot=stageLights(T,scene);
  scene.background=new T.Color('#21152f');
  scene.add(new T.HemisphereLight('#fff1dc','#8c69b0',2.4));
  const key=new T.DirectionalLight('#ffdfaa',2.5);key.position.set(4,8,8);scene.add(key);
@@ -150,6 +165,7 @@ export function createFinalPodium(T,reduced){
     const {group,crown,base,trim}=platforms[i],row=rows[i],pawn=row&&network.getPawn(row.slot);
     group.visible=!!pawn;if(!pawn)continue;
     const p=layout.positions[i],winner=row.rank===1;
+    if(!i)spot.follow(p.x,p.y,p.z,reduced?0:age);
     group.position.set(p.x,p.y,p.z);base.position.y=-p.y/2;base.scale.y=p.y;trim.material=winner?gold:silver;
     const parent=pawn.parent,pos=pawn.position.clone(),rot=pawn.quaternion.clone(),visible=pawn.visible,label=pawn.userData.label,labelVisible=label?.visible;
     restore.push(()=>{group.remove(pawn);parent?.add(pawn);pawn.position.copy(pos);pawn.quaternion.copy(rot);pawn.visible=visible;if(label)label.visible=labelVisible});
@@ -159,5 +175,5 @@ export function createFinalPodium(T,reduced){
    if(!restore.length)return false;renderer.render(scene,camera);return true;
   }finally{for(const reset of restore)reset()}
  }
- return {render,dispose(){fan.dispose();fan.material.dispose();confetti.dispose();geos.forEach(g=>g.dispose());[velvet,gold,silver,floorMat,particleMat].forEach(m=>m.dispose())}};
+ return {render,dispose(){spot.dispose();fan.dispose();fan.material.dispose();confetti.dispose();geos.forEach(g=>g.dispose());[velvet,gold,silver,floorMat,particleMat].forEach(m=>m.dispose())}};
 }

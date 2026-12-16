@@ -1,12 +1,12 @@
 import {crownTileTypes} from './crown-tile-art.mjs?v=1';
-import {combat} from './crown-combat.mjs?v=aurora2';
-import {zone,colors} from './crown-ui.mjs?v=aurora2';
+import {combat} from './crown-combat.mjs?v=midnight1';
+import {zone,colors} from './crown-ui.mjs?v=midnight1';
 // Client-only presentation. No economy or game timing changes.
 const itemEffects=[
  ['#e9bbff','orbit'],['#ffb56e','rise'],['#8ee8ff','crystal'],['#c8a6ff','orbit'],
  ['#9decc6','shield'],['#ffd06a','rise'],['#f0a9df','orbit'],['#ffe6a4','crystal'],
  ['#ef938e','shield'],['#cab2ff','rise'],['#ffaf63','crystal'],['#fa6685','orbit'],
- ['#8ffacf','rise'],['#dfa1ff','crystal'],['#ffcd65','orbit'],['#9deeff','rise']
+ ['#8ffacf','rise'],['#dfa1ff','crystal'],['#ffcd65','orbit'],['#9deeff','rise'],['#ffaf68','orbit'],['#9affef','shield']
 ];
 export function crownEffect(previous,next){
  if(!previous||!next||previous.serial===next.serial)return null;
@@ -311,6 +311,17 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    for(let i=0;i<9;i++){
     const f=Math.min(1,Math.max(0,u*1.65-i*.08));
     part('disk',0,delta.x*(1-f),1+delta.y*(1-f)+2*Math.sin(Math.PI*f),delta.z*(1-f),.34,.07,.34,1.2,a+i);
+   }
+  }else if(id===16){
+   const f=Math.min(1,Math.max(0,(u-.32)/.30)),yaw=Math.atan2(delta.x,delta.z);
+   if(u<.64)for(let i=0;i<7;i++){
+    const q=f*(1-i*.095),r=.42-i*.035;
+    part('ring',i%2?0:3,delta.x*q,.72+delta.y*q+.42*Math.sin(q*Math.PI),delta.z*q,r,r,r,0,yaw);
+   }
+  }else if(id===17){
+   for(let i=0;i<12;i++){
+    const b=a+i*Math.PI/6;
+    part('gem',i%2?2:3,.86*Math.sin(b),.2+u*1.6,.86*Math.cos(b),.23,.85,.23,0,b,.28);
    }
   }else if(id===10||id===13){
    // Short wind-up, arcing flight, then a radial burst against the target.

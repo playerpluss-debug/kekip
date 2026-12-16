@@ -26,10 +26,13 @@ export function createHallStyle(T,scene,{kind}){
   m.signal=signal;
   const weight=Math.sin(Math.PI*Math.min(1,(now-m.at)/460));
   cap.position.y=1.37-.11*weight;
+  if(kind==='timing')cap.position.z=-.72+.24*weight;
+  if(kind==='color')cap.rotation.y=Math.PI*.5*weight;
+  if(kind==='length')cap.scale.x=1+.4*weight;
   if(actor?.reach){cap.getWorldPosition(target);target.y+=.08;actor.reach(target,weight)}
  }
  function answerKey(group,color,lever=false){
-  const cap=piece(group,color,0,1.37,-.72,lever?.88:.67,.15,lever?.18:.46,.065,.1,.23);
+  const cap=piece(group,color,0,1.37,-.72,lever?.88:kind==='length'?1.08:.54,.15,lever?.18:kind==='length'?.24:.54,.065,.1,.23);
   if(lever)for(const x of [-.31,.31])piece(group,'#f7c679',x,1.29,-.74,.09,.23,.09,.025,.38);
   group.userData.answerKey=cap;
  }

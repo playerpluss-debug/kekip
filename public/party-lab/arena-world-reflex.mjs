@@ -1,8 +1,9 @@
+import {hallAction} from './crown-hall-action.mjs';
 import {seatName} from './crown-names.mjs';
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=aurora2';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=midnight1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
-import {createHallStyle} from './arena-world-hall-style.mjs?v=aurora2';
-import {createHallCamera} from './arena-world-hall-camera.mjs?v=aurora2';
+import {createHallStyle} from './arena-world-hall-style.mjs?v=midnight1';
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=midnight1';
 // Separate lightweight 3D competition hall; no second WebGL context.
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function reflexCue(phase){
@@ -36,12 +37,27 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
  B(scene,'#263346',0,3.2,-7,19,6.4,.65);B(scene,'#a88e77',0,3.2,-6.58,10.6,4.7,.3);
  const screen=B(scene,'#342744',0,3.2,-6.37,10,4.1,.14);
  // An unlit cue preserves the exact signal hue regardless of room lighting.
- const cueMaterial=new T.MeshBasicMaterial({color:reflexCue('dark').color,toneMapped:false,fog:false});screen.material=cueMaterial;
+ const cueMaterial=new T.MeshBasicMaterial({color:reflexCue('dark').color,toneMapped:false,fog:false});// A suspended signal drum with mechanical striker arms.
+ const drum=mesh(scene,cylinder,'#deb36d',0,3.2,-6.12,2.17,.42,2.17);
+ drum.rotation.x=Math.PI/2;
+ const lens=mesh(scene,cylinder,'#26172d',0,3.2,-5.88,1.96,.1,1.96);
+ lens.rotation.x=Math.PI/2;lens.material=cueMaterial;
+ const strikers=[-1,1].map(side=>{
+  const arm=new T.Group();arm.position.set(side*3.65,5.3,-5.92);scene.add(arm);
+  B(arm,'#cc9162',0,-1,0,.14,2,.16);
+  B(arm,'#efb562',0,-2.05,0,.88,.58,.6);
+  B(arm,'#704477',0,-2.05,0,.54,.64,.64);
+  for(let i=0;i<3;i++){
+   const rod=B(scene,'#deab72',side*(2.52+i*.44),3.16,-6.19,.22,2.8-i*.44,.1);
+   rod.rotation.z=side*.08;
+  }
+  return arm;
+ });
  // Readable shape and word cue, updated only from the public server phase.
  const signalCanvas=document.createElement('canvas'),signalCtx=sharpCanvas(signalCanvas,768,288);
  const signalTex=sharpTexture(T,signalCanvas);signalTex.colorSpace=T.SRGBColorSpace;
- const signalGeo=new T.PlaneGeometry(9.4,3.53),signalMat=new T.MeshBasicMaterial({map:signalTex,transparent:true,depthWrite:false,toneMapped:false,fog:false});
- const signalMesh=new T.Mesh(signalGeo,signalMat);signalMesh.position.set(0,3.2,-6.285);scene.add(signalMesh);
+ const signalGeo=new T.PlaneGeometry(7.1,3.08),signalMat=new T.MeshBasicMaterial({map:signalTex,transparent:true,depthWrite:false,toneMapped:false,fog:false});
+ const signalMesh=new T.Mesh(signalGeo,signalMat);signalMesh.position.set(0,3.2,-5.72);scene.add(signalMesh);
  let lastPhase=null;
  function showSignal(phase){
   if(lastPhase===phase)return;lastPhase=phase;const cue=reflexCue(phase);cueMaterial.color.set(cue.color);
@@ -103,7 +119,7 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
  function key(e){if((e.code==='KeyE'||(e.code==='Space'&&!e.target?.closest?.('button,summary')))&&!e.repeat&&enabled&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){e.preventDefault();attempt();}}
  window.addEventListener('keydown',key);
  function worldPress(e){if(e.isPrimary===false||e.button!==0)return;attempt();}
- function restore(){fitting.clear();requestNo++;wasConnected=false;lastPhase=null;showSignal('dark');for(const [slot,{pawn,parent,position,rotation}] of borrowed){getActor?.(slot)?.restoreReach();parent?.add(pawn);pawn.position.copy(position);pawn.rotation.copy(rotation);}borrowed.clear();presses.clear();previous.clear();roundId=null;}
+ function restore(){impactFx.reset();fitting.clear();requestNo++;wasConnected=false;lastPhase=null;showSignal('dark');for(const [slot,{pawn,parent,position,rotation}] of borrowed){getActor?.(slot)?.restoreReach();parent?.add(pawn);pawn.position.copy(position);pawn.rotation.copy(rotation);}borrowed.clear();presses.clear();previous.clear();roundId=null;}
  function update(s){state=s;enabled=!!s?.reflex;host.hidden=!enabled;if(!enabled){restore();host.replaceChildren();lastKey='';return;}
   const r=s.reflex;const key=r.id+':'+r.revision+':'+s.connected+':'+s.you;if(key===lastKey)return;lastKey=key;
   const reconnect=!!s.connected&&!wasConnected;wasConnected=!!s.connected;
@@ -121,13 +137,18 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
   if(r.phase==='results'){priorButton?.remove();const table=el('div',null,'reflex-ranks');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'reflex-rank');row.className='reflex-rank'+(i===0?' winner':'');const name=el('b',(i+1)+'. '+seatName(state,p.slot));const splits=el('small',p.attempts.map(a=>a.ms+(a.status==='hit'?'':'*')).join(' + '));const total=el('strong',p.ms+' ms');row.append(name,splits,total);if(r.previewRewards)row.append(el('span','+'+(p.status==='hit'?((r.prizes??[60,45,30,15])[i]||0):0)+' KA'));table.append(row);}info.append(table);info.append(el('small',r.previewRewards?'Ödüller sunucu tarafından haritaya dönüşte verilecek.':r.autoAdvance?'Haritaya dönülüyor…':'Test sonucu · ödül henüz dağıtılmıyor.'));}
   else if(r.phase==='intermission'){priorButton?.remove();info.append(el('small','Sonraki turda yeniden yeşili yakala.'));}else{const b=priorButton||el('button','BAS · E','reflex-press');b.disabled=!s.connected||r.players.find(p=>p.slot===s.you)?.status!=='waiting';b.onclick=attempt;if(!priorButton)host.append(b);}
  }
- function render(renderer,t=performance.now()){ if(!enabled)return false;const activeCamera=hallCamera.frame(renderer,state.players);
+ const strikePoint=new T.Vector3(0,3.2,-5.53);
+ const impactFx=hallAction(T,scene,'reflex');
+ function render(renderer,t=performance.now()){impactFx.begin(); if(!enabled)return false;const activeCamera=hallCamera.frame(renderer,state.players);
   if(canvas!==renderer.domElement){canvas?.removeEventListener?.('pointerdown',worldPress);canvas=renderer.domElement;canvas?.addEventListener?.('pointerdown',worldPress);}
+  let swing=0;
   for(const p of state.reflex.players){const station=stations.get(p.slot),pawn=getPawn?.(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,position:pawn.position.clone(),rotation:pawn.rotation.clone()});station.group.add(pawn);}
-   if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);}let weight=0;if(presses.has(p.slot)){let motion=presses.get(p.slot);if(motion===null){motion={last:t,elapsed:0};presses.set(p.slot,motion);}motion.elapsed+=Math.min(100,Math.max(0,t-motion.last));motion.last=t;weight=reflexPressWeight(motion.elapsed);if(motion.elapsed>=520)presses.delete(p.slot);}station.cap.position.y=1.4-.13*weight;const actor=getActor?.(p.slot);if(actor){fitting.fit(p.slot,pawn,actor);station.cap.getWorldPosition(target);target.y+=.09;const reached=actor.reach(target,weight);if(weight>.2&&reached)host.dataset.reachSlot=String(p.slot);}}
-  host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.reflex.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'reflex'))(performance.now());renderer.render(scene,activeCamera);return true;
+   if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);}let weight=0;if(presses.has(p.slot)){let motion=presses.get(p.slot);if(motion===null){motion={last:t,elapsed:0};
+    if(p.status==='hit')impactFx.launch(p.slot,station.cap,strikePoint);presses.set(p.slot,motion);}motion.elapsed+=Math.min(100,Math.max(0,t-motion.last));motion.last=t;weight=reflexPressWeight(motion.elapsed);if(motion.elapsed>=520)presses.delete(p.slot);}swing=Math.max(swing,weight);station.cap.position.y=1.4-.13*weight;const actor=getActor?.(p.slot);if(actor){fitting.fit(p.slot,pawn,actor);station.cap.getWorldPosition(target);target.y+=.09;const reached=actor.reach(target,weight);if(weight>.2&&reached)host.dataset.reachSlot=String(p.slot);}}
+  strikers.forEach((arm,i)=>arm.rotation.z=(i?1:-1)*(.16-.85*swing));
+  host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.reflex.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'reflex'))(performance.now());impactFx.draw();renderer.render(scene,activeCamera);return true;
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'reflex'))(performance.now());return scene
- },dispose(){restore();window.removeEventListener('keydown',key);canvas?.removeEventListener?.('pointerdown',worldPress);arenaBatch.dispose();cube.dispose();cylinder.dispose();floorTiles.dispose();style.dispose();cueMaterial.dispose();signalTex.dispose();signalGeo.dispose();signalMat.dispose();boardTex.dispose();signGeo.dispose();signMat.dispose();for(const st of stations.values()){st.labelTex.dispose();st.labelGeo.dispose();st.labelMat.dispose();st.cap.material.dispose();st.statusHalo.material.dispose();}mats.forEach(m=>m.dispose());host.hidden=true;}};
+ },dispose(){restore();impactFx.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',key);canvas?.removeEventListener?.('pointerdown',worldPress);arenaBatch.dispose();cube.dispose();cylinder.dispose();floorTiles.dispose();style.dispose();cueMaterial.dispose();signalTex.dispose();signalGeo.dispose();signalMat.dispose();boardTex.dispose();signGeo.dispose();signMat.dispose();for(const st of stations.values()){st.labelTex.dispose();st.labelGeo.dispose();st.labelMat.dispose();st.cap.material.dispose();st.statusHalo.material.dispose();}mats.forEach(m=>m.dispose());host.hidden=true;}};
 }

@@ -27,6 +27,30 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   if(target){const q=target.q,nx=(q.x-p.x)/target.d,nz=(q.z-p.z)/target.d;const force=5.8+Math.min(2.0,Math.max(0,p.vx*nx+p.vz*nz)*.24);q.vx+=nx*force;q.vz+=nz*force;hit(q,p,t);p.pushTarget=q.slot;cap(q);}
   cap(p);
  }
+ // Opposing grounded shoves on the same server step rebound symmetrically.
+ // A seat may join only one pair and both pay the full cooldown.
+ function clashes(list,t){
+  const pairs=[];
+  for(const p of list)if(p.pushQueued&&p.grounded&&p.pushReadyAt<=t){
+   for(const q of list){
+    if(q.slot<=p.slot||!q.pushQueued||!q.grounded||q.pushReadyAt>t)continue;
+    const dx=q.x-p.x,dz=q.z-p.z,d=Math.hypot(dx,dz);
+    if(d<.001||d>1.65)continue;
+    const x=dx/d,z=dz/d;
+    if(x*Math.sin(p.heading)+z*Math.cos(p.heading)<.45||x*Math.sin(q.heading)+z*Math.cos(q.heading)>-.45)continue;
+    pairs.push({p,q,d,x,z});
+   }
+  }
+  for(const {p,q,x,z} of pairs.sort((a,b)=>a.d-b.d)){
+   if(!p.pushQueued||!q.pushQueued)continue;
+   for(const a of [p,q]){
+    const sign=a===p?-1:1;
+    a.pushQueued=false;a.pushAt=a.clashAt=t;a.pushTarget=null;a.pushReadyAt=t+COOLDOWN;
+    a.vx=a.vx*.22+sign*x*5.2;a.vz=a.vz*.22+sign*z*5.2;
+    cap(a);hit(a,a===p?q:p,t);
+   }
+  }
+ }
  function contacts(list,t){
   for(let pass=0;pass<4;pass++)for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){
    const a=list[i],b=list[j];if(Math.abs(a.y-b.y)>.85)continue;
@@ -63,6 +87,7 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
    cap(p);
   }
   // Rotate action processing order, rather than favoring the lowest seat.
+  clashes(list,t);
   const offset=Math.floor(elapsed/STEP)%list.length;
   for(let i=0;i<list.length;i++){const p=list[(i+offset)%list.length];if(p.pushQueued)push(p,list,t);p.pushQueued=false;}
   for(const p of list){
@@ -89,7 +114,7 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   if(r.push&&p.grounded&&!p.jumpQueued&&now()>=p.pushReadyAt)p.pushQueued=true;
   return {ok:true};
  }
- function snapshot(){return {id,kind:'ice',phase,revision,serverTime:now(),startsAt,endsAt,radius,stage:radius<RADIUS?'shrink':'normal',players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,vx:p.vx,vz:p.vz,heading:p.heading,grounded:p.grounded,status:p.status,kills:p.kills,eliminatedMs:p.eliminatedMs,eliminatedBy:p.eliminatedBy,inputSeq:p.seq,pushReadyAt:p.pushReadyAt,pushAt:p.pushAt,pushTarget:p.pushTarget,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
+ function snapshot(){return {id,kind:'ice',phase,revision,serverTime:now(),startsAt,endsAt,radius,stage:radius<RADIUS?'shrink':'normal',players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,vx:p.vx,vz:p.vz,heading:p.heading,grounded:p.grounded,status:p.status,kills:p.kills,eliminatedMs:p.eliminatedMs,eliminatedBy:p.eliminatedBy,inputSeq:p.seq,pushReadyAt:p.pushReadyAt,pushAt:p.pushAt,clashAt:p.clashAt??null,pushTarget:p.pushTarget,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
  // Disconnect cancels intent, not existing physical momentum or game time.
  function clearInput(slot){const p=players.get(slot);if(!p)return;tick();p.input={x:0,z:0,run:false,until:now()};p.jumpQueued=false;p.pushQueued=false;}
  return {tick,input,clearInput,snapshot,result:()=>ranking?.map(p=>({...p}))??null};

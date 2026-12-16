@@ -22,6 +22,13 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
   const feet=['ankle_L','ankle_R'].map(name=>a.root.getObjectByName(name));
   const heights=()=>feet.map(b=>b.getWorldPosition(new T.Vector3()).y);
   a.update({mode:'idle',dt:.1,heading:.4});const base=heights();
+  for(const action of ['kick','push','throw','punch','stun','shock','sad','salute']){
+   a.update({mode:'idle',dt:.016,choreography:{action,force:1,snap:1,spin:1}});
+   if(!heights().every(Number.isFinite))throw Error('Invalid '+action);
+   if(action==='kick'&&Math.abs(heights()[1]-base[1])<.08)throw Error(a.character+' kick never lifted');
+   a.update({mode:'idle',dt:.016,heading:.4});
+   if(heights().some((y,i)=>Math.abs(y-base[i])>.014))throw Error(a.character+' retained '+action);
+  }
   for(const mode of ['run','walk','jump']){
    for(let j=0;j<9;j++)a.update({mode:mode==='jump'?'run':mode,dt:.016,speed:6,heading:.4,air:mode==='jump'?{kind:'jump',progress:.5}:null});
    for(const dt of [.016,.1,.1]){

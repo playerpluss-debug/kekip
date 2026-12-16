@@ -1,6 +1,6 @@
 'use strict';
 const vitality=require("./crown-vitality.cjs");
-const {skyways,junctions,routePath,chooseCrown}=require('./crown-routes.cjs');
+const {primary,alternates,skyways,junctions,routePath,chooseCrown}=require('./crown-routes.cjs');
 const catalog=[
  ['Çift Zar',24,'⚄','İki zarın toplamı'],['Roket',22,'➤','Zara 5 adım ekle'],
  ['Buz Kristali',15,'❄','Sonraki zarı en çok 3 · 9 adım'],['Yer Değiştirme',32,'⇄','Rakiple yer değiştir · 12 adım'],
@@ -62,7 +62,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
    }
   }
  }
- let duel=null,itemCue=null,itemTarget=null,arrival=null;
+ let collision=null,duel=null,itemCue=null,itemTarget=null,arrival=null;
  let crowns=branching?[]:[max===5?7:10],traps=[],round=1,used=false,fast=false,offer=null,event='',serial=0,boost=null;
  const chaos=()=>round>max-(max===5?1:max===10?2:3);
  const say=s=>{event=s;serial++};
@@ -90,7 +90,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
  if(branching)spawn();
  const reward=i=>raceReward(i,people.length,chaos());
  const deck=branching?catalog:catalog.slice(0,10);
- const draw=()=>branching?pick([0,1,2,2,3,4,4,5,6,7,8,10,11,12,12,13,14,15]):random(0,9);
+ const draw=()=>branching?pick([0,1,2,2,3,4,4,5,6,7,8,10,11,12,12,13,14,15,16,17]):random(0,9);
  function settle(ids,count){
   if(branching){
    for(const p of people){
@@ -115,12 +115,35 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
   if(!branching&&r.action==='route'&&typeof r.fast==='boolean'){fast=r.fast;return true}
   const p=at(seat),i=r.item,k=p.items.indexOf(i),target=seats.find(s=>s.slot===r.toSlot&&s!==seat);
   if(used||r.action!=='use'||k<0)return false;
-  const aimed=[2,3,5,10,13].includes(i),victims=branching&&vitality.ranges[i]?vitality.targets(seats,people,seat,i):[];
-  if(aimed&&(!target||branching&&!victims.includes(target))||i===14&&!victims.length||i===12&&p.hp===100||i===15&&(!p.origin||p.origin===seat.node)||i===4&&p.shield||i===6&&p.charm)return false;
+  const aimed=[2,3,5,10,13,16].includes(i),victims=branching&&vitality.ranges[i]?vitality.targets(seats,people,seat,i):[];
+  if(aimed&&(!target||branching&&!victims.includes(target))||i===14&&!victims.length||i===12&&p.hp===100||i===15&&(!p.origin||p.origin===seat.node)||(i===4||i===17)&&p.shield||i===6&&p.charm)return false;
   const trapNode=[1,2,3].includes(r.offset)?(branching?routePath(seat.node,r.offset,r.side===true).at(-1):jump(seat.node+r.offset)):null;
   if([8,11].includes(i)&&(!trapNode||traps.some(t=>t.node===trapNode)||branching&&(trapNode===1||traps.filter(t=>t.slot===p.slot).length>=2)))return false;
   itemCue=i;itemTarget=aimed?target.slot:null;used=true;p.items.splice(k,1);p.uses++;say(catalog[i].name);
-  if(i===10||i===13||i===14){
+  if(i===16){
+   const q=at(target),from=target.node;
+   q.strikes++;
+   if(defend(q))return true;
+   p.hits++;
+   const first=impact(p,q,target,16);
+   if(q.protected){say('Yaylı Çizme · '+first);return true}
+   // Reverse one permanent road only. At merges prefer the main lane.
+   // Forced motion grants no crossing, shop, trap or crown rewards.
+   target.node=[...primary,...alternates].find(([,to])=>to===from)[0];
+   q.contract=null;
+   const other=seats.find(s=>s!==seat&&s!==target&&s.node===target.node&&!at(s).protected&&at(s).strikes<2);
+   let message='Yaylı Çizme · '+first+' → #'+target.node;
+   if(other){
+    const v=at(other);v.strikes++;collision=v.slot;
+    if(!v.shield)p.hits++;
+    message+=' · Çarpışma '+impact(p,v,other,8);
+   }
+   say(message);
+  }else if(i===17){
+   const heal=Math.min(15,100-p.hp);
+   p.hp+=heal;p.ice=false;p.shield=true;
+   say('Kutup Pelerini · Kalkan'+(heal?' · +'+heal+' ♥':''));
+  }else if(i===10||i===13||i===14){
    const hits=[];
    for(const s of i===14?victims:[target]){
     const q=at(s);q.strikes++;
@@ -156,7 +179,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
   return {faces,path,value:faces[0],total};
  }
  function arrive(seat,path){
-  itemCue=itemTarget=null;const p=at(seat),events=[],landed=seat.node,priorReward=p.contractKA,cashBefore=p.cash,itemsBefore=p.items.slice();let buy=null;
+  collision=itemCue=itemTarget=null;const p=at(seat),events=[],landed=seat.node,priorReward=p.contractKA,cashBefore=p.cash,itemsBefore=p.items.slice();let buy=null;
   const wasProtected=p.protected;let previous=p.origin,sprung=false;
   for(const node of path){
    if(branching){
@@ -253,7 +276,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
   const rows=[...people].sort(compare);
   return rows.map(p=>({...p,rank:rows.findIndex(q=>!compare(p,q))+1,titles:Object.entries({damage:'Fırtına',knockouts:'Liman Kaptanı',wins:'Mini Oyun Ustası',dice:'Şans Tanrısı',hits:'Kaos Ustası',cash:'Zengin Baron',rise:'Geri Dönüş Kralı',steps:'Gezgin',chests:'Hazine Avcısı',uses:'Strateji Ustası'}).filter(([key])=>p[key]&&p[key]===Math.max(...people.map(q=>q[key]))).map(([,v])=>v)}))
  }
- return {play,settleDuel,dueling:()=>!!duel,needsChoice,settle,reward,roll,use,arrive,purchase,standings,reset(){settleDuel();itemCue=itemTarget=null;arrival=null;used=fast=false;boost=offer=null},
- snapshot:()=>structuredClone({race:true,branching,...(branching?{junctions,contracts,hazards,links:links()}:{}),itemCue,itemTarget,arrival,duel:duel?{slots:duel.slots,ready:[...duel.moves.keys()]}:null,rewards:people.map((_,i)=>reward(i)),players:branching?people.map((p,i)=>({...p,targets:Object.fromEntries(Object.keys(vitality.ranges).map(id=>[id,vitality.targets(seats,people,seats[i],id).map(q=>q.slot)]))})):people,crowns,price,chaos:chaos(),traps,used,fast,offer,event,serial,boost,catalog:deck,tiles,forks:branching?forks:forks.filter(n=>!skyways.has(n)),properties:[]})};
+ return {play,settleDuel,dueling:()=>!!duel,needsChoice,settle,reward,roll,use,arrive,purchase,standings,reset(){settleDuel();collision=itemCue=itemTarget=null;arrival=null;used=fast=false;boost=offer=null},
+ snapshot:()=>structuredClone({race:true,branching,...(branching?{junctions,contracts,hazards,links:links()}:{}),itemCue,itemTarget,...(collision!=null?{collision}:{}),arrival,duel:duel?{slots:duel.slots,ready:[...duel.moves.keys()]}:null,rewards:people.map((_,i)=>reward(i)),players:branching?people.map((p,i)=>({...p,targets:Object.fromEntries(Object.keys(vitality.ranges).map(id=>[id,vitality.targets(seats,people,seats[i],id).map(q=>q.slot)]))})):people,crowns,price,chaos:chaos(),traps,used,fast,offer,event,serial,boost,catalog:deck,tiles,forks:branching?forks:forks.filter(n=>!skyways.has(n)),properties:[]})};
 }
 module.exports={createRace,compare,forks,jump,raceReward};

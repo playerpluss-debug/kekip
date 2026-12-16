@@ -1,8 +1,9 @@
+import {hallAction} from './crown-hall-action.mjs';
 import {seatName} from './crown-names.mjs';
 import {landingTransition} from './crown-hall-transitions.mjs?v=1';
-import {decorate} from './kekipoly-stage.mjs?v=aurora2';
+import {decorate} from './kekipoly-stage.mjs?v=midnight1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
-import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=56';
+import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=midnight1';
 import {createLuckReactions} from './arena-world-luck-reactions.mjs?v=1';
 // All floor coordinates and tilt angles come from the authoritative engine.
 export function balanceFallAge(serverTime,startsAt,eliminatedMs){
@@ -98,7 +99,7 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
   pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e,true)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true)};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
- function restore(){audio.reset();reactions.clear();lastSlopeX=lastSlopeZ=NaN;for(const g of skids)g.visible=false;dangerRing.visible=false;fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();disk.quaternion.identity();lastFrame=0;}
+ function restore(){impactFx.reset();for(const wave of waves)wave.visible=false;audio.reset();reactions.clear();lastSlopeX=lastSlopeZ=NaN;for(const g of skids)g.visible=false;dangerRing.visible=false;fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();disk.quaternion.identity();lastFrame=0;}
  function update(s){state=s;received=performance.now();const r=s?.balance;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
@@ -108,7 +109,13 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
    if(r.phase==='play'&&p.status==='active'&&s.connected){const controls=el('div',null,'glass-controls balance-controls');controls.append(joystick());const buttons=el('div',null,'glass-actions'),run=el('button','KOŞ','glass-run balance-run'),j=el('button','ZIPLA','glass-jump balance-jump');run.type=j.type='button';run.setAttribute('aria-pressed','false');run.onclick=()=>{touchRun=!touchRun;run.setAttribute('aria-pressed',String(touchRun));send(performance.now(),true)};j.onclick=jump;buttons.append(run,j);controls.append(buttons);host.append(controls,el('small','WASD · SHIFT · BOŞLUK','glass-note'));}
   }else{const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':'')+(p.slot===s.you?' own':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':seatName(state,p.slot))),el('span',p.status==='winner'?'Kazanan':p.eliminatedMs===null?'Hayatta':(p.eliminatedMs/1000).toFixed(1)+' sn'));if(r.previewRewards)row.append(el('span','+'+((r.prizes??[60,45,30,15])[i]||0)+' KA','length-reward'));list.append(row)}host.append(list,el('small','Ana haritaya dönüş hazırlanıyor…','glass-note'));}
  }
- function render(renderer,t=performance.now()){const r=state?.balance;if(!r)return false;const dt=lastFrame?Math.min(.1,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;send(t);
+ const waveGeometry=new T.RingGeometry(.91,1,40);
+ const waveMaterial=new T.MeshBasicMaterial({color:'#ffe097',side:T.DoubleSide,transparent:true,opacity:.85,depthWrite:false});
+ const waves=Array.from({length:8},()=>{
+  const ring=new T.Mesh(waveGeometry,waveMaterial);ring.rotation.x=-Math.PI/2;ring.visible=false;disk.add(ring);return ring;
+ });
+ const impactFx=hallAction(T,scene,'balance');
+ function render(renderer,t=performance.now()){impactFx.begin();const r=state?.balance;if(!r)return false;const dt=lastFrame?Math.min(.1,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;send(t);
   const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received),angle=Math.hypot(r.downhillX,r.downhillZ),factor=angle>1e-7?Math.sin(angle)/angle:1;
   for(const m of weights){
    const slope=(m.position.x*r.downhillX+m.position.z*r.downhillZ)/8.35;
@@ -120,7 +127,7 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
   }rim.material.emissive.set(r.stage==='final'?'#a95f22':'#463056');rim.material.emissiveIntensity=r.stage==='final'?.65:.15;dangerRing.visible=r.stage==='final';dangerRing.material.emissiveIntensity=r.stage==='final'?(reduced?.6:.65+.28*Math.sin(t*.005)):0;core.material.emissiveIntensity=r.stage==='final'?(reduced?.8:.9+.25*Math.sin(t*.004)):.7;
   host.dataset.stage=r.stage;host.dataset.tilt=String(angle);const timer=host.querySelector('.balance-timer');if(timer)timer.textContent=Math.max(0,Math.ceil(((r.phase==='countdown'?r.startsAt:r.endsAt)-now)/1000))+' sn';
   const alive=host.querySelector('.balance-alive');if(alive)alive.textContent=r.players.filter(p=>p.status==='active').length+'/'+r.players.length+' hayatta';
-  const status=host.querySelector('.balance-status');if(status)status.textContent=!state.connected?'Bağlantı bekleniyor':r.phase==='countdown'?'Hazır ol!':me.status==='eliminated'?'Elendin · Kalanları izle':r.stage==='grace'?'Başlangıç koruması':r.stage==='final'?'SON 20 SANİYE · DENGEYİ KORU':'Merkezde kal, rakiplerini kenara it';
+  const status=host.querySelector('.balance-status');if(status)status.textContent=!state.connected?'Bağlantı bekleniyor':r.phase==='countdown'?'Hazır ol!':me.status==='eliminated'?'Elendin · Kalanları izle':r.stage==='grace'?'Başlangıç koruması':r.stage==='final'?'SON 20 SANİYE · DENGEYİ KORU':(me.waveAt==null||now-me.waveAt>=3000?'İniş dalgası hazır':'Dalga · '+Math.ceil((3000-now+me.waveAt)/1000)+' sn');
   const slip=host.querySelector('.balance-slip');if(slip){const sliding=me.status==='active'&&(me.slip??0)>.25;const directions=[];if(Math.abs(r.downhillX)>.045)directions.push(r.downhillX>0?'←':'→');if(Math.abs(r.downhillZ)>.045)directions.push(r.downhillZ>0?'↑':'↓');slip.textContent=sliding?'KAYIYORSUN · '+(directions.join(' ')||'MERKEZE DÖN'):'';slip.hidden=!sliding;}host.dataset.slip=String(me.slip??0);
   const meter=host.querySelector('.balance-meter i');if(meter)meter.style.width=Math.min(100,angle/.68*100)+'%';const label=host.querySelector('.balance-angle');if(label)label.textContent='Platform eğimi: '+Math.round(angle*180/Math.PI)+'°';const j=host.querySelector('.balance-jump');if(j)j.disabled=!me.grounded;
   for(const p of r.players){const pawn=getPawn?.(p.slot);if(!pawn)continue;const actor=getActor?.(p.slot);
@@ -132,16 +139,23 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
    let fallOrigin=old.fallOrigin??null;
    if(falling){if(!fallOrigin){disk.updateWorldMatrix(true,false);fallPoint.set(x,0,z);disk.localToWorld(fallPoint);fallOrigin=fallPoint.clone();scene.add(pawn);}const radial=Math.hypot(x,z)||1,drift=reduced?0:Math.min(.85,fallAge*.9);pawn.position.set(fallOrigin.x+x/radial*drift,fallOrigin.y+fallY+.025,fallOrigin.z+z/radial*drift);}
    else{if(pawn.parent!==disk)disk.add(pawn);pawn.position.set(x,y+.025,z);}
-   const bumpAt=!reduced&&p.grounded&&Math.abs((old.speed??p.speed)-p.speed)>1.2&&r.players.some(q=>q!==p&&Math.hypot(q.x-p.x,q.z-p.z)<1.34)?t:old.bumpAt;
+   const ring=waves[p.slot],age=p.waveAt==null?Infinity:now-p.waveAt;
+   ring.visible=!reduced&&state.connected&&age>=0&&age<420;
+   if(ring.visible){
+    if(ring.userData.at!==p.waveAt){ring.userData.at=p.waveAt;ring.position.set(x,.09,z)}
+    ring.scale.setScalar(.25+2.1*age/420);
+   }
+   const bumpAt=!reduced&&p.staggerAt!=null&&p.staggerAt!==old.staggerAt&&now-p.staggerAt<420?t:!reduced&&p.grounded&&Math.abs((old.speed??p.speed)-p.speed)>1.2&&r.players.some(q=>q!==p&&Math.hypot(q.x-p.x,q.z-p.z)<1.34)?t:old.bumpAt;
    const bump=bumpAt?Math.sin(Math.PI*Math.min(1,(t-bumpAt)/380)):0;
-   const landing=landingTransition(old,p,t);poses.set(p.slot,{x,y,z,fallAt,fallOrigin,bumpAt,speed:p.speed,grounded:p.grounded,status:p.status,landAt:landing.landAt});pawn.visible=fallY>-8;const moving=p.status==='active'&&p.grounded&&p.speed>.15,mode=moving?(p.speed>4.25?'run':'walk'):'idle';
-   const sliding=p.status==='active'&&p.grounded?(p.slip??0):0;const slope=angle>1e-6?Math.atan2(r.downhillX,r.downhillZ):0,lean=sliding*.20+bump*.16;pawn.rotation.set(falling?(reduced?0:Math.min(.8,.20+fallAge*.65)):-Math.cos(slope)*lean,actor?0:p.heading,Math.sin(slope)*lean);const skid=skids[p.slot];skid.visible=state.connected&&!reduced&&sliding>.25;skid.position.set(x,0,z);skid.rotation.y=slope;skid.scale.set(1,1,.65+sliding*1.5);if(actor){const air=p.status==='eliminated'?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:landing.air;actor.update({dt,mode:sliding>.4?'idle':mode,heading:p.heading,speed:moving?p.speed:0,air,choreography:{brace:reduced?0:Math.min(1,sliding*1.5+bump)}});if(!air&&sliding>.2)reactions.apply(p.slot,actor,'safe',Math.min(.55,sliding*.65),p.heading);if(p.slot===state.you){host.dataset.pose=air?.kind??(sliding>.4?'slip':mode);host.dataset.fallSpace=falling?'world':'platform';}}
+   const landing=landingTransition(old,p,t);poses.set(p.slot,{x,y,z,fallAt,fallOrigin,bumpAt,staggerAt:p.staggerAt,speed:p.speed,grounded:p.grounded,status:p.status,landAt:landing.landAt});pawn.visible=fallY>-8;const moving=p.status==='active'&&p.grounded&&p.speed>.15,mode=moving?(p.speed>4.25?'run':'walk'):'idle';
+   impactFx.contact(p.slot,pawn,falling?Math.max(0,1-fallAge*2):bump);
+   const sliding=p.status==='active'&&p.grounded?(p.slip??0):0;const slope=angle>1e-6?Math.atan2(r.downhillX,r.downhillZ):0,lean=sliding*.20+bump*.16;pawn.rotation.set(falling?(reduced?0:Math.min(.8,.20+fallAge*.65)):-Math.cos(slope)*lean,actor?0:p.heading,Math.sin(slope)*lean);const skid=skids[p.slot];skid.visible=state.connected&&!reduced&&sliding>.25;skid.position.set(x,0,z);skid.rotation.y=slope;skid.scale.set(1,1,.65+sliding*1.5);if(actor){const air=p.status==='eliminated'?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:landing.air;actor.update({dt,mode:sliding>.4?'idle':mode,heading:p.heading,speed:moving?p.speed:0,air,choreography:{action:'shock',force:reduced?0:Math.min(1,bump+sliding*.35),brace:reduced?0:Math.min(1,sliding*1.5+bump)}});if(!air&&sliding>.2)reactions.apply(p.slot,actor,'safe',Math.min(.55,sliding*.65),p.heading);if(p.slot===state.you){host.dataset.pose=air?.kind??(sliding>.4?'slip':mode);host.dataset.fallSpace=falling?'world':'platform';}}
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),{mobile,fov,distance}=balanceCameraFrame(aspect);camera.aspect=aspect;camera.fov=fov;
   // The new edge HUD leaves the whole arena available. No sideways camera shift.
-  camera.position.set(0,distance*.83,distance*.66);camera.lookAt(0,-.45,0);camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'balance'))(performance.now());renderer.render(scene,camera);return true;
+  camera.position.set(0,distance*.83,distance*.66);camera.lookAt(0,-.45,0);camera.clearViewOffset();camera.updateProjectionMatrix();host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'balance'))(performance.now());impactFx.draw();renderer.render(scene,camera);return true;
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'balance'))(performance.now());return scene
- },dispose(){restore();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();disk.remove(edgeMarks);edgeMarks.dispose();for(const b of mechanical){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ },dispose(){restore();impactFx.dispose();waveGeometry.dispose();waveMaterial.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();disk.remove(edgeMarks);edgeMarks.dispose();for(const b of mechanical){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

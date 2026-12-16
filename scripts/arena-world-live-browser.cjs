@@ -17,7 +17,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   async function open(id,mobile){const ctx=await browser.newContext({hasTouch:mobile,deviceScaleFactor:mobile?3:1,viewport:mobile?{width:390,height:844}:{width:1100,height:760}});await ctx.addCookies([{name:'arenaQA',value:id,url:base}]);const p=await ctx.newPage();pages.push(p);p.setDefaultTimeout(90000);p.on('requestfailed',r=>console.error(r.url().slice(0,140),r.failure()));p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200))});p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});await p.goto(base+'/party-lab/arena-world-lobby.html');await p.locator('#entry').waitFor({state:'visible'});return p;}
   // Guaranteed shop case, independent of the random dice in the live match.
-  // Use the real economy ledger and UI, including all sixteen actual catalog items.
+  // Use the real economy ledger and UI, including all eighteen actual catalog items.
   {
    const seats=[{slot:0,node:1},{slot:1,node:1}],race=require('../arena-world-crown').createRace(seats,5,(lo,hi)=>lo,60,{branching:true});
    seats[0].node=5;race.arrive(seats[0],[4,5]);const economy=race.snapshot();assert.equal(economy.offer.shop,true);
@@ -32,7 +32,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
      window.merchantUI.update(state);window.merchantUI.frame(now);
     },economy);
     const shop=fixture.locator('#crown-shop'),strip=shop.locator('.kp-shop-strip button');
-    await shop.waitFor({state:'visible'});assert.equal(await strip.count(),16);
+    await shop.waitFor({state:'visible'});assert.equal(await strip.count(),18);
     for(const viewport of [{width:1100,height:760},{width:390,height:844},{width:320,height:568}]){
      await fixture.setViewportSize(viewport);
      for(let i=0;i<economy.catalog.length;i++){await strip.nth(i).click();assert.equal(await shop.locator('.kp-shop-feature strong').textContent(),economy.catalog[i].name);assert.equal(await strip.nth(i).getAttribute('aria-pressed'),'true');assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);}
@@ -45,7 +45,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     }
     await shop.locator('.kp-shop-buy').click();assert.deepEqual(await fixture.evaluate(()=>window.shopRequests.at(-1)),{action:'shop',item:3});
     await shop.locator('#eco-finish').click();assert.deepEqual(await fixture.evaluate(()=>window.shopRequests.at(-1)),{action:'finish'});
-    console.log('Merchant guaranteed fixture: sixteen cards, 3 viewport sizes, selection, purchase and finish verified.');
+    console.log('Merchant guaranteed fixture: eighteen cards, 3 viewport sizes, selection, purchase and finish verified.');
    }finally{await fixture.close();}
   }
   const a=await open('a',false),b=await open('b',true);
@@ -79,6 +79,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   }
   await a.locator('#focus-stop').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='self'&&window.arenaWorldAudit.network.visual.followSlot===window.arenaWorldAudit.network.you);
   await a.locator('#overview').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='off');
+  await a.screenshot({path:"arena-world-live-qa/overview.png"});
   await a.locator('.kp-chat-toggle').click();await a.locator('.kp-chat-form input').fill('Kekipoly sohbet testi');await a.locator('.kp-chat-form button').click();await b.locator('.kp-chat-toggle').click();await b.locator('.kp-chat-log').getByText('Kekipoly sohbet testi',{exact:true}).waitFor({state:'visible'});await a.locator('.kp-chat-toggle').click();await b.locator('.kp-chat-toggle').click();
   // Frozen CI clock: ask the actual transport to produce a fresh per-seat
   // snapshot (including its normal stream sequence) without changing game rules.
@@ -184,8 +185,8 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    }
    if(await page.locator('#crown-shop').isVisible()){
     const shop=page.locator('#crown-shop'),strip=shop.locator('.kp-shop-strip button');
-    assert.equal(await strip.count(),16);
-    assert.equal(await strip.locator('svg.kp-relief-art').count(),16);
+    assert.equal(await strip.count(),18);
+    assert.equal(await strip.locator('svg.kp-relief-art').count(),18);
     assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);
     assert.equal(await shop.locator('.kp-shop-strip button[aria-pressed="true"]').count(),1);
 

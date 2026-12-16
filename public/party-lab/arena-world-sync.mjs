@@ -2,26 +2,27 @@ import {seatName} from './crown-names.mjs';
 import {openingShot,openingGroupFrame} from './crown-opening-shot.mjs?v=1';
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {bindBoardConnection} from './crown-link.mjs?v=43';
-import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from './crown-camera.mjs?v=festival1';
+import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from './crown-camera.mjs?v=midnight1';
 import {nextFollowMode,liveFollowMode,insideFollowFrame} from './crown-camera-follow.mjs?v=83';
 import {createBoardDice} from './arena-world-dice.mjs?v=starlight1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=aurora2';
+import {loadBoardActor} from './arena-world-actor.mjs?v=midnight1';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
 
 // Visual-only choreography. The authoritative snapshot owns the result;
 // reconnects, repeated revisions and subsequent turns cannot replay a card.
+import {cardAction} from './crown-acting.mjs';
 export function freshCardCue(previous,next,connected){
  const p=previous?.economy,e=next?.economy,id=e?.itemCue;
  if(!connected||!previous||previous.id!==next.id||previous.turn!==next.turn||
     previous.activeSlot!==next.activeSlot||next.phase!=='await-roll'||next.opening||
-    !e?.race||!e.used||p?.used||!Number.isInteger(id)||id<0||id>15||
+    !e?.race||!e.used||p?.used||!Number.isInteger(id)||id<0||id>17||
     !Number.isInteger(e.serial)||p?.serial===e.serial)return null;
- return {id,...(id===14?{victims:p.players?.find(q=>q.slot===next.activeSlot)?.targets?.[14]}:{}),slot:next.activeSlot,target:Number.isInteger(e.itemTarget)?e.itemTarget:null,
+ return {id,...(id===16&&Number.isInteger(e.collision)?{victims:[e.collision]}:{}),...(id===14?{victims:p.players?.find(q=>q.slot===next.activeSlot)?.targets?.[14]}:{}),slot:next.activeSlot,target:Number.isInteger(e.itemTarget)?e.itemTarget:null,
   blocked:typeof e.event==='string'&&e.event.includes('Kalkan saldırıyı durdurdu'),turn:next.turn,serial:e.serial};
 }
 export function cardReach(id,u,recipient=false,blocked=false){
- if(!Number.isFinite(u)||u<=0||u>=1||!Number.isInteger(id)||id<0||id>15)return null;
+ if(!Number.isFinite(u)||u<=0||u>=1||!Number.isInteger(id)||id<0||id>17)return null;
  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
  const weight=smooth(u/.18)*smooth((1-u)/.25);
  if(recipient){
@@ -55,7 +56,7 @@ import {portrait} from './crown-portrait.mjs';
 export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,controls,camera,onState,token,room=null}){
  const colors=['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'];
  const actors=new Map(),pending=new Map(),failed=new Set(),poseFrames=new Map(),abort=new AbortController();const lanes=[Promise.resolve(),Promise.resolve()];let queued=0,formation={};
- const gestures=new Map();let cardCue=null,crownCue=null;
+ const gestures=new Map();let landingCue=null,cardCue=null,crownCue=null;
  const reachPoint=new T.Vector3();
  const followGoal=new T.Vector3(),followEye=new T.Vector3(),followOffset=new T.Vector3(),eventGoal=new T.Vector3(),eventEye=new T.Vector3(),followHead=new T.Vector3(),followFeet=new T.Vector3();
  let manualAt=-Infinity,manualDragging=false;
@@ -127,6 +128,14 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   else if(!connected||s.turn!==state?.turn||s.opening||s.phase==='finished')crownCue=null;
   stats.crownCue=crownCue;
   const arrival=s.economy?.arrival;
+  if(!connected||s.turn!==state?.turn||s.phase!=='property-action')landingCue=null;
+  else if(arrival&&arrival.serial!==state.economy?.arrival?.serial&&state.phase==='moving'){
+   const old=state.economy.players.find(q=>q.slot===arrival.slot),next=s.economy.players.find(q=>q.slot===arrival.slot);
+   if(old&&next&&(next.hp<old.hp||(!old.protected&&next.protected)||old.shield&&!next.shield)){
+    landingCue={slot:arrival.slot,serial:arrival.serial,start:performance.now(),turn:s.turn,blocked:old.shield&&!next.shield};
+   }
+  }
+  stats.landingCue=landingCue;
   if(!connected||s.phase!=='property-action'||slide?.turn!==s.turn)slide=null;
   if(connected&&!reduceMotion&&arrival?.node===16&&arrival.to===18&&arrival.transport&&
     state?.turn===s.turn&&state?.economy?.arrival?.serial!==arrival.serial){
@@ -158,6 +167,10 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    if(!reduceMotion&&!inHall&&impact?.reborn&&t-cardCue.start<744&&byId.has(impact.origin)){
     point=byId.get(impact.origin);
    }
+   if(!reduceMotion&&!inHall&&cardCue?.id===16&&impact&&!impact.reborn&&byId.has(impact.origin)){
+    const src=byId.get(impact.origin),f=Math.min(1,Math.max(0,(t-cardCue.start-744)/410)),v=f*(2-f);
+    point={x:src.x+(point.x-src.x)*v,z:src.z+(point.z-src.z)*v,y:(src.y??.34)+((point.y??.34)-(src.y??.34))*v};
+   }
    const offset=formation[p.slot];
    const crowded=!inHall&&state.players.some(q=>q.slot!==p.slot&&q.node===p.node);
    o.userData.label.visible=!crowded||p.slot===state.activeSlot||p.slot===state.you;
@@ -188,6 +201,8 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
      twist:blocked?0:hit.reborn?Math.PI*2*v:Math.sin(v*Math.PI*2)*.35,
      brace:pulse*(blocked?1:.7)};
    }
+   const accent=cardAction(cardCue.id,u,recipient,blocked);
+   if(accent){gesture=null;choreography={...choreography,...accent}}
    if(reach){
     gesture=null;
     const other=state.players.find(q=>q.slot===(casting?cardCue.target:cardCue.slot));
@@ -205,6 +220,14 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  if(!reach&&!reduceMotion&&connected&&!inHall&&!state.opening&&mode==='idle'&&crownCue?.slot===p.slot&&state.turn===crownCue.turn&&state.phase!=='finished'){
   const age=(t-crownCue.start)/1000;
   if(age>=0&&age<1.8){gesture={kind:'cheer',age};choreography={lift:.14*Math.sin(Math.PI*age/1.8),lean:0,pitch:0};}
+ }
+ if(!reduceMotion&&!inHall&&landingCue?.slot===p.slot&&mode==='idle'&&!crownCue){
+  const u=(t-landingCue.start)/950;
+  if(u>=0&&u<1){
+   const k=Math.sin(Math.PI*Math.sqrt(u)),force=landingCue.blocked?.34:k;
+   gesture=null;choreography={action:u<.48?'tumble':'stun',spin:u*15,force:force*k,
+    lift:.55*force*k,pitch:-.54*force*k,lean:.34*Math.sin(u*9)*k,brace:k*.58};
+  }
  }
  actor.update({dt:frame.dt,mode,heading,gesture,choreography,speed:mode==='run'?speed:0});
  if(reach){
@@ -255,13 +278,13 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   const eco=state.economy;
   // Use the same fresh cue as the card prop and character animation.
   // Camera shots do not replay after reconnect, or take over manual views.
-  const cue=state.phase==='await-roll'?cardCue:state.phase==='property-action'?crownCue:null;
-  const kind=cue===cardCue&&cue?'card':'crown',eventKey=cue?kind+':'+cue.turn+':'+cue.serial:null;
+  const cue=state.phase==='await-roll'?cardCue:state.phase==='property-action'?crownCue??landingCue:null;
+  const kind=cue===cardCue&&cue?'card':cue===landingCue&&cue?'landing':'crown',eventKey=cue?kind+':'+cue.turn+':'+cue.serial:null;
   if(eventKey&&eventKey!==observed){
    observed=eventKey;
    if(connected&&!reduceMotion&&!manualDragging&&focus==='active'&&!inHall&&!state.opening&&controls.enabled&&!controls.kpRouteActive){
     const caster=tokens.get(cue.slot);
-    if(caster){resetShot();cut={pos:camera.position.clone(),target:controls.target.clone(),start:cue.start,kind,slot:cue.slot,recipient:kind==='card'?cue.target:null,turn:state.turn,key:eventKey};}
+    if(caster){resetShot();cut={pos:camera.position.clone(),target:controls.target.clone(),start:cue.start,kind,slot:cue.slot,recipient:kind==='card'?(cue.target??cue.victims?.[0]):null,turn:state.turn,key:eventKey};}
    }
   }
   if(cut){
@@ -271,12 +294,23 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    if(!shot||!caster||!connected||cut.turn!==state.turn||eventKey!==cut.key||inHall||state.opening||!controls.enabled||controls.kpRouteActive)resetShot();
    else{
     eventGoal.copy(caster.position);if(shot.together&&recipient)eventGoal.lerp(recipient.position,shot.mix);
+    if(cut.kind==='card'&&recipient&&!shot.together&&distance>7){
+     // Lift to a two-player view on long casts. No cross-map pan.
+     const k=Math.sin(Math.PI*(t-cut.start)/shot.duration)**2;
+     eventGoal.lerp(recipient.position,.5*k);
+     shot.distance+=Math.min(56,distance/Math.max(.36,camera.aspect)*1.48+distance*.55)*k;
+     shot.elevation+=.19*k;
+    }
     eventGoal.y+=shot.targetY;
     const dx=cut.pos.x-cut.target.x,dz=cut.pos.z-cut.target.z,flat=Math.hypot(dx,dz);
     const planar=shot.distance*Math.sqrt(1-shot.elevation**2);
     eventEye.set(eventGoal.x+(flat>.001?dx/flat:.6)*planar,eventGoal.y+shot.distance*shot.elevation,eventGoal.z+(flat>.001?dz/flat:.8)*planar);
     controls.target.copy(cut.target).lerp(eventGoal,shot.weight);camera.position.copy(cut.pos).lerp(eventEye,shot.weight);
-    if(cut.kind==='card'&&!reduceMotion&&[10,13,14].includes(cue.id)){
+    if(cut.kind==='landing'){
+     const u=(t-cut.start)/shot.duration;
+     camera.position.y+=.15*Math.sin(6*Math.PI*u)*(1-u)**2;
+    }
+    if(cut.kind==='card'&&!reduceMotion&&[10,13,14,16].includes(cue.id)){
      const hit=(t-cut.start-744)/220;
      if(hit>0&&hit<1)camera.position.y+=.085*Math.sin(4*Math.PI*hit)*(1-hit)**2;
     }

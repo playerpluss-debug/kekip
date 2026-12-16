@@ -50,7 +50,7 @@ test('Four minigames share mixer, respect mute and leave the context alive until
   games.push(mod['create'+name[0].toUpperCase()+name.slice(1)+'Audio']({target,Context,storage:{getItem:noop}}))
  }
  handlers.get('pointerdown')({});listeners.forEach(fn=>fn());
- assert.equal(contexts,1);assert.equal(gains.length,4);const [master,...channels]=gains;assert.equal(master.gain.value,.82);
+ assert.equal(contexts,1);assert.equal(gains.length,4);const [master,...channels]=gains;assert.equal(master.gain.value,.72);
  buttons[0].onclick();assert.ok(channels.every(n=>n.gain.value===0));assert.equal(JSON.parse(saved).muted,true);
  buttons[0].onclick();assert.equal(channels[2].gain.value,.65);
  document.hidden=true;handlers.get('visibilitychange')();assert.ok(channels.every(n=>n.gain.value===0));

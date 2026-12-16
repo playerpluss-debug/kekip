@@ -1,8 +1,8 @@
 import {openingShot} from './crown-opening-shot.mjs?v=1';
-import {createPodium,createFinalPodium} from './crown-podium.mjs?v=aurora2';
-import {score} from './kekipoly-score.mjs?v=aurora2';
+import {createPodium,createFinalPodium} from './crown-podium.mjs?v=midnight1';
+import {score} from './kekipoly-score.mjs?v=midnight1';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
-import {palettes} from './kekipoly-stage.mjs?v=aurora2';
+import {palettes} from './kekipoly-stage.mjs?v=midnight1';
 
 export function direct(T,scene,camera){
  const audio=score(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -15,7 +15,7 @@ export function direct(T,scene,camera){
   awardId=r.id;awards.replaceChildren();
   for(const [i,a] of r.awards.entries()){
    const row=document.createElement('div'),name=document.createElement('strong'),ka=document.createElement('b'),bonus=document.createElement('span');
-   row.dataset.mine=String(a.slot===s.you);name.textContent=(i+1)+'. '+(s.players.find(p=>p.slot===a.slot)?.name||'Oyuncu '+(a.slot+1));
+   row.style.setProperty('--award-delay',i*55+'ms');row.dataset.mine=String(a.slot===s.you);name.textContent=(i+1)+'. '+(s.players.find(p=>p.slot===a.slot)?.name||'Oyuncu '+(a.slot+1));
    ka.textContent='+'+a.ka+' KA';bonus.textContent=a.bonus||'—';const score=r.ranking[i],stat=document.createElement('small');
    stat.textContent=score.hits!=null?score.hits+' isabet':score.correct!=null?score.correct+' doğru':score.totalErrorMs!=null?score.totalErrorMs+' ms sapma':score.falls!=null?score.falls+' düşüş':score.eliminatedMs!=null?(score.eliminatedMs/1000).toFixed(1)+' sn':score.eliminatedTurn!=null?score.eliminatedTurn+'. hamle':'';
    name.append(stat);row.append(name,ka,bonus);awards.append(row);
@@ -100,11 +100,11 @@ export function direct(T,scene,camera){
    else if(eco.event.includes('Final Kaosu'))cue(eco.event,'chaos');
    else if(eco.itemCue>=10&&eco.used){
     audio.play('item'+eco.itemCue);
-    if(eco.itemCue===12)cue(eco.event);
+    if(eco.itemCue===12||eco.itemCue===17)cue(eco.event);
    }
    else if(eco.event.includes('Kalkan'))audio.play('item4');
    else if(eco.event.includes('Tuzak'))audio.play('trap');
-   else if(eco.event.includes('alındı'))audio.play('buy');
+   else if(eco.event.includes('alındı'))cue(eco.event,'buy');
    else if(eco.event.includes('Portal'))audio.play('passage');
    else if(eco.event.includes('Sandık'))audio.play('buy');
    else if(eco.duel)audio.play('duel');
@@ -179,12 +179,13 @@ export function direct(T,scene,camera){
      if(results.some(([,hit])=>hit.reborn))audio.play('recover');
      else if(results.some(([,hit])=>hit.blocked))audio.play('deflect');
      else if(attack.id===13)audio.play('shatter');
+     else if(attack.id===16&&results.length>1)audio.play('ricochet');
     }
     const summary=results.map(([id,hit])=>{
      const name=s.players.find(q=>q.slot===Number(id))?.name??'Rakip';
      return Array.from(name).slice(0,12).join('')+' '+(hit.blocked?'◇ Kalkan':hit.reborn?'↻ Liman':'−'+hit.damage+' ♥');
     });
-    cue(summary.length<=2?summary.join(' · '):results.length+' hedef · '+results.reduce((n,[,hit])=>n+hit.damage,0)+' hasar');
+    cue(summary.length<=2?(attack.id===16&&results.length===2?'Çifte çarpışma! ':'')+summary.join(' · '):results.length+' hedef · '+results.reduce((n,[,hit])=>n+hit.damage,0)+' hasar');
    }
   }
   const suppress=seedFrame;seedFrame=false;

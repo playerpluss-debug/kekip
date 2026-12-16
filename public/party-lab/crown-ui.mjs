@@ -1,6 +1,6 @@
 import {routePath} from './crown-routes.mjs?v=aurora2';
-import {createLiveHud} from './crown-live-hud.mjs?v=aurora2';
-import {cardDetails,merchantQuote} from './crown-card-details.mjs?v=festival1';
+import {createLiveHud} from './crown-live-hud.mjs?v=midnight1';
+import {cardDetails,merchantQuote} from './crown-card-details.mjs?v=midnight1';
 export const zones=['Korsan Sahili','Büyülü Orman','Buz Vadisi','Kraliyet Krallığı','Volkan Diyarı','Kayıp Tapınak'];
 export const zone=id=>Math.floor((id-1)*6/44);
 export const colors=['#30a8aa','#975acd','#65bfee','#d79834','#d95740','#648e78'];
@@ -26,6 +26,10 @@ iconShapes.push(
  [['M2 6L16 2 11 13 16 16 10 27 4 20Z','blue'],['M30 6L20 3 15 12 21 15 14 30 27 20Z','gold']],
  [['M3 16Q1 8 9 8Q18 -4 24 8Q33 8 29 16Z','blue'],['M15 10L7 22H15L12 32 26 15H19L23 10Z','gold']],
  [['M3 3H29V8L20 16 29 24V29H3V24L12 16 3 8Z','gold'],['M8 8H24L16 15ZM8 24L16 18 24 24Z','violet']]
+);
+iconShapes.push(
+ [['M5 3H18L16 14L28 18L31 25H3Z','violet'],['M3 2H20V8H3ZM3 23H31V27H3Z','gold'],['M6 11H15L9 15H16L6 21L10 16H6Z','cream']],
+ [['M16 1Q29 3 26 13L31 27L16 31L1 27L6 13Q4 3 16 1Z','blue'],['M16 5L24 14L16 28L8 14Z','violet'],['M14 9H18V13H22V17H18V21H14V17H10V13H14Z','cream']]
 );
 const artColors={violet:['#efccff','#a06aed','#59317e'],gold:['#fff2b1','#ecb454','#a66224'],amber:['#dca058','#ac6828','#603719'],cream:['#fffdf4','#ffe1a0','#c69955'],blue:['#e6fcff','#79d4f1','#346eae'],cyan:['#e1ffff','#59b8dc','#347aab']};
 let artSerial=0;
@@ -83,7 +87,16 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    const b=el('button',label,parent);b.type='button';b.disabled=disabled;b.onclick=fn;return b
   }
   function act(action,extra={}){
-   if(busy)return;busy=true;send(action,extra,r=>{busy=false;if(!r?.ok)el('small','Hamle uygulanamadı. Sıranı ve bakiyeni kontrol et.',shopHost&&!shopHost.hidden?shopHost:host)})
+   if(busy)return;
+   const purchased=action==='shop'&&modern?e.catalog[extra.item]:null;
+   busy=true;send(action,extra,r=>{
+    busy=false;
+    if(r?.ok&&purchased&&!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
+     const token=el('div','',document.body);token.className='kp-delivery';decorateItem(token,purchased);
+     const animation=token.animate([{transform:'translate(-50%,-50%) scale(.55)',opacity:0},{transform:'translate(-50%,-85%) scale(1)',opacity:1,offset:.32},{transform:'translate(-50%,28vh) scale(.45)',opacity:0}],{duration:670,easing:'ease-in-out'});
+     animation.onfinish=animation.oncancel=()=>token.remove();
+    }
+    if(!r?.ok)el('small','Hamle uygulanamadı. Sıranı ve bakiyeni kontrol et.',shopHost&&!shopHost.hidden?shopHost:host)})
   }
   const final=s.phase==='finished';
   const linkLabel=n=>{
@@ -99,7 +112,15 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    if(shopKey!==next||shopHost.hidden){
     const scroll=shopHost.scrollTop||0;shopKey=next;shopHost.replaceChildren();
     const head=el('div','',shopHost);head.className='crown-shop-head';
-    const title=el('div','',head);title.className='kp-merchant-title';if(modern){const crest=el('span','',title);crest.className='kp-merchant-crest';decorateItem(crest,{id:9});}el('small','GEZGİN TÜCCAR',title);el('h2','Avantaj kartları',title);
+    const title=el('div','',head);title.className='kp-merchant-title';if(modern){const crest=el('span','',title);crest.className='kp-merchant-crest';crest.innerHTML=`<svg viewBox="0 0 56 56" role="img" aria-label="Baykuş tüccar">
+ <path fill="#8551a8" stroke="#ffc574" stroke-width="2" d="M6 11L19 17Q28 13 37 17L50 11L47 38Q41 53 28 53Q15 53 9 38Z"/>
+ <path fill="#382056" d="M3 18L18 5L37 5L53 18L28 23Z"/>
+ <path fill="#f7c570" d="M10 15L20 3H36L46 15L28 20Z"/>
+ <path fill="#5ccdbc" d="M28 1L35 10L28 18L21 10Z"/>
+ <g class="eyes" fill="#fff0be"><circle cx="18" cy="29" r="9"/><circle cx="38" cy="29" r="9"/>
+ <g fill="#231a37"><circle cx="20" cy="29" r="5"/><circle cx="36" cy="29" r="5"/></g>
+ <circle cx="21" cy="27" r="2"/><circle cx="37" cy="27" r="2"/></g>
+ <path fill="#ffc45a" d="M22 36L28 33L34 36L28 44Z"/></svg>`;}el('small','GEZGİN TÜCCAR',title);el('h2','Avantaj kartları',title);
     const meta=el('div','',head);meta.className='crown-shop-meta';el('strong',p.cash+' KA',meta).className='kp-merchant-cash';el('small',p.items.length+'/3 eşya',meta).className='kp-merchant-count';shopClock=el('small','',meta);
     if(modern){
      const catalog=e.catalog,full=p.items.length>=3;

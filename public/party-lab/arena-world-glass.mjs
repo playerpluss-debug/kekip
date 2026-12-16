@@ -1,6 +1,7 @@
+import {hallAction} from './crown-hall-action.mjs';
 import {seatName} from './crown-names.mjs';
 import {glassSpectator} from './crown-hall-transitions.mjs?v=1';
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=aurora2';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=midnight1';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createGlassEffects} from './arena-world-glass-effects.mjs?v=75';
 import {createGlassAudio} from './arena-world-glass-audio.mjs?v=56';
@@ -119,7 +120,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e,true)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true);};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
- function restore(){effects.reset();audio.reset();fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();cameraReady=false;spectatorSlot=null;lastFrame=0;}
+ function restore(){impactFx.reset();effects.reset();audio.reset();fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();cameraReady=false;spectatorSlot=null;lastFrame=0;}
  function update(s){state=s;received=performance.now();const r=s?.glass;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return;}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
@@ -130,7 +131,8 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
    if(p.status==='racing'&&s.connected){const controls=el('div',null,'glass-controls');controls.append(joystick());const buttons=el('div',null,'glass-actions'),run=el('button','KOŞ','glass-run'),j=el('button','ZIPLA','glass-jump');run.type=j.type='button';run.setAttribute('aria-pressed','false');run.onclick=()=>{touchRun=!touchRun;run.setAttribute('aria-pressed',String(touchRun));send(performance.now(),true)};j.onclick=jump;buttons.append(run,j);controls.append(buttons);host.append(controls,el('small','Sonraki cama dokun · WASD + Boşluk','glass-note'));}
   }else{const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':'')+(p.slot===s.you?' own':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':seatName(state,p.slot))),el('span',p.finishMs!==null?(p.finishMs/1000).toFixed(2)+' sn':Math.min(r.rows??ROWS,Math.max(0,p.bestRow+1))+'/'+(r.rows??ROWS)+' sıra'));if(r.previewRewards)row.append(el('span','+'+((r.prizes??[60,45,30,15])[i]||0)+' KA','length-reward'));list.append(row)}host.append(list,el('small','Ana haritaya dönüş hazırlanıyor…','glass-note'));}
  }
- function render(renderer,t=performance.now()){const r=state?.glass;if(!r)return false;const dt=lastFrame?Math.min(.1,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;send(t);
+ const impactFx=hallAction(T,scene,'glass');
+ function render(renderer,t=performance.now()){impactFx.begin();const r=state?.glass;if(!r)return false;const dt=lastFrame?Math.min(.1,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;send(t);
   if(state.connected)effects.update(r,t);const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received);
   const timer=host.querySelector('.glass-timer');if(timer)timer.textContent=Math.max(0,Math.ceil((r.endsAt-now)/1000))+' sn';
   const progress=host.querySelector('.glass-progress');if(progress)progress.textContent=Math.min(r.rows??ROWS,Math.max(0,me.bestRow+1))+'/'+(r.rows??ROWS)+' sıra · '+me.falls+' düşüş';
@@ -145,6 +147,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
    const blend=1-Math.exp(-dt*20),dx=p.x-old.x,dz=p.z-old.z,x=Math.abs(dx)<.01?p.x:old.x+dx*blend,z=Math.abs(dz)<.01?p.z:old.z+dz*blend,y=Math.abs(p.y-old.y)<.01?p.y:old.y+(p.y-old.y)*blend;
    const airAt=!p.grounded&&p.status==='racing'?(old.airAt??t):null,landAt=p.grounded&&p.status==='racing'?(old.grounded===false?t:old.landAt):null;
    poses.set(p.slot,{x,y,z,status:p.status,grounded:p.grounded,airAt,landAt});pawn.position.set(x,y+.02,z);pawn.visible=y>-7.5;const actor=getActor?.(p.slot),moving=p.status==='racing'&&p.grounded&&(p.speed??(Math.hypot(dx,dz)>.045?4.6:0))>.12,mode=moving?((p.speed??4.6)>5.1?'run':'walk'):'idle';
+   if(landAt!=null)impactFx.contact(p.slot,pawn,Math.max(0,1-(t-landAt)/320));
    const airborne=p.status==='racing'&&!p.grounded,falling=p.status==='falling',tilt=falling?Math.min(.5,Math.max(0,-y*.10)):airborne?-.10:0;pawn.rotation.set(Math.cos(p.heading)*tilt,actor?0:p.heading,-Math.sin(p.heading)*tilt);if(actor){fitting.fit(p.slot,pawn,actor);const air=falling?{kind:'fall',progress:Math.min(1,-y/4)}:airborne?{kind:'jump',progress:p.jumpProgress??Math.min(1,Math.max(0,(t-airAt)/820))}:landAt!==null&&landAt!==undefined&&t-landAt<180?{kind:'land',progress:(t-landAt)/180}:null;actor.update({dt,mode,heading:p.heading,speed:moving?(p.speed??4.6):0,air,choreography:{brace:stillCamera?0:airborne?.72:landAt?.68*Math.max(0,1-(t-landAt)/260):0}});if(p.slot===state.you)host.dataset.pose=air?.kind??mode;}
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85,pose=poses.get(me.slot)??me;
@@ -160,9 +163,9 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   surface=renderer.domElement;camera.aspect=aspect;camera.fov=mobile?54:46;
   camera.position.set(follow.x+(mobile?0:.65),(mobile?12.2:10.2)+follow.y*.82,follow.z+(mobile?10.5:8.8)+follow.y*.18);
   camera.lookAt(follow.x,.52+follow.y,follow.z-3.5-follow.y*.70);camera.updateProjectionMatrix();
-  host.dataset.cameraMode=mobile?'portrait':'desktop';host.dataset.view=falling?'fall':spectator?'spectator':'race';(animateSet??=decorate(T,scene,'glass'))(performance.now());renderer.render(scene,camera);return true;
+  host.dataset.cameraMode=mobile?'portrait':'desktop';host.dataset.view=falling?'fall':spectator?'spectator':'race';(animateSet??=decorate(T,scene,'glass'))(performance.now());impactFx.draw();renderer.render(scene,camera);return true;
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'glass'))(performance.now());return scene
- },dispose(){restore();window.removeEventListener('pointerdown',tap);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);effects.dispose();audio.dispose();for(const batch of sceneryBatches){scene.remove(batch);batch.dispose()}cube.dispose();cyl.dispose();rock.dispose();crystal.dispose();for(const l of labels){l.map.dispose();l.geo.dispose();l.m.dispose()}mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ },dispose(){restore();impactFx.dispose();animateSet?.dispose?.();window.removeEventListener('pointerdown',tap);window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);effects.dispose();audio.dispose();for(const batch of sceneryBatches){scene.remove(batch);batch.dispose()}cube.dispose();cyl.dispose();rock.dispose();crystal.dispose();for(const l of labels){l.map.dispose();l.geo.dispose();l.m.dispose()}mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

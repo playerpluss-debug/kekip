@@ -1,6 +1,7 @@
 // Crown-only landscape. Original procedural geometry; no external models.
 // All stop IDs, route positions, and rules remain owned by arena-world-layout / server.
-import {zone,zones} from './crown-ui.mjs?v=aurora2';
+import {habitat} from './crown-habitat.mjs';
+import {zone,zones} from './crown-ui.mjs?v=midnight1';
 import {routeAtDistance,routeLength,nodes as classicNodes} from './arena-world-layout.mjs?v=7';
 import {crownRoadLanes} from './crown-routes.mjs?v=aurora2';
 import {biomeSurfaceStyle,applyCrownTerrainSurface} from './crown-terrain-surface.mjs?v=1';
@@ -141,6 +142,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  }
  const terrain=geometry(new T.BufferGeometry());terrain.setAttribute('position',new T.Float32BufferAttribute(pos,3));terrain.setAttribute('color',new T.Float32BufferAttribute(col,3));terrain.setIndex(idx);terrain.computeVertexNormals();if(nodes[0]?.crownBranch)terrain.setAttribute('crownTerrainStyle',new T.Float32BufferAttribute(surface,4));
  const terrainMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.91,side:T.DoubleSide});if(nodes[0]?.crownBranch)applyCrownTerrainSurface(terrainMat);mats.add(terrainMat);const belt=mesh(terrain,terrainMat,root);belt.name='Continuous six-biome terrain';
+ let interior,patchCount=0;
  let reliefStats={triangles:0,maximumHeight:0};
 
 // Inner relief is a single static, vertex-coloured mesh. No new textures,
@@ -170,6 +172,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
    }
   }
   const relief=geometry(new T.BufferGeometry());relief.setAttribute('position',new T.Float32BufferAttribute(v,3));relief.setAttribute('color',new T.Float32BufferAttribute(c,3));relief.setIndex(tri);relief.computeVertexNormals();relief.setAttribute('crownTerrainStyle',new T.Float32BufferAttribute(surface,4));
+  interior=relief;
   const hills=mesh(relief,terrainMat,root);hills.name='Protected inner hills and valleys';
   reliefStats={triangles:tri.length/3,maximumHeight:Math.round(maxRelief*100)/100};
  }
@@ -693,11 +696,12 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  }
  let atmosphereCount=0;
  if(nodes[0]?.crownBranch){
+  patchCount=habitat(T,root,[terrain,interior],plan,nodes,crownRoadLanes(),zone,{cyl,rock,box:cube,gem},material,gardenBatches);
   const air=createRegionAtmosphere(T,plan.footprints);root.add(air.points);geos.add(air.geometry);mats.add(air.material);atmosphereCount=air.count;
   animated.push(air.update);
  }
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{revision:'biomes-11',terrainSurface:nodes[0]?.crownBranch?'regional-procedural-v1':'classic',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,regionalGardens,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,atmosphereParticles:atmosphereCount,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ return {root,buildings,footprints:plan.footprints,stats:{patchCount,revision:'biomes-11',terrainSurface:nodes[0]?.crownBranch?'regional-procedural-v1':'classic',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,regionalGardens,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,atmosphereParticles:atmosphereCount,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }

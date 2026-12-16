@@ -1,3 +1,4 @@
+import {acting} from './crown-acting.mjs';
 import {optimizeActor} from './crown-avatar-detail.mjs';
 // Single local character pilot for the isolated board preview.
 import {idlePose,walkPose,runPose,jumpPose,JUMP} from './avatar30-motion.mjs?v=181';
@@ -32,6 +33,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   if(!previewOnly)running=await optional('Mixamo koşu',async()=>{const m=await import('./avatar30-city-running.mjs');return m.createCityRunning(actor);});
   check();
   const root=new T.Group(),visual=new T.Group();root.name='Arena '+character;visual.name='Presentation-only body motion';root.add(visual);visual.add(actor.avatar);
+  const accents=acting(T,actor.model);
   const scale=.94;root.scale.setScalar(scale);
   let elapsed=0,phase=0,lastMode='idle',lastAir=false,yaw=0,reachSaved=null;
   const braceBones=['shoulder_L','elbow_L','shoulder_R','elbow_R'].map(n=>actor.model.getObjectByName(n));
@@ -74,7 +76,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   }
   const duration=mode=>mode==='run'?(running?.profile?.duration||.82):mode==='walk'?(walking?.profile?.duration||actor.walkDuration||1.12):1;
   function update({front=false,dt=0,mode='idle',heading=0,speed=0,air=null,gesture=null,choreography=null}={}){
-   if(closed)return;restoreReach();resetBrace();emotes?.restore();dt=Number.isFinite(dt)?Math.min(.1,Math.max(0,dt)):0;elapsed+=dt;
+   if(closed)return;restoreReach();accents.restore();resetBrace();emotes?.restore();dt=Number.isFinite(dt)?Math.min(.1,Math.max(0,dt)):0;elapsed+=dt;
    // Restore the base standing pose immediately after a gait or airborne pose.
    // Keep the breathing loop alive even while an external gait overlays it.
    const airborne=!!air&&['jump','fall','land'].includes(air.kind);
@@ -106,7 +108,9 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
     const time=air.kind==='land'?JUMP.prepare+JUMP.air+u*JUMP.land:air.kind==='fall'?JUMP.prepare+JUMP.air*.5:JUMP.prepare+u*JUMP.air;
     if(character==='gece'){actor.update({action:'jump',yaw,phase:time/JUMP.duration,faceTime:elapsed,dt});}
     else{const pose=jumpPose(time,'run');pose.root=[0,0,0];if(air.kind==='fall'){for(const side of ['left','right']){pose.joints[side+'_shoulder']=[-.68,0,side==='left'?.55:-.55];pose.joints[side+'_elbow']=[-.42,0,0];}}actor.update({pose,yaw,faceTime:elapsed});}
-    blendGait(dt);return;
+    blendGait(dt);
+    if(air.kind==='fall')accents.apply({action:'tumble',force:Math.sin(u*Math.PI)});
+    return;
    }
    if(character==='gece'){const action=mode==='idle'||(mode==='walk'&&walking)||(mode==='run'&&running)?'idle':mode;actor.update({action,yaw,phase:action==='idle'?idlePhase:phase,faceTime:elapsed,dt,immediate:front||resetGround});if(mode==='walk'&&walking)walking.apply(phase);}
    else{const pose=mode==='run'?runPose(phase*.82):mode==='walk'?walkPose(phase*1.12):idlePose(elapsed);actor.update({pose,yaw,faceTime:elapsed,walkPhase:mode==='walk'?phase:null,calibratedWalk:mode==='walk',standingIdle:mode==='idle',idlePose:mode==='idle'?pose:null});}
@@ -122,6 +126,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
      bone.rotateZ((i<2?1:-1)*(i%2?.16:.41)*k);
     });
    }
+   accents.apply(choreography);
    if(gesture&&mode==='idle')emotes?.apply(gesture.kind,gesture.age);
   }
   update({dt:0});

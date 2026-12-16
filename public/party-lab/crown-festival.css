@@ -194,3 +194,67 @@ body.kp-rehearsal:has(:is(#color-panel,#length-panel,#timing-panel,#luck-panel):
 body.kp-rehearsal:has(#reflex-panel:not([hidden])) .kp-exit{top:4px;bottom:auto;left:4px;right:4px;transform:none}
 body.kp-rehearsal .kp-exit a{white-space:nowrap}
 @media(max-width:480px){body.kp-rehearsal .kp-exit a{padding:4px;font-size:10px}}
+
+/* Night carnival — reserve the centre of the screen for the board. */
+body.live-arena .kp-hud-seat{
+ background:linear-gradient(105deg,#18122def,#322446e6);
+ border-radius:24px 12px 12px 24px;
+ box-shadow:0 4px 10px #170e2940;
+}
+body.live-arena .kp-hud-seat[data-active=true]{
+ background:linear-gradient(110deg,#7541a3,#34204de8 85%);
+ box-shadow:inset 3px 0 #ffdb8a,0 0 14px #bb84ff57;
+}
+body.live-arena .kp-hud-rank{color:#fdd497;font-variant-numeric:tabular-nums}
+body.live-arena .kp-hud-goal{background:linear-gradient(120deg,#463052,#2c1e3e);border-color:#edc578aa}
+body.live-arena .kp-hud-slot[data-empty=false]:disabled{opacity:.83}
+body.live-arena .kp-hud-slot[data-selected=true]{outline:2px solid #ffd793;outline-offset:2px}
+body.live-arena .kp-hud-slot .item-art,.kp-shop-feature-art .item-art{filter:drop-shadow(0 3px 3px #12092385)}
+body.live-arena .kp-hud-item-action{border-top:2px solid #eabf89}
+body.live-arena .kp-merchant-crest{background:radial-gradient(circle at 50% 80%,#915ca6,#251431);border-radius:50%}
+.kp-merchant-crest svg{width:100%;height:100%;overflow:visible}
+#crown-shop[data-live=true] .kp-shop-feature{
+ background:radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--aura) 25%,transparent),transparent 73%),linear-gradient(135deg,#312044,#1d1737);
+ box-shadow:inset 0 0 0 3px #130f2644;
+}
+#crown-shop .kp-shop-strip [data-selected=true]{box-shadow:inset 0 0 0 2px #fee0a0,0 0 10px #f6b67844}
+body.live-arena .kp-awards>div[data-mine=true]{background:linear-gradient(110deg,#633c86,#2c274b);border-color:#f2cd8e}
+body.live-arena .kp-awards>div:first-child b{color:#ffdd83}
+body.live-arena .kp-intro-card{box-shadow:inset 0 0 0 2px #ffffff19,0 24px 72px #10072080}
+body.live-arena :is(.kp-live-hud,.kp-intro,#crown-shop,.kp-route-world) button:hover{translate:none!important;scale:1!important;filter:brightness(1.13)}
+body.live-arena :is(.kp-live-hud,.kp-intro,#crown-shop,.kp-route-world) button:focus-visible{outline:2px solid #fff0ad;outline-offset:2px}
+body.live-arena.reflex-active #reflex-panel:not([data-phase=results]) .reflex-status{display:none}
+body.live-arena.reflex-active #length-panel:not([data-phase=results]) .length-options{grid-template-columns:repeat(4,minmax(44px,1fr));width:min(280px,85vw)}
+body.live-arena.reflex-active #length-panel .length-option{display:flex;align-items:center;justify-content:center;box-shadow:inset 0 -3px #101d34}
+body.live-arena.reflex-active #length-panel .length-option .length-bar{display:none}
+body.live-arena.reflex-active #length-panel .length-number{position:static;transform:none;font:bold 17px system-ui}
+@media(prefers-reduced-motion:no-preference){
+ .kp-merchant-crest svg{animation:kp-owl 3.2s ease-in-out infinite;transform-origin:50% 80%}
+ .kp-merchant-crest .eyes{animation:kp-blink 4s infinite;transform-origin:center}
+ .kp-shop-feature-art svg{animation:kp-materialize .26s ease-out both}
+ .kp-awards>div{animation:kp-reveal .28s ease-out backwards;animation-delay:var(--award-delay)}
+}
+@keyframes kp-owl{50%{transform:translateY(-2px) rotate(-6deg)}}
+@keyframes kp-blink{0%,92%,98%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+@keyframes kp-materialize{from{opacity:0;transform:scale(.76) rotate(-12deg)}}
+@keyframes kp-reveal{from{opacity:0;transform:translateY(7px)}}
+/* 18 cards. Keep each touch target at least 44px wide. */
+body.live-arena .crown-shop[data-live=true]>.kp-shop-strip{grid-template-columns:repeat(9,minmax(0,1fr))}
+@media(max-width:520px){
+ body.live-arena .crown-shop[data-live=true]>.kp-shop-strip{grid-template-columns:repeat(6,minmax(0,1fr));min-height:min-content;gap:3px;padding:3px 0 5px}
+}
+@media(max-width:318px){
+ body.live-arena .crown-shop[data-live=true]>.kp-shop-strip{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-height:680px){
+ body.live-arena .crown-shop[data-live=true]{gap:4px;padding:6px 8px;scrollbar-gutter:auto}
+ #crown-shop[data-live=true] .kp-shop-feature{display:grid;grid-template-columns:40px 1fr;justify-items:center;align-items:center;gap:2px;padding:6px}
+ #crown-shop .kp-shop-feature-art{grid-row:1/3;max-width:40px;max-height:40px}
+ #crown-shop .kp-shop-feature-art svg{max-width:38px;max-height:38px}
+ #crown-shop .kp-shop-feature :is(p,.kp-card-quote,.kp-card-timing,b){grid-column:1/-1}
+ #crown-shop .kp-shop-feature :is(p,small){line-height:1.15}
+ #crown-shop .kp-shop-feature strong{font-size:15px}
+}
+.kp-seat-stop{font-size:.85em;color:#bdf6f1;white-space:nowrap}
+.kp-delivery{position:fixed;left:50%;top:48%;z-index:65;width:78px;height:78px;pointer-events:none;background:radial-gradient(#ffc76590,transparent 72%)}
+.kp-delivery svg{width:100%;height:100%;filter:drop-shadow(0 3px 5px #251436)}

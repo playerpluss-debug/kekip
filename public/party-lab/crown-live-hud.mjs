@@ -1,6 +1,6 @@
 // Game HUD for the branching board. The existing guide and final result
 // remain available on demand; all commands still go through the server.
-import {cardDetails,cardBlockReason} from './crown-card-details.mjs?v=festival1';
+import {cardDetails,cardBlockReason} from './crown-card-details.mjs?v=midnight1';
 import {routePath,distances} from './crown-routes.mjs?v=aurora2';
 // Same tie rules as server standings; seat order stays stable while ranks update.
 export function liveHudRanks(players){
@@ -48,9 +48,14 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
   if(round.progress!==null){const track=el('div','',roundHeader,'kp-hud-round-track');track.setAttribute('aria-hidden','true');const fill=el('i','',track);fill.style.width=round.progress*100+'%';}
   const ranks=liveHudRanks(e.players);
   for(const q of [...e.players].sort((a,b)=>a.slot-b.slot)){
-   const seat=el('div','',roster,'kp-hud-seat');seat.dataset.active=String(q.slot===s.activeSlot);seat.dataset.self=String(q.slot===s.you);seat.dataset.offline=String(s.players.find(x=>x.slot===q.slot)?.online===false);
+   const seat=el('div','',roster,'kp-hud-seat');const location=s.players.find(a=>a.slot===q.slot)?.node;
+   seat.dataset.active=String(q.slot===s.activeSlot);seat.dataset.self=String(q.slot===s.you);seat.dataset.offline=String(s.players.find(x=>x.slot===q.slot)?.online===false);
    const chip=el('b','',seat,'kp-hud-seat-number');chip.style.setProperty("--portrait","var(--face-"+q.slot+",none)");chip.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][q.slot]);
-   const text=el('div','',seat);const name=el('strong',who(q.slot),text);name.title=who(q.slot);el('small','♛ '+q.crowns+'  ·  '+q.cash+' KA',text);el('small',seat.dataset.offline==='true'?'Çevrimdışı':'♥ '+(q.hp??100)+(q.shield?' ⬡':q.protected?' ✧':''),text,'kp-health');
+   const text=el('div','',seat);const name=el('strong',who(q.slot),text);name.title=who(q.slot);
+   if(location&&s.phase!=='moving'){
+    const stop=el('span',' #'+location,name,'kp-seat-stop');
+    stop.title='Durak '+location;
+   }el('small','♛ '+q.crowns+'  ·  '+q.cash+' KA',text);el('small',seat.dataset.offline==='true'?'Çevrimdışı':'♥ '+(q.hp??100)+(q.shield?' ⬡':q.protected?' ✧':''),text,'kp-health');
    const rank=ranks.get(q.slot);seat.dataset.leader=String(rank===1);const badge=el('span',rank+'.',seat,'kp-hud-rank');badge.setAttribute('aria-label',rank+'. sıra');
   }
   const status=el('div','',root,'kp-hud-status');
@@ -80,7 +85,7 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
      const names=(p.targets?.[14]??[]).map(who);
      if(names.length)el('small','Etki alanı · '+names.join(', '),choice,'kp-area-targets');
     }
-    if([2,3,5,10,13].includes(item.id))for(const q of e.players.filter(q=>q.slot!==s.you))button(who(q.slot)+' · #'+(s.players.find(a=>a.slot===q.slot)?.node??'–')+' · '+(q.hp??100)+' ♥'+(q.shield?' · Kalkan':''),()=>act('use',{item:item.id,toSlot:q.slot}),row,'',pending||!!p.targets&&!p.targets[item.id].includes(q.slot));
+    if([2,3,5,10,13,16].includes(item.id))for(const q of e.players.filter(q=>q.slot!==s.you))button(who(q.slot)+' · #'+(s.players.find(a=>a.slot===q.slot)?.node??'–')+' · '+(q.hp??100)+' ♥'+(q.shield?' · Kalkan':''),()=>act('use',{item:item.id,toSlot:q.slot}),row,'',pending||!!p.targets&&!p.targets[item.id].includes(q.slot));
     else if([8,11].includes(item.id)){const start=s.players.find(q=>q.slot===s.you)?.node;const shown=new Set(),full=e.traps.filter(t=>t.slot===p.slot).length>=2;
      if(full)el('small','Haritada en fazla iki tuzağın olabilir.',choice);
      for(const side of [false,true])for(const offset of [1,2,3]){

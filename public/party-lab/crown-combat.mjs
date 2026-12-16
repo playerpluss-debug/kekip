@@ -24,12 +24,27 @@ export function combat(T,root,geos,nodes,still){
    sparks.setMatrixAt(sparks.count,dummy.matrix);sparks.setColorAt(sparks.count++,tint.set(color));
   }
  }
+ // Large map pins remain visible when distant scenery hides the physical crown.
+ const pins=new Map();
+ function flag(key,n,y,color,text,size){
+  let s=pins.get(key);
+  if(!s){
+   const c=document.createElement('canvas');c.width=160;c.height=96;
+   const g=c.getContext('2d'),map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+   g.fillStyle='#1e1439';g.strokeStyle=color;g.lineWidth=5;g.beginPath();g.roundRect(4,5,152,69,26);g.fill();g.stroke();
+   g.fillStyle=color;g.beginPath();g.moveTo(65,73);g.lineTo(80,95);g.lineTo(95,73);g.fill();
+   g.font='900 42px system-ui';g.textAlign='center';g.fillText(text,80,54,136);
+   s=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}));
+   root.add(s);pins.set(key,s);
+  }
+  s.renderOrder=key.startsWith('c')?14:12;s.visible=true;s.position.set(n.x,n.y+y,n.z);s.scale.set(size,size*.6,1);
+ }
  const signs=new Map(),clip=new T.Vector3();
  function waypoint(node,text,color,camera){
   if(!camera)return;
   clip.set(node.x,node.y+2.5,node.z).project(camera);
   if(clip.z< -1||clip.z>1||Math.abs(clip.x)>.72||clip.y>.48||clip.y<-.42)return;
-  let tag=signs.get(node.id);
+  const key=node.id+text;let tag=signs.get(key);
   if(!tag){
    const c=document.createElement('canvas');c.width=256;c.height=64;
    const ctx=c.getContext('2d');ctx.fillStyle='#1e1632ee';ctx.beginPath();ctx.roundRect(2,2,252,60,21);ctx.fill();
@@ -38,7 +53,7 @@ export function combat(T,root,geos,nodes,still){
    const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
    tag=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));
    tag.scale.set(2.28,.57,1);tag.position.set(node.x,node.y+2.5,node.z);
-   root.add(tag);signs.set(node.id,tag);
+   root.add(tag);signs.set(key,tag);
   }
   tag.visible=true;
  }
@@ -57,11 +72,30 @@ export function combat(T,root,geos,nodes,still){
   const a=still?0:t*.002;
   sparks.count=0;
   for(const tag of signs.values())tag.visible=false;
+  for(const pin of pins.values())pin.visible=false;
+  const distance=camera?.position?.length?.()??0;
+  if(visible&&camera&&!state.motion?.fork){
+   for(const id of e.crowns??[]){
+    const n=nodes[id-1];
+    const d=camera.position.distanceTo(n);
+    if(d>18)flag('c'+id,n,4.2,'#ffdb76','♛ '+id,Math.min(11,d*.085));
+   }
+   if(distance>55){
+    const used=new Set(e.crowns);
+    for(const q of [...state.players].sort((a,b)=>Number(b.slot===state.you)-Number(a.slot===state.you))){
+     const n=nodes[q.node-1];if(!n||used.has(n.id))continue;
+     used.add(n.id);const self=q.slot===state.you;
+     flag('p'+(self?'self':n.id),n,2.3,self?'#82ffdf':'#ecd6ff',self?'SEN':'#'+n.id,Math.min(8,distance*.058));
+    }
+    for(const trap of e.traps??[])if(!used.has(trap.node))flag('t'+trap.node,nodes[trap.node-1],1,'#ff9c98','!',3.7);
+   }
+  }
   const at=visible&&network?.getPawn(state.activeSlot)?.position;
-  if(at&&e.tiles&&!state.motion?.fork)for(const n of nodes){
+  if(at&&distance<=55&&e.tiles&&!state.motion?.fork)for(const n of nodes){
    if(e.crowns?.includes(n.id)||Math.hypot(n.x-at.x,n.z-at.z)>10||Math.hypot(n.x-at.x,n.z-at.z)<1.6)continue;
    const tile=e.tiles[n.id-1],danger=e.hazards?.[n.id];
-   if(danger)waypoint(n,'−'+danger+' ♥','#ffa2ae',camera);
+   if(e.traps?.some(trap=>trap.node===n.id))waypoint(n,'Tuzak','#ff9b99',camera);
+   else if(danger)waypoint(n,'−'+danger+' ♥','#ffa2ae',camera);
    else if(tile==='shop')waypoint(n,'Tüccar','#ffd98c',camera);
    else if(tile==='portal')waypoint(n,'Geçit','#8af1e4',camera);
   }
@@ -75,6 +109,11 @@ export function combat(T,root,geos,nodes,still){
   hud??=globalThis.document?.querySelector('.kp-live-hud');
   const id=hud?.dataset?.aim,owner=e?.players?.find(q=>q.slot===state.you);
   const aim=visible&&id&&!hud.hidden&&state.activeSlot===state.you&&owner?.targets?.[id];
+  const impact=state.landingCue;
+  if(visible&&!still&&impact&&t>=impact.start&&t-impact.start<560){
+   const pawn=network?.getPawn(impact.slot);
+   if(pawn)burst(pawn.position,(t-impact.start)/560,11,impact);
+  }
   const cue=state.cardCue,u=cue?(t-cue.start)/1200:-1;
   for(const ring of targets)ring.visible=false;
   for(const ring of echoes)ring.visible=false;
@@ -113,6 +152,6 @@ export function combat(T,root,geos,nodes,still){
   if(sparks.visible){sparks.instanceMatrix.needsUpdate=true;sparks.instanceColor.needsUpdate=true}
  },dispose(){
   sparks.dispose();sparks.geometry.dispose();sparks.material.dispose();
-  for(const s of [...health.values(),...signs.values()])s.material.map.dispose()
+  for(const s of [...health.values(),...signs.values(),...pins.values()])s.material.map.dispose()
  }};
 }

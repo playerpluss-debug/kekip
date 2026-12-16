@@ -17,7 +17,7 @@ export function cameraEase(dt,reduced=false){
  // and never delay a roll, alter a pawn position or restart on a snapshot.
  export function boardEventShot({kind,elapsed,distance=0,aspect=1.6}={}){
   if(!Number.isFinite(elapsed)||elapsed<0)return null;
-  const duration=kind==='crown'?1800:kind==='card'?1200:0;
+  const duration=kind==='crown'?1800:kind==='card'?1200:kind==='landing'?950:0;
   if(!duration||elapsed>=duration)return null;
   const u=elapsed/duration,clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
   const weight=smooth(u/.20)*smooth((1-u)/.24);
@@ -28,12 +28,12 @@ export function cameraEase(dt,reduced=false){
    elevation:kind==='crown'?.58:.62,targetY:kind==='crown'?1.65:1.24};
  }
  export function cardBodyPose(id,u,recipient=false,blocked=false){
-  if(!Number.isInteger(id)||id<0||id>15||!Number.isFinite(u)||u<=0||u>=1)return null;
+  if(!Number.isInteger(id)||id<0||id>17||!Number.isFinite(u)||u<=0||u>=1)return null;
   const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
   const v=recipient?(u-.35)/.65:u;
   if(v<=0)return null;
   const envelope=smooth(v/.22)*smooth((1-v)/.28),wave=Math.sin(Math.PI*v);
   if(recipient)return {lift:blocked?0:id===3?.20*wave:0,lean:(blocked?-.11:.15)*envelope,pitch:(blocked?.10:-.10)*envelope};
-  const profiles=[[.12,-.08,.06],[.34,-.13,-.08],[.02,.13,.10],[.18,-.14,0],[0,-.07,.09],[.06,.15,.12],[.16,-.06,-.08],[.10,.12,.05],[0,.08,.17],[.08,-.10,.10],[.17,-.14,.08],[.01,.06,.16],[.14,.02,-.06],[.19,-.12,.09],[.22,.01,.06],[.23,-.12,-.08]];
+  const profiles=[[.12,-.08,.06],[.34,-.13,-.08],[.02,.13,.10],[.18,-.14,0],[0,-.07,.09],[.06,.15,.12],[.16,-.06,-.08],[.10,.12,.05],[0,.08,.17],[.08,-.10,.10],[.17,-.14,.08],[.01,.06,.16],[.14,.02,-.06],[.19,-.12,.09],[.22,.01,.06],[.23,-.12,-.08],[.1,-.15,-.12],[.08,.07,.05]];
   const [lift,lean,pitch]=profiles[id]??profiles[id===11?8:id===12?6:2];return {lift:lift*wave,lean:lean*envelope,pitch:pitch*envelope};
  }

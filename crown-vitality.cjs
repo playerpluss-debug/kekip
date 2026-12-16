@@ -6,9 +6,11 @@ const extra=[
  ['Şifa İksiri',15,'✚','En fazla 35 can yenile'],
  ['Prizma Kıran',21,'✧','Kalkanı kır ve 14 hasar ver · 6 adım'],
  ['Gök Gürültüsü',29,'ϟ','3 adım içindeki rakiplere 20 hasar'],
- ['Zaman İzi',19,'↶','Son zarının çıkış noktasına dön · durak ödülü yok']
+ ['Zaman İzi',19,'↶','Son zarının çıkış noktasına dön · durak ödülü yok'],
+ ['Yaylı Çizme',22,'➟','4 adım · 16 hasar ve bir durak geri. Çarptığı ilk rakibe 8 hasar.'],
+ ['Kutup Pelerini',25,'❅','Buzu çöz, 15 can yenile ve bir saldırıyı engelle.']
 ];
-const ranges={2:9,3:12,5:6,10:8,13:6,14:3};
+const ranges={2:9,3:12,5:6,10:8,13:6,14:3,16:4};
 // Effects radiate both ways on permanent roads. Optional paid transfers never extend reach.
 function reach(node){
  const d={[node]:0},queue=[node];
@@ -39,8 +41,8 @@ function bonus(p,i,people,round){
  const behind=people.some(q=>q.crowns>p.crowns);
  const trailingBy=Math.max(...people.map(q=>q.crowns))-p.crowns;
  // A second shield has little immediate utility. Offer mobility instead.
- const recovery=p.shield||p.items.includes(4)?(p.hp<50?12:7):4;
- const card=i===0?[10,7,11,4][(round-1)%4]:behind?recovery:null;
+ const recovery=p.ice&&!p.shield?17:p.shield||p.items.includes(4)?(p.hp<50?12:7):4;
+ const card=i===0?[10,7,11,4,16,17][(round-1)%6]:behind?recovery:null;
  if(card!==null&&p.items.length<3)return {card};
  const heal=Math.min(100-p.hp,behind?Math.min(36,24+4*trailingBy):i===0?24:12);
  return heal?{heal}:{cash:behind?6:3};

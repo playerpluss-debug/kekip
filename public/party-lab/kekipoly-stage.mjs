@@ -75,6 +75,7 @@ export function kingdom(T,scene,nodes,scenery){
  };
 }
 export function decorate(T,scene,kind){
+ const offset=scene.children.length;
  const [bg,c,gold]=palettes[kind],rows=[],marks=[],rings=[];
  scene.background.set(bg);if(scene.fog)scene.fog.color.set(bg);
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -236,7 +237,13 @@ export function decorate(T,scene,kind){
  if(marks.length)systems.push(batch(T,scene,new T.OctahedronGeometry(),marks,true));
  if(rings.length)systems.push(batch(T,scene,new T.TorusGeometry(1,.019,6,64),rings,true));
  const particles=profile.particles?sparks(T,scene,profile.particles,kind==='ice'?'#d1eeff':c):null;let last=null;
- return function animate(ms){
+ const props=scene.children.slice(offset);
+ animate.dispose=()=>{
+  for(const o of props){o.removeFromParent();o.geometry?.dispose();o.material?.dispose();o.dispose?.()}
+  props.length=0;
+ };
+ return animate;
+ function animate(ms){
   if(last!==null&&(still||profile.staticCue||ms-last<profile.interval))return;last=ms;
   // A still sample is identical regardless of the timestamp at first render.
   const t=still||profile.staticCue?0:ms*.001;light.intensity=profile.intensity;

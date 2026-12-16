@@ -12,6 +12,7 @@ export function createIceAudio({target=window,Context=window.AudioContext||windo
   if(kind==='count')tone(t,440,440,.10,.025,'triangle');
   else if(kind==='start'){tone(t,523,659,.14);tone(t+.12,784,880,.18)}
   else if(kind==='final'){tone(t,240,220,.16,.04,'triangle');tone(t+.21,280,240,.20,.045,'triangle')}
+  else if(kind==='clash'){tone(t,310,80,.23,.052,'triangle');tone(t+.06,980,1490,.17,.028)}
   else if(kind==='push'){tone(t,240,110,.12,.037,'triangle')}
   else if(kind==='hit'){tone(t,145,70,.18,.055,'triangle');tone(t+.035,620,260,.08,.025)}
   else if(kind==='crack'){tone(t,980,320,.09,.023,'triangle');tone(t+.06,720,190,.13,.022,'triangle')}
@@ -28,7 +29,7 @@ export function createIceAudio({target=window,Context=window.AudioContext||windo
   if(phase==='countdown'&&r.phase==='play')play('start');
   if(stage!=='shrink'&&r.stage==='shrink'&&r.phase==='play')play('final');
   if(radius-r.radius>=.65&&r.phase==='play'){play('crack');radius=r.radius;}
-  for(const p of r.players){const old=players.get(p.slot);if(old&&p.pushAt!==null&&p.pushAt!==old.pushAt&&(p.slot===you||p.pushTarget===you))play(p.pushTarget!==null?'hit':'push');if(p.slot===you&&old&&p.kills>old.kills)play('kill');if(p.slot===you&&old){if(old.status==='active'&&p.status==='eliminated')play('fall');else if(!old.grounded&&p.grounded&&p.status==='active')play('land');}players.set(p.slot,{status:p.status,grounded:p.grounded,pushAt:p.pushAt,kills:p.kills})}
+  for(const p of r.players){const old=players.get(p.slot);if(old&&p.pushAt!==null&&p.pushAt!==old.pushAt&&(p.slot===you||p.pushTarget===you))play(p.clashAt===p.pushAt?'clash':p.pushTarget!==null?'hit':'push');if(p.slot===you&&old&&p.kills>old.kills)play('kill');if(p.slot===you&&old){if(old.status==='active'&&p.status==='eliminated')play('fall');else if(!old.grounded&&p.grounded&&p.status==='active')play('land');}players.set(p.slot,{status:p.status,grounded:p.grounded,pushAt:p.pushAt,kills:p.kills})}
   if(phase!=='results'&&r.phase==='results')play(r.ranking?.[0]?.slot===you?'winner':'results');
   phase=r.phase;stage=r.stage;count=n;
  }

@@ -127,7 +127,8 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    const ring=new T.Mesh(ringGeo,l.arrowMat);ring.rotation.x=-Math.PI/2;ring.position.set(finish.x,(finish.y??.34)+.18,finish.z);ring.scale.setScalar(1.15);l.group.add(ring);
    l.anchor.set(to.x,(to.y??.34)+.80,to.z);l.endAnchor.set(finish.x,(finish.y??.34)+.8,finish.z);const kind=s.economy.tiles?.[finish.id-1];
    const place={safe:'Güvenli',gain:'Kazanç',loss:'Kayıp',chest:'Sandık',duel:'Düello',portal:'Geçit',shop:'Tüccar',luck:'Şans'}[kind]??'Varış';
-   l.endTag.textContent=place+' · '+finish.id;l.label.textContent=i?f.crossing?f.crossing.name:'2 · Yan yol':'1 · Ana yol';
+   const waiting=s.players.filter(p=>p.slot!==s.you&&p.node===finish.id).length;
+   l.endTag.textContent=place+' · '+finish.id+(waiting?' · '+waiting+' rakip':'');l.label.textContent=i?f.crossing?f.crossing.name:'2 · Yan yol':'1 · Ana yol';
    const player=s.economy.players.find(p=>p.slot===s.you),quest=s.economy.contracts?.find(q=>q.fork===f.node),lane=quest&&!player?.completed?.includes(f.node)?quest.lanes[i]:null,traps=s.economy.traps?.filter(t=>t.slot!==s.you&&path.includes(t.node)).length??0;
    l.detail.textContent=[place,i&&f.crossing?'−'+f.crossing.damage+' ♥':null,lane?'+'+lane.reward+' KA':null,traps?traps+' tuzak':null].filter(Boolean).join(' · ');
    if(i&&f.crossing&&[5,13].includes(f.node)&&player&&!player.protected&&player.gateRound!==s.round){

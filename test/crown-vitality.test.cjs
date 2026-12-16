@@ -76,3 +76,27 @@ test('central gates pay a single crossing bonus per round, even across different
  r.settle(['0','1'],0);
  assert.equal(cross(13,39),true);
 });
+test('spring boot respects forks, a single collateral collision and shields',()=>{
+ const {r,seats:[a,b,c,d],buy,use,read}=setup(4);
+ buy(a,16);buy(c,4);use(c,4);r.reset();
+ b.node=4;
+ assert.equal(use(a,16,{toSlot:0}),false);
+ assert.ok(use(a,16,{toSlot:1}));
+ assert.equal(b.node,1);assert.equal(read().collision,2);
+ assert.deepEqual(read().players.map(p=>p.hp),[100,84,100,100]);
+ assert.equal(read().players[2].shield,false);
+ assert.equal(use(a,16,{toSlot:1}),false);
+ r.reset();assert.equal(read().collision,undefined);
+ buy(d,16);b.node=3;c.node=2;
+ assert.ok(use(d,16,{toSlot:1}));
+ assert.equal(b.node,2);assert.equal(read().players[2].hp,92);
+ assert.equal(read().players[3].damage,24);
+});
+test('frost cape clears ice and absorbs a kick without displacement',()=>{
+ const {r,seats:[a,b,c],buy,use,read}=setup(3);
+ buy(a,2);buy(b,17);buy(c,16);b.node=2;
+ assert.ok(use(a,2,{toSlot:1}));r.reset();assert.ok(read().players[1].ice);
+ assert.ok(use(b,17));r.reset();assert.equal(read().players[1].ice,false);
+ assert.ok(use(c,16,{toSlot:1}));assert.equal(b.node,2);
+ assert.equal(read().players[1].hp,100);assert.equal(read().players[1].shield,false);
+});

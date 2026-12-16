@@ -2,6 +2,8 @@
 const cues={
  deflect:[[932,1397,1865],.075,'sine'],recover:[[330,494,660],.15,'triangle'],
  shatter:[[1568,1046,659,392],.065,'triangle'],
+ ricochet:[[392,587,784],.085,'triangle'],
+ item16:[[147,294,587,1175],.10,'triangle'],item17:[[659,988,1319,1976],.17],
  item10:[[784,1319,1760],.082,'triangle'],item11:[[196,147,98],.12],
  item12:[[440,554,659,880],.19],item13:[[1480,988,494],.105,'triangle'],
  item14:[[165,110,82,55],.14,'triangle'],item15:[[1046,784,523,784,1046],.11],
@@ -163,6 +165,11 @@ export function score(host=document.querySelector('.tools')){
   if(!Object.hasOwn(cues,id)||!Number.isFinite(scale)||scale<=0)return;
   if(id==='crown'){
    for(const [i,f] of [196,294,392,494].entries())tone(f,1.35,'triangle',.06*i,'fx',.024,f);
+  }
+  if(id==='item16'){
+   tone(130,.31,'triangle',.34,'fx',.06,990);
+   tone(210,.26,'sine',.744,'fx',.105,41);
+   tone(440,.23,'triangle',.93,'fx',.045,132);
   }
   if(['item10','item13','item14'].includes(id)){
    tone(174,.21,'triangle',.744,'fx',.09,48);

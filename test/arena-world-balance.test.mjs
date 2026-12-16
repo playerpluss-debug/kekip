@@ -25,3 +25,12 @@ test('board validates rankings and settles rewards only once',()=>{let t=1000;co
  assert.equal(m.completeBalance(1,[ranking[0],{...ranking[2],rank:2},{...ranking[1],rank:3}]),false);assert.equal(m.completeBalance(1,ranking),true);assert.equal(m.completeBalance(1,ranking),false);assert.equal(m.snapshot().round,2);assert.equal(m.snapshot().lastMiniGame.kind,'balance');assert.deepEqual(m.snapshot().economy.players.map(p=>p.cash),[660,645,630]);});
 
 test('downhill slip is bounded, observable during movement',()=>{const h=setup();h.tick(COUNTDOWN);let peak=0;for(let i=0;i<160&&h.g.snapshot().phase==='play';i++){for(const p of h.g.snapshot().players)if(p.status==='active'){const x=p.x<4?.55:0;h.input(p.slot,x,.38,false);}h.tick();for(const p of h.g.snapshot().players){assert.ok(p.slip>=0&&p.slip<=1);peak=Math.max(peak,p.slip);}}assert.ok(peak>.1);});
+test('landing wave reaches a grounded neighbour and cannot repeat before cooldown',()=>{
+ const h=setup();h.tick(COUNTDOWN+GRACE);
+ for(let i=0;i<18;i++){h.input(0,-1,0,true);h.input(1,1,0,true);h.tick()}
+ for(let i=0;i<20;i++){h.input(0);h.input(1);h.tick()}
+ h.input(0,0,0,false,true);h.tick(700);
+ const first=h.read(0).waveAt;
+ assert.ok(Number.isFinite(first));assert.equal(h.read(1).staggerAt,first);
+ h.input(0,0,0,false,true);h.tick(750);assert.equal(h.read(0).waveAt,first);
+});
