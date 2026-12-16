@@ -37,9 +37,12 @@ function hurt(p,seat,amount,round){
 }
 function bonus(p,i,people,round){
  const behind=people.some(q=>q.crowns>p.crowns);
- const card=i===0?[10,7,11,4][(round-1)%4]:behind?4:null;
+ const trailingBy=Math.max(...people.map(q=>q.crowns))-p.crowns;
+ // A second shield has little immediate utility. Offer mobility instead.
+ const recovery=p.shield||p.items.includes(4)?(p.hp<50?12:7):4;
+ const card=i===0?[10,7,11,4][(round-1)%4]:behind?recovery:null;
  if(card!==null&&p.items.length<3)return {card};
- const heal=Math.min(100-p.hp,behind?28:i===0?24:12);
+ const heal=Math.min(100-p.hp,behind?Math.min(36,24+4*trailingBy):i===0?24:12);
  return heal?{heal}:{cash:behind?6:3};
 }
 module.exports={extra,ranges,targets,hurt,bonus};

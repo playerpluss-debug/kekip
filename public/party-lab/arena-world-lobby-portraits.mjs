@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=starlight1';
+import {loadBoardActor} from './arena-world-actor.mjs?v=aurora2';
 // A shared renderer animates only visible outfits. Loading is serialized.
 export function createLobbyPortraits(){
  let renderer=null,closed=false,queue=Promise.resolve();const cache=new Map(),abort=new AbortController();

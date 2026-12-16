@@ -1,6 +1,6 @@
 import {seatName} from './crown-names.mjs';
 import {landingTransition} from './crown-hall-transitions.mjs?v=1';
-import {decorate} from './kekipoly-stage.mjs?v=festival1';
+import {decorate} from './kekipoly-stage.mjs?v=aurora2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=56';
 import {createLuckReactions} from './arena-world-luck-reactions.mjs?v=1';

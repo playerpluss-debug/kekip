@@ -21,7 +21,11 @@ const skyways=new Map([
  [25,{to:16,name:'Kraliyet hattı',damage:14}],
  [34,{to:24,name:'Kor asansörü',damage:16}],
  [41,{to:33,name:'Tapınak bağı',damage:11}],
- [5,{to:20,name:'Kutup rüzgârı',damage:15}]
+ [5,{to:20,name:'Kutup rüzgârı',damage:15}],
+ [11,{to:4,name:'Gelgit iskelesi',damage:8}],
+ [19,{to:32,name:'Lav köprüsü',damage:13}],
+ [28,{to:14,name:'Sarmaşık hattı',damage:14}],
+ [40,{to:30,name:'Kül kemeri',damage:10}]
 ]);
 for(const [from,{to}] of skyways)alternates.set(from,to);
 function routePath(start,steps,side=false){
@@ -86,7 +90,8 @@ export {junctions,skyways,primary,alternates,routePath,distances,chooseCrown};
 
 const unit=routeLength/44,edges=new Map();
 function lanePoint(j,t,side){
- const p=routeAtDistance((j.fork-1+j.span*t)*unit),r=Math.hypot(p.x,p.z),wave=Math.sin(Math.PI*t),d=side?j.offset*wave:0;
+ const p=routeAtDistance((j.fork-1+j.span*t)*unit),r=Math.hypot(p.x,p.z),wave=Math.sin(Math.PI*t),
+ d=side?({8:9.6,15:7.5,29:9.2,36:8.6}[j.fork]??j.offset)*wave:0;
  // Flatten the deck at every playable stop. The ramps contain no rollable nodes.
  const climb=Math.min(1,Math.min(t,1-t)*(j.side.length+1));
  const lift=({8:1.05,15:1.32,22:.88,29:1.16})[j.fork]??.24;

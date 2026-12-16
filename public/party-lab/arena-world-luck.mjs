@@ -1,7 +1,7 @@
 import {seatName} from './crown-names.mjs';
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=festival1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=aurora2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
-import {fitPortraitFrame} from './arena-world-hall-camera.mjs?v=starlight1';
+import {fitPortraitFrame} from './arena-world-hall-camera.mjs?v=aurora2';
 import {createLuckReactions,createLuckVisualClock} from './arena-world-luck-reactions.mjs?v=2';
 import {createLuckAudio} from './arena-world-luck-audio.mjs?v=18';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
@@ -169,7 +169,7 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
  const waiting=r.players.filter(p=>p.status!=='eliminated'&&p.slot!==r.activeSlot),spectators=r.players.filter(p=>p.status==='eliminated');
  for(const p of r.players){const pawn=getPawn?.(p.slot);if(!pawn)continue;if(!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});scene.add(pawn)}
   const winner=r.phase==='results'&&r.ranking[0].slot===p.slot,atStage=p.slot===r.activeSlot&&r.phase!=='results',zone=winner?'winner':atStage?'stage:'+r.turn:p.status==='eliminated'?'spectator':'waiting';let x,z;
-  if(winner){x=0;z=1}else if(atStage){x=r.position.x;z=r.position.z}else if(p.status==='eliminated'){const i=spectators.indexOf(p);x=i%2?8.0:-8.0;z=1+Math.floor(i/2)*1.25}else{const i=Math.max(0,waiting.indexOf(p));x=(i%4-1.5)*2.9;z=i<4?5.8:7.1}
+  if(winner){x=0;z=1}else if(atStage){x=r.position.x;z=r.position.z}else if(p.status==='eliminated'){const i=spectators.indexOf(p);x=i%2?8.0:-8.0;z=1+Math.floor(i/2)*1.25}else{const i=Math.max(0,waiting.indexOf(p));x=(i%4-(Math.min(4,waiting.length-4*Math.floor(i/4))-1)/2)*2.9;z=i<4?5.8:7.1}
   let old=poses.get(p.slot);if(!old||old.zone!==zone)old={x,z,heading:Math.PI,zone};
   const blend=1-Math.exp(-dt*18),dx=x-old.x,dz=z-old.z,px=Math.hypot(dx,dz)<.012?x:old.x+dx*blend,pz=Math.hypot(dx,dz)<.012?z:old.z+dz*blend;
   const moving=atStage&&r.phase==='choose'&&Math.hypot(dx,dz)>.045;
@@ -184,7 +184,8 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
   }}
  renderer.getSize(size);const w=size.x,h=Math.max(1,size.y),rect=renderer.domElement.getBoundingClientRect(),panel=host.getBoundingClientRect(),mobile=w/h<.85;
  const right=mobile?w:Math.max(w*.48,Math.min(w,(panel.left-rect.left)*w/Math.max(1,rect.width))),bottom=mobile?Math.max(h*.40,Math.min(h,(panel.top-rect.top)*h/Math.max(1,rect.height))):h;
- const ck=[w,h,Math.round(right),Math.round(bottom)].join(':');if(ck!==cameraKey){cameraKey=ck;const points=[];for(const xx of [-8.85,8.85])for(const yy of [0,5.15])for(const zz of [-6.1,7.85]){const v=new T.Vector3(xx,yy,zz).applyMatrix4(portrait.matrixWorldInverse);points.push({x:v.x,y:v.y})}Object.assign(portrait,fitPortraitFrame(points,{width:w,height:h,top:Math.min(76,h*.2),bottom,left:0,right,padding:8}));portrait.updateProjectionMatrix()}
+ const half=spectators.length?8.85:7.1;
+ const ck=[w,h,half,Math.round(right),Math.round(bottom)].join(':');if(ck!==cameraKey){cameraKey=ck;const points=[];for(const xx of [-half,half])for(const yy of [0,5.15])for(const zz of [-6.1,7.85]){const v=new T.Vector3(xx,yy,zz).applyMatrix4(portrait.matrixWorldInverse);points.push({x:v.x,y:v.y})}Object.assign(portrait,fitPortraitFrame(points,{width:w,height:h,top:Math.min(76,h*.2),bottom,left:0,right,padding:8}));portrait.updateProjectionMatrix()}
  host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'luck'))(performance.now());renderer.render(scene,portrait);return true}
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'luck'))(performance.now());return scene

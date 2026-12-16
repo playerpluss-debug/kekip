@@ -7,6 +7,41 @@ export function combat(T,root,geos,nodes,still){
  const mines=Array.from({length:16},()=>[create(geos.ring,red),create(geos.gem,gold)]);
  const guards=Array.from({length:8},()=>create(geos.orb,mint));
  const health=new Map();
+ // Eight simultaneous hits share a single draw call. Never spawn a particle
+ // per frame or attach feedback to a different player's model.
+ const sparks=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),8*9);
+ const dummy=new T.Object3D(),tint=new T.Color();
+ sparks.frustumCulled=false;sparks.visible=false;root.add(sparks);
+ function burst(p,age,id,hit){
+  const color=hit.blocked?'#95ffed':hit.reborn?'#ffda7c':({2:'#76e3ff',5:'#ffcd60',10:'#ff87a6',13:'#c0a6ff',14:'#fff0ba'})[id]??'#ff946a';
+  const radius=.35+age*(id===14?1.6:.84);
+  for(let i=0;i<9;i++){
+   const a=i*2.39996+age*(hit.blocked?2:.4),y=hit.reborn?age*2.6:.72+Math.sin(age*Math.PI)*(.36+i%3*.19);
+   dummy.position.set(p.x+radius*Math.cos(a),p.y+y,p.z+radius*Math.sin(a));
+   dummy.rotation.set(age*4,a,id===13?age*5:.4);
+   const s=.085*(1-age);
+   dummy.scale.set(s,s*(id===2?4:id===14?3:1.75),s);dummy.updateMatrix();
+   sparks.setMatrixAt(sparks.count,dummy.matrix);sparks.setColorAt(sparks.count++,tint.set(color));
+  }
+ }
+ const signs=new Map(),clip=new T.Vector3();
+ function waypoint(node,text,color,camera){
+  if(!camera)return;
+  clip.set(node.x,node.y+2.5,node.z).project(camera);
+  if(clip.z< -1||clip.z>1||Math.abs(clip.x)>.72||clip.y>.48||clip.y<-.42)return;
+  let tag=signs.get(node.id);
+  if(!tag){
+   const c=document.createElement('canvas');c.width=256;c.height=64;
+   const ctx=c.getContext('2d');ctx.fillStyle='#1e1632ee';ctx.beginPath();ctx.roundRect(2,2,252,60,21);ctx.fill();
+   ctx.lineWidth=3;ctx.strokeStyle=color;ctx.stroke();ctx.fillStyle=color;
+   ctx.textAlign='center';ctx.font='800 32px system-ui';ctx.fillText(text,128,43,230);
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+   tag=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));
+   tag.scale.set(2.28,.57,1);tag.position.set(node.x,node.y+2.5,node.z);
+   root.add(tag);signs.set(node.id,tag);
+  }
+  tag.visible=true;
+ }
  const targets=Array.from({length:8},()=>create(geos.ring,gold));
  const echoes=Array.from({length:8},()=>create(geos.ring,red));
  let hud;
@@ -17,9 +52,19 @@ export function combat(T,root,geos,nodes,still){
   const sprite=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));
   sprite.scale.set(1.64,.41,1);root.add(sprite);health.set(slot,sprite);return sprite;
  }
- function frame(t,network,state){
+ function frame(t,network,state,camera){
   const e=state.economy,visible=state.connected&&e?.branching&&!state.opening&&state.phase!=='finished';
   const a=still?0:t*.002;
+  sparks.count=0;
+  for(const tag of signs.values())tag.visible=false;
+  const at=visible&&network?.getPawn(state.activeSlot)?.position;
+  if(at&&e.tiles&&!state.motion?.fork)for(const n of nodes){
+   if(e.crowns?.includes(n.id)||Math.hypot(n.x-at.x,n.z-at.z)>10||Math.hypot(n.x-at.x,n.z-at.z)<1.6)continue;
+   const tile=e.tiles[n.id-1],danger=e.hazards?.[n.id];
+   if(danger)waypoint(n,'−'+danger+' ♥','#ffa2ae',camera);
+   else if(tile==='shop')waypoint(n,'Tüccar','#ffd98c',camera);
+   else if(tile==='portal')waypoint(n,'Geçit','#8af1e4',camera);
+  }
   mines.forEach(([ring,gem],i)=>{
    const trap=e?.traps?.[i],n=trap&&nodes[trap.node-1];
    ring.visible=gem.visible=!!(visible&&n);if(!ring.visible)return;
@@ -44,7 +89,7 @@ export function combat(T,root,geos,nodes,still){
    }
    if(show&&hit&&!still&&u>=.62&&u<1){
     const f=(u-.62)/.38;
-    wave.visible=true;wave.material=hit.blocked||hit.reborn?gold:red;
+    burst(pawn.position,f,cue.id,hit);wave.visible=true;wave.material=hit.blocked||hit.reborn?gold:red;
     wave.position.copy(pawn.position);wave.position.y+=hit.reborn?2*(1-f):.58+f;
     wave.rotation.x=Math.PI/2+f*.35;wave.scale.set(.35+f,.35+f,2*(1-f));
    }
@@ -62,5 +107,12 @@ export function combat(T,root,geos,nodes,still){
    ctx.font='bold 26px system-ui';ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText((shell.visible?'⬡ ':'♥ ')+hp,80,29);map.needsUpdate=true;
   }
  }
- return {frame,dispose(){for(const s of health.values())s.material.map.dispose()}};
+ return {frame(t,network,state,camera){
+  frame(t,network,state,camera);
+  sparks.visible=sparks.count>0;
+  if(sparks.visible){sparks.instanceMatrix.needsUpdate=true;sparks.instanceColor.needsUpdate=true}
+ },dispose(){
+  sparks.dispose();sparks.geometry.dispose();sparks.material.dispose();
+  for(const s of [...health.values(),...signs.values()])s.material.map.dispose()
+ }};
 }

@@ -1,7 +1,7 @@
 // Game HUD for the branching board. The existing guide and final result
 // remain available on demand; all commands still go through the server.
 import {cardDetails,cardBlockReason} from './crown-card-details.mjs?v=festival1';
-import {routePath,distances} from './crown-routes.mjs?v=festival1';
+import {routePath,distances} from './crown-routes.mjs?v=aurora2';
 // Same tie rules as server standings; seat order stays stable while ranks update.
 export function liveHudRanks(players){
  const compare=(a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins;

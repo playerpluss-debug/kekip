@@ -159,3 +159,38 @@ body.live-arena.reflex-active .reflex-status span{max-width:100%;white-space:now
  body.live-arena .kp-intro .kp-intro-roster>*{animation:kp-in-seat .24s ease-out both}
  @keyframes kp-in-seat{from{opacity:.15;filter:brightness(1.8)}to{opacity:1;filter:none}}
 }
+
+body.kp-rehearsal{background:radial-gradient(ellipse at top,#513876,#17102c 75%);color:#fff}
+.kp-rehearsal nav{position:fixed;z-index:300;display:grid;gap:8px}
+.kp-rehearsal nav a{display:grid;place-items:center;color:#fff;text-decoration:none;min-height:44px;padding:7px;border-radius:14px;background:linear-gradient(#473768,#30234f);border:1px solid #cebafb55;font-weight:750}
+.kp-rehearsal nav a:is(:focus-visible,:hover){background:#64488e;border-color:#fcda94}
+.kp-rehearsal .kp-lessons{inset:0;margin:auto;grid-template-columns:1fr 1fr;align-content:center;width:min(92vw,530px);overflow:auto}
+.kp-lessons strong,.kp-lessons a:last-child{grid-column:1/-1;text-align:center;color:#ffda92;padding:14px 0}
+.kp-rehearsal .kp-exit{top:4px;left:4px;right:4px;grid-template-columns:auto auto;justify-content:space-between;pointer-events:none}
+.kp-rehearsal .kp-exit a{font-size:11px;pointer-events:auto;min-height:36px}
+.kp-boot{position:fixed;inset:45% 5% auto;text-align:center}
+@media(max-height:365px){.kp-rehearsal .kp-lessons{align-content:start}}
+.kp-route-crest[data-bearing]{position:relative}
+.kp-route-crest[data-bearing]::after{content:attr(data-bearing);position:absolute;bottom:-5px;right:-4px;border-radius:50%;font:900 17px/22px system-ui;width:22px;text-align:center;background:#fcd683;color:#321f47;box-shadow:0 2px 5px #170e2bb0}
+body.live-arena .kp-route-marker small{white-space:normal;line-height:1.16;overflow-wrap:anywhere}
+body.live-arena .kp-route-marker{min-height:88px;justify-content:center}
+body.live-arena .kp-hud-seat[data-self=true]{box-shadow:inset 3px 0 #90f3de,0 4px 12px #180d2e44}
+body.live-arena .kp-hud-seat[data-active=true]{background:linear-gradient(115deg,#61458cec,#2d2153f2);border-color:#dfc0ff}
+body.live-arena .kp-hud-seat[data-leader=true] .kp-hud-seat-number{outline:2px solid #ffdf92;outline-offset:1px}
+body.live-arena .kp-hud-seat .kp-health{font-variant-numeric:tabular-nums}
+.kp-shop-feature[data-category]{--aura:#b69bef}
+.kp-shop-feature[data-category="Şifa"],.kp-shop-feature[data-category="Savunma"]{--aura:#6fe3c9}
+.kp-shop-feature[data-category="Saldırı"],.kp-shop-feature[data-category="Tuzak"]{--aura:#ff977a}
+.kp-shop-feature[data-category="Hareket"]{--aura:#7fcdff}
+#crown-shop .kp-shop-feature-art{background:radial-gradient(ellipse,color-mix(in srgb,var(--aura) 42%,transparent),transparent 71%);filter:drop-shadow(0 4px 4px #160d2d88)}
+#crown-shop .kp-shop-feature small:first-of-type{color:var(--aura)}
+#crown-shop .kp-shop-feature{border-color:color-mix(in srgb,var(--aura) 48%,transparent)}
+body.live-arena :is(.kp-shop-strip,.kp-route-world,.kp-intro,.kp-live-hud,.kp-chat,.kp-awards) button:is(:hover,:active){scale:1;translate:none}
+body.live-arena button:focus-visible{outline:2px solid #ffe5a0;outline-offset:2px}
+body.live-arena .kp-game-clock{font-variant-numeric:tabular-nums}
+body.live-arena .kp-game-clock[data-urgent=true]{box-shadow:0 0 22px #f96c8660;border-color:#ff9da9}
+body.kp-rehearsal .kp-exit{left:50%;right:auto;transform:translateX(-50%);top:auto;bottom:5px;gap:4px}
+body.kp-rehearsal:has(:is(#color-panel,#length-panel,#timing-panel,#luck-panel):not([hidden])) .kp-exit{top:4px;bottom:auto;left:5px;transform:none}
+body.kp-rehearsal:has(#reflex-panel:not([hidden])) .kp-exit{top:4px;bottom:auto;left:4px;right:4px;transform:none}
+body.kp-rehearsal .kp-exit a{white-space:nowrap}
+@media(max-width:480px){body.kp-rehearsal .kp-exit a{padding:4px;font-size:10px}}

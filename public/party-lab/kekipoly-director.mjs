@@ -1,8 +1,8 @@
 import {openingShot} from './crown-opening-shot.mjs?v=1';
-import {createPodium,createFinalPodium} from './crown-podium.mjs?v=starlight1';
-import {score} from './kekipoly-score.mjs?v=starlight1';
+import {createPodium,createFinalPodium} from './crown-podium.mjs?v=aurora2';
+import {score} from './kekipoly-score.mjs?v=aurora2';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
-import {palettes} from './kekipoly-stage.mjs?v=festival1';
+import {palettes} from './kekipoly-stage.mjs?v=aurora2';
 
 export function direct(T,scene,camera){
  const audio=score(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -175,6 +175,11 @@ export function direct(T,scene,camera){
    announced=attack;
    const results=Object.entries(attack.impacts??{}).filter(([,hit])=>hit.damage||hit.blocked);
    if(results.length){
+    if(!seedFrame){
+     if(results.some(([,hit])=>hit.reborn))audio.play('recover');
+     else if(results.some(([,hit])=>hit.blocked))audio.play('deflect');
+     else if(attack.id===13)audio.play('shatter');
+    }
     const summary=results.map(([id,hit])=>{
      const name=s.players.find(q=>q.slot===Number(id))?.name??'Rakip';
      return Array.from(name).slice(0,12).join('')+' '+(hit.blocked?'◇ Kalkan':hit.reborn?'↻ Liman':'−'+hit.damage+' ♥');

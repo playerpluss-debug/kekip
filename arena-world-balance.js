@@ -31,7 +31,7 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
    const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d>=BODY*2)continue;
    const nx=d>1e-6?dx/d:Math.cos((a.slot+1)*2),nz=d>1e-6?dz/d:Math.sin((a.slot+1)*2),over=(BODY*2-d)/2+.0001;
    a.x-=nx*over;a.z-=nz*over;b.x+=nx*over;b.z+=nz*over;
-   if(pass===0){const closing=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(closing>0){const impulse=Math.min(2.4,closing*(elapsed<GRACE?.5:.66));a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;}}
+   if(pass===0){const closing=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(closing>0){const impulse=Math.min(2.8,closing*(elapsed<GRACE?.5:stage==='final'?.76:.68));a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;}}
   }
  }
  function eliminate(p,elapsed){p.status='eliminated';p.slip=0;p.eliminatedMs=elapsed;p.distanceMm=Math.round(Math.hypot(p.x,p.z)*1000);p.grounded=false;p.vy=Math.min(-.6,p.vy);p.input={x:0,z:0,run:false,until:sim};p.jumpQueued=false;}

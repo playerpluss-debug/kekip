@@ -7,14 +7,29 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
  app.use(express.static('public'));const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
  const b=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});
  try{
- const page=await b.newPage({viewport:{width:900,height:600}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await b.newPage({viewport:{width:900,height:600}}),errors=[];page.on('console',m=>{if(m.text().startsWith('Eight actors ready'))console.log(m.text())});page.on('pageerror',e=>errors.push(e.message));
  page.on("response",r=>{if(r.status()>=400)console.log(r.url().slice(0,150))});await page.goto('http://127.0.0.1:'+server.address().port+'/qa');
  await page.evaluate(async()=>{window.T=await import('three');window.renderer=new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true})});
  await page.evaluate(async()=>{
  const {loadBoardActor}=await import('/party-lab/arena-world-actor.mjs'),{GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
- window.avatars=[];
+ window.avatars=[];const began=performance.now();
  for(let i=0;i<8;i++)avatars.push(await loadBoardActor({THREE:T,loader:new GLTFLoader(),character:i%2?'gece':'golge',appearance:{character:i%2?'gece':'golge',preview:{hair:{style:i%2?'bunsNatural':'shortCurls',color:i<4?'espresso':'black',fit:[1,1,1,0,0]}}},useAccount:false,signal:new AbortController().signal}));
  for(const avatar of avatars)if(!avatar.stats.model||avatar.stats.warnings?.some(w=>String(w).includes('Maç saçı')))throw Error('Avatar load failed');
+ console.log('Eight actors ready in',Math.round(performance.now()-began),'ms');
+ // A mixer can cache an unchanged idle track while an external overlay writes
+ // into that bone. Exercise the real GLBs, including a throttled first frame.
+ for(const a of avatars.slice(0,2)){
+  const feet=['ankle_L','ankle_R'].map(name=>a.root.getObjectByName(name));
+  const heights=()=>feet.map(b=>b.getWorldPosition(new T.Vector3()).y);
+  a.update({mode:'idle',dt:.1,heading:.4});const base=heights();
+  for(const mode of ['run','walk','jump']){
+   for(let j=0;j<9;j++)a.update({mode:mode==='jump'?'run':mode,dt:.016,speed:6,heading:.4,air:mode==='jump'?{kind:'jump',progress:.5}:null});
+   for(const dt of [.016,.1,.1]){
+    a.update({mode:'idle',dt,heading:.4});
+    if(heights().some((y,i)=>!Number.isFinite(y)||Math.abs(y-base[i])>.014))throw Error(a.character+' retained '+mode+' pose');
+   }
+  }
+ }
  window.cast=avatars.map(a=>{const p=new T.Group();p.add(a.root);return p});
  });
  for(const kind of ['reflex','color','length','timing','luck','glass','balance','ice']){

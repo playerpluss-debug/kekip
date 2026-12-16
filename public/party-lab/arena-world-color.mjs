@@ -1,8 +1,8 @@
 import {seatName} from './crown-names.mjs';
-import {decorate} from './kekipoly-stage.mjs?v=festival1';
+import {decorate} from './kekipoly-stage.mjs?v=aurora2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
-import {createHallStyle} from './arena-world-hall-style.mjs?v=41';
-import {createHallCamera} from './arena-world-hall-camera.mjs?v=starlight1';
+import {createHallStyle} from './arena-world-hall-style.mjs?v=aurora2';
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=aurora2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // A shared 3D hall plus exact, unlit PNG choice surfaces for mouse/touch/keyboard.
 // Plane UV is bottom-up; server choices and keyboard indices are top-down.
@@ -102,7 +102,7 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  }
  const status=host.querySelector('.color-status'),roster=r.players.map(p=>p.slot+':'+p.completed).join(',');if(status&&roster!==lastRoster){lastRoster=roster;status.replaceChildren();for(const p of r.players)status.append(el('span',seatName(state,p.slot)+' · '+p.completed+'/'+r.questionCount));}
  }
- function render(renderer){if(!state?.color)return false;host.dataset.dock="bottom";activeCamera=hallCamera.frame(renderer);if(canvas!==renderer.domElement){canvas?.removeEventListener?.('pointerdown',pick);canvas=renderer.domElement;canvas?.addEventListener?.('pointerdown',pick);}const r=state.color,timer=host.querySelector('#color-timer');if(timer&&r.endsAt!==null){const remaining=colorTimeLeft(r,received,performance.now());timer.textContent=(remaining/1000).toFixed(1)+' sn';const meter=host.querySelector('.color-clock');if(meter)meter.value=remaining;}for(const p of state.color.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));const cap=g.userData.answerKey,progress=stationProgress.get(p.slot),age=performance.now()-(progress?.at??-Infinity);cap.material.emissiveIntensity=.23+(!reduced&&state.connected&&age>=0&&age<500?.58*(1-age/500):0);style.respond(g,getActor?.(p.slot),r.id+':'+epoch,p.slot===state.you&&!reduced?localPresses:0);}}
+ function render(renderer){if(!state?.color)return false;host.dataset.dock="bottom";activeCamera=hallCamera.frame(renderer,state.players);if(canvas!==renderer.domElement){canvas?.removeEventListener?.('pointerdown',pick);canvas=renderer.domElement;canvas?.addEventListener?.('pointerdown',pick);}const r=state.color,timer=host.querySelector('#color-timer');if(timer&&r.endsAt!==null){const remaining=colorTimeLeft(r,received,performance.now());timer.textContent=(remaining/1000).toFixed(1)+' sn';const meter=host.querySelector('.color-clock');if(meter)meter.value=remaining;}for(const p of state.color.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));const cap=g.userData.answerKey,progress=stationProgress.get(p.slot),age=performance.now()-(progress?.at??-Infinity);cap.material.emissiveIntensity=.23+(!reduced&&state.connected&&age>=0&&age<500?.58*(1-age/500):0);style.respond(g,getActor?.(p.slot),r.id+':'+epoch,p.slot===state.you&&!reduced?localPresses:0);}}
  host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.color.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'color'))(performance.now());renderer.render(scene,activeCamera);return true;}
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'color'))(performance.now());return scene

@@ -21,7 +21,11 @@ const skyways=new Map([
  [25,{to:16,name:'Kraliyet hattı',damage:14}],
  [34,{to:24,name:'Kor asansörü',damage:16}],
  [41,{to:33,name:'Tapınak bağı',damage:11}],
- [5,{to:20,name:'Kutup rüzgârı',damage:15}]
+ [5,{to:20,name:'Kutup rüzgârı',damage:15}],
+ [11,{to:4,name:'Gelgit iskelesi',damage:8}],
+ [19,{to:32,name:'Lav köprüsü',damage:13}],
+ [28,{to:14,name:'Sarmaşık hattı',damage:14}],
+ [40,{to:30,name:'Kül kemeri',damage:10}]
 ]);
 for(const [from,{to}] of skyways)alternates.set(from,to);
 function routePath(start,steps,side=false){

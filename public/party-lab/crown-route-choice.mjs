@@ -1,5 +1,5 @@
 // Server-owned fork choices, freely inspectable board camera and world route previews.
-import {distances} from './crown-routes.mjs?v=festival1';
+import {distances} from './crown-routes.mjs?v=aurora2';
 export function activeFork(s,now){
  const f=s?.motion?.fork;
  return s?.connected&&s.economy?.branching&&!s.opening&&s.phase==='moving'&&s.activeSlot===s.you&&f?.paths?.main?.length&&f?.paths?.side?.length&&!f.chosen&&now>=f.at&&now<f.until?f:null;
@@ -61,6 +61,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  const ray=new T.Raycaster(),mouse=new T.Vector2(),project=new T.Vector3();
  const still=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  let glide=null;controls.addEventListener('start',stopGlide);function stopGlide(){glide=null}
+ let nearestId=null;const bearing=new T.Vector3();
  let key=null,busy=false,attempt=0,active=null,saved=null,down=null,from=null,routePoints=[],crownPoints=[],direction={x:0,z:1},lastAspect=0,withCrown=true;
  function clearLane(l){for(const g of l.owned)g.dispose();l.owned=[];l.group.clear();l.hit=[];l.arrows=[];}
  function hide(){
@@ -108,6 +109,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   active=f;const info=forkCrownInfo(f,s.economy.crowns);routePoints=[from,...[...new Set([...f.paths.main,...f.paths.side])].map(n=>byId.get(n)).filter(Boolean)];
   crownPoints=s.economy.crowns.map(n=>byId.get(n)).filter(Boolean);
   const dx=(first[0].x+first[1].x)/2-from.x,dz=(first[0].z+first[1].z)/2-from.z,len=Math.max(.01,Math.hypot(dx,dz));direction={x:dx/len,z:dz/len};
+  nearestId=info.nearest?.node;
   crownText.textContent=info.nearest?info.nearest.steps+' adım uzakta':'Taç yok';crownDetail.textContent=info.nearest?'Durak '+info.nearest.node+' · '+s.economy.price+' KA':'';
   crownTags.forEach((tag,i)=>{const n=crownPoints[i];tag.node=n?.id??null;if(n){tag.anchor.set(n.x,(n.y??.34)+2.7,n.z);tag.el.textContent='♛ TAÇ · '+n.id;}});
   const used=new Set();
@@ -123,9 +125,11 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
     a=b;
    }
    const ring=new T.Mesh(ringGeo,l.arrowMat);ring.rotation.x=-Math.PI/2;ring.position.set(finish.x,(finish.y??.34)+.18,finish.z);ring.scale.setScalar(1.15);l.group.add(ring);
-   l.anchor.set(to.x,(to.y??.34)+.80,to.z);l.endAnchor.set(finish.x,(finish.y??.34)+.8,finish.z);l.endTag.textContent='VARIŞ '+finish.id;l.label.textContent=i?f.crossing?f.crossing.name:'2 · Yan yol':'1 · Ana yol';
+   l.anchor.set(to.x,(to.y??.34)+.80,to.z);l.endAnchor.set(finish.x,(finish.y??.34)+.8,finish.z);const kind=s.economy.tiles?.[finish.id-1];
+   const place={safe:'Güvenli',gain:'Kazanç',loss:'Kayıp',chest:'Sandık',duel:'Düello',portal:'Geçit',shop:'Tüccar',luck:'Şans'}[kind]??'Varış';
+   l.endTag.textContent=place+' · '+finish.id;l.label.textContent=i?f.crossing?f.crossing.name:'2 · Yan yol':'1 · Ana yol';
    const player=s.economy.players.find(p=>p.slot===s.you),quest=s.economy.contracts?.find(q=>q.fork===f.node),lane=quest&&!player?.completed?.includes(f.node)?quest.lanes[i]:null,traps=s.economy.traps?.filter(t=>t.slot!==s.you&&path.includes(t.node)).length??0;
-   l.detail.textContent=['#'+finish.id,i&&f.crossing?'−'+f.crossing.damage+' ♥':null,lane?'+'+lane.reward+' KA':null,traps?traps+' tuzak':null].filter(Boolean).join(' · ');
+   l.detail.textContent=[place,i&&f.crossing?'−'+f.crossing.damage+' ♥':null,lane?'+'+lane.reward+' KA':null,traps?traps+' tuzak':null].filter(Boolean).join(' · ');
    if(i&&f.crossing&&[5,13].includes(f.node)&&player&&!player.protected&&player.gateRound!==s.round){
     l.detail.textContent+=' · +'+(s.economy.players.some(q=>q.crowns>player.crowns)?9:5)+' KA';
    }
@@ -158,7 +162,14 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   const layout=routeDockLayout(r.width),width=layout.width;
   overlay.dataset.docked='true';
   for(let i=0;i<2;i++){const l=lanes[i];l.button.style.width=width+'px';l.button.style.left=(r.left+r.width/2+(i?1:-1)*layout.offset)+'px';l.button.style.top=(r.bottom-65)+'px';const e=spot(l.endAnchor);l.endTag.hidden=!e.visible||l.anchor.distanceTo(l.endAnchor)<.1;l.endTag.style.left=e.x+'px';l.endTag.style.top=(e.y-12)+'px';l.mat.opacity=still?.9:.81+.12*Math.sin(now*.004+i); }
-  for(const tag of crownTags){const p=spot(tag.anchor);tag.el.hidden=tag.node===null||!p.visible||p.y<r.top+95;tag.el.style.left=p.x+'px';tag.el.style.top=p.y+'px';}
+  for(const tag of crownTags){
+   if(tag.node===nearestId&&nearestId!=null){
+    bearing.set(from.x,from.y??.34,from.z).project(camera);
+    project.copy(tag.anchor);project.y=from.y??.34;project.project(camera);
+    const dx=(project.x-bearing.x)*r.width,dy=(bearing.y-project.y)*r.height;
+    crest.dataset.bearing=['→','↘','↓','↙','←','↖','↑','↗'][(Math.round(Math.atan2(dy,dx)*4/Math.PI)+8)%8];
+   }
+   const p=spot(tag.anchor);tag.el.hidden=tag.node===null||!p.visible||p.y<r.top+95;tag.el.style.left=p.x+'px';tag.el.style.top=p.y+'px';}
  }
  return {update,hide,get active(){return !!active},frame,dispose(){controls.removeEventListener('start',stopGlide);hide();canvas.removeEventListener('pointerdown',pointerdown);canvas.removeEventListener('pointermove',pointermove);canvas.removeEventListener('pointerup',pointerup);canvas.removeEventListener('pointercancel',pointercancel);canvas.removeEventListener('lostpointercapture',pointercancel);window.removeEventListener('blur',pointercancel);window.removeEventListener('keydown',keyboard);overlay.remove();root.removeFromParent();arrowGeo.dispose();ringGeo.dispose();for(const l of lanes){clearLane(l);for(const m of [l.mat,l.glow,l.core,l.arrowMat,l.hitMat])m.dispose();}}};
 }

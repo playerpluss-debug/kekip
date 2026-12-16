@@ -1,6 +1,6 @@
 function salute(network,row,winner,age,reduced){
  const actor=network.getActor?.(row.slot);
- actor?.update({front:true,dt:0,mode:'idle',heading:0,gesture:reduced?null:{kind:winner?'cheer':'clap',age:(age+row.slot*.24)%2.4},
+ actor?.update({front:true,dt:0,mode:'idle',heading:0,gesture:reduced?null:{kind:winner?'cheer':'clap',age:(age+row.slot*.24)%(winner?1.8:2.4)},
  choreography:reduced?null:winner?{lift:.24*Math.max(0,Math.sin(age*5+row.slot))**2,lean:.09*Math.sin(age*5+row.slot)}:{pitch:row.slot%2?.18:.06,lean:.045*Math.sin(age*3+row.slot)}});
 }
 // A separate scene for the existing result hold. No new network phase or timer.
@@ -107,6 +107,17 @@ export function createFinalPodium(T,reduced){
  const velvet=new T.MeshStandardMaterial({color:'#654581',roughness:.66}),gold=new T.MeshStandardMaterial({color:'#ffd378',metalness:.48,roughness:.28,emissive:'#b77525',emissiveIntensity:.24}),silver=new T.MeshStandardMaterial({color:'#c3b2db',metalness:.2,roughness:.42}),floorMat=new T.MeshStandardMaterial({color:'#39264e',roughness:.8}),particleMat=new T.MeshBasicMaterial({color:'#ffffff',side:T.DoubleSide});
  function part(parent,geometry,material,x,y,z,sx,sy,sz){const m=new T.Mesh(geometry,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);parent.add(m);return m}
  const floor=part(scene,disk,floorMat,0,-.13,0,8,.26,6.5);
+ // Radiating fan of gold and amethyst behind the ceremony.
+ const fan=new T.InstancedMesh(disk,metalBackdrop(),25);
+ function metalBackdrop(){return new T.MeshStandardMaterial({color:'#ffffff',roughness:.48,metalness:.38})}
+ const ray=new T.Object3D();
+ for(let i=0;i<25;i++){
+  const a=(i-12)*.092;
+  ray.position.set(6*Math.sin(a),6*Math.cos(a)-2,-6);
+  ray.rotation.z=-a;ray.scale.set(.19,9+(i%3)*.56,.16);ray.updateMatrix();
+  fan.setMatrixAt(i,ray.matrix);fan.setColorAt(i,new T.Color(i%3?'#503362':'#bd8750'));
+ }
+ scene.add(fan);
  const platforms=Array.from({length:8},()=>{
   const group=new T.Group(),crown=new T.Group();crown.name='Final champion crown';scene.add(group);
   const base=part(group,disk,velvet,0,-.5,0,.96,1,.96);
@@ -148,5 +159,5 @@ export function createFinalPodium(T,reduced){
    if(!restore.length)return false;renderer.render(scene,camera);return true;
   }finally{for(const reset of restore)reset()}
  }
- return {render,dispose(){confetti.dispose();geos.forEach(g=>g.dispose());[velvet,gold,silver,floorMat,particleMat].forEach(m=>m.dispose())}};
+ return {render,dispose(){fan.dispose();fan.material.dispose();confetti.dispose();geos.forEach(g=>g.dispose());[velvet,gold,silver,floorMat,particleMat].forEach(m=>m.dispose())}};
 }

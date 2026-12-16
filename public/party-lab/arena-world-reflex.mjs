@@ -1,8 +1,8 @@
 import {seatName} from './crown-names.mjs';
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=festival1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=aurora2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
-import {createHallStyle} from './arena-world-hall-style.mjs?v=1';
-import {createHallCamera} from './arena-world-hall-camera.mjs?v=starlight1';
+import {createHallStyle} from './arena-world-hall-style.mjs?v=aurora2';
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=aurora2';
 // Separate lightweight 3D competition hall; no second WebGL context.
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function reflexCue(phase){
@@ -121,7 +121,7 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
   if(r.phase==='results'){priorButton?.remove();const table=el('div',null,'reflex-ranks');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'reflex-rank');row.className='reflex-rank'+(i===0?' winner':'');const name=el('b',(i+1)+'. '+seatName(state,p.slot));const splits=el('small',p.attempts.map(a=>a.ms+(a.status==='hit'?'':'*')).join(' + '));const total=el('strong',p.ms+' ms');row.append(name,splits,total);if(r.previewRewards)row.append(el('span','+'+(p.status==='hit'?((r.prizes??[60,45,30,15])[i]||0):0)+' KA'));table.append(row);}info.append(table);info.append(el('small',r.previewRewards?'Ödüller sunucu tarafından haritaya dönüşte verilecek.':r.autoAdvance?'Haritaya dönülüyor…':'Test sonucu · ödül henüz dağıtılmıyor.'));}
   else if(r.phase==='intermission'){priorButton?.remove();info.append(el('small','Sonraki turda yeniden yeşili yakala.'));}else{const b=priorButton||el('button','BAS · E','reflex-press');b.disabled=!s.connected||r.players.find(p=>p.slot===s.you)?.status!=='waiting';b.onclick=attempt;if(!priorButton)host.append(b);}
  }
- function render(renderer,t=performance.now()){ if(!enabled)return false;const activeCamera=hallCamera.frame(renderer);
+ function render(renderer,t=performance.now()){ if(!enabled)return false;const activeCamera=hallCamera.frame(renderer,state.players);
   if(canvas!==renderer.domElement){canvas?.removeEventListener?.('pointerdown',worldPress);canvas=renderer.domElement;canvas?.addEventListener?.('pointerdown',worldPress);}
   for(const p of state.reflex.players){const station=stations.get(p.slot),pawn=getPawn?.(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,position:pawn.position.clone(),rotation:pawn.rotation.clone()});station.group.add(pawn);}
    if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);}let weight=0;if(presses.has(p.slot)){let motion=presses.get(p.slot);if(motion===null){motion={last:t,elapsed:0};presses.set(p.slot,motion);}motion.elapsed+=Math.min(100,Math.max(0,t-motion.last));motion.last=t;weight=reflexPressWeight(motion.elapsed);if(motion.elapsed>=520)presses.delete(p.slot);}station.cap.position.y=1.4-.13*weight;const actor=getActor?.(p.slot);if(actor){fitting.fit(p.slot,pawn,actor);station.cap.getWorldPosition(target);target.y+=.09;const reached=actor.reach(target,weight);if(weight>.2&&reached)host.dataset.reachSlot=String(p.slot);}}

@@ -11,9 +11,15 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   onStatus('Karakter modeli yükleniyor…');
   const bridge=character==='gece'?await import('./gece-city-v79.mjs?v=172-perf23'):await import('./golge-city-glb.mjs?v=8');
   check();
-  actor=await (character==='gece'?bridge.loadGeceCityActor:bridge.loadGolgeCityActor)({THREE:T,loader,signal});check();
+  actor=await (character==='gece'?bridge.loadGeceCityActor:bridge.loadGolgeCityActor)({THREE:T,loader,signal,commonFaceBody:character==="gece"});check();
+
+  if(character==='gece'){const enhanced=await optional('Face Core',async()=>{const m=await import('./gece-face-core-city.mjs?v=505');return m.loadGeceFaceCorePreview({THREE:T,loader,actor,signal,natural:true});});if(enhanced?.faceCoreActive)actor=enhanced;
+   else if(actor.commonFaceBody){
+    // Restore the full legacy face only when the dedicated face is unavailable.
+    actor.dispose();actor=await bridge.loadGeceCityActor({THREE:T,loader,signal});
+   }
+  }
   if(!previewOnly&&appearance)emotes=await optional('Hareketler',async()=>{const m=await import('./avatar30-city-emotes.mjs');return m.createCityEmotes(actor)});
-  if(character==='gece'){const enhanced=await optional('Face Core',async()=>{const m=await import('./gece-face-core-city.mjs?v=505');return m.loadGeceFaceCorePreview({THREE:T,loader,actor,signal,natural:true});});if(enhanced)actor=enhanced;}
   check();const detail=await optional('Model ayrıntısı',()=>optimizeActor(T,actor.avatar,signal));check();onStatus('Kombin hazırlanıyor…');
   if(appearance?.character===character&&appearance.saved&&appearance.look)clothes=await optional('Maç kombini',async()=>{const m=await import('./home-wardrobe.mjs?v=15-six-collections');return m.createHomeLook(T,actor,appearance);});
   else if(useAccount)clothes=await optional('Gardırop',async()=>{const m=await import('./city-account-wardrobe.mjs?v=4');return m.mountAccountCityLook(actor,{signal});});
@@ -45,13 +51,26 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   }
   // Interpolate the rig only on changes of locomotion. All clothing follows the same bones.
   const joints=[];
-  actor.model.traverse(b=>{if(b.isBone&&/shoulder|elbow|hip|thigh|knee|ankle|spine/i.test(b.name))joints.push([b,b.quaternion.clone()])});
-  let transition=1;
+  actor.model.traverse(b=>{if(b.isBone&&/shoulder|elbow|hip|thigh|knee|ankle|spine/i.test(b.name))joints.push([b,b.quaternion.clone(),b.quaternion.clone()])});
+  // Three skips writing unchanged tracks. Undo our interpolated rotations
+  // before sampling the next frame, including the final blend frame.
+  let transition=1,blended=false;
+  function restoreBlend(){
+   if(blended)for(const [joint,,target] of joints)joint.quaternion.copy(target);
+   blended=false;
+  }
   function blendGait(dt){
    if(transition>=1)return;
    transition=Math.min(1,transition+dt/.135);
    const mix=transition*transition*(3-2*transition);
-   for(const [joint,from] of joints)joint.quaternion.slerp(from,1-mix);
+   if(mix>=1)return;
+   blended=true;
+   for(const [joint,from,target] of joints){
+    target.copy(joint.quaternion);
+    // Plant both feet on the first stationary frame, even on throttled clients.
+    if(lastMode==='idle'&&!lastAir&&/hip|thigh|knee|ankle/i.test(joint.name))continue;
+    joint.quaternion.slerp(from,1-mix);
+   }
   }
   const duration=mode=>mode==='run'?(running?.profile?.duration||.82):mode==='walk'?(walking?.profile?.duration||actor.walkDuration||1.12):1;
   function update({front=false,dt=0,mode='idle',heading=0,speed=0,air=null,gesture=null,choreography=null}={}){
@@ -73,6 +92,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    visual.position.z=-Math.cos(heading)*retreat;
    visual.position.y=mode==='idle'&&!air?(choreography?.lift??0):0;
    visual.rotation.x=mode==='idle'&&!air?(choreography?.pitch??0):0;
+   visual.rotation.y=choreography?.twist??0;
    visual.rotation.z=mode==='idle'&&!air?(choreography?.lean??0):0;
    if(lastMode!==mode){phase=0;lastMode=mode;}
    const profile=mode==='run'?running?.profile:walking?.profile||actor.walkingProfile;
@@ -80,7 +100,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    const rate=Number.isFinite(nominal)&&nominal>0?Math.min(2.4,Math.max(.55,speed/(nominal*scale))):1;
    if(mode!=='idle')phase=(phase+dt*rate/duration(mode))%1;
    if(front)yaw=0;let delta=Math.atan2(Math.sin(heading-yaw),Math.cos(heading-yaw));yaw+=Math.max(-dt*14,Math.min(dt*14,delta));
-   restoreReach();running?.restore();walking?.restore();
+   restoreReach();restoreBlend();running?.restore();walking?.restore();
    if(airborne){
     const u=Math.max(0,Math.min(1,Number(air.progress)||0));
     const time=air.kind==='land'?JUMP.prepare+JUMP.air+u*JUMP.land:air.kind==='fall'?JUMP.prepare+JUMP.air*.5:JUMP.prepare+u*JUMP.air;

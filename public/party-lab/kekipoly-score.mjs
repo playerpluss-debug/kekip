@@ -1,5 +1,7 @@
 // Original event motifs. Frequencies, duration, envelope and timbre are independent of play logic.
 const cues={
+ deflect:[[932,1397,1865],.075,'sine'],recover:[[330,494,660],.15,'triangle'],
+ shatter:[[1568,1046,659,392],.065,'triangle'],
  item10:[[784,1319,1760],.082,'triangle'],item11:[[196,147,98],.12],
  item12:[[440,554,659,880],.19],item13:[[1480,988,494],.105,'triangle'],
  item14:[[165,110,82,55],.14,'triangle'],item15:[[1046,784,523,784,1046],.11],
@@ -114,8 +116,8 @@ export function score(host=document.querySelector('.tools')){
  host.append(ui);sync();
  function unlock(e){
   if(!ui.contains(e.target))ui.open=false;
-  try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.82;
-    if(typeof ctx.createDynamicsCompressor==='function'){limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=18;limiter.ratio.value=4;limiter.attack.value=.008;limiter.release.value=.24;master.connect(limiter);limiter.connect(ctx.destination);}else master.connect(ctx.destination);
+  try{if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();master=ctx.createGain();master.gain.value=.72;
+    if(typeof ctx.createDynamicsCompressor==='function'){limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;limiter.knee.value=18;limiter.ratio.value=7;limiter.attack.value=.004;limiter.release.value=.24;master.connect(limiter);limiter.connect(ctx.destination);}else master.connect(ctx.destination);
     for(const k in values){buses[k]=ctx.createGain();buses[k].gain.value=silent()?0:values[k];buses[k].connect(master)}sync()}
    if(ctx.state==='suspended')ctx.resume().catch(()=>{});
   }catch{}

@@ -6,7 +6,7 @@ import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from './crown-c
 import {nextFollowMode,liveFollowMode,insideFollowFrame} from './crown-camera-follow.mjs?v=83';
 import {createBoardDice} from './arena-world-dice.mjs?v=starlight1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=starlight1';
+import {loadBoardActor} from './arena-world-actor.mjs?v=aurora2';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
 
 // Visual-only choreography. The authoritative snapshot owns the result;
@@ -54,7 +54,7 @@ export function diceReach(elapsed,duration){
 import {portrait} from './crown-portrait.mjs';
 export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,controls,camera,onState,token,room=null}){
  const colors=['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'];
- const actors=new Map(),pending=new Map(),failed=new Set(),poseFrames=new Map(),abort=new AbortController();let queue=Promise.resolve(),formation={};
+ const actors=new Map(),pending=new Map(),failed=new Set(),poseFrames=new Map(),abort=new AbortController();const lanes=[Promise.resolve(),Promise.resolve()];let queued=0,formation={};
  const gestures=new Map();let cardCue=null,crownCue=null;
  const reachPoint=new T.Vector3();
  const followGoal=new T.Vector3(),followEye=new T.Vector3(),followOffset=new T.Vector3(),eventGoal=new T.Vector3(),eventEye=new T.Vector3(),followHead=new T.Vector3(),followFeet=new T.Vector3();
@@ -87,7 +87,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  function ensureActor(player){
   const {slot,appearance}=player;if(!appearance||!['gece','golge'].includes(appearance.character)||actors.has(slot)||pending.has(slot)||failed.has(slot))return;
   const p=pawn(slot);stats.visual.actors[slot]={state:'queued',character:appearance.character};pending.set(slot,true);
-  queue=queue.then(async()=>{if(closed)return;stats.visual.actors[slot].state='loading';try{
+  const lane=queued++%lanes.length;lanes[lane]=lanes[lane].then(async()=>{if(closed)return;stats.visual.actors[slot].state='loading';try{
    const actor=await loadBoardActor({THREE:T,loader:new GLTFLoader(),character:appearance.character,appearance,useAccount:false,signal:abort.signal});
    if(closed){actor.dispose();return;}try{portrait(T,renderer,actor,slot)}catch(err){console.warn("Portre",err)}actors.set(slot,actor);p.add(actor.root);p.userData.fallback.forEach(o=>o.visible=false);
    actor.root.updateMatrixWorld(true);const box=new T.Box3().setFromObject(actor.root),height=box.max.y-box.min.y;
@@ -136,12 +136,12 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   connected=stats.connected=true;stats.transport='ready';stats.linkStopped=false;
   if(s.phase==='finished'&&finalStartedAt===null)finalStartedAt=s.serverTime;
   stats.opening=s.opening;stats.matchId=s.id;stats.serverTime=s.serverTime;formation=seatOffsets(s.players.map(p=>p.slot));state=s;received=performance.now();stats.received=received;stats.error=null;Object.assign(stats,{phase:s.phase,you:s.you,round:s.round,turn:s.turn,activeSlot:s.activeSlot,revision:s.revision,offlineDeadline:s.offlineDeadline??null,motion:s.motion,last:s.last,players:s.players,economy:s.economy??null,maxRounds:s.maxRounds,standings:s.standings,reflex:s.reflex??null,color:s.color??null,length:s.length??null,timing:s.timing??null,luck:s.luck??null,glass:s.glass??null,balance:s.balance??null,ice:s.ice??null,lastMiniGame:s.lastMiniGame??null,intro:s.intro??null});
-  for(const p of s.players)ensureActor(p);reportLoaded();onState(stats);return true;
+  for(const p of [...s.players].sort((a,b)=>Number(b.slot===s.you)-Number(a.slot===s.you)))ensureActor(p);reportLoaded();onState(stats);return true;
  }
  function localTime(t){return state.serverTime+Math.max(0,t-received);}
  function update(t){if(!state)return;const now=localTime(t),m=state.motion;const inHall=!!(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice);
   for(const p of state.players){const o=pawn(p.slot),n=byId.get(p.node);let point=n,heading=n.yaw,mode='idle',speed=0;
-   if(m?.slot===p.slot&&now>=m.moveAt){const elapsed=Math.max(0,(now-m.moveAt-(m.pausedMs||0)-(m.fork?Math.max(0,Math.min(now,m.fork.until)-m.fork.at):0))/m.stepMs),i=Math.min(m.path.length-1,Math.floor(elapsed)),from=byId.get(i?m.path[i-1]:m.from),to=byId.get(m.path[i]),u=Math.min(1,elapsed-i);point=routeBetweenStops(from,to,u);const a=routeBetweenStops(from,to,Math.max(0,u-.015)),b=routeBetweenStops(from,to,Math.min(1,u+.015));heading=Math.atan2(b.x-a.x,b.z-a.z);if(now<m.endsAt&&!(m.fork&&now>=m.fork.at&&now<m.fork.until)){mode='run';const sampleSpan=Math.min(1,u+.015)-Math.max(0,u-.015);speed=Math.min(9,Math.max(1.2,Math.hypot(b.x-a.x,b.z-a.z)/Math.max(.001,sampleSpan*m.stepMs/1000)));}}
+   if(m?.slot===p.slot&&now>=m.moveAt){const elapsed=Math.max(0,(now-m.moveAt-(m.pausedMs||0)-(m.fork?Math.max(0,Math.min(now,m.fork.until)-m.fork.at):0))/m.stepMs),i=Math.min(m.path.length-1,Math.floor(elapsed)),from=byId.get(i?m.path[i-1]:m.from),to=byId.get(m.path[i]),u=Math.min(1,elapsed-i);point=routeBetweenStops(from,to,u);const a=routeBetweenStops(from,to,Math.max(0,u-.015)),b=routeBetweenStops(from,to,Math.min(1,u+.015));heading=Math.atan2(b.x-a.x,b.z-a.z);if(elapsed<m.path.length&&now<m.endsAt&&!(m.fork&&now>=m.fork.at&&now<m.fork.until)){mode='run';const sampleSpan=Math.min(1,u+.015)-Math.max(0,u-.015);speed=Math.min(9,Math.max(1.2,Math.hypot(b.x-a.x,b.z-a.z)/Math.max(.001,sampleSpan*m.stepMs/1000)));}}
    if(slide?.slot===p.slot){
     const u=Math.max(0,(t-slide.start)/820);
     if(u>=1||m||inHall)slide=null;
@@ -176,11 +176,16 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    const hit=cardCue.impacts?.[p.slot],blocked=hit?.blocked??cardCue.blocked;
    reach=cardReach(cardCue.id,u,recipient,blocked);
    choreography=cardBodyPose(cardCue.id,u,recipient,blocked);
+   if(casting&&u>0&&u<.62){
+    const wind=Math.sin(u/.62*Math.PI);
+    choreography={...choreography,twist:wind*([10,13].includes(cardCue.id)?-.46:cardCue.id===14?.62:-.18)};
+   }
    if(recipient&&hit&&u>=.62&&u<1){
     const v=(u-.62)/.38;
     const pulse=Math.sin(Math.PI*Math.sqrt(v)),force=blocked?.13:hit.damage?.46:.22;
     choreography={...choreography,recoil:force*pulse,lift:hit.reborn?1-v:force*pulse*.62,
      pitch:hit.reborn?.42*pulse:-force*1.2*pulse,lean:Math.sin(v*Math.PI*2)*force*.44,
+     twist:blocked?0:hit.reborn?Math.PI*2*v:Math.sin(v*Math.PI*2)*.35,
      brace:pulse*(blocked?1:.7)};
    }
    if(reach){
@@ -297,14 +302,21 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
      else if(phase==='walk'){
       const pause=f?Math.max(0,Math.min(now,f.until)-f.at):0;
       const next=byId.get(m.path[Math.floor((now-m.moveAt-(m.pausedMs||0)-pause)/m.stepMs)]);
-      if(next){x+=(next.x-x)*profile.lead;z+=(next.z-z)*profile.lead;}
+      if(next){
+       // A cross-map bridge used to lead the camera several screens ahead.
+       const dx=next.x-x,dz=next.z-z,span=Math.hypot(dx,dz);
+       const lead=Math.min(profile.lead,1.15/Math.max(.01,span));
+       x+=dx*lead;z+=dz*lead;
+       if(span>7)profile.distance+=Math.min(6,(span-7)*.22);
+      }
      }
      followGoal.set(x,y,z);
      followOffset.copy(camera.position).sub(controls.target);
      const horizontal=Math.hypot(followOffset.x,followOffset.z),nx=horizontal>.001?followOffset.x/horizontal:.60,nz=horizontal>.001?followOffset.z/horizontal:.80;
      const planar=profile.distance*Math.sqrt(1-profile.elevation**2);
      followEye.set(x+nx*planar,y+profile.distance*profile.elevation,z+nz*planar);
-     controls.target.lerp(followGoal,ease);camera.position.lerp(followEye,ease);
+     const tracking=phase==='walk'?Math.max(ease,1-Math.exp(-dt*16)):ease;
+     controls.target.lerp(followGoal,tracking);camera.position.lerp(followEye,tracking);
      const rescue=focus==='active'&&!visiblePawn(p);if(rescue){controls.target.copy(followGoal);camera.position.copy(followEye);camera.lookAt(controls.target);camera.updateMatrixWorld(true);}
      stats.visual.cameraFraming={phase,distance:Math.round(camera.position.distanceTo(controls.target)*100)/100,visible:visiblePawn(p),rescued:rescue};
     }else{
@@ -326,5 +338,5 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   onState(stats);
  }
   }).catch(()=>{if(!closed){stats.transport='load-error';stats.linkStopped=true;stats.error='Bağlantı yüklenemedi';onState(stats)}});
- return {stats,update,clock:localTime,requestRoll,requestReady(round,ready,done){if(!connected)return done({ok:false});socket.timeout(5000).emit('board:mini-ready',{round,ready},(err,result)=>done(err?{ok:false}:result));},sendChat(text,done){if(!connected)return done({ok:false,error:'Bağlantı yok.'});socket.timeout(5000).emit('board:chat',{text},(err,result)=>done(err?{ok:false,error:'Bağlantı zaman aşımı.'}:result));},getPawn:slot=>tokens.get(slot),getActor:slot=>actors.get(slot),requestReflex(id,attempt,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:reflex-press',{id,attempt},(err,result)=>done(err?{ok:false}:result));},requestColor(id,question,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:color-choose',{id,question,choice},(err,result)=>done(err?{ok:false}:result));},requestLength(id,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:length-choose',{id,choice},(err,result)=>done(err?{ok:false}:result));},requestTiming(id,question,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:timing-press',{id,question},(err,result)=>done(err?{ok:false}:result));},requestLuckMove(id,turn,x,z,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:luck-move',{id,turn,x,z},(err,result)=>done(err?{ok:false}:result));},requestLuckChoose(id,turn,button,done){if(!connected){done({ok:false});return;}socket.timeout(3000).emit('board:luck-choose',{id,turn,button},(err,result)=>done(err?{ok:false}:result));},requestGlassInput(id,seq,x,z,run,jump,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:glass-input',{id,seq,x,z,run,jump},(err,result)=>done(err?{ok:false}:result));},requestBalanceInput(id,seq,x,z,run,jump,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:balance-input',{id,seq,x,z,run,jump},(err,result)=>done(err?{ok:false}:result));},requestIceInput(id,seq,x,z,run,jump,push,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:ice-input',{id,seq,x,z,run,jump,push},(err,result)=>done(err?{ok:false}:result));},requestProperty(action,extra,done){if(!connected||!state){done({ok:false,error:'OFFLINE'});return;}socket.timeout(5000).emit('board:property-action',{...extra,matchId:state.id,turn:state.turn,action},(err,result)=>done(err?{ok:false,error:'OFFLINE'}:result));},lookAt(n){resetShot();stopIntro();focus='off';manualAt=performance.now();controls.target.set(n.x,.8,n.z);camera.position.set(n.x+8,12,n.z+11);controls.update()},focus(){resetShot();stopIntro();focus='self';manualAt=performance.now();const p=tokens.get(state?.you);if(p){controls.target.set(p.position.x,.8,p.position.z);camera.position.set(p.position.x+13,17,p.position.z+16);controls.update();}},overview(){resetShot();stopIntro();focus='off';manualAt=performance.now();},dispose(){controls.removeEventListener('start',manualCamera);controls.removeEventListener('end',endManualCamera);window.removeEventListener('blur',endManualCamera);controls.removeEventListener('start',resetShot);controls.removeEventListener('start',stopIntro);closed=true;unbindConnection?.();abort.abort();socket?.disconnect();dice.dispose();secondDie?.dispose();for(const actor of actors.values())actor.dispose();actors.clear();root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();}});sphere.dispose();body.dispose();base.dispose();root.removeFromParent();}};
+ return {stats,update,clock:localTime,requestRoll,requestReady(round,ready,done){if(!connected)return done({ok:false});socket.timeout(5000).emit('board:mini-ready',{round,ready},(err,result)=>done(err?{ok:false}:result));},sendChat(text,done){if(!connected)return done({ok:false,error:'Bağlantı yok.'});socket.timeout(5000).emit('board:chat',{text},(err,result)=>done(err?{ok:false,error:'Bağlantı zaman aşımı.'}:result));},getPawn:slot=>tokens.get(slot),getActor:slot=>actors.get(slot),requestReflex(id,attempt,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:reflex-press',{id,attempt},(err,result)=>done(err?{ok:false}:result));},requestColor(id,question,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:color-choose',{id,question,choice},(err,result)=>done(err?{ok:false}:result));},requestLength(id,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:length-choose',{id,choice},(err,result)=>done(err?{ok:false}:result));},requestTiming(id,question,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:timing-press',{id,question},(err,result)=>done(err?{ok:false}:result));},requestLuckMove(id,turn,x,z,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:luck-move',{id,turn,x,z},(err,result)=>done(err?{ok:false}:result));},requestLuckChoose(id,turn,button,done){if(!connected){done({ok:false});return;}socket.timeout(3000).emit('board:luck-choose',{id,turn,button},(err,result)=>done(err?{ok:false}:result));},requestGlassInput(id,seq,x,z,run,jump,done,lane){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:glass-input',{id,seq,x,z,run,jump,...(lane==null?{}:{lane})},(err,result)=>done(err?{ok:false}:result));},requestBalanceInput(id,seq,x,z,run,jump,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:balance-input',{id,seq,x,z,run,jump},(err,result)=>done(err?{ok:false}:result));},requestIceInput(id,seq,x,z,run,jump,push,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:ice-input',{id,seq,x,z,run,jump,push},(err,result)=>done(err?{ok:false}:result));},requestProperty(action,extra,done){if(!connected||!state){done({ok:false,error:'OFFLINE'});return;}socket.timeout(5000).emit('board:property-action',{...extra,matchId:state.id,turn:state.turn,action},(err,result)=>done(err?{ok:false,error:'OFFLINE'}:result));},lookAt(n){resetShot();stopIntro();focus='off';manualAt=performance.now();controls.target.set(n.x,.8,n.z);camera.position.set(n.x+8,12,n.z+11);controls.update()},focus(){resetShot();stopIntro();focus='self';manualAt=performance.now();const p=tokens.get(state?.you);if(p){controls.target.set(p.position.x,.8,p.position.z);camera.position.set(p.position.x+13,17,p.position.z+16);controls.update();}},overview(){resetShot();stopIntro();focus='off';manualAt=performance.now();},dispose(){controls.removeEventListener('start',manualCamera);controls.removeEventListener('end',endManualCamera);window.removeEventListener('blur',endManualCamera);controls.removeEventListener('start',resetShot);controls.removeEventListener('start',stopIntro);closed=true;unbindConnection?.();abort.abort();socket?.disconnect();dice.dispose();secondDie?.dispose();for(const actor of actors.values())actor.dispose();actors.clear();root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();}});sphere.dispose();body.dispose();base.dispose();root.removeFromParent();}};
 }

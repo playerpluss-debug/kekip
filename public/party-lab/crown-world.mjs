@@ -1,8 +1,8 @@
 // Crown-only landscape. Original procedural geometry; no external models.
 // All stop IDs, route positions, and rules remain owned by arena-world-layout / server.
-import {zone,zones} from './crown-ui.mjs?v=starlight1';
+import {zone,zones} from './crown-ui.mjs?v=aurora2';
 import {routeAtDistance,routeLength,nodes as classicNodes} from './arena-world-layout.mjs?v=7';
-import {crownRoadLanes} from './crown-routes.mjs?v=42';
+import {crownRoadLanes} from './crown-routes.mjs?v=aurora2';
 import {biomeSurfaceStyle,applyCrownTerrainSurface} from './crown-terrain-surface.mjs?v=1';
 import {createRegionAtmosphere} from './crown-region-atmosphere.mjs?v=1';
 const palettes=[['#d7b586','#6bb6b1','#f4deb0'],['#5a416e','#9766b0','#c7a4e0'],['#b4d5e4','#79a5c3','#e8f4fb'],['#b89a75','#cfb37c','#e7d9b5'],['#493840','#81524c','#b37c63'],['#6c8b76','#9aab8c','#c7c6a0']];
@@ -305,9 +305,20 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   for(const side of [-1,1])mesh(orb,amber,merchant,.08*side,.58,.175,.031,.046,.021);
   disc(merchant,'#db9652',0,.73,0,.27,.055);
   crystal(merchant,'#b25591',0,.8,0,.16,.14,.16);
+  // Brass monocle, crescent collar, feather and suspended price token.
+  const brass=material('#ffd78e',{metalness:.62,roughness:.28});
+  const lens=mesh(geometry(new T.TorusGeometry(.071,.011,5,16)),brass,merchant,.082,.582,.202,1,1,1);
+  mesh(orb,brass,merchant,0,.416,.153,.16,.039,.052);
+  const plume=mesh(orb,material('#66dfc2'),merchant,-.16,.83,.04,.044,.142,.041);
+  plume.rotation.z=.56;
+  const token=mesh(orb,brass,merchant,-.29,.49,.16,.097,.115,.026);
+  mesh(orb,velvet,merchant,-.225,.34,.075,.085,.115,.085);
   const hand=mesh(orb,amber,merchant,.26,.37,.12,.07,.08,.07);
   animated.push(t=>{
    merchant.rotation.y=.32*Math.sin(t*1.6);
+   merchant.position.y=.27+.016*Math.sin(t*2.7);
+   token.rotation.y=t*1.8;token.position.y=.51+.043*Math.sin(t*3);
+   plume.rotation.z=.56+.09*Math.sin(t*3.5);
    hand.position.y=.39+.19*Math.max(0,Math.sin(t*1.2))+.05*Math.sin(t*9);
   });
   box(g,'#b99062',0,.12,0,1.65,.22,1.35);

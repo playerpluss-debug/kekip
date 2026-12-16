@@ -1,5 +1,6 @@
-import {combat} from './crown-combat.mjs?v=starlight1';
-import {zone,colors} from './crown-ui.mjs?v=starlight1';
+import {crownTileTypes} from './crown-tile-art.mjs?v=1';
+import {combat} from './crown-combat.mjs?v=aurora2';
+import {zone,colors} from './crown-ui.mjs?v=aurora2';
 // Client-only presentation. No economy or game timing changes.
 const itemEffects=[
  ['#e9bbff','orbit'],['#ffb56e','rise'],['#8ee8ff','crystal'],['#c8a6ff','orbit'],
@@ -106,6 +107,29 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  if(legacyDecor)for(const n of [1,8,15,22,29,36,42]){
   const a=nodes[n-1],b=nodes[(n+3)%44];
   for(let i=1;i<17;i++)add('orb',gold,a.x+(b.x-a.x)*i/17,.53,a.z+(b.z-a.z)*i/17,.18);
+ }
+ // Repeated miniature canopies mark actual shops from every camera angle.
+ // The standing counter stays at the back corner of each tile.
+ for(const n of nodes){
+  if(!n.crownBranch||crownTileTypes[n.id-1]!=='shop')continue;
+  const a=n.yaw-Math.PI/2;
+  function stall(k,c,u,y,v,w,h,d){
+   const x=u+1.08,z=v-.94;
+   add(k,c,n.x+x*Math.cos(a)+z*Math.sin(a),n.y+y,n.z-x*Math.sin(a)+z*Math.cos(a),w,h,d,a);
+  }
+  stall('box','#55324c',0,.27,0,.83,.41,.53);
+  stall('box','#ffc381',0,.50,0,.94,.075,.57);
+  for(const x of [-.37,.37])stall('disk','#a46542',x,.82,-.18,.067,.95,.067);
+  for(let i=-2;i<=2;i++){
+   const c=i%2?'#b4446f':'#ffdf9d';
+   stall('box',c,i*.2,1.3,0,.2,.12,.68);
+   stall('orb',c,i*.2,1.22,.29,.2,.19,.11);
+  }
+  stall('orb','#643671',0,.67,-.11,.44,.48,.32);
+  stall('orb','#291933',0,.91,-.11,.46,.43,.38);
+  for(const x of [-.084,.084])stall('orb','#ffd980',x,.93,.061,.048,.069,.045);
+  stall('disk',gold,0,1.06,-.11,.51,.055,.49);
+  stall('gem','#8ae6c9',-.26,.63,.12,.14,.2,.14);
  }
  for(const [kind,rows] of batches){
   const m=new T.InstancedMesh(geos[kind],new T.MeshStandardMaterial({roughness:.65}),rows.length);
@@ -351,7 +375,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   targets.forEach(({group},i)=>{const n=nodes[s.economy.crowns[i]-1];group.visible=!!n;if(n){if(group.userData.id!==n.id)group.userData.born=performance.now();group.userData.id=n.id;group.position.set(n.x,(n.y??.34)-.34,n.z)}});
   if(s.phase==='finished'&&!finish)finish=performance.now();else if(s.phase!=='finished')finish=0;
  },update(t,network,camera,controls){
-  if(!state)return;ambient(t);effects.frame(t,network,state);
+  if(!state)return;ambient(t);effects.frame(t,network,state,camera);
   const m=state.motion;
   trail.count=0;
   if(m&&network){

@@ -11,19 +11,28 @@ export function createHallCamera(T,{desktop,host,kind,stations,screenBounds}){
  const portrait=new T.OrthographicCamera(-1,1,1,-1,.1,120);portrait.position.set(0,kind==="reflex"?19:14,26);portrait.lookAt(0,1,-1);portrait.updateMatrixWorld(true);
  let lastMode=null,lastKey='',points=[],cached;
  const size=new T.Vector2(),v=new T.Vector3();
- function layout(mobile){for(const [slot,group] of stations){if(mobile&&kind==='reflex'){group.position.x=slot%2?2.45:-2.45;group.position.z=-3.8+Math.floor(slot/2)*3.2;}else if(mobile){
-   group.position.set(slot%2?2.1:-2.1,0,-.75+Math.floor(slot/2)*3.12);
-  }else{group.position.x=(slot%4-1.5)*4;group.position.z=slot<4?(kind==='reflex'?-.9:-.65):3.5;}}}
+ let roster='';
+ function layout(mobile,slots){
+  const columns=mobile?2:Math.min(4,Math.ceil(slots.length/(slots.length>4?2:1)));
+  for(const [slot,group] of stations){
+   const i=slots.indexOf(slot);group.visible=i>=0;if(i<0)continue;
+   const row=Math.floor(i/columns),n=Math.min(columns,slots.length-row*columns);
+   const x=(i%columns-(n-1)/2)*(mobile?(kind==='reflex'?4.9:4.2):4);
+   const start=mobile&&kind==='reflex'?(slots.length>4?-3.8:-1.6):-.65;
+   group.position.set(x,0,start+row*(mobile?3.18:4.15));
+  }
+ }
  function sample(){points=[];const add=(x,y,z)=>{v.set(x,y,z).applyMatrix4(portrait.matrixWorldInverse);points.push({x:v.x,y:v.y});};
  for(const [x,y,z] of screenBounds)add(x,y,z);
- for(const group of stations.values())for(const dx of [-1.55,1.55])for(const dy of [0,2.75])for(const dz of [-1.55,1.55])add(group.position.x+dx,dy,group.position.z+dz);
+ for(const group of stations.values())if(group.visible)for(const dx of [-1.55,1.55])for(const dy of [0,2.75])for(const dz of [-1.55,1.55])add(group.position.x+dx,dy,group.position.z+dz);
  }
- function frame(renderer){renderer.getSize(size);const w=size.x,h=Math.max(1,size.y),aspect=w/h,mobile=aspect<.85;
- if(mobile!==lastMode){layout(mobile);
+ function frame(renderer,players){renderer.getSize(size);const w=size.x,h=Math.max(1,size.y),aspect=w/h,mobile=aspect<.85;
+ const slots=players?.map(p=>p.slot).sort((a,b)=>a-b)??[...stations.keys()],id=slots.join(',');
+ if(mobile!==lastMode||roster!==id){roster=id;layout(mobile,slots);
  portrait.position.set(0,kind==='reflex'?19:mobile?20:14,26);
  portrait.lookAt(0,1,-1);portrait.updateMatrixWorld(true);sample();lastMode=mobile;lastKey='';}
  host.dataset.cameraMode=mobile?'portrait':'desktop';
- if(!mobile&&kind==='reflex'){desktop.aspect=aspect;const z=kind==='reflex'?Math.max(23,26.5/aspect+4):Math.max(25,28/aspect);desktop.position.set(0,kind==='reflex'?13+Math.max(0,z-23)*.25:14+Math.max(0,z-25)*.2,z);desktop.lookAt(0,kind==='reflex'?1:2,-1);desktop.updateProjectionMatrix();return desktop;}
+ if(!mobile&&kind==='reflex'&&slots.length>4){desktop.aspect=aspect;const z=kind==='reflex'?Math.max(23,26.5/aspect+4):Math.max(25,28/aspect);desktop.position.set(0,kind==='reflex'?13+Math.max(0,z-23)*.25:14+Math.max(0,z-25)*.2,z);desktop.lookAt(0,kind==='reflex'?1:2,-1);desktop.updateProjectionMatrix();return desktop;}
  const phase=host.dataset.phase,rect=renderer.domElement.getBoundingClientRect(),ratio=h/Math.max(1,rect.height);
  const info=host.querySelector('.reflex-info'),button=host.querySelector('#reflex-press');
  let top=0,bottom=h,left=0,right=w;

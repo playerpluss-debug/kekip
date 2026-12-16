@@ -180,6 +180,55 @@ export function decorate(T,scene,kind){
  if(arches.length)batch(T,scene,new T.TorusGeometry(1,.065,8,40),arches);
  if(trim.length)batch(T,scene,new T.BoxGeometry(),trim,true);
  if(crystals.length)batch(T,scene,new T.OctahedronGeometry(),crystals);
+ // Playfield markings share the existing instance batches. Never move or
+ // flash around the signal, color puzzle, length samples or timer.
+ for(const sign of [-1,1]){
+  if(kind==='reflex'){
+   for(let j=0;j<9;j++){
+    const x=sign*(5.8+.33*j);
+    box('#bf874a',x,3.35,-5.98,.19,5.8,.2,0,0,sign*.12);
+    box(gold,x,.06,-1+j*.85,.08,.028,1.25);
+   }
+  }else if(kind==='length'){
+   for(let j=0;j<21;j++){
+    box(j%5?c:gold,sign*5.32,.53+j*.265,-5.16,j%5?.2:.52,.046,.08);
+    box('#54799b',sign*(j*.45),.026,1,.016,.016,12);
+   }
+  }else if(kind==='color'){
+   for(let j=0;j<8;j++){
+    const a=j*Math.PI/4;
+    gem('#508d89',sign*(4.28+.63*Math.cos(a)),3.4+.97*Math.sin(a),-5.03,.18,.38,.14,0,0,a);
+   }
+  }else if(kind==='timing'){
+   for(const size of [1.3,1.65])rings.push([gold,sign*6,3.2,-4.9,size,size,size]);
+   for(let j=0;j<16;j++){
+    const a=j*Math.PI/8;
+    box('#d89d60',sign*6+1.7*Math.sin(a),3.2+1.7*Math.cos(a),-4.9,.22,.38,.18,0,0,-a);
+   }
+  }else if(kind==='glass'){
+   for(let j=0;j<8;j++){
+    const x=sign*3.65,z=-2.65*(j+1);
+    box('#264f77',x,-.18,z,.35,.18,2.3);
+    for(let k=0;k<=j;k++)box(gold,x,-.076,z+.82-k*.23,.21,.025,.09);
+   }
+  }else if(kind==='luck'){
+   for(let j=0;j<10;j++){
+    const x=sign*(j+.5)*.86;
+    box(j%2?'#7d295b':'#481f49',x,3.72,-7.68,.86,8,.44);
+    gem(gold,x,5-.65*Math.cos(j*.7),-7.38,.16,.28,.17);
+   }
+  }else if(kind==='balance'){
+   for(let j=0;j<12;j++){
+    const a=j*Math.PI/12;
+    box(j%3?c:gold,sign*8.6*Math.cos(a),-1.4,sign*8.6*Math.sin(a),1.25,.28,.48,0,-a);
+   }
+  }else if(kind==='ice'){
+   for(let j=0;j<12;j++){
+    const a=j*Math.PI/12;
+    gem('#598cac',sign*10.2*Math.cos(a),-2.45,sign*10.2*Math.sin(a),1.8,1.3,1.5,.26,a);
+   }
+  }
+ }
  // Separate silhouettes and motion rhythms for each hall.
  const tempo={reflex:2.6,color:1.1,length:.75,timing:Math.PI,luck:1.9,glass:.65,balance:1.35,ice:1.65}[kind];
  const systems=[];

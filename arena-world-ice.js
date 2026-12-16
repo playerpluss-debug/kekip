@@ -54,7 +54,9 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   for(const p of list){
    const v=t<=p.input.until?p.input:{x:0,z:0,run:false};if(v.x||v.z)p.heading=Math.atan2(v.x,v.z);
    if(p.jumpQueued&&p.grounded){p.grounded=false;p.vy=JUMP;}p.jumpQueued=false;
-   const control=p.grounded?2.15:.65,speed=v.run?RUN:WALK,hasInput=Math.hypot(v.x,v.z)>.01;
+   // Deliberate countersteering gives a narrow recovery window at the rim.
+   const braking=v.x*p.vx+v.z*p.vz<-.6&&Math.hypot(p.x,p.z)>radius*.72;
+   const control=p.grounded?(braking?2.72:2.15):.65,speed=v.run?RUN:WALK,hasInput=Math.hypot(v.x,v.z)>.01;
    // Low friction: without input speed decays slowly; countersteering brakes gradually.
    if(hasInput){p.vx+=(v.x*speed-p.vx)*control*dt;p.vz+=(v.z*speed-p.vz)*control*dt;}
    else{const drag=Math.exp(-(p.grounded?.70:.12)*dt);p.vx*=drag;p.vz*=drag;}

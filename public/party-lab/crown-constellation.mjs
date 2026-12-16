@@ -1,13 +1,18 @@
-// A shared deck for all seven crossings. Use the movement sampler for every tread.
+// A shared deck for all crossings. Use the movement sampler for every tread.
 export function constellation(T,scene,nodes,skyways,sample){
  const group=new T.Group(),dummy=new T.Object3D(),steps=[],paths=[];
  const colors=['#f8bb79','#bf8aff','#77ebff','#ffce73','#ff8164','#90ecc3','#87bfff'];
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  for(const [id,{to}] of skyways){
-  const a=nodes[id-1],b=nodes[to-1],color=colors[paths.length];
+  const a=nodes[id-1],b=nodes[to-1],color=colors[paths.length%colors.length];
   const point=t=>{const p=sample(a,b,t);return new T.Vector3(p.x,p.y,p.z)};
   const count=Math.ceil(point(0).distanceTo(point(1))/.86);
   paths.push({point,color});
+  // Arrowheads stay visible with reduced motion. The tip follows the true arc.
+  const chevron=new T.Mesh(new T.ConeGeometry(.32,.64,4),new T.MeshBasicMaterial({color}));
+  chevron.position.copy(point(.19));chevron.position.y+=.19;
+  chevron.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),point(.21).sub(point(.19)).normalize());
+  group.add(chevron);
   if(id===5||id===13){
    const gate=new T.Group(),alloy=new T.MeshStandardMaterial({color:'#e6a352',metalness:.6,roughness:.27});
    gate.position.copy(point(.5));gate.lookAt(point(.51));group.add(gate);
