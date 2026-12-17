@@ -87,6 +87,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  function restore(){impactFx.reset();fitting.clear();for(const [slot,{pawn,parent,pos,rot}] of borrowed){getActor?.(slot)?.restoreReach();parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);}borrowed.clear();roundId=null;wasConnected=false;epoch++;requestNo++;answerBaseline.clear();}
  function submit(i){
   const r=state?.length;if(!state?.connected||!r||r.phase!=='lit'||r.choice!==null||!r.lengthImage||busy||!Number.isInteger(i)||i<0||i>3||lengthRemaining(r,received,performance.now())<=0)return;
+  if(!reduced)beams.press(i,r.id);
   impactFx.launch(state.you,stations.get(state.you)?.userData.answerKey,beams.pieces[i].position);
   busy=true;const token=r.id,ticket=++requestNo,grid=host.querySelector('.length-options');
   grid?.setAttribute('aria-busy','true');for(const b of grid?.querySelectorAll('button')??[])b.disabled=true;
@@ -129,7 +130,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  if(r.phase!=='results')host.append(el('div',null,'length-status'));
  if(r.phase==='results'){
   const table=el('div',null,'length-ranking');r.ranking.forEach((p,i)=>{const rank=r.ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1;const row=el('div',null,'length-result-row'+(rank===1?' winner':'')+(p.slot===s.you?' own':''));const who=el('div',null,'length-who');who.append(el('b',rank+'.'),el('span',p.slot===s.you?'Sen':seatName(state,p.slot)));row.append(who,el('strong',p.correct+'/'+r.questionCount),el('span',(p.totalMs/1000).toFixed(2)+' sn'));if(r.previewRewards)row.append(el('span','+'+(p.correct>0?((r.prizes??[60,45,30,15])[i]||0):0)+' KA','length-reward'));table.append(row);});host.append(table);
-  if(r.answers?.length){host.append(el('small','TUR PERFORMANSIN','length-review-title'));const review=el('div',null,'length-review');r.answers.forEach((a,i)=>{const chip=el('div',null,a.status==='hit'?'hit':'miss');const label={hit:'Doğru',wrong:'Yanlış',miss:'Süre doldu',early:'Erken'}[a.status]||'—';chip.append(el('small','Tur '+(i+1)),el('b',label),el('span',(a.ms/1000).toFixed(2)+' sn'));review.append(chip);});host.append(review);}
+  if(r.answers?.length){host.append(el('small','TUR PERFORMANSIN','length-review-title'));const review=el('div',null,'length-review');r.answers.forEach((a,i)=>{const chip=el('div',null,a.status==='hit'?'hit':'miss');const label={hit:'Doğru',wrong:'Yanlış',miss:'Süre doldu',early:'Erken'}[a.status]||'—';chip.append(el('small','Tur '+(i+1)),el('b',label),el('small',Number.isInteger(a.correctChoice)?'Seçim '+(a.choice===null?'–':a.choice+1)+' · Doğru '+(a.correctChoice+1):''),el('span',(a.ms/1000).toFixed(2)+' sn'));review.append(chip);});host.append(review);}
   host.append(el('small','Ana haritaya dönüş hazırlanıyor…','length-return'));
  }
  }
@@ -139,7 +140,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  function render(renderer,t=performance.now()){impactFx.begin();if(!state?.length)return false;host.dataset.dock="bottom";activeCamera=hallCamera.frame(renderer,state.players);if(renderCanvas!==renderer.domElement){renderCanvas?.removeEventListener?.('pointerdown',pick);renderCanvas=renderer.domElement;renderCanvas?.addEventListener?.('pointerdown',pick);}const r=state.length,timer=host.querySelector('.length-timer');if(timer&&r.endsAt!==null){const left=lengthRemaining(r,received,performance.now()),duration=phaseDuration;timer.textContent=(left/1000).toFixed(1)+' sn';const fill=host.querySelector('.length-clock-rail i');if(fill)fill.style.transform='scaleX('+Math.min(1,left/duration)+')';if(left<=0&&['preview','lit'].includes(r.phase)){const target=host.querySelector('.length-target'),grid=host.querySelector('.length-options');if(target)target.style.visibility='hidden';if(grid){grid.style.visibility='hidden';for(const b of grid.querySelectorAll('button'))b.disabled=true;}paint('SÜRE DOLDU',null,'expired',r);}}
 
  for(const p of r.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));const cap=g.userData.answerKey;cap.material.emissiveIntensity=p.answered?.65:.23;style.respond(g,getActor?.(p.slot),r.id+':'+epoch,Number(state.connected&&!reduced&&p.answered&&!answerBaseline.get(p.slot)));}}
- for(const rack of racks)rack.visible=screenReady&&r.phase==='lit';beams.show(screenReady&&r.phase==='lit');
+ for(const rack of racks)rack.visible=screenReady&&r.phase==='lit';beams.show(screenReady&&r.phase==='lit',r.id);
  host.dataset.avatarCount=String(r.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'length'))(performance.now());impactFx.draw();renderer.render(scene,activeCamera);return true;}
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'length'))(performance.now());return scene

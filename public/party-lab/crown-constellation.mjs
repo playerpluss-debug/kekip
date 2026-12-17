@@ -1,6 +1,6 @@
 // A shared deck for all crossings. Use the movement sampler for every tread.
 export function constellation(T,scene,nodes,skyways,sample){
- const group=new T.Group(),dummy=new T.Object3D(),steps=[],paths=[];
+ const group=new T.Group(),dummy=new T.Object3D(),steps=[],paths=[],rails=[];
  const colors=['#f8bb79','#bf8aff','#77ebff','#ffce73','#ff8164','#90ecc3','#87bfff'];
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  for(const [id,{to}] of skyways){
@@ -28,10 +28,21 @@ export function constellation(T,scene,nodes,skyways,sample){
    dummy.position.copy(p);dummy.position.y-=.09;dummy.lookAt(next.x,next.y-.09,next.z);
    dummy.scale.set(i%5?1.02:1.26,.095,dir.length()*1.79);
    dummy.updateMatrix();steps.push([dummy.matrix.clone(),color]);
+   // Twin continuous tension cables trace the same elevated curve.
+   for(const s of [-1,1]){
+    const a=point(t-.5/count),b=next;
+    const side=new T.Vector3(dir.z,0,-dir.x).normalize().multiplyScalar(.64*s);
+    dummy.position.copy(a).lerp(b,.5).add(side);dummy.position.y+=.05;
+    dummy.scale.set(.078,.095,a.distanceTo(b)+.02);dummy.updateMatrix();
+    rails.push([dummy.matrix.clone(),i%5?color:'#fff4cc']);
+   }
   }
  }
  const deck=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.3,metalness:.32,transparent:true,opacity:.45,depthWrite:false}),steps.length);
  steps.forEach(([m,c],i)=>{deck.setMatrixAt(i,m);deck.setColorAt(i,new T.Color(c))});
+ const cables=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.4,metalness:.32}),rails.length);
+ rails.forEach(([m,c],i)=>{cables.setMatrixAt(i,m);cables.setColorAt(i,new T.Color(c))});
+ group.add(cables);
  const stars=new T.InstancedMesh(new T.OctahedronGeometry(.14),new T.MeshBasicMaterial(),paths.length);
  paths.forEach(({color},i)=>stars.setColorAt(i,new T.Color(color)));
  stars.frustumCulled=false;group.add(deck,stars);scene.add(group);

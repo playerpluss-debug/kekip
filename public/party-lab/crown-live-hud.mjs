@@ -19,7 +19,7 @@ export function liveHudState(s){
  const mine=s.activeSlot===s.you,responding=!!e.duel?.slots.includes(s.you)&&!e.duel.ready.includes(s.you);
  return {e,p,mine,responding,canUse:mine&&s.phase==='await-roll'&&!e.used,atStop:mine&&s.phase==='property-action'&&!e.duel};
 }
-export function createLiveHud({decorate,send,focus,nodes,guide}){
+export function createLiveHud({region,decorate,send,focus,nodes,guide}){
  const root=document.createElement('section');root.className='kp-live-hud';root.hidden=true;root.setAttribute('aria-label','Oyun göstergeleri');document.body.append(root);
  const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text??'';if(cls)n.className=cls;parent.append(n);return n};
  const button=(text,fn,parent,cls,disabled=false)=>{const b=el('button',text,parent,cls);b.type='button';b.disabled=disabled;b.onclick=fn;return b};
@@ -44,7 +44,9 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
   const roster=el('div','',root,'kp-hud-roster');
   const round=liveHudRound(s.round,s.maxRounds),roundHeader=el('div','',roster,'kp-hud-round');
   const roundLine=el('div','',roundHeader,'kp-hud-round-line');
-  el('strong',round.label,roundLine);if(e.chaos)el('span','FİNAL KAOSU',roundLine,'kp-hud-chaos');
+  el('strong',round.label,roundLine);const area=region?.(s.players.find(q=>q.slot===s.you)?.node);
+  if(e.chaos)el('span','FİNAL KAOSU',roundLine,'kp-hud-chaos');
+  else if(area)el('span',area,roundLine,'kp-region');
   if(round.progress!==null){const track=el('div','',roundHeader,'kp-hud-round-track');track.setAttribute('aria-hidden','true');const fill=el('i','',track);fill.style.width=round.progress*100+'%';}
   const ranks=liveHudRanks(e.players);
   for(const q of [...e.players].sort((a,b)=>a.slot-b.slot)){
@@ -55,17 +57,28 @@ export function createLiveHud({decorate,send,focus,nodes,guide}){
    if(location&&s.phase!=='moving'){
     const stop=el('span',' #'+location,name,'kp-seat-stop');
     stop.title='Durak '+location;
-   }el('small','♛ '+q.crowns+'  ·  '+q.cash+' KA',text);el('small',seat.dataset.offline==='true'?'Çevrimdışı':'♥ '+(q.hp??100)+(q.shield?' ⬡':q.protected?' ✧':''),text,'kp-health');
+   }el('small',q.crowns+'  ·  '+q.cash+' KA',text,'kp-crown-count');el('small',seat.dataset.offline==='true'?'Çevrimdışı':'♥ '+(q.hp??100)+(q.shield?' ⬡':q.protected?' ✧':''),text,'kp-health');
+   const hp=Math.max(0,Math.min(100,q.hp??100));
+   const meter=el('i','',text.lastElementChild,'kp-vital-track');
+   meter.setAttribute('aria-hidden','true');
+   meter.style.setProperty('--remaining',hp+'%');
+   meter.style.setProperty('--life',q.shield?'#76dcff':hp>50?'#6ee9b2':hp>25?'#ffbd68':'#fe6c84');
    const rank=ranks.get(q.slot);seat.dataset.leader=String(rank===1);const badge=el('span',rank+'.',seat,'kp-hud-rank');badge.setAttribute('aria-label',rank+'. sıra');
   }
   const status=el('div','',root,'kp-hud-status');
   const wallet=el('div','',status,'kp-hud-wallet');
-  const crownBalance=el('span','',wallet,'kp-hud-crowns');el('small','TAÇ',crownBalance);el('b','♛ '+p.crowns,crownBalance);
+  const crownBalance=el('span','',wallet,'kp-hud-crowns');el('small','TAÇ',crownBalance);el('b',p.crowns,crownBalance);
   const cashBalance=el('span','',wallet,'kp-hud-cash');el('small','BAKİYE',cashBalance);el('b',p.cash+' KA',cashBalance);
   const book=button(guideOpen?'Rehberi kapat':'Rehber',()=>{guideOpen=!guideOpen;guide(guideOpen);update(s,shopping,true)},status,'kp-hud-guide',shopping);book.setAttribute('aria-expanded',String(guideOpen));
   const goals=el('div','',root,'kp-hud-goals');const here=s.players.find(x=>x.slot===s.you)?.node;
   const steps=here&&s.phase!=='moving'?distances(here):null;
-  for(const n of e.crowns)button('♛ '+n+' · '+e.price+' KA'+(steps?' · '+steps.get(n)+' adım':''),()=>focus(nodes[n-1]),goals,'kp-hud-goal');
+  const nearest=steps?Math.min(...e.crowns.map(n=>steps.get(n))):null;
+  for(const n of e.crowns){
+   const b=button('#'+n+' · '+e.price+' KA'+(steps?' · '+steps.get(n)+' adım':''),()=>focus(nodes[n-1]),goals,'kp-hud-goal');
+   b.dataset.nearest=String(!!steps&&steps.get(n)===nearest);
+   b.dataset.funded=String(p.cash>=e.price);
+   b.title=(p.cash>=e.price?'Taç için yeterli KA':(e.price-p.cash)+' KA eksik')+' · Haritada göster';
+  }
   if(p.shield||p.ice||p.charm||p.protected)el('small',[p.protected?'Doğuş koruması':'',p.shield?'⬡ Kalkan':'',p.ice?'❄ Buz':'',p.charm?'✧ Tılsım':''].filter(Boolean).join(' · '),goals,'kp-hud-buffs');
   if(shopping)return;
   if(s.phase==='await-roll'){

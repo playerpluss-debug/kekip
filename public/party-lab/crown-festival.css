@@ -258,3 +258,36 @@ body.live-arena .crown-shop[data-live=true]>.kp-shop-strip{grid-template-columns
 .kp-seat-stop{font-size:.85em;color:#bdf6f1;white-space:nowrap}
 .kp-delivery{position:fixed;left:50%;top:48%;z-index:65;width:78px;height:78px;pointer-events:none;background:radial-gradient(#ffc76590,transparent 72%)}
 .kp-delivery svg{width:100%;height:100%;filter:drop-shadow(0 3px 5px #251436)}
+
+/* No layout shifts when HP, shield or affordability changes. */
+body.live-arena .kp-hud-seat .kp-vital-track {
+ display:inline-block; vertical-align:middle; margin-left:4px; border-radius:3px;
+ width:clamp(18px,3.4vw,49px);height:5px;
+ background:repeating-linear-gradient(90deg,transparent 0 23%,#241831 23% 25%),
+ linear-gradient(90deg,var(--life) var(--remaining),#181322 var(--remaining));
+}
+body.live-arena .kp-hud-goal[data-nearest=true] {border-inline-start:4px solid #ffd575}
+body.live-arena .kp-hud-goal[data-funded=true] {color:#a5ffde}
+body.live-arena button:is(:enabled:hover,:enabled:active) {translate:none;scale:1}
+body.live-arena button:focus-visible {outline:3px solid #8cfff1;outline-offset:2px}
+@media(max-width:650px){
+ body.live-arena .kp-hud-seat .kp-vital-track{width:16px;height:4px;margin-left:2px}
+}
+body.live-arena .kp-region{letter-spacing:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;font-size:10px;color:#f7ebff}
+body.live-arena :is(.kp-crown-count,.kp-hud-goal)::before{
+ content:"";display:inline-block;width:1em;height:.83em;background:#ffda73;vertical-align:baseline;
+ clip-path:polygon(0 20%,28% 46%,50% 0,72% 46%,100% 20%,90% 100%,10% 100%);margin-right:.28em;
+}
+body.live-arena .kp-merchant-crest {position:relative}
+body.live-arena .kp-route-crest {font-size:0}
+body.live-arena .kp-route-crest::before{
+ content:"";display:block;width:65%;height:53%;background:#ffdb86;
+ clip-path:polygon(0 16%,28% 46%,50% 0,72% 46%,100% 16%,89% 100%,11% 100%);
+}
+.kp-final .race-award .kp-honours{display:block;font-size:11px;line-height:1.35;color:#a9f6e6;letter-spacing:.04em;overflow-wrap:anywhere}
+.kp-intro .kp-control-keys{display:block;color:#c5f6ed;font-size:.92em;letter-spacing:.015em;margin-top:3px}
+body.live-arena .kp-intro .kp-intro-roster{
+ padding-top:7px;background:linear-gradient(90deg,#79eabb var(--kp-ready,0%),#493552 var(--kp-ready,0%)) top/100% 3px no-repeat;
+}
+.kp-intro-player .kp-intro-seat{background-image:var(--portrait);background-position:center;background-size:cover;color:white;text-shadow:0 1px 3px #1c0d34,0 0 4px #150f29}
+@media(max-height:580px){.kp-intro .kp-control-keys{display:inline;margin-left:.4em}}

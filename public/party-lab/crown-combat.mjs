@@ -1,5 +1,5 @@
 // Fixed upper bounds: two traps and one guard per seat, one shared material per effect.
-export function combat(T,root,geos,nodes,still){
+export function combat(T,root,geos,nodes,still,atelier){
  const mint=new T.MeshBasicMaterial({color:'#81f7d3',transparent:true,opacity:.24,depthWrite:false});
  const red=new T.MeshStandardMaterial({color:'#d33365',emissive:'#7e1031',roughness:.25});
  const gold=new T.MeshStandardMaterial({color:'#ffc169',emissive:'#713738'});
@@ -33,7 +33,10 @@ export function combat(T,root,geos,nodes,still){
    const g=c.getContext('2d'),map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
    g.fillStyle='#1e1439';g.strokeStyle=color;g.lineWidth=5;g.beginPath();g.roundRect(4,5,152,69,26);g.fill();g.stroke();
    g.fillStyle=color;g.beginPath();g.moveTo(65,73);g.lineTo(80,95);g.lineTo(95,73);g.fill();
-   g.font='900 42px system-ui';g.textAlign='center';g.fillText(text,80,54,136);
+   g.font='900 42px system-ui';g.textAlign='center';if(key.startsWith('c')){
+    g.beginPath();g.moveTo(21,24);g.lineTo(34,36);g.lineTo(44,17);g.lineTo(54,36);g.lineTo(67,24);g.lineTo(62,51);g.lineTo(26,51);g.fill();
+    g.fillRect(26,54,36,5);g.fillText(text.slice(2),106,54,70);
+   }else g.fillText(text,80,54,136);
    s=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false}));
    root.add(s);pins.set(key,s);
   }
@@ -95,7 +98,7 @@ export function combat(T,root,geos,nodes,still){
    if(e.crowns?.includes(n.id)||Math.hypot(n.x-at.x,n.z-at.z)>10||Math.hypot(n.x-at.x,n.z-at.z)<1.6)continue;
    const tile=e.tiles[n.id-1],danger=e.hazards?.[n.id];
    if(e.traps?.some(trap=>trap.node===n.id))waypoint(n,'Tuzak','#ff9b99',camera);
-   else if(danger)waypoint(n,'−'+danger+' ♥','#ffa2ae',camera);
+   else if(danger)waypoint(n,'−'+danger+' CAN','#ffa2ae',camera);
    else if(tile==='shop')waypoint(n,'Tüccar','#ffd98c',camera);
    else if(tile==='portal')waypoint(n,'Geçit','#8af1e4',camera);
   }
@@ -104,7 +107,9 @@ export function combat(T,root,geos,nodes,still){
    ring.visible=gem.visible=!!(visible&&n);if(!ring.visible)return;
    ring.position.set(n.x,n.y+.11,n.z);ring.rotation.x=Math.PI/2;ring.scale.setScalar(.91);
    gem.position.set(n.x+.77,n.y+.48+.07*Math.sin(a),n.z);gem.rotation.y=a;
-   gem.geometry=trap.kind===11?geos.gem:geos.spire;gem.scale.set(.38,.63,.38);
+   gem.geometry=atelier.model(trap.kind===11?11:8);gem.material=atelier.paint;
+   gem.position.y=n.y+.28;gem.scale.setScalar(.61);
+   if(!still&&state.cardCue?.id===trap.kind&&trap.slot===state.cardCue.slot&&e.traps.at(-1)===trap&&t-state.cardCue.start<744)ring.visible=gem.visible=false;
   });
   hud??=globalThis.document?.querySelector('.kp-live-hud');
   const id=hud?.dataset?.aim,owner=e?.players?.find(q=>q.slot===state.you);
@@ -126,13 +131,14 @@ export function combat(T,root,geos,nodes,still){
     mark.visible=true;mark.position.copy(pawn.position);mark.position.y+=.12;
     mark.rotation.x=Math.PI/2;mark.scale.setScalar(.78+.065*Math.sin(a*2));
    }
-   if(show&&hit&&!still&&u>=.62&&u<1){
-    const f=(u-.62)/.38;
+   const contact=cue?.id===16&&p.slot!==cue.target ? .7656 : .62;
+   if(show&&hit&&!still&&u>=contact&&u<1){
+    const f=(u-contact)/(1-contact);
     burst(pawn.position,f,cue.id,hit);wave.visible=true;wave.material=hit.blocked||hit.reborn?gold:red;
     wave.position.copy(pawn.position);wave.position.y+=hit.reborn?2*(1-f):.58+f;
     wave.rotation.x=Math.PI/2+f*.35;wave.scale.set(.35+f,.35+f,2*(1-f));
    }
-   const delayed=hit&&!still&&u>=0&&u<.62;
+   const delayed=hit&&!still&&u>=0&&u<contact;
    const hp=delayed?hit.before:p.hp;
    shell.visible=!!(show&&(delayed?hit.blocked:p.shield||p.protected));
    if(shell.visible){shell.position.copy(pawn.position);shell.position.y+=1;shell.scale.set(1.9,2.6,1.9);shell.rotation.y=a*.32}

@@ -20,7 +20,7 @@ export function gameClockState(s,now,elapsed=0){
  if(s.phase==='property-action'){
   const e=s.economy,p=e?.players?.find(p=>p.slot===s.activeSlot),o=e?.offer;
   if(e?.duel)return make('duel:'+s.turn,'Düello',s.offlineDeadline,now,20000);
-  if(p&&o&&((o.buy&&p.cash>=e.price)||(o.transfer&&p.cash>=o.transfer.cost)||(o.shop&&p.items.length<3&&p.cash>=10)))return make('stop:'+s.turn,o.shop?'Alışveriş':'Karar süresi',s.offlineDeadline,now,o.shop?60000:45000);
+  if(p&&o&&((o.buy&&p.cash>=e.price)||(o.transfer&&p.cash>=o.transfer.cost)||(o.shop&&(e.branching||p.items.length<3)&&p.cash>=10)))return make('stop:'+s.turn,o.shop?'Alışveriş':'Karar süresi',s.offlineDeadline,now,o.shop?60000:45000);
  }
  return null;
 }

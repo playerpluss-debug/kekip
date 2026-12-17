@@ -30,13 +30,22 @@ const {attachArenaWorldLive}=require('../arena-world-live');
      const now=performance.now(),state={id:'merchant-qa',matchId:'merchant-qa',connected:true,you:0,activeSlot:0,turn:1,round:1,maxRounds:5,phase:'property-action',serverTime:1000,received:now,offlineDeadline:61000,players:[{slot:0,name:'QA',node:5},{slot:1,name:'QA 2',node:1}],economy};
      window.shopRequests=[];window.merchantUI=crownUI({host:document.getElementById('economy-panel'),shopHost:document.getElementById('crown-shop'),nodes:crownNodes,focus(){},send(action,extra,done){window.shopRequests.push({action,...extra});done({ok:true});}});
      window.merchantUI.update(state);window.merchantUI.frame(now);
+     const T=await import('/__three/build/three.module.js');
+     const {workshop}=await import('/party-lab/crown-workshop.mjs');
+     const atelier=workshop(T,new T.Group(),crownNodes,false),renderer=new T.WebGLRenderer();
+     window.paintItem=()=>{
+      atelier.frame(performance.now(),state,renderer);
+      const c=document.querySelector('.kp-shop-feature-art canvas');
+      const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data;
+      return pixels.filter((v,i)=>i%4===3&&v>0).length;
+     };
     },economy);
     const shop=fixture.locator('#crown-shop'),strip=shop.locator('.kp-shop-strip button');
     await shop.waitFor({state:'visible'});assert.equal(await strip.count(),18);
     for(const viewport of [{width:1100,height:760},{width:390,height:844},{width:320,height:568}]){
      await fixture.setViewportSize(viewport);
-     for(let i=0;i<economy.catalog.length;i++){await strip.nth(i).click();assert.equal(await shop.locator('.kp-shop-feature strong').textContent(),economy.catalog[i].name);assert.equal(await strip.nth(i).getAttribute('aria-pressed'),'true');assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);}
-     await strip.nth(3).click();const box=await shop.boundingBox();assert.ok(box&&box.x>=-.5&&box.y>=-.5&&box.x+box.width<=viewport.width+.5&&box.y+box.height<=viewport.height+.5,'Merchant outside viewport');
+     for(let i=0;i<economy.catalog.length;i++){await strip.nth(i).click();assert.ok(await fixture.evaluate(()=>paintItem())>500,'Model '+i+' must be visible');assert.equal(await shop.locator('.kp-shop-feature strong').textContent(),economy.catalog[i].name);assert.equal(await strip.nth(i).getAttribute('aria-pressed'),'true');assert.equal(await shop.locator('.kp-shop-feature-art svg.kp-relief-art').count(),1);}
+     await strip.nth(3).click();await fixture.evaluate(()=>paintItem());const box=await shop.boundingBox();assert.ok(box&&box.x>=-.5&&box.y>=-.5&&box.x+box.width<=viewport.width+.5&&box.y+box.height<=viewport.height+.5,'Merchant outside viewport');
      const layout=await shop.evaluate(el=>{const strip=el.querySelector('.kp-shop-strip'),buy=el.querySelector('.kp-shop-buy'),footer=el.querySelector('.crown-shop-footer');return {rowsBottom:Math.max(...Array.from(strip.querySelectorAll('button'),b=>b.getBoundingClientRect().bottom)),buyTop:buy.getBoundingClientRect().top,buyBottom:buy.getBoundingClientRect().bottom,footerTop:footer.getBoundingClientRect().top,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight};});
      assert.ok(layout.rowsBottom<=layout.buyTop+.5&&layout.buyBottom<=layout.footerTop+.5,'Merchant controls overlap: '+JSON.stringify(layout));
      await shop.locator('.kp-shop-buy').click({trial:true,timeout:5000});

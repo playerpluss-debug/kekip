@@ -1,3 +1,4 @@
+import {sculpt} from './crown-workshop.mjs';
 function stageLights(T,scene){
  const light=new T.SpotLight('#ffddaa',85,18,.44,.75,1.7);
  light.position.set(-1,8,3);scene.add(light,light.target);
@@ -15,7 +16,7 @@ function stageLights(T,scene){
 function salute(network,row,winner,age,reduced){
  const actor=network.getActor?.(row.slot);
  actor?.update({front:true,dt:0,mode:'idle',heading:0,gesture:reduced||(!winner&&row.rank>3)?null:{kind:winner?'cheer':'clap',age:(age+row.slot*.24)%(winner?1.8:2.4)},
- choreography:reduced?null:winner?{lift:.24*Math.max(0,Math.sin(age*5+row.slot))**2,lean:.09*Math.sin(age*5+row.slot)}:{action:'sad',force:row.rank>3?.75+.19*Math.sin(age*2+row.slot):0,pitch:row.slot%2?.18:.06,lean:.045*Math.sin(age*3+row.slot)}});
+ choreography:reduced?null:winner?{lift:.24*Math.max(0,Math.sin(age*5+row.slot))**2,lean:.09*Math.sin(age*5+row.slot)}:{action:'sad',...(row.rank>3&&row.slot%2?{clip:'tease',progress:(age*.49+row.slot*.1)%1}:{}),force:row.rank>3?.75+.19*Math.sin(age*2+row.slot):0,pitch:row.slot%2?.18:.06,lean:.045*Math.sin(age*3+row.slot)}});
 }
 // A separate scene for the existing result hold. No new network phase or timer.
 export function podiumLayout(aspect,count){
@@ -107,7 +108,11 @@ export function finalPodiumLayout(rows,aspect){
  const groups=Math.ceil(count/cols);
  for(let i=0;i<count;i++){
   const row=Math.floor(i/cols),n=Math.min(cols,count-row*cols),col=i%cols;
-  positions.push({x:(col-(n-1)/2)*2.15,z:(groups-1)*1.3-row*2.6,y:(rows[i].rank===1?1.3:.7)+row*1.25});
+  // Give the lead pair the centre. Offset successive rows so a winner's
+  // crown doesn't obscure the face on the step behind it.
+  const order=n===4?[1,2,0,3]:n===3?[1,0,2]:[0,1];
+  const offset=groups===1?0:row%2?.5:-.5;
+  positions.push({x:(order[col]-(n-1)/2)*2.18+offset,z:(groups-1)*1.3-row*2.6,y:(rows[i].rank===1?1.3:.7)+row*1.45});
  }
  return {positions,halfWidth:Math.max(...positions.map(p=>Math.abs(p.x)))+1.2,depth:Math.max(...positions.map(p=>Math.abs(p.z)))+1.1,height:Math.max(...positions.map(p=>p.y))+3.4};
 }
@@ -133,13 +138,23 @@ export function createFinalPodium(T,reduced){
   fan.setMatrixAt(i,ray.matrix);fan.setColorAt(i,new T.Color(i%3?'#503362':'#bd8750'));
  }
  scene.add(fan);
+ const cup=sculpt(T,({drum,hoop,cone,gem})=>{
+  drum(0x332345,0,.065,0,.44,.13,.44);
+  drum(0xffc059,0,.24,0,.14,.29,.14);
+  cone(0xffc059,0,.54,0,.62,.49,.62,Math.PI);
+  for(const x of [-.27,.27])hoop(0xffdf88,x,.61,0,.31,.34,.21);
+  gem(0x66ffec,0,.64,.25,.16,.23,.12);
+ });
+ geos.push(cup);
+ const cupInk=new T.MeshStandardMaterial({vertexColors:true,roughness:.33,metalness:.38});
  const platforms=Array.from({length:8},()=>{
   const group=new T.Group(),crown=new T.Group();crown.name='Final champion crown';scene.add(group);
   const base=part(group,disk,velvet,0,-.5,0,.96,1,.96);
   const trim=part(group,ring,gold,0,-.035,0,.94,.94,.94);trim.rotation.x=Math.PI/2;
   group.add(crown);const band=part(crown,ring,gold,0,0,0,.34,.34,.34);band.rotation.x=Math.PI/2;
   for(let i=0;i<5;i++){const a=i*Math.PI*2/5,x=Math.cos(a)*.29,z=Math.sin(a)*.29;part(crown,point,gold,x,.15,z,.65,.8,.65);part(crown,jewel,gold,x,.35,z,.75,.75,.75);}
-  return {group,crown,base,trim};
+  const award=part(group,cup,cupInk,.62,.02,.49,.81,.81,.81);
+  return {group,crown,base,trim,award};
  });
  const confetti=new T.InstancedMesh(flake,particleMat,64),dummy=new T.Object3D();
  for(let i=0;i<64;i++)confetti.setColorAt(i,new T.Color(['#ffdc91','#caa3f4','#f9f1dd'][i%3]));
@@ -162,18 +177,20 @@ export function createFinalPodium(T,reduced){
   if(confetti.visible){for(let i=0;i<64;i++){const a=i*2.399963,u=(i*.093+age*.55)%1;dummy.position.set(Math.cos(a)*(layout.halfWidth+.8)*(.35+(i%5)*.13),layout.height+1-u*(layout.height+1),Math.sin(a)*(layout.depth+1));dummy.rotation.set(age*2+i,age*3,i*.4);dummy.scale.setScalar(1);dummy.updateMatrix();confetti.setMatrixAt(i,dummy.matrix)}confetti.instanceMatrix.needsUpdate=true}
   try{
    for(let i=0;i<platforms.length;i++){
-    const {group,crown,base,trim}=platforms[i],row=rows[i],pawn=row&&network.getPawn(row.slot);
+    const {group,crown,base,trim,award}=platforms[i],row=rows[i],pawn=row&&network.getPawn(row.slot);
     group.visible=!!pawn;if(!pawn)continue;
     const p=layout.positions[i],winner=row.rank===1;
+    award.visible=winner;award.rotation.y=reduced?0:.4*Math.sin(age*2);
     if(!i)spot.follow(p.x,p.y,p.z,reduced?0:age);
     group.position.set(p.x,p.y,p.z);base.position.y=-p.y/2;base.scale.y=p.y;trim.material=winner?gold:silver;
     const parent=pawn.parent,pos=pawn.position.clone(),rot=pawn.quaternion.clone(),visible=pawn.visible,label=pawn.userData.label,labelVisible=label?.visible;
     restore.push(()=>{group.remove(pawn);parent?.add(pawn);pawn.position.copy(pos);pawn.quaternion.copy(rot);pawn.visible=visible;if(label)label.visible=labelVisible});
     group.add(pawn);pawn.visible=true;pawn.position.set(0,0,0);pawn.rotation.set(0,0,0);if(label)label.visible=!winner;
-    salute(network,row,winner,age,reduced);crown.visible=winner;crown.position.set(0,(label?.position.y??2.2)+.45+(reduced?0:Math.max(0,2-age)*.8),0);crown.rotation.y=reduced?0:age*.65;
+    salute(network,row,winner,age,reduced);crown.visible=winner;const jump=reduced?0:.24*Math.max(0,Math.sin(age*5+row.slot))**2;
+    crown.position.set(0,(label?.position.y??2.12)-.18+jump+(reduced?0:.46*Math.exp(-age*4)),0);crown.rotation.y=reduced?0:age*.65;
    }
    if(!restore.length)return false;renderer.render(scene,camera);return true;
   }finally{for(const reset of restore)reset()}
  }
- return {render,dispose(){spot.dispose();fan.dispose();fan.material.dispose();confetti.dispose();geos.forEach(g=>g.dispose());[velvet,gold,silver,floorMat,particleMat].forEach(m=>m.dispose())}};
+ return {render,dispose(){spot.dispose();fan.dispose();fan.material.dispose();confetti.dispose();geos.forEach(g=>g.dispose());[cupInk,velvet,gold,silver,floorMat,particleMat].forEach(m=>m.dispose())}};
 }

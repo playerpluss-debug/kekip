@@ -95,7 +95,7 @@ export function score(host=document.querySelector('.tools')){
  let muted=false;const silent=()=>muted||quiet||paused||document.hidden;
  const values={music:0.18,air:.32,fx:.65},key='kekipoly.mix.1';
  try{const data=JSON.parse(localStorage.getItem(key));muted=data?.muted===true;for(const k in values)if(Number.isFinite(data?.[k]))values[k]=Math.max(0,Math.min(1,data[k]))}catch{}
- const ui=document.createElement('details');ui.className='kp-mix';ui.innerHTML='<summary aria-label="Ses ayarları">♫</summary><div></div>';
+ const ui=document.createElement('details');ui.className='kp-mix';ui.innerHTML='<summary aria-label="Ses ayarları"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 20 20" style="vertical-align:middle"><path fill="currentColor" d="M2 7H5L10 3V17L5 13H2Z"/><path stroke="currentColor" stroke-width="1.8" fill="none" d="M13 6Q17 10 13 14M16 3Q22 10 16 17"/></svg></summary><div></div>';
  const mute=document.createElement('button');
  mute.type='button';ui.lastChild.append(mute);
  function save(){sync();try{localStorage.setItem(key,JSON.stringify({...values,muted}))}catch{}}
@@ -106,7 +106,8 @@ export function score(host=document.querySelector('.tools')){
   const off=silent();if(off)stopVoices();else for(const k in values)if(values[k]===0)stopVoices(k);
   mute.textContent=muted?'Sesi aç':'Tümünü sessize al';
   mute.setAttribute?.('aria-pressed',String(muted));
-  ui.firstChild&&(ui.firstChild.textContent=muted?'♩ ×':'♫');
+  const waves=ui.querySelector?.('summary svg path:last-child');
+  waves?.setAttribute('d',muted?'M13 7L19 13M13 13L19 7':'M13 6Q17 10 13 14M16 3Q22 10 16 17');
   for(const k in buses)buses[k].gain.setTargetAtTime(off?0:values[k],ctx.currentTime,.03);
   globalThis.kekipolyFx=off?0:values.fx;
  }
@@ -166,6 +167,13 @@ export function score(host=document.querySelector('.tools')){
   if(id==='crown'){
    for(const [i,f] of [196,294,392,494].entries())tone(f,1.35,'triangle',.06*i,'fx',.024,f);
   }
+  // Follow the same release and contact beats as the board models.
+  if(id==='item1')tone(105,.59,'triangle',.32,'fx',.048,1320);
+  if(id==='item8'||id==='item11'){
+   tone(560,.083,'triangle',.71,'fx',.046,132);
+   tone(970,.092,'sine',.81,'fx',.034,485);
+  }
+  if(id==='item12')for(let i=0;i<3;i++)tone(280+i*87,.12,'sine',.32+i*.126,'fx',.05,730+i*110);
   if(id==='item16'){
    tone(130,.31,'triangle',.34,'fx',.06,990);
    tone(210,.26,'sine',.744,'fx',.105,41);

@@ -2,9 +2,9 @@ const RULES={
  reflex:['Refleks','Gong yeşile dönünce vur. Erken vuruş ceza getirir.','⚡'],
  color:['Renk Farkı','Farklı renkteki kareyi bul ve süre dolmadan seç. Doğru cevap ve hız önemlidir.','◈'],
  length:['Hedef Boyu','Uzunluğu aklında tut ve aynı boydaki çubuğu bul.','↔'],
- timing:['Tam Zamanında','Gösterilen süreyi aklında tut; sayaç görünmeden doğru anda bas.','◷'],
+ timing:['Tam Zamanında','Hedef süreyi ezberle. Sayaç kaybolunca doğru anda bas.','◷'],
  luck:['Şans Butonları','Sıran geldiğinde bir butona yaklaş ve seç. Gizli tuzağı seçersen elenirsin.','?'],
- glass:['Cam Geçit','3 × 8 camlı köprüde güvenli camları bul. Düşersen yeniden başlarsın. 150 saniyen var.','◇'],
+ glass:['Cam Geçit','8 sırayı 150 saniyede geç. Kırılan camlar herkese görünür.','◇'],
  balance:['Denge Savaşı','İniş dalganla rakipleri it. Dalga 3 saniyede dolar. Zıplayarak savuştur.','⚖'],
  ice:['Buz Pistinde İtişme','Rakipleri pistten it. Karşılıklı aynı anda iterseniz ikiniz de sekersiniz.','❄']
 };
@@ -29,9 +29,12 @@ export function mountBoardSocial({send,ready}){
   connected=!!s.connected;const inHall=!!(s.reflex||s.color||s.length||s.timing||s.luck||s.glass||s.balance||s.ice);chat.classList.toggle('kp-chat-hall',inHall);chat.hidden=!connected||!!s.intro;if(chat.hidden){panel.hidden=true;toggle.setAttribute('aria-expanded','false');input.blur();}
   cover.hidden=!connected||!s.intro;if(cover.hidden){introState=null;renderKey='';roundKey=null;waiting=false;readyTicket++;return;}
   const v=s.intro,rule=RULES[v.kind]||['Mini oyun','Hazırlan!','★'];cover.dataset.kind=v.kind;cover.dataset.launch=String(v.launchAt!==null);const nextRound=v.round+':'+v.kind;if(nextRound!==roundKey){roundKey=nextRound;waiting=false;readyTicket++;}introState={...v,you:s.you,offline:s.players.some(p=>!p.online),received:performance.now()};
-  const key=JSON.stringify([v.round,v.kind,v.ready,v.launchAt,s.players.map(p=>[p.slot,p.online,p.name,p.appearance?.character])]);if(key!==renderKey){renderKey=key;icon.textContent=rule[2];eyebrow.textContent='TUR '+v.round+' · SIRADAKİ MİNİ OYUN';title.textContent=rule[0];prize.textContent=s.economy?.rewards?'♛ Birincilik  ·  '+s.economy.rewards[0]+' KA  +  kart veya can':'';description.textContent=rule[1]+' '+({
+  const key=JSON.stringify([v.round,v.kind,v.ready,v.launchAt,s.players.map(p=>[p.slot,p.online,p.name,p.appearance?.character])]);if(key!==renderKey){renderKey=key;icon.textContent=rule[2];const readyCount=s.players.filter(q=>q.online&&v.ready.includes(q.slot)).length;
+   eyebrow.textContent='TUR '+v.round+' · '+readyCount+' / '+s.players.length+' HAZIR';
+   roster.style.setProperty('--kp-ready',100*readyCount/Math.max(1,s.players.length)+'%');
+   title.textContent=rule[0];prize.textContent=s.economy?.rewards?'♛ Birincilik  ·  '+s.economy.rewards[0]+' KA  +  kart veya can':'';description.textContent=rule[1];const keys=el('strong','kp-control-keys',({
    reflex:'Dokun, E veya Boşluk',color:'1–9 veya kareye dokun',length:'1–4 veya seçeneğe dokun',timing:'Boşluk veya ekrandaki düğme',luck:'WASD / joystick · sütuna yaklaş · E veya Bas',
    glass:'Cama dokun veya WASD ve Boşluk kullan',balance:'WASD · Shift koş · Boşluk zıpla',ice:'WASD · Shift koş · Boşluk zıpla · E it'
-  })[v.kind];roster.replaceChildren();for(const p of s.players){const r=el('div','kp-intro-player'),badge=el('i','kp-intro-seat',String(p.slot+1)),n=el('span',null,p.name||'Oyuncu '+(p.slot+1)),state=el('b',null,!p.online?'Çevrimdışı':v.ready.includes(p.slot)?'✓ Hazır':'Bekliyor');badge.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][p.slot]);r.classList.toggle('is-ready',v.ready.includes(p.slot)&&p.online);r.classList.toggle('is-self',p.slot===s.you);r.append(badge,n,state);roster.append(r);}button.textContent=v.ready.includes(s.you)?'✓ Hazır · İptal':'Hazırım';button.setAttribute('aria-pressed',String(v.ready.includes(s.you)));}button.disabled=waiting||v.launchAt!==null;if(v.launchAt!==null)button.textContent='Başlıyor…';countdown();
+  })[v.kind]);description.append(keys);roster.replaceChildren();for(const p of s.players){const r=el('div','kp-intro-player'),badge=el('i','kp-intro-seat',String(p.slot+1)),n=el('span',null,p.name||'Oyuncu '+(p.slot+1)),state=el('b',null,!p.online?'Çevrimdışı':v.ready.includes(p.slot)?'✓ Hazır':'Bekliyor');badge.style.setProperty('--portrait','var(--face-'+p.slot+',none)');badge.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][p.slot]);r.classList.toggle('is-ready',v.ready.includes(p.slot)&&p.online);r.classList.toggle('is-self',p.slot===s.you);r.append(badge,n,state);roster.append(r);}button.textContent=v.ready.includes(s.you)?'✓ Hazır · İptal':'Hazırım';button.setAttribute('aria-pressed',String(v.ready.includes(s.you)));}button.disabled=waiting||v.launchAt!==null;if(v.launchAt!==null)button.textContent='Başlıyor…';countdown();
  },dispose(){clearInterval(timer);chat.remove();cover.remove();}};
 }

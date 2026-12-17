@@ -173,3 +173,12 @@ main,.embedded-lobby main{height:100dvh;max-width:1120px;min-height:0;display:fl
 #entry .actions:has(.kp-training){display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:6px}
 #entry .actions .kp-training{justify-content:center;min-width:0;min-height:0;padding:4px;font-size:clamp(11px,2.8vw,14px)}
 #entry #create{min-width:0;padding-inline:4px}
+
+#players .seat:not(.empty) .seat-portrait{position:relative}
+#players .seat:not(.empty) .seat-portrait::before{
+ content:attr(data-seat);position:absolute;left:2px;top:2px;z-index:1;
+ padding:2px 5px;background:var(--ribbon);color:#20142e;
+ font:900 11px/1.2 system-ui;border-radius:6px 2px;
+}
+#players .seat.ready .seat-portrait::before{box-shadow:0 0 0 2px #abffda}
+#room button:focus-visible{outline:3px solid #a1ffdb;outline-offset:2px}

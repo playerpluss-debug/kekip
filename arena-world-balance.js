@@ -39,6 +39,9 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
  function waves(list,t){
   const sources=list.filter(p=>p.waveAt===t);
   if(!sources.length)return;
+  // An off-centre landing tips the disk. Opposite landings cancel.
+  const scale=(stage==="grace"?.035:.16)/(sources.length*RADIUS);
+  for(const q of sources){angularX+=q.x*scale;angularZ+=q.z*scale;}
   for(const p of list){
    if(!p.grounded||p.waveAt===t||t-(p.staggerAt??-Infinity)<650)continue;
    let source=null,d=2.35;

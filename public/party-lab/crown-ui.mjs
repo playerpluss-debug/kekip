@@ -56,7 +56,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
  let guideVisible=false,guideContext=null,lastState=null;
  let shopSelection=0,shopTurn=null;
  let hud=null;
- function ensureHud(){return hud??=createLiveHud({decorate:decorateItem,send,focus,nodes,guide(visible){guideVisible=visible;if(lastState)update(lastState,true);}});}
+ function ensureHud(){return hud??=createLiveHud({region:id=>zones[zone(id)],decorate:decorateItem,send,focus,nodes,guide(visible){guideVisible=visible;if(lastState)update(lastState,true);}});}
  function hideShop(){if(shopHost){shopHost.hidden=true;shopHost.replaceChildren()}shopKey=null;shopGrid=shopClock=null}
  function update(s,force=false){
   const e=s.economy;lastState=s;
@@ -129,14 +129,14 @@ export function crownUI({host,shopHost,send,nodes,focus}){
      const change=delta=>{shopSelection=(shopSelection+delta+catalog.length)%catalog.length;shopKey=null;update(s,true)};
      const previous=button('‹',()=>change(-1),false,browse);previous.className='kp-shop-arrow';previous.setAttribute('aria-label','Önceki kart');
      const item=catalog[shopSelection],card=el('div','',browse);card.className='kp-shop-feature';card.dataset.rarity=item.rarity;
-     const art=el('div','',card);art.className='kp-shop-feature-art';decorateItem(art,item);
+     const art=el('div','',card);art.className='kp-shop-feature-art';art.dataset.model=String(item.id);decorateItem(art,item);
      const info=cardDetails(item.id),quote=merchantQuote(p,item);card.dataset.category=info.category;
      el('small',item.rarity+' · '+info.category,card);el('strong',item.name,card);el('p',item.info,card);
      el('span',info.timing,card).className='kp-card-timing';el('b',item.price+' KA',card);
-     el('span',quote.full?'Dolu · Değiştirmek istediğin kartı seç':quote.missing?quote.missing+' KA eksik':'Alınca kalan: '+quote.remaining+' KA',card).className='kp-card-quote';
+     el('span',quote.missing?quote.missing+' KA eksik'+(quote.full?' · Çanta dolu':''):quote.full?'Dolu · Değiştirmek istediğin kartı seç':'Alınca kalan: '+quote.remaining+' KA',card).className='kp-card-quote';
      const nextCard=button('›',()=>change(1),false,browse);nextCard.className='kp-shop-arrow';nextCard.setAttribute('aria-label','Sonraki kart');
      shopGrid=el('div','',shopHost);shopGrid.className='kp-shop-strip';
-     catalog.forEach((q,i)=>{const b=button('',()=>{shopSelection=i;shopKey=null;update(s,true)},false,shopGrid);b.dataset.selected=String(i===shopSelection);b.dataset.affordable=String(!full&&p.cash>=q.price);b.dataset.rarity=q.rarity;b.setAttribute('aria-label',q.name+' · '+q.price+' KA');b.setAttribute('aria-pressed',String(i===shopSelection));decorateItem(b,q);el('small',String(i+1),b);});
+     catalog.forEach((q,i)=>{const b=button('',()=>{shopSelection=i;shopKey=null;update(s,true)},false,shopGrid);b.dataset.selected=String(i===shopSelection);b.dataset.affordable=String((!full||e.branching)&&p.cash>=q.price);b.dataset.rarity=q.rarity;b.setAttribute('aria-label',q.name+' · '+q.price+' KA');b.setAttribute('aria-pressed',String(i===shopSelection));decorateItem(b,q);el('small',String(i+1),b);});
      if(full&&e.branching){
       const replace=el('div','',shopHost);replace.className='kp-replace';
       p.items.forEach((old,i)=>button(catalog[old].name+' → '+item.name,()=>act('shop',{item:item.id,replace:i,previous:old}),p.cash<item.price,replace));
@@ -178,7 +178,9 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    el('h3',winners.map(who).join(' & '),award);
    el('small',winners.length>1?'Ortak şampiyonluk':'Şampiyon · '+(winners[0]?.crowns??0)+' taç',award).className='race-final-sub';
    const mine=s.standings.find(q=>q.slot===s.you);
-   if(mine){const own=el('div','',award);own.className='race-final-own';el('b',mine.rank+'. sıra',own);el('span','♛ '+mine.crowns+' · '+mine.cash+' KA · '+mine.wins+' galibiyet',own);}
+   if(mine){const own=el('div','',award);own.className='race-final-own';el('b',mine.rank+'. sıra',own);el('span','♛ '+mine.crowns+' · '+mine.cash+' KA · '+mine.wins+' galibiyet',own);
+    if(mine.titles?.length)el('strong',mine.titles.join(' · '),award).className='kp-honours';
+   }
    const links=el('div','');links.className='race-final-links';
    for(const [text,url] of [['Rövanş lobisi','./arena-world-lobby.html?return=1'],['Oyun Merkezi','./city.html?from=kekipoly']])el('a',text,links).href=url;
   }else{

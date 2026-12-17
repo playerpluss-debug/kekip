@@ -114,7 +114,13 @@ export function createTimingHall(T,{host,press,getPawn,getActor}){
  for(const [i,arm] of pointers.entries()){
   const ms=i?r.review?.elapsedMs:r.review?.targetMs;
   arm.visible=r.phase==='review'&&Number.isFinite(ms);
-  if(arm.visible)arm.rotation.z=-Math.PI*2*ms/10000;
+  if(!arm.visible){arm.userData.review=null;continue}
+  const key=r.id+':'+r.question;
+  if(arm.userData.review!==key){arm.userData.review=key;arm.userData.start=t}
+  const v=reduced?1:Math.min(1,(t-arm.userData.start)/(i?630:440));
+  const ease=1-(1-v)**3*Math.cos(v*4);
+  arm.rotation.z=-Math.PI*2*ms/10000*ease;
+  arm.scale.setScalar(1+.052*Math.sin(v*Math.PI));
  }
  const activeCamera=hallCamera.frame(renderer,state.players);if(renderCanvas!==renderer.domElement){renderCanvas?.removeEventListener?.('pointerdown',worldPress);renderCanvas=renderer.domElement;renderCanvas?.addEventListener?.('pointerdown',worldPress);}for(const [slot,g] of stations){const pawn=getPawn?.(slot);if(pawn&&!borrowed.has(slot)){borrowed.set(slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn)}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(slot,pawn,getActor?.(slot));if(state.you===slot&&r.answered&&!answeredBaseline&&r.phase==='active'){
   if(g.userData.scored!==r.id+':'+r.question){

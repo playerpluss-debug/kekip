@@ -43,14 +43,17 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
  const lens=mesh(scene,cylinder,'#26172d',0,3.2,-5.88,1.96,.1,1.96);
  lens.rotation.x=Math.PI/2;lens.material=cueMaterial;
  const strikers=[-1,1].map(side=>{
+  // Twin backlit shutters share the drum phase, even on narrow screens.
+  for(let j=0;j<3;j++){
+   const x=side*(2.42+j*.71),h=2.68-j*.48;
+   B(scene,'#e8b571',x,3.2,-6.08,.69,h+.18,.2).rotation.z=-side*.14;
+   const pane=B(scene,'#26172d',x,3.2,-5.96,.55,h,.08);
+   pane.material=cueMaterial;pane.rotation.z=-side*.14;
+  }
   const arm=new T.Group();arm.position.set(side*3.65,5.3,-5.92);scene.add(arm);
   B(arm,'#cc9162',0,-1,0,.14,2,.16);
   B(arm,'#efb562',0,-2.05,0,.88,.58,.6);
   B(arm,'#704477',0,-2.05,0,.54,.64,.64);
-  for(let i=0;i<3;i++){
-   const rod=B(scene,'#deab72',side*(2.52+i*.44),3.16,-6.19,.22,2.8-i*.44,.1);
-   rod.rotation.z=side*.08;
-  }
   return arm;
  });
  // Readable shape and word cue, updated only from the public server phase.
@@ -63,7 +66,10 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
   if(lastPhase===phase)return;lastPhase=phase;const cue=reflexCue(phase);cueMaterial.color.set(cue.color);
   signalCtx.clearRect(0,0,768,288);signalCtx.textAlign='center';signalCtx.textBaseline='middle';
   signalCtx.fillStyle=['red','yellow','green'].includes(phase)?'#20182f':'#f3e6ff';
-  signalCtx.font='900 100px system-ui';signalCtx.fillText(cue.symbol,384,91);
+  signalCtx.font='900 100px system-ui';if(phase==='green'){
+   signalCtx.beginPath();signalCtx.moveTo(341,90);signalCtx.lineTo(375,122);signalCtx.lineTo(429,53);
+   signalCtx.lineCap=signalCtx.lineJoin='round';signalCtx.lineWidth=17;signalCtx.strokeStyle='#20182f';signalCtx.stroke();
+  }else signalCtx.fillText(cue.symbol,384,91);
   signalCtx.font='900 66px system-ui';signalCtx.fillText(cue.label,384,204);signalTex.needsUpdate=true;
  }
  showSignal('dark');

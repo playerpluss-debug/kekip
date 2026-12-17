@@ -50,8 +50,19 @@ export function reliefFaces(T,scene,screen,columns,rows,top=0,bottom=1){
   face.position.y+=h*(.5-top-(j+.5)*v);face.position.z+=.034;
   scene.add(face);pieces.push(face);
  }
- return {pieces,show(active){
+ const depth=screen.position.z+.034,side=new T.MeshStandardMaterial({color:columns===1?0xbf8345:0x437474,roughness:.43});
+ const block=new T.BoxGeometry(w/columns-.024,h*v-.024,.27);
+ const plungers=pieces.map(p=>{const o=new T.Mesh(block,side);o.position.copy(p.position);o.position.z-=.14;scene.add(o);return o});
+ let selected=-1,pressed=0,question=null;
+ return {pieces,press(index,token){selected=index;question=token;pressed=performance.now()},show(active,token){
+  const u=Math.min(1,(performance.now()-pressed)/340);
+  if(!active||question!==token||u>=1)selected=-1;
+  for(const [i,p] of pieces.entries()){
+   const push=i===selected?.23*Math.sin(Math.PI*Math.sqrt(u)):0;
+   p.position.z=depth+push;
+   const o=plungers[i];o.visible=active;o.position.z=p.position.z-.14;
+  }
   screen.visible=!active||top>0;
   for(const p of pieces)p.visible=active;
- },dispose(){for(const p of pieces){p.removeFromParent();p.geometry.dispose()}}};
+ },dispose(){side.dispose();block.dispose();for(const o of plungers)o.removeFromParent();for(const p of pieces){p.removeFromParent();p.geometry.dispose()}}};
 }

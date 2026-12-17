@@ -60,7 +60,9 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
    if(pass!==0)continue;
    const av=a.vx*nx+a.vz*nz,bv=b.vx*nx+b.vz*nz,closing=av-bv;
    if(closing<=0)continue;
-   const impulse=Math.min(8,closing*.86);a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;
+   // A glancing brush dissipates more energy than a head-on charge.
+   if(closing>3){a.contactAt=b.contactAt=t;}
+   const impulse=Math.min(8,closing*(.78+.14*Math.min(1,closing/9)));a.vx-=nx*impulse;a.vz-=nz*impulse;b.vx+=nx*impulse;b.vz+=nz*impulse;
    // Only clearly dominant incoming momentum earns credit, not a passive contact.
    if(closing>1.6){if(av>Math.max(0,-bv)+.65)hit(b,a,t);else if(-bv>Math.max(0,av)+.65)hit(a,b,t);}
    cap(a);cap(b);
@@ -80,7 +82,7 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
    if(p.jumpQueued&&p.grounded){p.grounded=false;p.vy=JUMP;}p.jumpQueued=false;
    // Deliberate countersteering gives a narrow recovery window at the rim.
    const braking=v.x*p.vx+v.z*p.vz<-.6&&Math.hypot(p.x,p.z)>radius*.72;
-   const control=p.grounded?(braking?2.72:2.15):.65,speed=v.run?RUN:WALK,hasInput=Math.hypot(v.x,v.z)>.01;
+   const control=p.grounded?(braking?2.95:2.15):.65,speed=v.run?RUN:WALK,hasInput=Math.hypot(v.x,v.z)>.01;
    // Low friction: without input speed decays slowly; countersteering brakes gradually.
    if(hasInput){p.vx+=(v.x*speed-p.vx)*control*dt;p.vz+=(v.z*speed-p.vz)*control*dt;}
    else{const drag=Math.exp(-(p.grounded?.70:.12)*dt);p.vx*=drag;p.vz*=drag;}
@@ -114,7 +116,7 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   if(r.push&&p.grounded&&!p.jumpQueued&&now()>=p.pushReadyAt)p.pushQueued=true;
   return {ok:true};
  }
- function snapshot(){return {id,kind:'ice',phase,revision,serverTime:now(),startsAt,endsAt,radius,stage:radius<RADIUS?'shrink':'normal',players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,vx:p.vx,vz:p.vz,heading:p.heading,grounded:p.grounded,status:p.status,kills:p.kills,eliminatedMs:p.eliminatedMs,eliminatedBy:p.eliminatedBy,inputSeq:p.seq,pushReadyAt:p.pushReadyAt,pushAt:p.pushAt,clashAt:p.clashAt??null,pushTarget:p.pushTarget,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
+ function snapshot(){return {id,kind:'ice',phase,revision,serverTime:now(),startsAt,endsAt,radius,stage:radius<RADIUS?'shrink':'normal',players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,vx:p.vx,vz:p.vz,heading:p.heading,grounded:p.grounded,status:p.status,kills:p.kills,eliminatedMs:p.eliminatedMs,eliminatedBy:p.eliminatedBy,inputSeq:p.seq,pushReadyAt:p.pushReadyAt,pushAt:p.pushAt,contactAt:p.contactAt??null,clashAt:p.clashAt??null,pushTarget:p.pushTarget,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
  // Disconnect cancels intent, not existing physical momentum or game time.
  function clearInput(slot){const p=players.get(slot);if(!p)return;tick();p.input={x:0,z:0,run:false,until:now()};p.jumpQueued=false;p.pushQueued=false;}
  return {tick,input,clearInput,snapshot,result:()=>ranking?.map(p=>({...p}))??null};

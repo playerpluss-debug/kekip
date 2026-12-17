@@ -1,3 +1,4 @@
+import {stunts} from './crown-stunts.mjs';
 import {acting} from './crown-acting.mjs';
 import {optimizeActor} from './crown-avatar-detail.mjs';
 // Single local character pilot for the isolated board preview.
@@ -33,7 +34,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   if(!previewOnly)running=await optional('Mixamo koşu',async()=>{const m=await import('./avatar30-city-running.mjs');return m.createCityRunning(actor);});
   check();
   const root=new T.Group(),visual=new T.Group();root.name='Arena '+character;visual.name='Presentation-only body motion';root.add(visual);visual.add(actor.avatar);
-  const accents=acting(T,actor.model);
+  const rollAxis=new T.Vector3(),accents=acting(T,actor.model),clips=stunts(T,actor.model);
   const scale=.94;root.scale.setScalar(scale);
   let elapsed=0,phase=0,lastMode='idle',lastAir=false,yaw=0,reachSaved=null;
   const braceBones=['shoulder_L','elbow_L','shoulder_R','elbow_R'].map(n=>actor.model.getObjectByName(n));
@@ -76,7 +77,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   }
   const duration=mode=>mode==='run'?(running?.profile?.duration||.82):mode==='walk'?(walking?.profile?.duration||actor.walkDuration||1.12):1;
   function update({front=false,dt=0,mode='idle',heading=0,speed=0,air=null,gesture=null,choreography=null}={}){
-   if(closed)return;restoreReach();accents.restore();resetBrace();emotes?.restore();dt=Number.isFinite(dt)?Math.min(.1,Math.max(0,dt)):0;elapsed+=dt;
+   if(closed)return;restoreReach();clips.restore();accents.restore();resetBrace();emotes?.restore();dt=Number.isFinite(dt)?Math.min(.1,Math.max(0,dt)):0;elapsed+=dt;
    // Restore the base standing pose immediately after a gait or airborne pose.
    // Keep the breathing loop alive even while an external gait overlays it.
    const airborne=!!air&&['jump','fall','land'].includes(air.kind);
@@ -93,10 +94,11 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    visual.position.x=-Math.sin(heading)*retreat;
    visual.position.z=-Math.cos(heading)*retreat;
    visual.position.y=mode==='idle'&&!air?(choreography?.lift??0):0;
-   visual.rotation.x=mode==='idle'&&!air?(choreography?.pitch??0):0;
-   visual.rotation.y=choreography?.twist??0;
-   visual.rotation.z=mode==='idle'&&!air?(choreography?.lean??0):0;
-   if(lastMode!==mode){phase=0;lastMode=mode;}
+   const pitch=mode==='idle'&&!air?(choreography?.pitch??0):0;
+   const rolling=choreography?.clip==='roll';
+   if(rolling)visual.quaternion.setFromAxisAngle(rollAxis.set(Math.cos(heading),0,-Math.sin(heading)),pitch);
+   else visual.rotation.set(pitch,choreography?.twist??0,mode==='idle'&&!air?(choreography?.lean??0):0);
+   if(lastMode!==mode){if(lastMode==='idle'||mode==='idle')phase=0;lastMode=mode;}
    const profile=mode==='run'?running?.profile:walking?.profile||actor.walkingProfile;
    const nominal=profile?.modelSpeed;
    const rate=Number.isFinite(nominal)&&nominal>0?Math.min(2.4,Math.max(.55,speed/(nominal*scale))):1;
@@ -126,7 +128,8 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
      bone.rotateZ((i<2?1:-1)*(i%2?.16:.41)*k);
     });
    }
-   accents.apply(choreography);
+   if(choreography?.clip)clips.sample(choreography);
+   else accents.apply(choreography);
    if(gesture&&mode==='idle')emotes?.apply(gesture.kind,gesture.age);
   }
   update({dt:0});

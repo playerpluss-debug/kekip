@@ -106,11 +106,12 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
  function tap(e){
   if(!active()||!surface||e.button!==0||e.target.closest?.('button,input,textarea,.glass-controls,.kp-live-hud'))return;
   const p=own(),b=surface.getBoundingClientRect();
-  if(!p||p.status!=='racing'||!p.grounded)return;
+  if(!p||p.status!=='racing'||(!p.grounded&&p.jumpProgress<.88))return;
   ray.setFromCamera({x:2*(e.clientX-b.left)/b.width-1,y:1-2*(e.clientY-b.top)/b.height},camera);
   if(!ray.ray.intersectPlane(plane,point))return;
+  const row=p.row+(p.grounded?0:1);
   const lane=Math.round(point.x/2.2)+1;
-  if(lane<0||lane>=COLS||Math.abs(point.z+(p.row+2)*DZ)>1.14)return;
+  if(lane<0||lane>=COLS||Math.abs(point.z+(row+2)*DZ)>1.24)return;
   input(gameId,++seq,0,0,false,true,()=>{},lane);
  }
  window.addEventListener('pointerdown',tap);
@@ -156,11 +157,11 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   const subject=spectator?(poses.get(spectator.slot)??spectator):pose;
   const falling=state.connected&&!stillCamera&&me.status==='falling'&&!spectator;
   const drop=falling?Math.max(-3.2,Math.min(0,pose.y*.75)):0;
-  const targetX=subject.x*(falling?.70:mobile?.62:.48),targetZ=Math.max(END,subject.z);
+  const targetX=subject.x*(falling?.70:mobile?.25:.42),targetZ=Math.max(END,subject.z-(mobile?.5:.24));
   goal.set(targetX,drop,targetZ);
   if(!cameraReady){follow.copy(goal);cameraReady=true}
   else follow.lerp(goal,stillCamera?1:1-Math.exp(-dt*(falling?8:5)));
-  surface=renderer.domElement;camera.aspect=aspect;camera.fov=mobile?54:46;
+  surface=renderer.domElement;camera.aspect=aspect;camera.fov=mobile?Math.max(54,Math.min(70,Math.atan(.253/aspect)*360/Math.PI)):46;
   camera.position.set(follow.x+(mobile?0:.65),(mobile?12.2:10.2)+follow.y*.82,follow.z+(mobile?10.5:8.8)+follow.y*.18);
   camera.lookAt(follow.x,.52+follow.y,follow.z-3.5-follow.y*.70);camera.updateProjectionMatrix();
   host.dataset.cameraMode=mobile?'portrait':'desktop';host.dataset.view=falling?'fall':spectator?'spectator':'race';(animateSet??=decorate(T,scene,'glass'))(performance.now());impactFx.draw();renderer.render(scene,camera);return true;

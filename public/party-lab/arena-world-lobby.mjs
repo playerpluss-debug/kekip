@@ -44,6 +44,8 @@ function render(r){
    portrait.className='seat-portrait';tag.className='seat-state';seat.append(portrait,name,info,tag);list.append(seat);entry={seat,name,info,portrait,tag,key:undefined};seats.set(i,entry);
   }
   const {seat,name,info,portrait,tag}=entry;
+  portrait.dataset.seat=i+1;
+  seat.style.setProperty('--ribbon',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#8ce1e3'][i]);
   seat.className='seat'+(!p?' empty':p.ready&&p.online?' ready':'')+(p&&p.slot===r.hostSlot?' host':'')+(p&&p.slot===r.you?' self':'');
   name.textContent=p?p.name+(p.slot===r.you?' (Sen)':''):'Boş koltuk';name.title=name.textContent;
   info.textContent=p?[p.slot===r.hostSlot?'Oda sahibi':null,p.character==='gece'?'Gece':'Gölge'].filter(Boolean).join(' · '):'Arkadaşını davet et';

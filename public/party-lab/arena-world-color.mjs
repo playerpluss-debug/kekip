@@ -55,6 +55,7 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  function restore(){impactFx.reset();fitting.clear();for(const [slot,{pawn,parent,pos,rot}] of borrowed){getActor?.(slot)?.restoreReach();parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);}borrowed.clear();stationProgress.clear();previousId=null;wasConnected=false;pendingChoice=null;localPresses=0;requestNo++;epoch++;lastRoster='';}
  function submit(i){
   const r=state?.color;if(!state?.connected||!r||r.phase!=='lit'||!r.colorImage||busy||!Number.isInteger(i)||i<0||i>8||colorTimeLeft(r,received,performance.now())<=0)return;
+  if(!reduced)mosaic.press(i,colorChoiceToken(r));
   busy=true;const token=colorChoiceToken(r),ticket=++requestNo,pressEpoch=epoch;
   pendingChoice={token,question:r.question,completed:r.completed,index:i};
   const grid=host.querySelector('.color-grid');
@@ -107,7 +108,7 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  }
  const impactFx=hallAction(T,scene,'color');
  function render(renderer,t=performance.now()){impactFx.begin();if(!state?.color)return false;host.dataset.dock="bottom";activeCamera=hallCamera.frame(renderer,state.players);if(canvas!==renderer.domElement){canvas?.removeEventListener?.('pointerdown',pick);canvas=renderer.domElement;canvas?.addEventListener?.('pointerdown',pick);}const r=state.color,timer=host.querySelector('#color-timer');if(timer&&r.endsAt!==null){const remaining=colorTimeLeft(r,received,performance.now());timer.textContent=(remaining/1000).toFixed(1)+' sn';const meter=host.querySelector('.color-clock');if(meter)meter.value=remaining;}for(const p of state.color.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));const cap=g.userData.answerKey,progress=stationProgress.get(p.slot),age=performance.now()-(progress?.at??-Infinity);cap.material.emissiveIntensity=.23+(!reduced&&state.connected&&age>=0&&age<500?.58*(1-age/500):0);style.respond(g,getActor?.(p.slot),r.id+':'+epoch,p.slot===state.you&&!reduced?localPresses:0);}}
- mosaic.show(!!texture&&state.color.phase==='lit');
+ mosaic.show(!!texture&&state.color.phase==='lit',colorChoiceToken(state.color));
  host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.color.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'color'))(performance.now());impactFx.draw();renderer.render(scene,activeCamera);return true;}
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'color'))(performance.now());return scene

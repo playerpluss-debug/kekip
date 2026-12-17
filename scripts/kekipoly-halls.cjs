@@ -29,6 +29,15 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
    a.update({mode:'idle',dt:.016,heading:.4});
    if(heights().some((y,i)=>Math.abs(y-base[i])>.014))throw Error(a.character+' retained '+action);
   }
+  if(Math.abs(base[0]-base[1])>.035)throw Error(a.character+' unlevel idle ankles '+base);
+  for(const clip of ['roll','guard','throw','punch','drink','flinch','tease','slip']){
+   for(const progress of [.1,.47,.86]){
+    a.update({dt:.016,choreography:{clip,progress}});
+    if(!heights().every(Number.isFinite))throw Error('Nonfinite clip '+clip);
+   }
+   a.update({dt:.016});
+   if(heights().some((y,i)=>Math.abs(y-base[i])>.014))throw Error(a.character+' retained '+clip);
+  }
   for(const mode of ['run','walk','jump']){
    for(let j=0;j<9;j++)a.update({mode:mode==='jump'?'run':mode,dt:.016,speed:6,heading:.4,air:mode==='jump'?{kind:'jump',progress:.5}:null});
    for(const dt of [.016,.1,.1]){
@@ -39,6 +48,46 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
  }
  window.cast=avatars.map(a=>{const p=new T.Group();p.add(a.root);return p});
  });
+ // Sample the actual board rigs and held models, including contact and recovery.
+ await page.evaluate(async()=>{
+  const {workshop}=await import('/party-lab/crown-workshop.mjs');
+  const {cardAction}=await import('/party-lab/crown-acting.mjs');
+  const {castMotion}=await import('/party-lab/crown-stunts.mjs');
+  const {cardReach}=await import('/party-lab/arena-world-sync.mjs');
+  const scene=new T.Scene(),lens=new T.PerspectiveCamera(34,1.5,.1,50);
+  const atelier=workshop(T,scene,[],false);
+  const sun=new T.DirectionalLight(0xffedd1,2.3);sun.position.set(3,6,5);
+  scene.background=new T.Color(0x281c41);
+  const floor=new T.Mesh(new T.CylinderGeometry(3,3.3,.3,48),new T.MeshStandardMaterial({color:0x645687}));
+  floor.position.y=-.15;
+  scene.add(floor,cast[0],cast[1],sun,new T.HemisphereLight(0xffffff,0x9084c1,2));
+  lens.position.set(.8,1.8,5.2);lens.lookAt(0,1,0);renderer.setSize(900,600);
+  window.sampleCast=(id,u)=>{
+   for(const i of [0,1]){
+    const pawn=cast[i],actor=avatars[i],heading=i?-1.25:1.25;
+    pawn.position.set(i?1:-1,0,0);
+    const stunt=castMotion(id,u,i,false,i&&id===16?16:0);
+    const pose=i&&id!==16?null:stunt??cardAction(id,u,i,false);
+    actor.update({dt:.1,mode:'idle',heading,choreography:pose});
+    const r=cardReach(id,u,i,false);
+    if(!i&&r){
+     const point=new T.Vector3(pawn.position.x+Math.sin(heading)*r.distance+Math.cos(heading)*r.side,r.height,Math.cos(heading)*r.distance-Math.sin(heading)*r.side);
+     actor.reach(point,r.weight*(stunt&&id!==12?.23:1));
+    }
+   }
+   atelier.cast({slot:0,target:id===16?1:null,id},u,cast[0],{getPawn:i=>cast[i],getActor:i=>avatars[i]},{economy:{}});
+   renderer.render(scene,lens);
+  };
+  window.closeCast=()=>{
+   for(const i of [0,1]){cast[i].removeFromParent();cast[i].position.set(0,0,0);avatars[i].update({front:true,dt:0})}
+   floor.geometry.dispose();floor.material.dispose();atelier.paint.dispose();atelier.dispose();
+  };
+ });
+ for(const [name,id,u] of [['kick',16,.39],['roll',16,.81],['drink',12,.5]]){
+  await page.evaluate(([id,u])=>sampleCast(id,u),[id,u]);
+  await page.screenshot({path:out+'/rig-'+name+'.png'});
+ }
+ await page.evaluate(()=>closeCast());
  for(const kind of ['reflex','color','length','timing','luck','glass','balance','ice']){
   const api=require('../arena-world-'+kind),create=Object.entries(api).find(([k])=>k.startsWith('create'))[1];
   let clock=1000;const game=create({slots:[0,1,2,3,4,5,6,7],now:()=>clock});
@@ -80,7 +129,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
    const podium=createFinalPodium(T,true),originals=pawns.map(p=>p.position.clone());
    renderer.setSize(innerWidth,innerHeight);
    const panel=document.createElement('aside');panel.id='economy-panel';panel.className='race';panel.dataset.final='true';panel.style.cssText=innerWidth<=650?'position:fixed;top:auto;bottom:0;left:0;right:0;width:100%;height:40vh;max-height:none':'position:fixed;right:0;left:auto;top:0;bottom:0;width:30%;height:100%;max-height:none';document.body.append(panel);
-   const render=renderer.render.bind(renderer),canvas=renderer.domElement.getBoundingClientRect(),reserved=panel.getBoundingClientRect();
+   const render=renderer.render.bind(renderer),canvas=renderer.domElement.getBoundingClientRect();let reserved=panel.getBoundingClientRect();
    if(reserved.width<=0||reserved.height<=0)throw Error('Final results fixture must be visible');
    let inspected=0;
    renderer.render=(world,camera)=>{
@@ -96,7 +145,31 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
    try{if(!podium.render(renderer,{getPawn:i=>pawns[i],getActor:i=>avatars[i]},performance.now(),{id:'fixture',ranking:pawns.map((_,slot)=>({slot,rank:slot<2?1:slot+1}))})||inspected!==8)throw Error('Final podium did not render every seat');}
    finally{renderer.render=render;}
    for(let i=0;i<pawns.length;i++)if(pawns[i].parent!==scene||!pawns[i].position.equals(originals[i]))throw Error('Final ceremony failed to restore pawn');
-   window.cleanup=()=>{panel.remove();podium.dispose()};
+   // Also use the production results panel and all eight rows, not just a safe-area box.
+   panel.removeAttribute('style');
+   const {crownUI}=await import('/party-lab/crown-ui.mjs');
+   const ui=crownUI({host:panel});
+   const ranking=pawns.map((_,slot)=>({slot,rank:slot<2?1:slot+1,crowns:slot<2?3:1,cash:slot<2?24:19-slot,wins:2,titles:slot===0?['Liman Kaptanı']:[]}));
+   ui.update({matchId:'qa',turn:40,you:0,connected:true,phase:'finished',economy:{race:true,branching:true,players:ranking},players:ranking.map(({slot})=>({slot,name:'Oyuncu '+(slot+1)})),standings:ranking});
+   reserved=panel.getBoundingClientRect();
+   if(!reserved.width||!reserved.height||panel.querySelectorAll('.race-rank').length!==8)throw Error('Missing final leaderboard');
+   inspected=0;
+   const check=renderer.render;
+   renderer.render=(world,camera)=>{
+    world.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+    for(const pawn of pawns){
+     for(const height of [0,1.7]){
+      const v=pawn.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,height,0)).project(camera);
+      const x=canvas.left+(v.x+1)*canvas.width/2,y=canvas.top+(1-v.y)*canvas.height/2;
+      if(Math.abs(v.x)>1||Math.abs(v.y)>1||x>=reserved.left&&x<=reserved.right&&y>=reserved.top&&y<=reserved.bottom)throw Error('Production panel clips pawn '+JSON.stringify({x,y,reserved}));
+     }
+     inspected++;
+    }
+    render(world,camera);
+   };
+   try{podium.render(renderer,{getPawn:i=>pawns[i],getActor:i=>avatars[i]},performance.now(),{id:'qa',ranking});if(inspected!==8)throw Error('Missing finalists')}
+   finally{renderer.render=check}
+   window.cleanup=()=>{ui.dispose();panel.remove();podium.dispose()};
   });
   await page.screenshot({path:out+'/final-fixture'+(mobile?'-mobile':'')+'.png'});await page.evaluate(()=>cleanup());
  }

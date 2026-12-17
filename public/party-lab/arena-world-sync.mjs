@@ -11,6 +11,7 @@ import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-se
 
 // Visual-only choreography. The authoritative snapshot owns the result;
 // reconnects, repeated revisions and subsequent turns cannot replay a card.
+import {castMotion} from './crown-stunts.mjs';
 import {cardAction} from './crown-acting.mjs';
 export function freshCardCue(previous,next,connected){
  const p=previous?.economy,e=next?.economy,id=e?.itemCue;
@@ -32,6 +33,10 @@ export function cardReach(id,u,recipient=false,blocked=false){
  }
  const profiles=[[1.68,.58,.24],[1.38,.72,.08],[1.42,.83,.04],[1.52,.67,.08],[1.13,.34,-.18],
   [1.15,.68,.12],[1.44,.38,.12],[1.65,.52,.28],[.55,.66,.18],[1.05,.48,.16]];
+ if(id===12){
+  const tip=Math.sin(Math.PI*u)**2;
+  return {height:1.09+.49*tip,distance:.56-.17*tip,side:.32-.29*tip,weight};
+ }
  const [height,distance,side]=profiles[id]??profiles[id===11?8:2];
  return {height:height+.12*Math.sin(u*Math.PI),distance,side,weight};
 }
@@ -184,7 +189,9 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  if(cardCue&&!reduceMotion&&!inHall&&!state.opening&&connected&&mode==='idle'&&(state.phase==='await-roll'||m&&now<m.moveAt)&&state.turn===cardCue.turn){
   const recipient=p.slot===cardCue.target||cardCue.victims?.includes(p.slot),casting=p.slot===cardCue.slot;
   if(casting||recipient){
-   const u=(t-cardCue.start)/1200;
+   const raw=(t-cardCue.start)/1200;
+   const secondary=cardCue.id===16&&recipient&&p.slot!==cardCue.target;
+   const u=secondary?(raw-.38)/.62:raw;
    if(u>=0&&u<1&&casting&&cardCue.id===14)heading+=Math.PI*2*u;
    const hit=cardCue.impacts?.[p.slot],blocked=hit?.blocked??cardCue.blocked;
    reach=cardReach(cardCue.id,u,recipient,blocked);
@@ -203,7 +210,14 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    }
    const accent=cardAction(cardCue.id,u,recipient,blocked);
    if(accent){gesture=null;choreography={...choreography,...accent}}
-   if(reach){
+   const stunt=castMotion(cardCue.id,u,recipient,blocked,hit?.damage);
+   if(stunt){
+    if(stunt.clip==='roll')reach=null;
+    choreography={...choreography,...stunt};
+    gesture=null;
+    if(reach)reach.weight*=stunt.clip==='drink'?1:.23;
+   }
+   if(reach||stunt?.clip==='roll'){
     gesture=null;
     const other=state.players.find(q=>q.slot===(casting?cardCue.target:cardCue.slot));
     if(other&&byId.has(other.node)){
@@ -229,7 +243,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
     lift:.55*force*k,pitch:-.54*force*k,lean:.34*Math.sin(u*9)*k,brace:k*.58};
   }
  }
- actor.update({dt:frame.dt,mode,heading,gesture,choreography,speed:mode==='run'?speed:0});
+ actor.update({dt:frame.dt,mode,heading,gesture,choreography,speed:mode==='idle'?0:speed});
  if(reach){
   reachPoint.set(o.position.x+Math.sin(heading)*reach.distance+Math.cos(heading)*reach.side,o.position.y+reach.height,o.position.z+Math.cos(heading)*reach.distance-Math.sin(heading)*reach.side);
   actor.reach(reachPoint,reach.weight);
@@ -296,8 +310,9 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
     eventGoal.copy(caster.position);if(shot.together&&recipient)eventGoal.lerp(recipient.position,shot.mix);
     if(cut.kind==='card'&&recipient&&!shot.together&&distance>7){
      // Lift to a two-player view on long casts. No cross-map pan.
-     const k=Math.sin(Math.PI*(t-cut.start)/shot.duration)**2;
-     eventGoal.lerp(recipient.position,.5*k);
+     const beat=(t-cut.start)/shot.duration;
+     const k=Math.sin(Math.PI*.5*Math.min(1,beat/.39,(1-beat)/.26))**2;
+     eventGoal.lerp(recipient.position,k*(.46+.11*Math.min(1,beat/.62)));
      shot.distance+=Math.min(56,distance/Math.max(.36,camera.aspect)*1.48+distance*.55)*k;
      shot.elevation+=.19*k;
     }

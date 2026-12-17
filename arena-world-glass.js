@@ -1,7 +1,7 @@
 'use strict';
 // Fixed-step authoritative racing simulation. The safe route is never serialized.
 const {randomInt,randomUUID}=require('node:crypto');
-const ROWS=8,COLS=3,DX=2.2,DZ=2.65,HALF=.98,STEP=25,DURATION=150000,RESPAWN=3000,TTL=450,RADIUS=.34,GRAVITY=19,JUMP=9.4,WALK=4.6,RUN=6.2,AIR_WALK=5.8,AIR_RUN=6.8,EDGE_LAND=.31,EDGE_SUPPORT=.105,GRACE=100,BUFFER=175;
+const ROWS=8,COLS=3,DX=2.2,DZ=2.65,HALF=.98,STEP=25,DURATION=150000,RESPAWN=3000,TTL=450,RADIUS=.34,GRAVITY=19,JUMP=9.4,WALK=4.6,RUN=6.2,AIR_WALK=5.8,AIR_RUN=6.8,EDGE_LAND=.31,EDGE_SUPPORT=.105,GRACE=125,BUFFER=200;
 const TILES=Object.freeze(Array.from({length:ROWS*COLS},(_,i)=>Object.freeze({row:Math.floor(i/COLS),col:i%COLS,x:(i%COLS-1)*DX,z:-(Math.floor(i/COLS)+1)*DZ})));
 const END=-ROWS*DZ-1.65;
 const compareGlass=(a,b)=>(a.finishMs===null)-(b.finishMs===null)||(a.finishMs!==null&&b.finishMs!==null?a.finishMs-b.finishMs:b.bestRow-a.bestRow||a.bestMs-b.bestMs)||a.slot-b.slot;
@@ -11,7 +11,7 @@ function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
  const spawnPoints=Array.from({length:8},(_,i)=>({x:(i%4-1.5)*1.15,z:1.15+Math.floor(i/4)*1.1}));
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  // Solid horizontal footprints also prevent landing inside another player.
- function occupied(p,x,z){return [...players.values()].some(q=>q!==p&&q.status==='racing'&&Math.hypot(q.x-x,q.z-z)<2*RADIUS-1e-6);}
+ function occupied(p,x,z,reserve=false){return [...players.values()].some(q=>q!==p&&q.status==='racing'&&Math.hypot((reserve&&q.aim?q.aim.x:q.x)-x,(reserve&&q.aim?q.aim.z:q.z)-z)<2*RADIUS-1e-6);}
  function spawn(p,t){const pos=[spawnPoints[p.index],...spawnPoints].find(v=>!occupied(p,v.x,v.z));if(!pos){p.respawnAt=t+STEP;return false;}Object.assign(p,{...pos,y:0,vy:0,speed:0,row:-1,grounded:true,status:'racing',respawnAt:null,input:{x:0,z:0,run:false,until:t},jumpQueued:false,edgeUntil:0,bufferUntil:0,aim:null,lane:null});return true}
  for(const [index,slot] of [...slots].sort((a,b)=>a-b).entries()){const p={slot,index,status:'falling',bestRow:-1,bestMs:0,finishMs:null,falls:0,seq:-1,heading:Math.PI};players.set(slot,p);spawn(p,started)}
  // Rounded foot contact; choose by geometric distance, never by hidden safe state.
@@ -25,12 +25,32 @@ function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   return best;
  }
  function fall(p,t){if(p.status!=='racing')return;p.status='falling';p.speed=0;p.falls++;p.grounded=false;p.vy=Math.min(-1,p.vy);p.respawnAt=t+RESPAWN;p.aim=null;p.edgeUntil=0;p.jumpQueued=false;p.input={x:0,z:0,run:false,until:t};}
- function land(p,f,t){if(!f||f.row>p.row+1||f.state==='broken'){fall(p,t);return}
+ // Reserve separate footholds for simultaneous taps. Use only public
+ // geometry and movement intents. The secret route is read only at contact.
+ function foothold(p,x,z){
+  let best=null,score=Infinity;
+  for(const dx of [0,-.71,.71])for(const dz of [0,-.71,.71]){
+   const d=Math.hypot(x+dx-p.x,z+dz-p.z);
+   const rank=d+.8*Math.hypot(dx,dz);
+   if(rank<score&&!occupied(p,x+dx,z+dz,true)){
+    best={x:x+dx,z:z+dz};score=rank;
+   }
+  }
+  return best;
+ }
+ function land(p,f,t){
+  if(p.aim){
+   const {cx,cz}=p.aim;
+   const spot=occupied(p,p.aim.x,p.aim.z,true)?foothold(p,cx,cz):p.aim;
+   if(!spot||Math.hypot(spot.x-p.x,spot.z-p.z)>1.28){fall(p,t);return}
+   p.x=spot.x;p.z=spot.z;f=floor(p.x,p.z);
+  }
+  if(!f||f.row>p.row+1||f.state==='broken'){fall(p,t);return}
   if(f.row>=0&&f.row<ROWS){if(route[f.row]!==f.col){f.state='broken';fall(p,t);return}f.state='safe';
    // Contact at the visible metal/glass edge is supported; settle the foot on the actual surface.
    const x=clamp(p.x,f.x-HALF+.015,f.x+HALF-.015),z=clamp(p.z,f.z-HALF+.015,f.z+HALF-.015);
-   if(occupied(p,x,z)){fall(p,t);return}p.x=x;p.z=z;
-  }else{const x=clamp(p.x,-4.135,4.135),z=f.row===-1?clamp(p.z,-.935,4.085):clamp(p.z,END-3.585,END-.015);if(occupied(p,x,z)){fall(p,t);return}p.x=x;p.z=z;}
+   if(occupied(p,x,z,!!p.aim)){fall(p,t);return}p.x=x;p.z=z;
+  }else{const x=clamp(p.x,-4.135,4.135),z=f.row===-1?clamp(p.z,-.935,4.085):clamp(p.z,END-3.585,END-.015);if(occupied(p,x,z,!!p.aim)){fall(p,t);return}p.x=x;p.z=z;}
   p.aim=null;p.edgeUntil=0;p.y=0;p.vy=0;p.grounded=true;p.row=f.row;
   if(f.row>p.bestRow){p.bestRow=f.row;p.bestMs=t-started;}
   if(f.row===ROWS){p.status='finished';p.speed=0;p.finishMs=t-started;p.input={x:0,z:0,run:false,until:t};p.jumpQueued=false;}
@@ -47,7 +67,8 @@ function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
     // A tap selects only the adjacent row. No hidden tile data enters steering.
     if(p.lane!=null){
      const z=p.row===ROWS-1?END-.85:-(p.row+2)*DZ;
-     p.aim={x:(p.lane-1)*DX,z,until:t+Math.floor(2*JUMP/GRAVITY*1000/STEP)*STEP};
+     const x=(p.lane-1)*DX;
+     p.aim={cx:x,cz:z,...(foothold(p,x,z)??{x,z}),until:t+Math.floor(2*JUMP/GRAVITY*1000/STEP)*STEP};
     }
    }
    const speed=p.grounded?(v.run?RUN:WALK):(v.run?AIR_RUN:AIR_WALK);if(v.x||v.z)p.heading=Math.atan2(v.x,v.z);
@@ -61,7 +82,8 @@ function createGlassGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
     dz=Math.max(dz,Math.min(0,-(p.row+2)*DZ-p.z));
    }
    const nx=clamp(p.x+dx,-5.3,5.3),nz=clamp(p.z+dz,END-3.7,4.35);
-   if(!occupied(p,nx,p.z))p.x=nx;if(!occupied(p,p.x,nz))p.z=nz;p.speed=Math.hypot(p.x-old[0],p.z-old[2])/dt;
+   const above=p.aim&&p.vy!==0;
+   if(above||!occupied(p,nx,p.z))p.x=nx;if(above||!occupied(p,p.x,nz))p.z=nz;p.speed=Math.hypot(p.x-old[0],p.z-old[2])/dt;
    if(p.grounded||p.edgeUntil){
     const f=floor(p.x,p.z,EDGE_SUPPORT);
     if(!f){
