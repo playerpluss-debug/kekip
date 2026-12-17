@@ -57,3 +57,9 @@ export function frameMonitor(){
  }
  return {record,skip(){skips++},reset};
 }
+
+// Full quality is handled by the renderer; automatic board shadows stay
+// responsive while moving, but quiet turns need not rerender every shadow pass.
+export function shadowRefresh(last,t,moving,dirty=false){
+ return last===null||dirty||t<last||t-last>=(moving?33:80);
+}

@@ -10,6 +10,11 @@ on:
       - public/party-lab/arena-world-preview.mjs
       - public/party-lab/arena-world-preview.html
       - public/party-lab/crown-frame-budget.mjs
+      - public/party-lab/crown-instance-culling.mjs
+      - public/party-lab/arena-world-occlusion.mjs
+      - public/party-lab/crown-world.mjs
+      - public/party-lab/crown-habitat.mjs
+      - test/crown-instance-culling.test.mjs
       - public/party-lab/kekipoly-practice.mjs
       - public/party-lab/kekipoly-start.mjs
       - test/crown-adaptive-performance.test.mjs

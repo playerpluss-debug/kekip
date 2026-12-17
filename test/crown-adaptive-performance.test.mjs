@@ -55,3 +55,14 @@ test('diagnostics measure actual frame intervals, separate scenes and ignore hid
  for(let t=50020;t<=51000;t+=20)sample=m.record(t,3,'glass');
  assert.equal(sample.p95FrameMs,20);assert.equal(sample.fps,50);
 });
+
+test('automatic shadow cadence refreshes immediately on state change and limits quiet shadow passes',async()=>{
+ const {shadowRefresh}=await import('../public/party-lab/crown-frame-budget.mjs');
+ assert.equal(shadowRefresh(null,0,false),true);
+ assert.equal(shadowRefresh(0,16,false),false);
+ assert.equal(shadowRefresh(0,79,false),false);
+ assert.equal(shadowRefresh(0,80,false),true);
+ assert.equal(shadowRefresh(0,32,true),false);
+ assert.equal(shadowRefresh(0,33,true),true);
+ assert.equal(shadowRefresh(100,101,false,true),true);
+});

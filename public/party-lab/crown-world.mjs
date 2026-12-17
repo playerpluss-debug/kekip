@@ -2,7 +2,8 @@ import {headlands} from './crown-headlands.mjs?v=tide2';
 import {marvel} from './crown-marvels.mjs';
 // Crown-only landscape. Original procedural geometry; no external models.
 // All stop IDs, route positions, and rules remain owned by arena-world-layout / server.
-import {habitat} from './crown-habitat.mjs?v=clearboard1';
+import {habitat} from './crown-habitat.mjs?v=perf2';
+import {staticInstanceCuller} from './crown-instance-culling.mjs?v=perf2';
 import {zone,zones} from './crown-ui.mjs?v=clearboard1';
 import {routeAtDistance,routeLength,nodes as classicNodes} from './arena-world-layout.mjs?v=7';
 import {crownRoadLanes} from './crown-routes.mjs?v=aurora2';
@@ -607,6 +608,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
   items.forEach((p,i)=>{gdummy.position.set(p.x,p.y,p.z);gdummy.rotation.set(0,p.ry,0);gdummy.scale.set(p.sx,p.sy,p.sz);gdummy.updateMatrix();m.setMatrixAt(i,gdummy.matrix);m.setColorAt(i,new T.Color(p.c))});
   m.computeBoundingSphere();m.receiveShadow=true;root.add(m);gardenBatches.push(m);
   if(kind==='crown'){
+   m.userData.animatedInstances=true;
    // Low-amplitude foliage sway; reserved horizontal footprint includes this margin.
    m.instanceMatrix.setUsage(T.DynamicDrawUsage);
    animated.push(t=>{items.forEach((p,i)=>{gdummy.position.set(p.x+.025*Math.sin(t*1.6+p.x),p.y,p.z+.02*Math.cos(t*1.2+p.z));gdummy.rotation.set(0,p.ry,.025*Math.sin(t*1.5+i*.7));gdummy.scale.set(p.sx,p.sy,p.sz);gdummy.updateMatrix();m.setMatrixAt(i,gdummy.matrix)});m.instanceMatrix.needsUpdate=true});
@@ -707,5 +709,6 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  let last=-Infinity;
  function update(ms){if(ms-last<66||(still&&last!==-Infinity))return;last=ms;const t=still?0:ms*.001;for(const fn of animated)fn(t)}
  update(0);
- return {root,buildings,footprints:plan.footprints,stats:{patchCount,revision:'biomes-11',terrainSurface:nodes[0]?.crownBranch?'regional-procedural-v1':'classic',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,regionalGardens,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,atmosphereParticles:atmosphereCount,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
+ const culler=nodes[0]?.crownBranch?staticInstanceCuller(T,[batch,...gardenBatches]):null;
+ return {cull:camera=>culler?.update(camera),root,buildings,footprints:plan.footprints,stats:{patchCount,revision:'biomes-11',terrainSurface:nodes[0]?.crownBranch?'regional-procedural-v1':'classic',regions:zones.slice(),landmarks:plan.footprints.map(f=>f.kind),details:plan.details.map(f=>f.kind),neighborhoods:plan.neighborhoods.map(f=>f.kind),terrainTriangles:idx.length/3,outerMaximumHeight:Math.round(outerMax*100)/100,skylineInstances:skyline.length*2,innerRelief:reliefStats,gardens:plan.gardens.length,regionalGardens,gardenInstances:Object.values(gardenRows).reduce((n,a)=>n+a.length,0),accents:rows.length,atmosphereParticles:atmosphereCount,animatedSystems:animated.length},update,dispose(){root.removeFromParent();batch.dispose();for(const m of gardenBatches)m.dispose();for(const g of geos)g.dispose();for(const m of mats)m.dispose()}};
 }

@@ -1,11 +1,11 @@
 import {activeFork,createRouteChoice} from './crown-route-choice.mjs?v=tide2';
 import {createGameClock} from './crown-game-clock.mjs?v=63';
-import {frameBudget,adaptiveScale,qualityPixelCap,frameMonitor} from './crown-frame-budget.mjs?v=perf1';
+import {frameBudget,adaptiveScale,qualityPixelCap,frameMonitor,shadowRefresh} from './crown-frame-budget.mjs?v=perf2';
 import {createArrivalCard} from './crown-arrival.mjs?v=festival1';
 import {connectionNotice,updateHallConnection,lazyHall} from './crown-link.mjs?v=perf1';
 import {direct} from './kekipoly-director.mjs?v=tide2';
 import {kingdom} from './kekipoly-stage.mjs?v=midnight1';
-import {createBoardOcclusion,meshOccluder,boardSubjects} from './arena-world-occlusion.mjs?v=tide2';
+import {createBoardOcclusion,meshOccluder,boardSubjects,batchOpaqueBuilding} from './arena-world-occlusion.mjs?v=perf2';
 import {mountBoardSocial} from './arena-world-social.mjs?v=five1';
 import {createIceHall} from './arena-world-ice.mjs?v=tide2';
 import {createBalanceHall} from './arena-world-balance.mjs?v=tide2';
@@ -18,7 +18,7 @@ import {createReflexHall} from './arena-world-reflex.mjs?v=tide2';
 import {crownUI,colors,zone,zones} from './crown-ui.mjs?v=tide2';
 import {drawCrownTile} from './crown-tile-art.mjs?v=1';
 import {raceStage} from './crown-stage.mjs?v=tide2';
-import {createCrownWorld} from './crown-world.mjs?v=tide2';
+import {createCrownWorld} from './crown-world.mjs?v=perf2';
 import {createBoardDice,diceRoute} from './arena-world-dice.mjs?v=starlight1';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -199,7 +199,9 @@ for(let i=0;i<18;i++){const a=rand()*Math.PI*2,r=.38+rand()*.51,x=Math.cos(a)*10
 for(const n of nodes.filter(n=>n.id%4===1)){const x=n.x+Math.cos(n.yaw)*2.65,z=n.z-Math.sin(n.yaw)*2.65;if(Math.hypot(x,z-2)<12||scenery.relief.some(p=>Math.hypot(p.x-x,p.z-z)<p.radius+.5)||scenery.treeSpots.some(p=>Math.hypot(p.x-x,p.z-z)<1.1)||scenery.landmarks.some(p=>Math.hypot(p.x-x,p.z-z)<1.8))continue;cyl(wood,x,.83,z,.075,1.6);box(gold,x,1.62,z,.37,.1,.37);box(glow,x,1.84,z,.26,.35,.26);mesh(cone,roof,x,2.08,z,.25,.20,.25);}
 // Batch immutable meshes created by mesh(); hit targets, transparent surfaces and animation are excluded.
 scene.updateMatrixWorld(true);
-const staticGroups=new Map();const occlusion=createBoardOcclusion(T);for(const building of [castle,pavilion,...scenery.buildingRoots,...(crownWorld?.buildings??[])]){building.traverse(o=>{if(o.isMesh)o.userData.kingdomStatic=false;});occlusion.add(meshOccluder(T,building));}for(const entry of settlements.occluders)occlusion.add(entry);
+const staticGroups=new Map();const occlusion=createBoardOcclusion(T);audit.buildingBatch={original:0,batches:0,saved:0};for(const building of [castle,pavilion,...scenery.buildingRoots,...(crownWorld?.buildings??[])]){const batching=liveMatch&&(building===castle||building===pavilion)?batchOpaqueBuilding(T,building):null;
+ if(batching)for(const k of Object.keys(audit.buildingBatch))audit.buildingBatch[k]+=batching.stats[k];
+ building.traverse(o=>{if(o.isMesh)o.userData.kingdomStatic=false;});occlusion.add(meshOccluder(T,building,{batching}));}for(const entry of settlements.occluders)occlusion.add(entry);
 scene.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.userData.kingdomStatic||o.userData.node||!o.visible||Array.isArray(o.material)||o.material.transparent||o.matrixWorld.determinant()<=0)return;const k=[o.geometry.uuid,o.material.uuid,o.castShadow,o.receiveShadow,o.renderOrder].join(':');if(!staticGroups.has(k))staticGroups.set(k,[]);staticGroups.get(k).push(o);});
 let original=0,batches=0;
 for(const list of staticGroups.values()){if(list.length<3)continue;const first=list[0],batch=new T.InstancedMesh(first.geometry,first.material,list.length);batch.name='Kingdom static batch';batch.castShadow=first.castShadow;batch.receiveShadow=first.receiveShadow;batch.renderOrder=first.renderOrder;list.forEach((o,i)=>batch.setMatrixAt(i,o.matrixWorld));batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();batch.computeBoundingBox();for(const o of list)o.removeFromParent();scene.add(batch);original+=list.length;batches++;}
@@ -305,7 +307,14 @@ async function assets(){const base='./arena-world-assets/medieval/';const jobs=[
  b.name='Bridge candidate (not placed)';}]];await Promise.all(jobs.map(async([name,place])=>{try{const f=await loader.loadAsync(base+name);place(f.scene);audit.loadedAssets.push(name);}catch(e){audit.failedAssets.push(name);console.warn(name,e);}}));audit.assetsSettled=true;}if(liveMatch){audit.assetsSettled=true;}else assets();
 audit.ready=true; // Keep the loading notice until WebGL actually renders a frame.
 const budget=frameBudget(liveMatch?renderer.getContext():null);
-let raf;const monitor=frameMonitor();audit.performanceByScene={};
+let raf;let lastShadow=null,shadowKey=null;const monitor=frameMonitor();
+function updateBoardShadows(t,s){
+ if(!liveMatch||audit.quality==='high'){sun.shadow.autoUpdate=true;lastShadow=null;return;}
+ sun.shadow.autoUpdate=false;
+ if(!renderer.shadowMap.enabled){lastShadow=null;return;}
+ const moving=!!(s?.opening||s?.phase==='moving'||s?.phase==='property-action'),key=[s?.turn,s?.phase,s?.economy?.serial].join(':');
+ if(shadowRefresh(lastShadow,t,moving,key!==shadowKey)){sun.shadow.needsUpdate=true;lastShadow=t;shadowKey=key;}
+}audit.performanceByScene={};
 function render(t){
  if(document.hidden){lastFrame=0;monitor.reset();raf=requestAnimationFrame(render);return;}
  if(!budget.ready(t)){monitor.skip();raf=requestAnimationFrame(render);return;}
@@ -315,8 +324,8 @@ function render(t){
  // Release the fork camera before the first walking frame. Waiting until
  // after controls.update() restores the pre-fork eye over an already moving pawn.
  if(routeChoice?.active&&!activeFork(network.stats,network.clock(t)))routeChoice.hide();
- network?.update(t);if(gameClock&&network)gameClock.update(network.stats,network.stats.connected?network.clock(t):0,t);if(propertyView){const s=network?.stats,inHall=!!(s?.reflex||s?.color||s?.length||s?.timing||s?.luck||s?.glass||s?.balance||s?.ice);if(!inHall&&s?.phase!=='finished')propertyView.update(t,network,camera,controls,renderer);economyUI.frame(t);arrivalCard.frame(t);}if(!presentation?.showPodium(renderer,network,t)&&!reflexHall?.render(renderer,t)&&!colorHall?.render(renderer)&&!lengthHall?.render(renderer)&&!timingHall?.render(renderer)&&!luckHall?.render(renderer,t)&&!glassHall?.render(renderer,t)&&!balanceHall?.render(renderer,t)&&!iceHall?.render(renderer,t)){seaTime.value=reducedCrownMotion?0:t*.001;scenery.update(reducedCrownMotion?0:t);atmosphere(t);bridges?.update(t,network?.stats);controls.update();presentation?.frame(t,network);routeChoice?.update(network?.stats,network?.stats.connected?network.clock(t):0);camera.updateMatrixWorld();const subjects=syncMode&&network?boardSubjects(network,t):marker;occlusion.update(camera,subjects,dt);renderer.render(scene,camera);}if(!audit.rendered){audit.firstFrameMs=Math.round(performance.now());status.hidden=true;}if(!audit.rendered||t-(audit.lastRenderSample??0)>=1000){audit.rendered=true;audit.lastRenderSample=t;audit.renderStats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}budget.submit(t);
+ network?.update(t);if(gameClock&&network)gameClock.update(network.stats,network.stats.connected?network.clock(t):0,t);if(propertyView){const s=network?.stats,inHall=!!(s?.reflex||s?.color||s?.length||s?.timing||s?.luck||s?.glass||s?.balance||s?.ice);if(!inHall&&s?.phase!=='finished')propertyView.update(t,network,camera,controls,renderer);economyUI.frame(t);arrivalCard.frame(t);}if(!presentation?.showPodium(renderer,network,t)&&!reflexHall?.render(renderer,t)&&!colorHall?.render(renderer)&&!lengthHall?.render(renderer)&&!timingHall?.render(renderer)&&!luckHall?.render(renderer,t)&&!glassHall?.render(renderer,t)&&!balanceHall?.render(renderer,t)&&!iceHall?.render(renderer,t)){seaTime.value=reducedCrownMotion?0:t*.001;scenery.update(reducedCrownMotion?0:t);atmosphere(t);bridges?.update(t,network?.stats);controls.update();presentation?.frame(t,network);routeChoice?.update(network?.stats,network?.stats.connected?network.clock(t):0);camera.updateMatrixWorld();const subjects=syncMode&&network?boardSubjects(network,t):marker;occlusion.update(camera,subjects,dt);const culled=crownWorld?.cull(camera);if(culled)audit.instanceCull=culled;updateBoardShadows(t,network?.stats);renderer.render(scene,camera);}if(!audit.rendered){audit.firstFrameMs=Math.round(performance.now());status.hidden=true;}if(!audit.rendered||t-(audit.lastRenderSample??0)>=1000){audit.rendered=true;audit.lastRenderSample=t;audit.renderStats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}budget.submit(t);
  const snap=network?.stats,sceneKey=['reflex','color','length','timing','luck','glass','balance','ice'].find(k=>snap?.[k])??(snap?.phase==='finished'?'podium':'board');
  const sample=monitor.record(t,performance.now()-cpuStart,sceneKey);
- if(sample){audit.performance={...sample,shadows:renderer.shadowMap.enabled,pixelRatio:renderer.getPixelRatio(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures};audit.performanceByScene[sceneKey]=audit.performance;}
+ if(sample){audit.performance={...sample,shadows:renderer.shadowMap.enabled,pixelRatio:renderer.getPixelRatio(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,...(sceneKey==='board'?{instanceCull:audit.instanceCull}: {})};audit.performanceByScene[sceneKey]=audit.performance;}
  raf=requestAnimationFrame(render);}raf=requestAnimationFrame(render);window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);budget.dispose();actorRequest?.abort();actorSerial++;boardActor?.dispose();reflexHall?.dispose();colorHall?.dispose();lengthHall?.dispose();timingHall?.dispose();luckHall?.dispose();glassHall?.dispose();balanceHall?.dispose();iceHall?.dispose();linkNotice?.dispose();routeChoice?.dispose();gameClock?.dispose();network?.dispose();presentation?.dispose();social.dispose();occlusion.dispose();bridges?.dispose();crownWorld?.dispose();economyUI?.dispose();arrivalCard.dispose();propertyView?.dispose();dice.dispose();controls.dispose();renderer.dispose();},{once:true});

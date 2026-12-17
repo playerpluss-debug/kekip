@@ -97,6 +97,9 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='active'&&window.arenaWorldAudit.network.visual.followSlot===window.arenaWorldAudit.network.activeSlot);
   for(const p of [a,b]){
    await p.waitForFunction(()=>{const c=window.arenaWorldAudit.network.visual.cameraFraming;return c?.phase==='idle'&&c.distance>=8.9&&c.distance<=26},null,{timeout:30000});
+   await p.waitForFunction(()=>{const c=window.arenaWorldAudit?.instanceCull;return c?.total>0&&c.culled>0&&c.submitted+c.culled===c.total},null,{timeout:30000,polling:200});
+   assert.ok(await p.evaluate(()=>window.arenaWorldAudit.buildingBatch?.saved>0),'Repeated opaque building parts must be batched');
+   console.log('Close-camera decoration culling',p===a?'desktop':'mobile',JSON.stringify(await p.evaluate(()=>window.arenaWorldAudit.instanceCull)));
    await p.screenshot({path:'arena-world-live-qa/turn-camera-'+(p===a?'desktop':'mobile')+'.png'});
   }
   await a.locator('#focus-stop').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='self'&&window.arenaWorldAudit.network.visual.followSlot===window.arenaWorldAudit.network.you);
@@ -255,7 +258,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   const performanceSamples={};
   for(const [device,p] of [['desktop',a],['mobile',b]]){
    await p.waitForFunction(()=>{const a=window.arenaWorldAudit;return a?.performanceByScene?.board&&Object.keys(a.performanceByScene).some(k=>k!=='board')},null,{timeout:30000,polling:200});
-   performanceSamples[device]=await p.evaluate(()=>({firstFrameMs:window.arenaWorldAudit.firstFrameMs,scenes:window.arenaWorldAudit.performanceByScene}));
+   performanceSamples[device]=await p.evaluate(()=>({firstFrameMs:window.arenaWorldAudit.firstFrameMs,buildingBatch:window.arenaWorldAudit.buildingBatch,scenes:window.arenaWorldAudit.performanceByScene}));
   }
   fs.writeFileSync('arena-world-live-qa/performance-samples.json',JSON.stringify(performanceSamples,null,2));
   console.log('Performance samples (CI software GPU):',JSON.stringify(performanceSamples));assert.deepEqual(errors,[]);console.log('Live lobby, two device board turns, compact HUD, and first minigame entry passed.');

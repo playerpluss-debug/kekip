@@ -22,7 +22,9 @@ Yeni hedef: önce mevcut deneyimi tamamlamak; daha sonra yeni özgün 3D mini oy
 - [ ] Gecikme, paket kaybı, telefon arka planı, aynı anda komut, çift ödül ve AFK; izole test sunucusu. Gerçek kullanıcıların oyunu kilitlenmemeli.
 - [ ] Fiziksel cihazlarda klavye/dokunmatik, dikey/yatay yön, uzun isim ve sekiz kişilik HUD/podyum.
 - [x] Tamamlanan salonların GPU kaynaklarını bırakma; kopmada aktif salonu koruma ve sonraki turda yeniden kurma. Antrenmanda uyarlanabilir çözünürlük, görünürlük ve kaynak temizliği; otomatik çözünürlüğü ekran yönüne göre güncelleme.
-- [ ] FPS/p95 kare süresi, CPU, GPU beklemesi, geometri/doku, çizim çağrısı ve üçgen sayısı: canlı QA ve salon kaynak JSON raporları eklendi, ilk CI ölçümü ve fiziksel cihaz karşılaştırması bekleniyor.
+- [x] FPS/p95 kare süresi, CPU, GPU beklemesi, geometri/doku, çizim çağrısı ve üçgen sayısı: ilk canlı QA ölçümü alındı; yazılımsal GPU sonucu fiziksel cihaz FPS değeri değildir.
+- [x] Statik dekorların kamera görüşüne göre hücre bazlı örnek sıkıştırması, hareketli bitkilerin küçük ayrı bufferı, şato/köşk opak çizim grupları (saydamlaşmada orijinal geometri) ve otomatik gölgelerin 33/80 ms yenileme bütçesi; yüksek kalite modu tam gölge güncellemesini korur.
+- [ ] Fiziksel cihazlarda önce/sonra FPS, kare süreleri ve 8 oyunculu harita ölçümü; uzak nesnelerde kalite değerlendirmesi.
 - [ ] Ölçüm: FPS/frame zamanı, ilk yükleme, sahne geçişi, bellek/gölge/çizim çağrıları; önce taban değer, sonra bütçe. Düşük donanımda dinamik çözünürlük ve gölge profili. Ağ koparsa net geri bildirim.
 
 ## 2. Oyun temposu, strateji ve adalet (P0/P1)

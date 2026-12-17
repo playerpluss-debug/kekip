@@ -69,22 +69,34 @@ export function habitat(T,root,surfaces,plan,nodes,lanes,zone,shapes,material,ba
  }
  let motionBudget=18;
  for(const [g,rows] of sets){
-  const m=new T.InstancedMesh(g,material('#ffffff'),rows.length);
-  rows.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,new T.Color(c))});
-  const moving=[];
-  rows.forEach(([matrix,c,motion],i)=>{
-   if(!motion||motionBudget<=0)return;
-   const position=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3();
-   matrix.decompose(position,rotation,scale);moving.push({i,position,rotation,scale});motionBudget--;
-  });
-  if(moving.length){
+  // Split the few swaying plants from immutable decoration, so an
+  // animation uploads only its own small buffer instead of the whole biome.
+  const staticRows=[],movingRows=[];
+  for(const row of rows){
+   if(row[2]&&motionBudget>0){movingRows.push(row);motionBudget--;}
+   else staticRows.push(row);
+  }
+  function batch(parts,animatedInstances){
+   if(!parts.length)return null;
+   const m=new T.InstancedMesh(g,material('#ffffff'),parts.length);
+   parts.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,new T.Color(c))});
+   m.userData.animatedInstances=animatedInstances;
+   m.receiveShadow=true;m.computeBoundingSphere();root.add(m);batches.push(m);return m;
+  }
+  batch(staticRows,false);
+  const m=batch(movingRows,true);
+  if(m){
+   m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+   const moving=movingRows.map(([matrix],i)=>{
+    const position=new T.Vector3(),rotation=new T.Quaternion(),scale=new T.Vector3();
+    matrix.decompose(position,rotation,scale);return {i,position,rotation,scale};
+   });
    const axis=new T.Vector3(0,0,1),delta=new T.Quaternion(),rotation=new T.Quaternion(),matrix=new T.Matrix4();
    animated.push(t=>{for(const q of moving){
     delta.setFromAxisAngle(axis,.045*Math.sin(t*1.3+q.position.x));
     rotation.copy(q.rotation).multiply(delta);matrix.compose(q.position,rotation,q.scale);m.setMatrixAt(q.i,matrix);
    }m.instanceMatrix.needsUpdate=true});
   }
-  m.receiveShadow=true;m.computeBoundingSphere();root.add(m);batches.push(m);
  }
  return patches.length;
 }
