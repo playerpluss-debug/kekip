@@ -27,45 +27,59 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
   for(const p of seats)match.setOnline(p.id,false);
   const namespace='/arena-world-match-'+code;
   const transport=attachBoardSync(io,{match,namespace,authorize:async s=>{
-   if(closed||isDraining()||!matches.has(code))return null;
-   const a=await accounts.socketAccount(s);return a?.onboarded===false?null:lobby.authorize(a.id,code);
+   if(closed||isDraining()||matches.get(code)?.match!==match)return null;
+   const a=await accounts.socketAccount(s);
+   if(!a||a.onboarded===false||closed||isDraining()||matches.get(code)?.match!==match)return null;
+   return lobby.authorize(a.id,code);
   },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,p.appearance||{character:p.character,saved:false}])),openingEnabled:true,requireMiniReady:true,autoStartReadyTimeout:true,gateNow:now,chatEnabled:true,canChat,onFinished:()=>{lobby.sweep();broadcast();},reflexAutoAdvance:true,luckOptions:{turnMs:30000},miniGameOrder:schedule(maxRounds),...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
   matches.set(code,{match,transport,started:now(),namespace});return match;
  },onClose:code=>{const m=matches.get(code);if(m){matches.delete(code);m.transport.close();/* Socket.IO retains explicit namespaces. Bound their lifetime as well. */io._nsps?.delete(m.namespace);}}});
  const broadcast=()=>{for(const [id,s] of connections)if(s.connected)s.emit('arena:state',lobby.state(id));};
  ns.use(async(s,next)=>{if(closed||isDraining()||connections.size+pending>=MAX_CONNECTIONS)return next(Error('ARENA_UNAVAILABLE'));pending++;try{const a=await accounts.socketAccount(s);if(!a||a.onboarded===false||closed||isDraining())return next(Error('ACCOUNT_REQUIRED'));s.data.arenaAccount=a;next();}catch{next(Error('ACCOUNT_REQUIRED'));}finally{pending--;}});
  ns.on('connection',s=>{
+  if(closed||isDraining()){s.disconnect(false);return;}
   const a=s.data.arenaAccount,id=a.id,old=connections.get(id);connections.set(id,s);if(old&&old!==s)old.disconnect(false);lobby.sweep();lobby.reconnect(a);broadcast();
-  let busy=false,last=0;
+  let busy=false,last=-Infinity;
+  const current=()=>!closed&&!isDraining()&&s.connected&&connections.get(id)===s;
   const command=(event,fn)=>s.on(event,async(body,ack)=>{
    if(typeof ack!=='function')return;
-   if(closed||isDraining()||connections.get(id)!==s||!s.connected)return ack(fail('STALE_CONNECTION'));
+   if(!current())return ack(fail('STALE_CONNECTION'));
    if(busy||now()-last<250)return ack(fail('TRY_AGAIN'));busy=true;last=now();
-   try{const account=await accounts.socketAccount(s);if(!account||account.id!==id||account.onboarded===false||!s.connected||connections.get(id)!==s||closed||isDraining())return ack(fail('ACCOUNT_REQUIRED'));
+   try{const account=await accounts.socketAccount(s);if(!current())return ack(fail('STALE_CONNECTION'));if(!account||account.id!==id||account.onboarded===false)return ack(fail('ACCOUNT_REQUIRED'));
     const r=await fn(account,body);ack(r);broadcast();
    }catch{ack(fail('ARENA_UNAVAILABLE'));}finally{busy=false;}
   });
-  async function withLook(a,ch='gece'){let appearance=null;try{appearance=await readAppearance(a,ch);if(JSON.stringify(appearance).length>16000)appearance=null;}catch{}
+  async function withLook(a,ch='gece'){let appearance=null;try{appearance=await readAppearance(a,ch);if(!appearance||JSON.stringify(appearance).length>16000)appearance=null;}catch{appearance=null;}
    try{
     const style=require('./public/party-lab/city-speech').normalizeStyle(await readChatStyle(a));
     if(style!=='default')appearance={...(appearance||{character:ch,saved:false}),chatStyle:style};
    }catch{}
    return {...a,appearance,character:ch};}
-  command('arena:create',async(a,b)=>lobby.create(await withLook(a,['gece','golge'].includes(b?.character)?b.character:'gece'),b?.maxRounds));
-  command('arena:join',async(a,b)=>lobby.join(await withLook(a,['gece','golge'].includes(b?.character)?b.character:'gece'),String(b?.code??'').trim().toUpperCase()));
-  command('arena:ready',async(a,b)=>{if(!['gece','golge'].includes(b?.character)||typeof b.ready!=='boolean')return fail('INVALID_READY');const v=await withLook(a,b.character);return lobby.ready(a.id,b.ready,b.character,v.appearance);});
+  // Wardrobe/style lookups may yield while this socket has been replaced.
+  const lookCommand=fn=>async(a,b)=>{
+   const v=await withLook(a,['gece','golge'].includes(b?.character)?b.character:'gece');
+   return current()?fn(v,b):fail('STALE_CONNECTION');
+  };
+  command('arena:create',lookCommand((a,b)=>lobby.create(a,b?.maxRounds)));
+  command('arena:join',lookCommand((a,b)=>lobby.join(a,String(b?.code??'').trim().toUpperCase())));
+  command('arena:ready',async(a,b)=>{
+   if(!['gece','golge'].includes(b?.character)||typeof b.ready!=='boolean')return fail('INVALID_READY');
+   const room=lobby.state(id),v=await withLook(a,b.character);
+   if(!current()||lobby.state(id)?.code!==room?.code)return fail('STALE_CONNECTION');
+   return lobby.ready(a.id,b.ready,b.character,v.appearance);
+  });
   let lastChat=-Infinity;
   command('arena:chat',async (a,b)=>{
    const room=lobby.state(id),text=typeof b?.text==='string'?b.text.trim():'';
    if(room?.phase!=='waiting'||!text||text.length>160||/[\u0000-\u001f\u007f]/.test(text)||now()-lastChat<1000)return fail('TRY_AGAIN');
    lastChat=now();
-   if(!await canChat(id)||connections.get(id)!==s||lobby.state(id)?.code!==room.code||lobby.state(id)?.phase!=='waiting')return fail('CHAT_DISABLED');
+   if(!await canChat(id)||!current()||lobby.state(id)?.code!==room.code||lobby.state(id)?.phase!=='waiting')return fail('CHAT_DISABLED');
    for(const [other,peer] of connections)if(peer.connected&&lobby.state(other)?.code===room.code)peer.emit('arena:chat',{code:room.code,name:a.username.slice(0,40),text});
    return {ok:true}
   });
   command('arena:rematch',a=>lobby.rematch(a.id,id=>connections.has(id)));
   command('arena:leave',a=>lobby.leave(a.id));
-  command('arena:start',async a=>{await readyNodes();if(!s.connected||connections.get(id)!==s||closed||isDraining())return fail('STALE_CONNECTION');return lobby.start(a.id);});
+  command('arena:start',async a=>{await readyNodes();if(!current())return fail('STALE_CONNECTION');return lobby.start(a.id);});
   s.on('disconnect',()=>{if(connections.get(id)!==s)return;connections.delete(id);lobby.disconnect(id);broadcast();});
  });
  function disconnectWhere(predicate){for(const [id,s] of [...connections])if(predicate(s,id))s.disconnect(false);for(const m of matches.values())m.transport.disconnectWhere((s,seat)=>predicate(s,seat.id));}
@@ -75,6 +89,6 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
   for(const [id,s] of [...connections]){try{const a=await accounts.socketAccount(s);if(!a||a.id!==id||a.onboarded===false)s.disconnect(false);}catch{s.disconnect(false);}}
   broadcast();
  }finally{sweeping=false;}},30000);timer.unref?.();
- return {disconnectSession:t=>disconnectWhere(s=>tokenOf(accounts,s)===t),disconnectAccount:id=>disconnectWhere((_s,i)=>i===id),close(){closed=true;clearInterval(timer);for(const s of [...connections.values()])s.disconnect(false);connections.clear();lobby.close();}};
+ return {disconnectSession:t=>disconnectWhere(s=>tokenOf(accounts,s)===t),disconnectAccount:id=>disconnectWhere((_s,i)=>i===id),close(){if(closed)return;closed=true;clearInterval(timer);for(const s of [...connections.values()])s.disconnect(false);connections.clear();lobby.close();}};
 }
 module.exports={attachArenaWorldLive,ORDER,schedule};

@@ -11,7 +11,7 @@ const {createIceGame}=require('./arena-world-ice');
 function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflexEnabled=false,reflexOptions={},reflexAutoAdvance=false,resultHoldMs=7000,colorEnabled=false,colorOptions={},lengthEnabled=false,lengthOptions={},timingEnabled=false,timingOptions={},luckEnabled=false,luckOptions={},glassEnabled=false,glassOptions={},balanceEnabled=false,balanceOptions={},iceEnabled=false,iceOptions={},miniGameOrder=null,namespace='/arena-world-lab',names={},onCloseSocket=null,openingEnabled=false,requireMiniReady=false,autoStartReadyTimeout=false,gateNow=Date.now,chatEnabled=false,canChat=async()=>true,onFinished=()=>{}}){
  if(!match||typeof authorize!=='function')throw Error('Trusted match and authorization required');
  const ns=io.of(namespace),connections=new Map(),chatAt=new Map();
- let active=null,reflexRound=0,resultSince=null,intro=null;
+ let active=null,reflexRound=0,resultSince=null,intro=null,closed=false;
  // Trusted constructors, allowed input verbs and finish handlers share one registry.
  // Each engine still validates its own sequence numbers, phase and payload.
  const halls=new Map([
@@ -64,14 +64,16 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
  };
  const send=s=>s.emit('board:state',stateFor(s));
  const broadcast=()=>{
-  if(!connections.size)return;
+  if(closed||!connections.size)return;
   const shared=match.snapshot();
   for(const s of connections.values())if(s.connected)s.emit('board:state',stateFor(s,shared));
  };
- ns.use(async(s,next)=>{try{const seat=await authorize(s);if(!seat||typeof seat.id!=='string'||!Number.isInteger(seat.slot))return next(Error('UNAUTHORIZED'));s.data.boardSeat=seat;next();}catch{next(Error('UNAUTHORIZED'));}});
+ ns.use(async(s,next)=>{try{if(closed)return next(Error('UNAUTHORIZED'));const seat=await authorize(s);if(closed||!seat||typeof seat.id!=='string'||!Number.isInteger(seat.slot))return next(Error('UNAUTHORIZED'));s.data.boardSeat=seat;next();}catch{next(Error('UNAUTHORIZED'));}});
  const clearSeatInput=slot=>active?.game.clearInput?.(slot);
  ns.on('connection',s=>{
+  if(closed){s.disconnect(false);return;}
   const seat=s.data.boardSeat,old=connections.get(seat.id);
+  const current=()=>!closed&&s.connected&&connections.get(seat.id)===s;
   // Replace stale socket before disconnect, preserving authoritative seat.
   connections.set(seat.id,s);if(old&&old!==s){clearSeatInput(seat.slot);old.disconnect(false);}
   if(!match.setOnline(seat.id,true)){connections.delete(seat.id);s.disconnect(false);return;}
@@ -80,7 +82,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   if(typeof s.use==='function'){let windowAt=Date.now(),commands=0;s.use((packet,next)=>{const t=Date.now();if(t-windowAt>=1000){windowAt=t;commands=0;}if(++commands>90){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'RATE_LIMIT'});return;}next();});}
   s.on('board:mini-ready',(request,ack)=>{
    if(typeof ack!=='function')return;
-   if(!requireMiniReady||connections.get(seat.id)!==s||!intro||request?.round!==intro.round||typeof request.ready!=='boolean'||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});
+   if(!requireMiniReady||!current()||!intro||request?.round!==intro.round||typeof request.ready!=='boolean'||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});
    if(intro.launchAt!==null&&gateNow()>=intro.expiresAt)return ack({ok:false,error:'COUNTDOWN'});
    if(intro.ready.has(seat.slot)===request.ready)return ack({ok:true});
    if(request.ready)intro.ready.add(seat.slot);else intro.ready.delete(seat.slot);intro.launchAt=null;ack({ok:true});broadcast();
@@ -88,17 +90,18 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   s.on('board:chat',async(request,ack)=>{
    if(typeof ack!=='function')return;
    const t=gateNow(),value=typeof request?.text==='string'?request.text.trim():'';
-   if(!chatEnabled||connections.get(seat.id)!==s||!value||Array.from(value).length>160||/[\u0000-\u001f\u007f]/.test(value)||t-(chatAt.get(seat.id)??-Infinity)<1000)return ack({ok:false,error:'Mesajı kısalt veya biraz bekle.'});
+   if(!chatEnabled||!current()||!value||Array.from(value).length>160||/[\u0000-\u001f\u007f]/.test(value)||t-(chatAt.get(seat.id)??-Infinity)<1000)return ack({ok:false,error:'Mesajı kısalt veya biraz bekle.'});
    if(info().phase==='minigame-pending'&&!intro)return ack({ok:false,error:'Mini oyun sırasında sohbet kapalı.'});
    chatAt.set(seat.id,t);
    try{if(!await canChat(seat.id))return ack({ok:false,error:'Sohbet yetkin kapalı.'});}catch{return ack({ok:false,error:'Sohbet yetkisi doğrulanamadı.'});}
-   if(connections.get(seat.id)!==s||!s.connected)return ack({ok:false,error:'Bağlantı kesildi.'});
+   if(!current())return ack({ok:false,error:'Bağlantı kesildi.'});
+   if(info().phase==='minigame-pending'&&!intro)return ack({ok:false,error:'Mini oyun sırasında sohbet kapalı.'});
    const event={style:require('./public/party-lab/city-speech').normalizeStyle(appearances[seat.slot]?.chatStyle),slot:seat.slot,name:String(names[seat.slot]||'Oyuncu').slice(0,40),text:value,at:t};
    for(const peer of connections.values())if(peer.connected)peer.emit('board:chat',event);ack({ok:true});
   });
-  s.on('board:state-request',ack=>{if(connections.get(seat.id)===s&&typeof ack==='function')ack(stateFor(s));});
+  s.on('board:state-request',ack=>{if(typeof ack==='function')ack(current()?stateFor(s):{ok:false,error:'STALE_CONNECTION'});});
   s.on('board:loaded',(_,ack)=>{
-   if(connections.get(seat.id)!==s)return;
+   if(!current()){if(typeof ack==='function')ack({ok:false,error:'STALE_CONNECTION'});return;}
    if(opening&&!loaded.has(seat.slot)){
     loaded.add(seat.slot);
     if(loaded.size===expected&&opening.start===null)opening.start=gateNow()+400;
@@ -108,14 +111,14 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   });
   s.on('board:roll',(request,ack)=>{
    if(typeof ack!=='function')return;
-   if(connections.get(seat.id)!==s)return ack({ok:false,error:'STALE_CONNECTION'});
+   if(!current())return ack({ok:false,error:'STALE_CONNECTION'});
    if(opening)return ack({ok:false,error:'OPENING'});
    const before=info().revision,result=match.roll(seat.id,request);
    ack(result.ok?{ok:true}:result);if(info().revision!==before)broadcast();
   });
   s.on('board:property-action',(request,ack)=>{
    if(typeof ack!=='function')return;
-   if(connections.get(seat.id)!==s)return ack({ok:false,error:'STALE_CONNECTION'});
+   if(!current())return ack({ok:false,error:'STALE_CONNECTION'});
    if(opening)return ack({ok:false,error:'OPENING'});
    const before=info().revision,result=match.propertyAction(seat.id,request);
    ack(result);if(info().revision!==before)broadcast();
@@ -123,7 +126,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   for(const spec of halls.values())for(const verb of spec.verbs){
    s.on('board:'+spec.kind+'-'+verb,(request,ack)=>{
     if(typeof ack!=='function')return;
-    if(connections.get(seat.id)!==s||active?.kind!==spec.kind||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});
+    if(!current()||active?.kind!==spec.kind||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});
     const {game}=active;
     const before=spec.policy==='accepted'?null:game.snapshot().revision;
     const result=game[verb](seat.slot,request);
@@ -171,6 +174,6 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
  if(changed)broadcast();
  if(!finishedNotified&&info().phase==='finished'){finishedNotified=true;onFinished();}
  },intervalMs);timer.unref?.();
- return {publish:broadcast,disconnectWhere(predicate){for(const s of [...connections.values()])if(predicate(s,s.data.boardSeat))s.disconnect(false);},close(){clearInterval(timer);for(const s of [...connections.values()]){if(onCloseSocket)onCloseSocket(s);s.disconnect(false);}connections.clear();ns.removeAllListeners?.('connection');}};
+ return {publish:broadcast,disconnectWhere(predicate){for(const s of [...connections.values()])if(predicate(s,s.data.boardSeat))s.disconnect(false);},close(){if(closed)return;closed=true;clearInterval(timer);for(const s of [...connections.values()]){if(onCloseSocket)onCloseSocket(s);s.disconnect(false);}connections.clear();ns.removeAllListeners?.('connection');}};
 }
 module.exports={attachBoardSync};

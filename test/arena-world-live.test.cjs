@@ -48,3 +48,53 @@ test('private live rooms isolate matches, authorize roster and reconnect', {time
   service.disconnectAccount('a');await new Promise(r=>setTimeout(r,100));assert.equal(ma2.connected,false);assert.equal(mc.connected,true);assert.equal(md.connected,true);assert.equal(e.connected,true);
  }finally{for(const s of sockets)s.disconnect();service.close();await new Promise(r=>io.close(r));}
 });
+
+for(const [count,maxRounds] of [[2,5],[4,10],[6,15],[8,15]])test('production lobby and board reconnect across '+count+' real Socket.IO seats and '+maxRounds+' rounds', {timeout:30000},async()=>{
+ let now=10000;const server=http.createServer(),io=new Server(server),sockets=[];
+ const ids=Array.from({length:count},(_,i)=>'player'+i);
+ const accounts={socketAccount:async s=>ids.includes(s.handshake.auth.user)?{id:s.handshake.auth.user,username:s.handshake.auth.user,onboarded:true}:null};
+ const service=attachArenaWorldLive(io,accounts,{now:()=>now,readAppearance:async()=>null,readChatStyle:async()=>null});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const base='http://127.0.0.1:'+server.address().port;
+ const connect=(ns,user)=>new Promise((resolve,reject)=>{
+  const s=client(base+ns,{forceNew:true,reconnection:false,auth:{user},timeout:4000});
+  sockets.push(s);s.once('connect',()=>resolve(s));s.once('connect_error',reject);
+ });
+ const call=(s,event,...args)=>new Promise((resolve,reject)=>s.timeout(4000).emit(event,...args,(err,r)=>err?reject(err):resolve(r)));
+ const cmd=(s,event,body)=>{now+=300;return call(s,event,body)};
+ const board=s=>call(s,'board:state-request');
+ try{
+  const lobby=await Promise.all(ids.map(id=>connect('/arena-world-lobby',id)));
+  const room=(await cmd(lobby[0],'arena:create',{maxRounds})).room;
+  assert.ok(room?.code);
+  for(const s of lobby.slice(1))assert.ok((await cmd(s,'arena:join',{code:room.code})).ok);
+  for(const s of lobby)assert.ok((await cmd(s,'arena:ready',{ready:true,character:'gece'})).ok);
+  assert.ok((await cmd(lobby[0],'arena:start',{})).ok);
+  const ns='/arena-world-match-'+room.code;
+  const playing=await Promise.all(ids.map(id=>connect(ns,id)));
+  for(const s of playing)assert.ok((await call(s,'board:loaded',{})).ok);
+  const opening=await board(playing[0]);assert.equal(opening.opening.loaded,count);
+  assert.equal(opening.maxRounds,maxRounds);
+  assert.equal(opening.players.filter(p=>p.online).length,count);
+  const start=opening.opening.start+opening.opening.duration;
+  now=start+1;
+  // Wait for the real transport interval rather than assuming a fixed socket delay.
+  let state;
+  for(let tries=0;tries<30;tries++){
+   state=await board(playing[0]);if(!state.opening)break;
+   await new Promise(r=>setTimeout(r,25));
+  }
+  assert.equal(state.opening,null);
+  const slot=state.activeSlot,old=playing[slot];
+  const disconnected=new Promise(resolve=>old.once('disconnect',resolve));
+  const replacement=await connect(ns,ids[slot]);
+  await disconnected;
+  const restored=await board(replacement);
+  assert.equal(restored.id,state.id);assert.equal(restored.you,slot);assert.equal(restored.turn,state.turn);
+  assert.equal(restored.players.filter(p=>p.online).length,count);
+  const other=playing[(slot+1)%count];
+  assert.equal((await call(other,'board:roll',{matchId:state.id,turn:state.turn})).ok,false);
+  assert.equal((await call(replacement,'board:roll',{matchId:state.id,turn:state.turn})).ok,true);
+  assert.equal((await call(replacement,'board:roll',{matchId:state.id,turn:state.turn})).ok,false);
+ }finally{for(const s of sockets)s.disconnect();service.close();await new Promise(r=>io.close(r));}
+});

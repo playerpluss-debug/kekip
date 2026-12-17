@@ -14,6 +14,8 @@ Yeni hedef: önce mevcut deneyimi tamamlamak; daha sonra yeni özgün 3D mini oy
 - [x] Kaldırılan oyunların eski antrenman adresleri güvenli menüye döner.
 - [x] Hazırlıkta 90 sn sonunda çevrimiçi oyuncu varsa onaysız ilerleme; 3 sn geri sayım, yeniden bağlanma süresi korunur. Tümü çevrimdışı ise mevcut oda yaşam süresi geçerli.
 - [x] WebGL/başlangıç hatalarında tekrar deneme ve lobiye dönüş; antrenmanda anlaşılır mesaj.
+- [x] Gecikmiş gardırop/sohbet/yetkilendirme işlemlerinde eski bağlantı ve kapatılan maç kontrolleri; eski koltuk komutlarına açık hata yanıtı.
+- [x] Telefon/sekme görünür olduğunda ve ağ geri geldiğinde güncel snapshot isteği; açılış watchdog yarış durumu düzeltmesi.
 - [ ] 2/4/6/8 gerçek Socket.IO koltuğu, 5/10/15 tur; girişe, rota, eşya, mağaza, ödül ve rövanş aşamalarına yeniden bağlanma.
 - [ ] Gecikme, paket kaybı, telefon arka planı, aynı anda komut, çift ödül ve AFK; izole test sunucusu. Gerçek kullanıcıların oyunu kilitlenmemeli.
 - [ ] Fiziksel cihazlarda klavye/dokunmatik, dikey/yatay yön, uzun isim ve sekiz kişilik HUD/podyum.

@@ -77,3 +77,29 @@ test('Opening retry is bounded by disconnect and cannot replace the new connecti
  socket.requests[2](null,{streamSequence:4,opening:{start:0,duration:4000},serverTime:1});
  t.mock.timers.tick(60000);assert.deepEqual(seen,[1,3]);assert.equal(socket.requests.length,4);close();
 });
+
+test('Returning to a visible tab restores the current snapshot without a new connection',()=>{
+ const socket=fakeSocket(),doc=new EventTarget(),win=new EventTarget(),seen=[];
+ doc.visibilityState='visible';
+ const close=bindBoardConnection(socket,{doc,win,receive:s=>{seen.push(s.streamSequence);return true},lost:()=>assert.fail('lost')});
+ socket.fire('connect');socket.requests[0](null,{streamSequence:1});
+ doc.visibilityState='hidden';doc.dispatchEvent(new Event('visibilitychange'));assert.equal(socket.requests.length,1);
+ doc.visibilityState='visible';doc.dispatchEvent(new Event('visibilitychange'));
+ win.dispatchEvent(new Event('online'));assert.equal(socket.requests.length,2);
+ socket.fire('board:state',{streamSequence:3});socket.requests[1](null,{streamSequence:2});
+ assert.deepEqual(seen,[1,3]);
+ win.dispatchEvent(new Event('pageshow'));assert.equal(socket.requests.length,3);
+ close();win.dispatchEvent(new Event('online'));assert.equal(socket.requests.length,3);
+ socket.requests[2](null,{streamSequence:4});assert.deepEqual(seen,[1,3]);
+});
+
+test('Opening watchdog survives a newer snapshot while a refresh acknowledgement is pending',t=>{
+ t.mock.timers.enable({apis:['setTimeout']});
+ const socket=fakeSocket(),close=bindBoardConnection(socket,{receive:()=>true,lost:()=>assert.fail('lost')});
+ socket.fire('connect');socket.requests[0](null,{streamSequence:1,serverTime:0,opening:{start:null,deadline:1000}});
+ t.mock.timers.tick(1650);assert.equal(socket.requests.length,2);
+ socket.fire('board:state',{streamSequence:3,serverTime:1000,opening:{start:null,deadline:1000}});
+ t.mock.timers.tick(1500);assert.equal(socket.requests.length,2);
+ socket.requests[1](null,{streamSequence:2,opening:null});
+ t.mock.timers.tick(3000);assert.equal(socket.requests.length,3);close();
+});

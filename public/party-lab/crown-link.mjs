@@ -27,7 +27,7 @@ export function connectionNotice(doc=document){
 // A transport connection is not yet an authenticated, usable match snapshot.
 // Keep commands locked until a valid state arrives. Ignore callbacks from a
 // previous transport connection; never reconnect an explicitly rejected socket.
-export function bindBoardConnection(socket,{receive,lost,onConnect=()=>{}}){
+export function bindBoardConnection(socket,{receive,lost,onConnect=()=>{},doc=globalThis.document,win=globalThis.window}){
  let generation=0,ready=false,closed=false,lastSequence=-1,timer=null,pending=false,waiting=false;
  function cancelWatch(){clearTimeout(timer);timer=null}
  function watch(s){
@@ -36,19 +36,28 @@ export function bindBoardConnection(socket,{receive,lost,onConnect=()=>{}}){
   const {start,deadline,duration}=s.opening;
   const transition=start==null?deadline:start+duration;
   if(!Number.isFinite(transition))return;
-  const g=generation;
-  function refresh(){
-   if(g!==generation||closed||!socket.connected||pending)return;
-   pending=true;
-   socket.timeout(5000).emit('board:state-request',(err,next)=>{
-    if(g!==generation||closed)return;
-    pending=false;
-    if(!err&&accept(next))return;
-    if(timer===null&&socket.connected&&waiting)timer=setTimeout(()=>{timer=null;refresh()},3000);
-   });
-  }
-  timer=setTimeout(()=>{timer=null;refresh()},Math.max(1500,transition-s.serverTime+650));
+  scheduleRefresh(Math.max(1500,transition-s.serverTime+650));
  }
+ function scheduleRefresh(delay){
+  const g=generation;
+  timer=setTimeout(()=>{timer=null;refresh(g)},delay);
+ }
+ function refresh(g=generation){
+  if(g!==generation||closed||!socket.connected||pending||!ready)return;
+  pending=true;
+  socket.timeout(5000).emit('board:state-request',(err,next)=>{
+   if(g!==generation||closed)return;
+   pending=false;
+   if(!err&&accept(next))return;
+   // A newer broadcast may have armed a timer while this request was in flight.
+   // If that timer already fired, restore the opening watchdog.
+   if(timer===null&&socket.connected&&waiting)scheduleRefresh(3000);
+  });
+ }
+ const wake=()=>{if(doc?.visibilityState!=='hidden')refresh();};
+ doc?.addEventListener('visibilitychange',wake);
+ win?.addEventListener('online',wake);
+ win?.addEventListener('pageshow',wake);
  function accept(s){
   if(closed||!socket.connected)return false;
   const seq=s?.streamSequence;
@@ -75,7 +84,7 @@ export function bindBoardConnection(socket,{receive,lost,onConnect=()=>{}}){
  socket.on('board:state',accept);
  socket.on('disconnect',reason=>disconnect(reason==='io server disconnect'||!socket.active));
  socket.on('connect_error',()=>disconnect(!socket.active));
- return ()=>{closed=true;generation++;cancelWatch();};
+ return ()=>{closed=true;generation++;cancelWatch();doc?.removeEventListener('visibilitychange',wake);win?.removeEventListener('online',wake);win?.removeEventListener('pageshow',wake);};
 }
 
 // Keep hall input gates synchronized with the transport, including while the
