@@ -6,7 +6,7 @@ import {connectionNotice,updateHallConnection,lazyHall} from './crown-link.mjs?v
 import {direct} from './kekipoly-director.mjs?v=tide2';
 import {kingdom} from './kekipoly-stage.mjs?v=midnight1';
 import {createBoardOcclusion,meshOccluder,boardSubjects} from './arena-world-occlusion.mjs?v=tide2';
-import {mountBoardSocial} from './arena-world-social.mjs?v=stageui1';
+import {mountBoardSocial} from './arena-world-social.mjs?v=five1';
 import {createIceHall} from './arena-world-ice.mjs?v=tide2';
 import {createBalanceHall} from './arena-world-balance.mjs?v=tide2';
 import {createGlassHall} from './arena-world-glass.mjs?v=tide2';

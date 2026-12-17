@@ -8,7 +8,7 @@ const {createLuckGame}=require('./arena-world-luck');
 const {createGlassGame}=require('./arena-world-glass');
 const {createBalanceGame}=require('./arena-world-balance');
 const {createIceGame}=require('./arena-world-ice');
-function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflexEnabled=false,reflexOptions={},reflexAutoAdvance=false,resultHoldMs=7000,colorEnabled=false,colorOptions={},lengthEnabled=false,lengthOptions={},timingEnabled=false,timingOptions={},luckEnabled=false,luckOptions={},glassEnabled=false,glassOptions={},balanceEnabled=false,balanceOptions={},iceEnabled=false,iceOptions={},miniGameOrder=null,namespace='/arena-world-lab',names={},onCloseSocket=null,openingEnabled=false,requireMiniReady=false,gateNow=Date.now,chatEnabled=false,canChat=async()=>true,onFinished=()=>{}}){
+function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflexEnabled=false,reflexOptions={},reflexAutoAdvance=false,resultHoldMs=7000,colorEnabled=false,colorOptions={},lengthEnabled=false,lengthOptions={},timingEnabled=false,timingOptions={},luckEnabled=false,luckOptions={},glassEnabled=false,glassOptions={},balanceEnabled=false,balanceOptions={},iceEnabled=false,iceOptions={},miniGameOrder=null,namespace='/arena-world-lab',names={},onCloseSocket=null,openingEnabled=false,requireMiniReady=false,autoStartReadyTimeout=false,gateNow=Date.now,chatEnabled=false,canChat=async()=>true,onFinished=()=>{}}){
  if(!match||typeof authorize!=='function')throw Error('Trusted match and authorization required');
  const ns=io.of(namespace),connections=new Map(),chatAt=new Map();
  let active=null,reflexRound=0,resultSince=null,intro=null;
@@ -39,7 +39,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
  let finishedNotified=false;
  let opening=openingEnabled?{deadline:gateNow()+32000,start:null,duration:4200+expected*1050}:null;
  const info=()=>match.phaseInfo?.()??match.snapshot();
- const stateFor=(s,state=match.snapshot())=>{const packet={...state,streamSequence:++streamSequence,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],expiresAt:intro.expiresAt,launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,...emptyHalls,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};
+ const stateFor=(s,state=match.snapshot())=>{const packet={...state,streamSequence:++streamSequence,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],expiresAt:intro.expiresAt,launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,autoStartAtDeadline:autoStartReadyTimeout,serverTime:gateNow()}:null,...emptyHalls,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};
   if(active){
    const {kind,game}=active;
    // Never reuse a private puzzle snapshot across seats, including reconnects.
@@ -149,7 +149,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   if(!intro){intro={round:state.round,kind:order[(state.round-1)%order.length],ready:new Set(),expiresAt:gateNow()+90000,launchAt:null,offlineGraceUntil:gateNow()+30000};changed=true;}
   const online=state.players.filter(p=>p.online),offline=state.players.some(p=>!p.online);
   const expired=gateNow()>=intro.expiresAt;
-  const all=online.length>0&&(expired?online.some(p=>intro.ready.has(p.slot)):online.every(p=>intro.ready.has(p.slot))&&(!offline||gateNow()>=intro.offlineGraceUntil));
+  const all=online.length>0&&(expired?(autoStartReadyTimeout||online.some(p=>intro.ready.has(p.slot))):online.every(p=>intro.ready.has(p.slot))&&(!offline||gateNow()>=intro.offlineGraceUntil));
   if(all&&intro.launchAt===null){intro.launchAt=gateNow()+3000;changed=true;}
   if(!all&&intro.launchAt!==null){intro.launchAt=null;changed=true;}
  }

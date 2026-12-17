@@ -1,13 +1,5 @@
-name: Arena World timing QA
+name: Archived KEKIPOLY timing QA
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'arena-world-timing.js'
-      - 'public/party-lab/arena-world-timing.mjs'
-      - 'test/arena-world-timing.test.mjs'
-      - 'scripts/arena-world-timing-browser.cjs'
-      - '.github/workflows/arena-world-timing-qa.yml'
   workflow_dispatch:
 permissions:
   contents: read

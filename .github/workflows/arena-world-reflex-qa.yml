@@ -1,15 +1,5 @@
-name: Arena World reflex QA
+name: Archived KEKIPOLY reflex QA
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'arena-world-reflex.js'
-      - 'public/party-lab/arena-world-hall-camera.mjs'
-      - 'test/arena-world-hall-camera.test.mjs'
-      - 'public/party-lab/arena-world-reflex.mjs'
-      - 'test/arena-world-reflex.test.mjs'
-      - 'scripts/arena-world-reflex-browser.cjs'
-      - '.github/workflows/arena-world-reflex-qa.yml'
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {isActiveGame} from './kekipoly-active-games.mjs?v=five1';
 import {frameBudget} from './crown-frame-budget.mjs?v=58';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as engines from './kekipoly-practice-engines.mjs?v=midnight1';
@@ -45,6 +46,7 @@ function opponent(kind,game){
  };
 }
 export async function train(kind,view,host){
+ if(!isActiveGame(kind))throw Error('Mini oyun aktif değil');
  const module=await import('./arena-world-'+kind+'.mjs?v=atelier2');
  const create=module['create'+kind[0].toUpperCase()+kind.slice(1)+'Hall'];
  const renderer=new T.WebGLRenderer({antialias:true});

@@ -62,10 +62,11 @@ test('Three stage uses finite matrices and supports podium and disposal',async t
  stage.dispose();assert.equal(scene.children.length,0)
 });
 test('balanced bags have no adjacent repeats, including across cycles',()=>{
- const {schedule}=require('../arena-world-live');
+ const {schedule,ORDER}=require('../arena-world-live');
+ assert.deepEqual(ORDER,['color','luck','glass','balance','ice']);
  for(let i=0;i<50;i++){
   const order=schedule(20);assert.equal(order.length,20);
-  for(let j=0;j<20;j+=8)assert.equal(new Set(order.slice(j,j+8)).size,Math.min(8,20-j));
+  for(let j=0;j<20;j+=ORDER.length)assert.deepEqual(new Set(order.slice(j,j+ORDER.length)),new Set(ORDER));
   assert.ok(order.every((x,k)=>x!==order[k-1]))
  }
 });

@@ -1,7 +1,7 @@
 const {Server}=require('socket.io'),{io}=require('socket.io-client'),http=require('node:http');
 const test=require('node:test'),assert=require('node:assert/strict');
 const {attachBoardSync}=require('../arena-world-sync'),{createBoardMatch}=require('../arena-world-turns');
-const games='reflex color length timing luck glass balance ice'.split(' ');
+const {ORDER:games}=require('../arena-world-live');
 for(const [size,maxRounds,branching=false] of [[2,5],[4,10],[6,15],[8,10],[8,10,true]])test((branching?"Crown ":"")+size+' clients play '+maxRounds+' rounds over localhost with accelerated server time',{timeout:90000},async()=>{
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
  const server=http.createServer(),net=new Server(server),clients=[];
@@ -38,10 +38,10 @@ for(const [size,maxRounds,branching=false] of [[2,5],[4,10],[6,15],[8,10],[8,10,
    await wait(()=>clients[0].state.intro?.round===round);
    if(round===1){clients[1].disconnect();await wait(()=>!clients[0].state.players[1].online);await open(1)}
    await Promise.all(players.map(p=>send(p.slot,'mini-ready',{round,ready:true})));
-   const k=games[(round-1)%8];await wait(()=>!!clients[0].state[k],3500);
+   const k=games[(round-1)%games.length];await wait(()=>!!clients[0].state[k],3500);
    if(round===2){clients[1].disconnect();await wait(()=>!clients[0].state.players[1].online);await open(1)}
    // Drive a live input from each eligible seat before advancing the remaining deadlines.
-   const phase=['green','lit','lit','active','choose','race','play','play'][games.indexOf(k)];
+   const phase=({color:'lit',luck:'choose',glass:'race',balance:'play',ice:'play'})[k];
    await wait(()=>clients.every(c=>c.state[k]?.phase===phase),150);
    const {id,attempt,question,turn,activeSlot}=clients[0].state[k];
    time+=200;

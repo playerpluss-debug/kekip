@@ -88,7 +88,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
   await page.screenshot({path:out+'/rig-'+name+'.png'});
  }
  await page.evaluate(()=>closeCast());
- for(const kind of ['reflex','color','length','timing','luck','glass','balance','ice']){
+ for(const kind of require('../arena-world-live').ORDER){
   const api=require('../arena-world-'+kind),create=Object.entries(api).find(([k])=>k.startsWith('create'))[1];
   let clock=1000;const game=create({slots:[0,1,2,3,4,5,6,7],now:()=>clock});
   if(['timing','length','color'].includes(kind)){

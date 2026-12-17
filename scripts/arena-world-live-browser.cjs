@@ -16,6 +16,19 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   async function open(id,mobile){const ctx=await browser.newContext({hasTouch:mobile,deviceScaleFactor:mobile?3:1,viewport:mobile?{width:390,height:844}:{width:1100,height:760}});await ctx.addCookies([{name:'arenaQA',value:id,url:base}]);const p=await ctx.newPage();pages.push(p);p.setDefaultTimeout(90000);p.on('requestfailed',r=>console.error(r.url().slice(0,140),r.failure()));p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,200))});p.on('pageerror',e=>{errors.push(e.message);console.error(e.message)});await p.goto(base+'/party-lab/arena-world-lobby.html');await p.locator('#entry').waitFor({state:'visible'});return p;}
+  // Public practice catalog, including stale bookmarks, uses the production pool.
+  {
+   const p=await browser.newPage({viewport:{width:390,height:844}});
+   try{
+    for(const suffix of ['', '=reflex','=length','=timing']){
+     await p.goto(base+'/party-lab/arena-world-preview.html?practice'+suffix);
+     const menu=p.locator('.kp-lessons');await menu.waitFor({state:'visible'});
+     const links=await menu.locator('a[href^="?practice="]').evaluateAll(a=>a.map(n=>n.getAttribute('href').split('=')[1]));
+     assert.deepEqual(links,require('../arena-world-live').ORDER);
+     if(suffix)assert.match(await menu.innerText(),/artık aktif değil/);
+    }
+   }finally{await p.close();}
+  }
   // Guaranteed shop case, independent of the random dice in the live match.
   // Use the real economy ledger and UI, including all eighteen actual catalog items.
   {
@@ -238,7 +251,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await a.locator('.kp-ready').click();await b.waitForFunction(()=>window.arenaWorldAudit.network.intro?.ready.includes(0));assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);await b.locator('.kp-ready').click();
   await a.waitForFunction(()=>window.arenaWorldAudit.network.intro?.launchAt!=null,null,{timeout:30000,polling:200});
   advance(3001);
-  await b.waitForFunction(()=>['reflex','color','length','timing','luck','glass','balance','ice'].some(k=>window.arenaWorldAudit.network[k]),{},{timeout:20000,polling:150});assert.equal(await b.locator('#economy-panel').isVisible(),false);assert.deepEqual(errors,[]);console.log('Live lobby, two device board turns, compact HUD, and first minigame entry passed.');
+  await b.waitForFunction(()=>['color','luck','glass','balance','ice'].some(k=>window.arenaWorldAudit.network[k]),{},{timeout:20000,polling:150});assert.equal(await b.locator('#economy-panel').isVisible(),false);assert.deepEqual(errors,[]);console.log('Live lobby, two device board turns, compact HUD, and first minigame entry passed.');
  }catch(error){
   fs.mkdirSync('arena-world-live-qa',{recursive:true});
   for(const [i,p] of pages.entries()){

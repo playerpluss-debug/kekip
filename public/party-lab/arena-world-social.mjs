@@ -31,9 +31,9 @@ export function mountBoardSocial({send,ready}){
   if(introState.launchAt!==null)info.textContent='Başlıyor · '+Math.max(0,Math.ceil((introState.launchAt-now)/1000));
   else if(errorUntil>perf)info.textContent='Hazırlık durumu gönderilemedi. Tekrar dene.';
   else if(waiting)info.textContent='Hazırlık durumu güncelleniyor…';
-  else if(now>=introState.expiresAt)info.textContent='Başlamak için en az bir oyuncu hazır olmalı.';
+  else if(now>=introState.expiresAt)info.textContent=introState.autoStartAtDeadline?'Hazırlık süresi doldu. Oyun başlıyor…':'Başlamak için en az bir oyuncu hazır olmalı.';
   else if(introState.offline&&now<introState.offlineGraceUntil)info.textContent='Çevrimdışı oyuncular bekleniyor · '+Math.max(0,Math.ceil((introState.offlineGraceUntil-now)/1000))+' sn';
-  else info.textContent='Herkes hazır olunca başlar · '+Math.ceil((introState.expiresAt-now)/1000)+' sn sonra tek onay yeterli.';
+  else info.textContent='Herkes hazır olunca başlar · '+Math.ceil((introState.expiresAt-now)/1000)+(introState.autoStartAtDeadline?' sn sonra otomatik başlar.':' sn sonra tek onay yeterli.');
  }
  const timer=setInterval(countdown,200);
  return {update(s){

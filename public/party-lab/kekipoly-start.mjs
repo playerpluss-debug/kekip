@@ -1,7 +1,8 @@
+import {practiceGames} from './kekipoly-active-games.mjs?v=five1';
 // A practice URL cannot join or mutate a multiplayer match.
 const query=new URLSearchParams(location.search);
 if(query.has('practice')&&!query.has('room')&&!query.has('sync')){
- const names={reflex:'Refleks',color:'Renk Farkı',length:'Hedef Boyu',timing:'Tam Zamanında',luck:'Şans Butonları',glass:'Cam Geçit',balance:'Denge Savaşı',ice:'Buz Pistinde İtişme'};
+ const names=practiceGames;
  const kind=query.get('practice');
  document.body.className='live-arena reflex-active kp-rehearsal';
  const menu=document.createElement('nav');
@@ -10,13 +11,24 @@ if(query.has('practice')&&!query.has('room')&&!query.has('sync')){
  const view=document.getElementById('view'),panel=document.getElementById(kind+'-panel');
  document.body.replaceChildren(menu);
  if(!Object.hasOwn(names,kind)){
-  menu.className='kp-lessons';menu.append(message);message.textContent='Antrenman · Botla oyna';
+  menu.className='kp-lessons';menu.append(message);message.textContent=kind?'Bu mini oyun artık aktif değil. Beş oyundan birini seç.':'Antrenman · Botla oyna';
   for(const [k,title] of Object.entries(names))link(title,'?practice='+k);
   link('‹ Lobi','./arena-world-lobby.html');
  }else{
   menu.className='kp-exit';link('‹ Antrenman','?practice');link('Tekrar','?practice='+kind);
   document.body.append(view,panel,message);message.className='kp-boot';message.textContent=names[kind]+' hazırlanıyor…';
-  try{const {train}=await import('./kekipoly-practice.mjs?v=stageui1');await train(kind,view,panel);message.remove()}
-  catch(e){console.error(e);message.textContent='Salon açılamadı. Tekrar dene.'}
+  try{const {train}=await import('./kekipoly-practice.mjs?v=five1');await train(kind,view,panel);message.remove()}
+  catch(e){console.error(e);message.textContent=/webgl/i.test(String(e))?'3D salon açılamadı. WebGL desteğini ve donanım hızlandırmasını kontrol et.':'Salon açılamadı. Tekrar dene.'}
  }
-}else await import('./arena-world-preview.mjs?v=tide2');
+}else{
+ try{await import('./arena-world-preview.mjs?v=five1');}
+ catch(error){
+  console.error(error);
+  const status=document.getElementById('status')??document.body.appendChild(document.createElement('div'));
+  status.hidden=false;status.setAttribute('role','alert');status.textContent=/webgl/i.test(String(error))?'3D motoru başlatılamadı. Tarayıcının donanım hızlandırmasını ve WebGL desteğini kontrol et.':'Oyun yüklenemedi. Bağlantını kontrol edip tekrar dene.';
+  const actions=document.createElement('div');actions.style.cssText='display:flex;justify-content:center;gap:12px;margin-top:12px';
+  const reload=document.createElement('button');reload.textContent='Tekrar dene';reload.onclick=()=>location.reload();
+  const lobby=document.createElement('a');lobby.textContent='Lobiye dön';lobby.href='./arena-world-lobby.html';
+  actions.append(reload,lobby);status.append(actions);
+ }
+}

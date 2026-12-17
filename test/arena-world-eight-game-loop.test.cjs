@@ -1,7 +1,8 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert/strict');
 const {createBoardMatch}=require('../arena-world-turns'),{attachBoardSync}=require('../arena-world-sync');
-const ORDER=['reflex','color','length','timing','luck','glass','balance','ice'];
+const LEGACY=['reflex','color','length','timing','luck','glass','balance','ice'];
+const {ORDER:LIVE}=require('../arena-world-live');
 // Exercise the actual transport callbacks and game engines without network or GPU timing.
 function mockNetwork(){
  let connect,auth;const ns={use(fn){auth=fn},on(event,fn){if(event==='connection')connect=fn}};
@@ -12,22 +13,24 @@ function mockNetwork(){
 }
 const wait=()=>new Promise(r=>setTimeout(r,7));
 async function until(fn,label,advance=()=>{}){for(let i=0;i<180;i++){if(fn())return;advance();await wait();}throw Error('Blocked: '+label);}
-for(const count of [2,4,6,8])test(count+' seats rotate all eight real engines twice and settle each exactly once',async()=>{
+for(const ORDER of [LEGACY,LIVE])for(const count of [2,4,6,8])test(count+' seats rotate '+ORDER.length+' real engines twice and settle each exactly once',async()=>{
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
- const seats=Array.from({length:count},(_,slot)=>({id:'player'+slot,slot}));const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,maxRounds:16});
+ const seats=Array.from({length:count},(_,slot)=>({id:'player'+slot,slot}));const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,crownRace:ORDER===LIVE,maxRounds:ORDER.length*2});
  const net=mockNetwork(),options={now:()=>now};
  const transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,resultHoldMs:7000,reflexAutoAdvance:true,miniGameOrder:ORDER,...Object.fromEntries(ORDER.flatMap(k=>[[k+'Enabled',true],[k+'Options',options]]))});
  try{
   const clients=await Promise.all(seats.map(p=>net.open(p)));const first=clients[0],seen=[];
-  for(let round=1;round<=16;round++){
-   for(let slot=0;slot<count;slot++){
-    const before=match.snapshot();assert.equal(before.round,round);assert.equal(before.activeSlot,slot);
+  for(let round=1;round<=ORDER.length*2;round++){
+   for(let i=0;i<count;i++){
+    const before=match.snapshot(),slot=before.activeSlot;assert.equal(before.round,round);
     assert.equal((await clients[(slot+1)%count].request('board:roll',{matchId:before.id,turn:before.turn})).ok,false);
     assert.equal((await clients[slot].request('board:roll',{matchId:before.id,turn:before.turn})).ok,true);
     now=match.snapshot().motion.endsAt;await until(()=>match.snapshot().phase==='property-action','arrival '+round);
+    const duel=match.snapshot().economy.duel;
+    if(duel)for(const player of duel.slots)assert.ok((await clients[player].request('board:property-action',{matchId:before.id,turn:before.turn,action:'duel',move:0})).ok);
     assert.equal((await clients[slot].request('board:property-action',{matchId:before.id,turn:before.turn,action:'finish'})).ok,true);
    }
-   const kind=ORDER[(round-1)%8];await until(()=>!!first.state?.[kind],'start '+kind);
+   const kind=ORDER[(round-1)%ORDER.length];await until(()=>!!first.state?.[kind],'start '+kind);
    assert.equal(ORDER.filter(k=>first.state[k]).length,1);
    // Let real deadlines finish the games; no forged result or direct completion calls.
    await until(()=>first.state?.[kind]?.phase==='results','results '+kind,()=>{now+=10000});
@@ -75,5 +78,22 @@ test('ready deadline waits for one human and locks the final countdown',async()=
   const at=a.state.intro.launchAt;assert.equal(at,now+3000);
   assert.equal((await a.request('board:mini-ready',{round:1,ready:false})).ok,false);
   b.disconnect();now=at;await until(()=>!!a.state.reflex,'AFK launch');
+ }finally{transport.close()}
+});
+
+test('production ready timeout advances when nobody clicks, reconnect cannot reset the deadline',async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
+ const seats=[{id:'a',slot:0},{id:'b',slot:1}],match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,maxRounds:12});
+ const net=mockNetwork(),transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,colorEnabled:true,colorOptions:{now:()=>now},requireMiniReady:true,autoStartReadyTimeout:true,gateNow:()=>now});
+ try{
+  const [a,b]=await Promise.all(seats.map(p=>net.open(p)));
+  for(const client of [a,b]){const before=match.snapshot();assert.equal((await client.request('board:roll',{matchId:before.id,turn:before.turn})).ok,true);now=match.snapshot().motion.endsAt;await until(()=>match.snapshot().phase==='property-action','arrival');assert.equal((await client.request('board:property-action',{matchId:before.id,turn:before.turn,action:'finish'})).ok,true);}
+  await until(()=>a.state?.intro,'intro');const end=a.state.intro.expiresAt;assert.equal(a.state.intro.autoStartAtDeadline,true);
+  now=end-1;await wait();assert.equal(a.state.intro.launchAt,null);
+  b.disconnect();const b2=await net.open(seats[1]);assert.equal(b2.state.intro.expiresAt,end);
+  now=end;await until(()=>a.state.intro?.launchAt!==null,'automatic countdown');const launch=a.state.intro.launchAt;
+  assert.equal(launch,end+3000);assert.equal((await a.request('board:mini-ready',{round:1,ready:true})).ok,false);
+  b2.disconnect();now=launch;await until(()=>!!a.state.color,'automatic launch');assert.equal(a.state.intro,null);
+  for(const retired of ['reflex','length','timing'])assert.equal(a.state[retired],null);
  }finally{transport.close()}
 });

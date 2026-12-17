@@ -40,7 +40,7 @@ jobs:
         run: node --test test/crown-controls.test.mjs test/crown-link.test.mjs test/arena-world-seats.test.mjs test/crown-world.test.mjs
       - name: Live lobby, turns and reconnect
         run: node scripts/arena-world-live-browser.cjs
-      - name: Eight halls desktop and mobile WebGL
+      - name: Five active halls desktop and mobile WebGL
         if: ${{ !cancelled() }}
         run: node scripts/kekipoly-halls.cjs
       - uses: actions/upload-artifact@v4

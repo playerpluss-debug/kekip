@@ -1,0 +1,8 @@
+// Public KEKIPOLY pool. Keep in sync with arena-world-live.js ORDER; regression test asserts parity.
+// Retired engines remain available only to isolated development/QA fixtures.
+export const practiceGames=Object.freeze({
+ color:'Renk Farkı',luck:'Şans Butonları',glass:'Cam Geçit',
+ balance:'Denge Savaşı',ice:'Buz Pistinde İtişme'
+});
+export const activeGames=Object.freeze(Object.keys(practiceGames));
+export const isActiveGame=kind=>Object.hasOwn(practiceGames,kind);

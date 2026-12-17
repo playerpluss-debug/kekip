@@ -1,3 +1,10 @@
+# KEKIPOLY · Beş salon / stabilizasyon · 17 Aralık 2026
+
+- Kullanıcı kararı: Refleks, Hedef Boyu ve Tam Zamanında artık aktif değil. Renk Farkı, Şans Butonları, Cam Geçit, Denge Savaşı, Buz Pistinde İtişme korunur. Yeni özgün 3D oyunlar yalnız mevcut deneyim stabil hale geldikten sonra. Ayrıntılı plan: KEKIPOLY-YOL-HARITASI.md.
+- Canlı sunucu havuzu beşli karışık torba kullanır; 5/10/15 tur için her oyun eşit görülür, torba sınırında arka arkaya tekrar yoktur. Antrenmanda eski URL seçime döner, doğrudan train çağrısı da reddedilir. Eski motorlar ve izole QA geriye dönük korunur; diğer Arena oyunları değişmez.
+- Canlı hazırlık 90 saniye sonunda çevrimiçi oyuncu varsa otomatik 3 saniyelik geri sayımı başlatır. Tamamen çevrimdışı odalar eski yaşam süresi politikasıyla korunur. Başlangıç/WebGL hatası görünür kurtarma seçenekleri taşır.
+- 33 hedefli test: 30 geçti, 3 isteğe bağlı Three.js testi atlandı. 2/4/6/8 koltuk 5 ve 8 motorlu iki döngüyü simüle etti; ödüller tek kez dağıtıldı. Gerçek Socket.IO ve Chromium burada bağımlılık eksikliği nedeniyle çalıştırılmadı; güncel GitHub Actions ile tamamlanacak. Render deploy yapılmaz.
+
 # KEKIPOLY · Rota ve temas · 17 Aralık 2026
 
 Başlangıç `2824c250`, çalışma dalı `kekipoly/rota-temas`, ilk kayıt `39f2cea0`. Başlangıçta incelenen 157 uzak dal arasında 6e011c58, 805db1bd, 6a21b3e9, c5a5c55b, 942fbfea ve 2824c250 yalnız main üzerinde, bu sırayla art arda yer alıyordu. Gelgit yamasını yeniden uygulama. Yayın kullanıcıya ait.
