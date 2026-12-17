@@ -38,6 +38,21 @@ async function verifyFile(file,expected,size,glb){
 function createCdnMiddleware(root,enabled=process.env.KEKIP_CDN_ENABLED==='true',imageEnabled=process.env.KEKIP_CDN_IMAGES==='true',manifest=snapshot){
  const checks=new Map();
  let active=0;
+ const queue=[];
+ const MAX_QUEUED=32;
+ function schedule(work){
+   if(active>=4&&queue.length>=MAX_QUEUED)return null;
+   return new Promise(resolve=>{
+     const run=()=>{
+       active++;
+       Promise.resolve().then(work).catch(()=>false).then(resolve).finally(()=>{
+         active--;
+         const next=queue.shift();if(next)next();
+       });
+     };
+     if(active<4)run();else queue.push(run);
+   });
+ }
  async function eligible(p){
    const [expected,size]=manifest.files[p];
    const file=path.join(root,p.slice(1));
@@ -46,11 +61,9 @@ function createCdnMiddleware(root,enabled=process.env.KEKIP_CDN_ENABLED==='true'
    const key=stat.size+':'+stat.mtimeMs+':'+stat.ctimeMs;
    const prev=checks.get(p);
    if(prev?.key===key)return prev.promise;
-   // Do not queue or overwhelm the free server during a cold loading burst.
-   // Unverified requests keep using the ordinary static handler.
-   if(active>=4)return false;
-   active++;
-   const promise=verifyFile(file,expected,size,p.endsWith('.glb')).catch(()=>false).finally(()=>active--);
+   // Bound cold-start work and share queued verification for identical files.
+   const promise=schedule(()=>verifyFile(file,expected,size,p.endsWith('.glb')));
+   if(!promise)return false;
    checks.set(p,{key,promise});
    return promise;
  }
@@ -65,7 +78,7 @@ function createCdnMiddleware(root,enabled=process.env.KEKIP_CDN_ENABLED==='true'
      if(!digest)return next();
      res.set('Cache-Control','no-store');
      const versioned=manifest.contentAddressed?'/media-v1/'+digest+p:manifest.files[p][2];
-     return res.redirect(302,manifest.origin+(typeof versioned==='string'&&/^\/media-v1\/[a-f0-9]{64}\//.test(versioned)&&versioned.slice(75)===p.slice(1)?versioned:p));
+     return res.redirect(302,manifest.origin+(typeof versioned==='string'&&/^\/media-v1\/[a-f0-9]{64}\//.test(versioned)&&versioned==='/media-v1/'+digest+p?versioned:p));
    }catch{return next();}
  };
 }

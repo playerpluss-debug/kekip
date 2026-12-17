@@ -8,7 +8,7 @@ function convert(doc,origin,sourceCommit){
  if(!/^[a-f0-9]{40}$/.test(sourceCommit)||doc.version!==1||!doc.files||typeof doc.files!=='object')throw Error('Invalid snapshot');
  const files=Object.create(null);
  for(const [p,e] of Object.entries(doc.files)){
-  if(!/^\/(?:images\/|party-lab\/|kepi-mascot\.png$|futbol-kariyer\.webp$)/.test(p)||!/^\/[a-zA-Z0-9_./-]+$/.test(p)||p.split('/').some(x=>x==='..'||x==='.'))continue;
+  if(!/^\/(?:images\/|party-lab\/|first-light\/|city-twilight\.webp$|kepi-mascot\.png$|futbol-kariyer\.webp$)/.test(p)||!/^\/[a-zA-Z0-9_./-]+$/.test(p)||p.split('/').some(x=>x==='..'||x==='.'))continue;
   if(!/\.(glb|webp|png|jpe?g|avif|gif)$/i.test(p))continue;
   if(!e||!/^[a-f0-9]{40}$/.test(e.git)||!/^[a-f0-9]{64}$/.test(e.sha256)||!Number.isSafeInteger(e.size)||e.size<=0||e.size>25*1024*1024||e.url!=='/media-v1/'+e.sha256+p)throw Error('Invalid entry: '+p);
   files[p]=[e.git,e.size,e.url];
