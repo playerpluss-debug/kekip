@@ -8,7 +8,7 @@ function phaseKey(phase){return phase==='Gece'?'night':phase==='Altın saat'||ph
 function sceneKey(scene,phase){return scene==='city'||scene==='forest'?scene+'.'+phaseKey(phase):scenes[scene]||(/^home(?:$|[-_])/.test(scene||'')?'home':'interior')}
 function create(config={},options={}){
  const engine=root.KEKIPCityAudio.create(config.assets||{},options);
- const routes=config.routes||{},active=new Map(),actors=new Map();let enabled=false,disposed=false,scene=null,lastUpdate=0,desired=null,revision=0,lastPhase=null,birdAt=0,lastFish=null,lastBite=false,lastResult=null;
+ const routes=config.routes||{},active=new Map(),actors=new Map();let enabled=false,disposed=false,scene=null,lastUpdate=0,desired=null,revision=0,lastPhase=null,birdAt=0,cafeAt=0,lastFish=null,lastBite=false,lastResult=null;
  const ids=key=>{const x=routes[key];return (Array.isArray(x)?x:typeof x==='string'?[x]:[]).filter(id=>engine.has(id))};
  const choose=(key,previous)=>{const a=ids(key);if(!a.length)return null;const b=a.filter(x=>x!==previous);const pool=b.length?b:a;return pool[Math.floor(Math.random()*pool.length)]};
  function event(key,opt={}){if(!enabled||disposed)return Promise.resolve(false);const a=ids(key);return a.length?Promise.resolve().then(()=>engine.playVariant(key,a,opt)).catch(()=>false):Promise.resolve(false)}
@@ -31,7 +31,8 @@ function create(config={},options={}){
   void layer('ambience','ambience.'+k,{fade:2,loop:true});
   void layer('night-bird',outside&&light==='night'?'ambience.night-bird':'none',{fade:2,loop:true,volume:.55});
   const clock=Number.isFinite(t)?t:root.performance.now();if(outside&&light!=='night'&&clock>=birdAt){birdAt=clock+18000+Math.random()*14000;void event('ambience.birds',{cooldown:12})}
-  const f=snapshot.fishing;if(f){if(f.phase!==lastFish){if(f.phase==='cast')void event('fish.cast');if(lastFish==='cast'&&f.phase==='idle')void event('fish.splash');if(f.phase==='failed'||f.phase==='disappointed'){if(!['failed','disappointed'].includes(lastFish))void event('fish.fail')}lastFish=f.phase}if(f.bite&&!lastBite)void event('fish.bite');lastBite=!!f.bite;if(f.resultKind==='success'&&['display','done'].includes(f.phase)&&lastResult!=='success'){lastResult='success';void event('fish.success')}if(f.phase==='cast')lastResult=null;void layer('reel',f.phase==='reel'?'ambience.reel':'none',{fade:.12,loop:true})}else{lastFish=null;lastBite=false;lastResult=null;void layer('reel','none',{fade:.12})}
+  if(next==='cafe-interior'&&snapshot.cafe&&clock>=cafeAt){cafeAt=clock+35000+Math.random()*30000;void event('cafe.pour',{volume:.3,position:{x:snapshot.cafe.x,z:snapshot.cafe.y,near:1,far:7},cooldown:25});}
+  const f=snapshot.fishing;if(f){if(f.phase!==lastFish){if(f.phase==='cast')void event('fish.cast');if(lastFish==='cast'&&f.phase==='idle')void event('fish.splash');if(f.phase==='failed'||f.phase==='disappointed'){if(!['failed','disappointed'].includes(lastFish))void event('fish.fail')}lastFish=f.phase}if(f.bite&&!lastBite)void event('fish.bite');lastBite=!!f.bite;if(f.resultKind==='success'&&['display','done'].includes(f.phase)&&lastResult!=='success'){lastResult='success';void event(['legendary','mythic'].includes(f.rarity)?'reward.special':['rare','epic'].includes(f.rarity)?'fish.rare':'fish.success')}if(f.phase==='cast')lastResult=null;void layer('reel',f.phase==='reel'?'ambience.reel':'none',{fade:.12,loop:true})}else{lastFish=null;lastBite=false;lastResult=null;void layer('reel','none',{fade:.12})}
   if(next==='city'&&pond&&Number.isFinite(pond.x)&&Number.isFinite(pond.y)){
    const key='ambience.pond.'+phaseKey(phase),fallback=ids(key).length?key:'ambience.pond';
    void layer('pond',fallback,{fade:1.5,loop:true,position:{x:pond.x,z:pond.y,near:2,far:14}});
@@ -40,7 +41,7 @@ function create(config={},options={}){
  }
  function motion(s){
   if(!enabled||disposed||!s||!s.id||!Number.isFinite(s.x)||!Number.isFinite(s.y))return;
-  const now=Number.isFinite(s.t)?s.t:root.performance.now(),id=String(s.id),prior=actors.get(id),mode=s.mode,phase=Number.isFinite(s.phase)?((s.phase%1)+1)%1:null,action=s.action||null,step=phase===null?null:Math.floor(phase*2),surface=['stone','grass','wood','carpet','gravel','leaves','mud','generic'].includes(s.surface)?s.surface:'generic';
+  const now=Number.isFinite(s.t)?s.t:root.performance.now(),id=String(s.id),prior=actors.get(id),mode=s.mode,phase=Number.isFinite(s.phase)?((s.phase%1)+1)%1:null,action=['idle','walk','run','moving','standing'].includes(s.action)?null:s.action==='runJump'?'jump':s.action||null,step=phase===null?null:Math.floor(phase*2),surface=['stone','grass','wood','carpet','gravel','leaves','mud','generic'].includes(s.surface)?s.surface:'generic';
   const state={mode,action,step,phase,at:now};actors.set(id,state);if(actors.size>48)actors.delete(actors.keys().next().value);
   if(!prior||now-prior.at>500)return;
   const opt={emitter:id,cooldown:.12,...(s.local?{}:{position:{x:s.x,z:s.y,near:1,far:10}})};

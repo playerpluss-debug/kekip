@@ -994,23 +994,7 @@
       "category": "Envanter / eşya bırakma"
     }
   ],
-  "held": [
-    {
-      "id": "H103",
-      "name": "RPG Audio",
-      "reason": "Pack-level approval, later per-file decisions take precedence; exact members not separately approved."
-    },
-    {
-      "id": "U108",
-      "name": "Pop Sounds",
-      "reason": "Pack-level approval, later per-file decisions take precedence; exact members not separately approved."
-    },
-    {
-      "id": "A102",
-      "name": "80 CC0 RPG SFX",
-      "reason": "Pack-level approval, later per-file decisions take precedence; exact members not separately approved."
-    }
-  ],
+  "held": [],
   "routes": {
     "music.city.day": "M102",
     "music.city.golden": "M104",
@@ -1053,7 +1037,10 @@
     "fish.fail": "R3-07-B",
     "fish.rare": "U204-winfretless-0",
     "ui.navigate": "U103",
-    "ui.select": "U104",
+    "ui.select": [
+      "U104",
+      "U108"
+    ],
     "ui.back": "U105",
     "ui.panel.open": "U104",
     "ui.panel.close": "U105",
@@ -1063,13 +1050,22 @@
     "reward.rare": "U204-winfretless-0",
     "activity.butcher": "R4-10",
     "activity.ingredient": "R4-12",
-    "activity.cook": "R3-11-A",
+    "activity.cook": [
+      "R3-11-A",
+      "R4-15"
+    ],
     "activity.cooking": "R4-15",
     "activity.recipe.open": "R5-38",
     "activity.recipe.page": "R5-39",
     "activity.npc": "R3-12-A",
-    "trade.buy": "R5-37",
-    "trade.sale": "R5-37",
+    "trade.buy": [
+      "R5-37",
+      "A102"
+    ],
+    "trade.sale": [
+      "R5-37",
+      "A102"
+    ],
     "inventory.move": "R10-04",
     "inventory.equip": "R6-11",
     "cosmetic.change": "R6-11",
@@ -1088,16 +1084,28 @@
     "cafe.cup": "R7-13",
     "cafe.ready": "R7-15",
     "cafe.pour": "R8-15",
-    "step.stone.walk": "R5-11",
-    "step.stone.run": "R5-11",
+    "step.stone.walk": [
+      "R5-11",
+      "R5-05"
+    ],
+    "step.stone.run": [
+      "R5-11",
+      "R5-05"
+    ],
     "jump.stone": "R3-01-A",
     "land.stone": "R3-02-A",
     "step.grass.walk": "R5-15",
     "step.grass.run": "R5-15",
     "jump.grass": "R3-01-A",
     "land.grass": "R3-02-A",
-    "step.wood.walk": "R5-18",
-    "step.wood.run": "R5-18",
+    "step.wood.walk": [
+      "R5-18",
+      "R5-05"
+    ],
+    "step.wood.run": [
+      "R5-18",
+      "R5-05"
+    ],
     "jump.wood": "R3-01-A",
     "land.wood": "R3-02-A",
     "step.carpet.walk": "R5-20",
@@ -1121,5 +1129,58 @@
     "jump.generic": "R3-01-A",
     "land.generic": "R3-02-A"
   },
-  "note": "Media published separately on CDN branch. Runtime uses manifest SHA validation, no Render fallback. Some event routes await corresponding game-action hooks; no simulated success events."
+  "note": "64 individually approved clips plus 2 verified CC0 representatives of previously approved packs. H103 already represented by approved R5-05. No rejected decisions reinstated. Cafe pour is low-volume spatial background, not a fabricated transaction. No Render deploy.",
+  "packRepresentatives": [
+    {
+      "id": "U108",
+      "name": "Pop Sounds — pop8.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "originalFile": "pop8.wav",
+      "logicalPath": "/party-lab/audio/round10-u108.wav",
+      "sha256": "cd3aba60c291ad8491dc5f21f3ff1bdd4ab2c575952562566ec1dc0f61fb5f87",
+      "size": 18308,
+      "duration": 0.103,
+      "truePeakDb": -3.3,
+      "category": "Arayüz / Eşya",
+      "event": "ui.select",
+      "existing": false,
+      "selection": "approved-pack representative"
+    },
+    {
+      "id": "A102",
+      "name": "80 CC0 RPG SFX — item_coins_03.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "originalFile": "item_coins_03.ogg",
+      "logicalPath": "/party-lab/audio/round10-a102.ogg",
+      "sha256": "cd89cae2221ab5e911f93c208e8b905290f695eea3b1830bc9012cc46f6c047b",
+      "size": 24878,
+      "duration": 0.48,
+      "truePeakDb": -1.6,
+      "category": "Aktivite / Ticaret",
+      "event": "trade.buy",
+      "existing": false,
+      "selection": "approved-pack representative"
+    }
+  ],
+  "packResolution": {
+    "H103": {
+      "representative": "R5-05",
+      "originalFile": "footstep04",
+      "reason": "Later file decision approved; rejected pack members excluded"
+    },
+    "U108": {
+      "representative": "U108",
+      "originalFile": "pop8.wav"
+    },
+    "A102": {
+      "representative": "A102",
+      "originalFile": "item_coins_03.ogg"
+    }
+  },
+  "playableAssets": 66,
+  "manifestVerifiedAssets": 66
 }

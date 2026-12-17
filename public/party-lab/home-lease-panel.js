@@ -18,11 +18,11 @@ function mount(opts){
  end=h.endsAt;base=info.serverNow;start=performance.now();price=info.price;balance=info.balance;confirmed=true;onUpdate({endsAt:end,balance});return info}catch(e){confirmed=false;error=e.message;return null}finally{pending=null;render()}})();return pending}
  async function extend(){
  if(busy||disposed||!confirmed||price===null||balance<price||left()<=0)return;busy=true;error='';if(!request||request.price!==price)request={price,token:requestId()};render();
- try{const result=await api('home-extend',{houseId:id,leaseId:token,expectedPrice:price,requestId:request.token});if(result.endsAt){end=result.endsAt;balance=result.balance;render()}if(pending)await pending;const verified=await verify();if(verified){request=null;error='Kiralama süren 7 gün uzatıldı.'}else error='İşlem doğrulanamadı. Aynı işlem tekrar denenebilir.'}catch(e){error=e.message;await verify()}finally{busy=false;render()}
+ try{const result=await api('home-extend',{houseId:id,leaseId:token,expectedPrice:price,requestId:request.token});if(result.endsAt){end=result.endsAt;balance=result.balance;render()}if(pending)await pending;const verified=await verify();if(verified){request=null;globalThis.CityAudioEvent?.('home.lease');error='Kiralama süren 7 gün uzatıldı.'}else error='İşlem doğrulanamadı. Aynı işlem tekrar denenebilir.'}catch(e){error=e.message;await verify()}finally{busy=false;render()}
  }
  async function release(){
  if(busy||disposed||!confirmed||left()<=0)return;busy=true;error='';render();
- try{if(!await flush())throw Error('Dekorasyon kaydedilemedi. Ev bırakılmadı.');await api('home-release',{houseId:id,leaseId:token});dispose();onLeave()}catch(e){error=e.message;await verify()}finally{busy=false;render()}
+ try{if(!await flush())throw Error('Dekorasyon kaydedilemedi. Ev bırakılmadı.');await api('home-release',{houseId:id,leaseId:token});globalThis.CityAudioEvent?.('home.lease');dispose();onLeave()}catch(e){error=e.message;await verify()}finally{busy=false;render()}
  }
  button.hidden=false;button.onclick=()=>{if(disposed||dialog.open||document.querySelector('dialog[open]'))return;stop();el('[data-confirm]').hidden=true;dialog.showModal();render();void verify()};
  el('[data-close]').onclick=()=>{if(!busy)dialog.close()};dialog.addEventListener('cancel',e=>{if(busy)e.preventDefault()});el('[data-extend]').onclick=()=>void extend();el('[data-release]').onclick=()=>{el('[data-confirm]').hidden=false};el('[data-back]').onclick=()=>{el('[data-confirm]').hidden=true};el('[data-final]').onclick=()=>void release();
