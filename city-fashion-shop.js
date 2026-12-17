@@ -1,9 +1,9 @@
 'use strict';
-// City 3D fashion: a separate, fail-closed sales gate; existing furniture
-// and legacy cosmetic economy are intentionally unchanged.
+// City 3D fashion: owner-approved release, with an explicit environment kill switch.
+// The per-product allowlist and server-side validations still fail closed.
 const SOURCE='cosmetic';
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
-const enabled=()=>process.env.KEKIP_CITY_FASHION_SALES_ENABLED==='true';
+const enabled=()=> (process.env.KEKIP_CITY_FASHION_SALES_ENABLED ?? 'true')==='true';
 const character=ch=>{if(!['gece','golge'].includes(ch))fail('Karakter geçersiz.');return ch};
 let catalogPromise;
 function catalog(){

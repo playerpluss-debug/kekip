@@ -1,10 +1,13 @@
 'use strict';
-// Read-only catalog review; never enable sales, grant inventory or mutate prices.
+// Read-only catalog review; report the same offers and eligibility as the shop.
 const shop=require('./city-fashion-shop');
 async function snapshot(){
- const [fashion,{FACE_PRODUCTS},{proposedFacePrice},{COLLECTION_PREVIEWS}]=await Promise.all([shop.catalog(),import('./public/party-lab/avatar-face-catalog.mjs'),import('./public/party-lab/avatar-face-price-proposal.mjs'),import('./public/party-lab/avatar-collection-preview.mjs')]);
+ const [offers,{proposedFacePrice},{COLLECTION_PREVIEWS}]=await Promise.all([shop.saleCatalog(),import('./public/party-lab/avatar-face-price-proposal.mjs'),import('./public/party-lab/avatar-collection-preview.mjs')]);
  const gate=shop.enabled();
- const items=[...fashion.map(p=>({id:p.id,label:p.label,character:p.character,slot:p.slot,group:'fashion',priceKC:p.priceKC,proposedPriceKC:null,starter:false,visualApproved:p.visualApproved===true,saleFlag:p.saleEnabled===true,sellable:shop.canSell(p,gate)})),...FACE_PRODUCTS.map(p=>({id:p.id,label:p.label,character:p.character,slot:p.slot,group:'face',priceKC:null,proposedPriceKC:proposedFacePrice(p.id),starter:p.starter,visualApproved:p.visualApproved===true,saleFlag:false,sellable:false}))];
- return {gateEnabled:gate,items,collections:COLLECTION_PREVIEWS.map(p=>({id:p.id,label:p.name,character:p.character,pieces:p.pieceCount})),summary:{fashion:fashion.length,face:FACE_PRODUCTS.length,free:FACE_PRODUCTS.filter(p=>p.starter).length,visualPendingFashion:fashion.filter(p=>!p.visualApproved).length,sellable:items.filter(p=>p.sellable).length},mode:'review-only'};
+ const items=offers.map(p=>{
+  const face=p.id.includes('.face.');
+  return {id:p.id,label:p.label,character:p.character,slot:p.slot,group:face?'face':'fashion',priceKC:p.priceKC,proposedPriceKC:face?proposedFacePrice(p.id):null,starter:p.starter===true,visualApproved:p.visualApproved===true,saleFlag:p.saleEnabled===true,sellable:shop.canSell(p,gate)};
+ });
+ return {gateEnabled:gate,items,collections:COLLECTION_PREVIEWS.map(p=>({id:p.id,label:p.name,character:p.character,pieces:p.pieceCount})),summary:{fashion:items.filter(p=>p.group==='fashion').length,face:items.filter(p=>p.group==='face').length,free:items.filter(p=>p.starter).length,visualPendingFashion:items.filter(p=>p.group==='fashion'&&!p.visualApproved).length,sellable:items.filter(p=>p.sellable).length},mode:'review-only'};
 }
 module.exports={snapshot};
