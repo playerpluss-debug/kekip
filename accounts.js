@@ -24,6 +24,7 @@ function cookie(res,req,value,age){const local=/^(localhost|127\.0\.0\.1)(:\d+)?
 async function getAccount(db,req){const t=sessionToken(req);if(!t)return null;const q=await db.query('SELECT a.id,a.username, EXISTS(SELECT 1 FROM kekip_modular_avatars m WHERE m.account_id=a.id AND m.character IN (\'gece\',\'golge\')) AS "onboarded" FROM kekip_football_sessions s JOIN kekip_football_accounts a ON a.id=s.account_id WHERE s.token_hash=$1 AND s.expires_at>now() AND a.blocked_at IS NULL',[hash(t)]);return q.rows[0]||null}
 const requireAccount=async(db,req)=>{const a=await getAccount(db,req);if(!a)fail('Önce hesabına giriş yap.',401);if(!a.onboarded)fail('Önce karakterini oluştur.',403);return a};
 async function database(){if(!process.env.DATABASE_URL)fail('Çevrimiçi kariyer için DATABASE_URL henüz ayarlanmadı.',503);if(!pool){const {Pool}=require('pg');pool=new Pool({connectionString:process.env.DATABASE_URL,max:4,connectionTimeoutMillis:10000,enableChannelBinding:true});pool.on('error',()=>{console.error('[KEKIP] Bekleyen veritabanı bağlantısı kesildi; havuz sonraki istekte yeni bağlantı açabilir.');});}if(!init)init=(async()=>{await pool.query('CREATE TABLE IF NOT EXISTS kekip_football_rooms (code text PRIMARY KEY, data jsonb NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())');await pool.query('CREATE TABLE IF NOT EXISTS kekip_football_accounts (id text PRIMARY KEY, username text UNIQUE NOT NULL, password_hash text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())');await pool.query('ALTER TABLE kekip_football_accounts ADD COLUMN IF NOT EXISTS blocked_at timestamptz');await pool.query(`CREATE TABLE IF NOT EXISTS kekip_registration_requests (username text PRIMARY KEY,password_hash text,status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','rejected')),created_at timestamptz NOT NULL DEFAULT now(),decided_at timestamptz,CHECK((status='approved' AND password_hash IS NULL) OR (status IN ('pending','rejected') AND password_hash IS NOT NULL)))`);await pool.query("CREATE INDEX IF NOT EXISTS kekip_registration_pending ON kekip_registration_requests(created_at,username) WHERE status='pending'");await pool.query(`CREATE TABLE IF NOT EXISTS kekip_admin_audit (id bigserial PRIMARY KEY, username text NOT NULL, action text NOT NULL, created_at timestamptz NOT NULL DEFAULT now())`);await pool.query('CREATE TABLE IF NOT EXISTS kekip_football_sessions (token_hash text PRIMARY KEY, account_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE, expires_at timestamptz NOT NULL)');await pool.query(`CREATE TABLE IF NOT EXISTS kekip_game_results (game text NOT NULL, match_id text NOT NULL, account_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE, result jsonb NOT NULL, created_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(game,match_id,account_id))`);await pool.query(`CREATE TABLE IF NOT EXISTS kekip_player_avatars(account_id text PRIMARY KEY REFERENCES kekip_football_accounts(id) ON DELETE CASCADE, preset_id text NOT NULL, updated_at timestamptz NOT NULL DEFAULT now())`);await pool.query(`ALTER TABLE kekip_player_avatars ADD COLUMN IF NOT EXISTS appearance jsonb NOT NULL DEFAULT '{}'::jsonb`);await pool.query(`CREATE TABLE IF NOT EXISTS kekip_modular_avatars(account_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE,character text NOT NULL,appearance jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(account_id,character))`);await pool.query(`CREATE TABLE IF NOT EXISTS kekip_avatar_outfits(account_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE,character text NOT NULL,slot smallint NOT NULL CHECK(slot BETWEEN 1 AND 5),name text NOT NULL CHECK(char_length(name) BETWEEN 1 AND 40),appearance jsonb NOT NULL,updated_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(account_id,character,slot),CHECK(character IN ('gece','golge')))`);await pool.query(`CREATE TABLE IF NOT EXISTS kekip_player_profiles (account_id text PRIMARY KEY REFERENCES kekip_football_accounts(id) ON DELETE CASCADE, data jsonb NOT NULL DEFAULT '{}'::jsonb)`);await pool.query(`CREATE TABLE IF NOT EXISTS kekip_friendships (low_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE, high_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE, requested_by text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE, status text NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted')), created_at timestamptz NOT NULL DEFAULT now(), updated_at timestamptz NOT NULL DEFAULT now(), PRIMARY KEY(low_id,high_id), CHECK(low_id<>high_id), CHECK(requested_by IN (low_id,high_id)))`);await pool.query('CREATE INDEX IF NOT EXISTS kekip_friendships_high ON kekip_friendships(high_id)');
+await pool.query(require('./city-identity').schema);
 await pool.query(require('./market-favorites').schema);
 await pool.query(`CREATE TABLE IF NOT EXISTS kekip_admin_grants (
  request_id text PRIMARY KEY, account_id text NOT NULL REFERENCES kekip_football_accounts(id) ON DELETE CASCADE,
@@ -350,7 +351,10 @@ async function registrationAction(db,req,action,b){
    if(adminNames().includes(name))fail('Yönetici kullanıcı adı için bu işlem yapılamaz.',403);
    const accountId=token();await c.query('INSERT INTO kekip_football_accounts(id,username,password_hash) VALUES($1,$2,$3)',[accountId,name,r.rows[0].password_hash]);await AccountHistory.recordAccountEvent(c,accountId,'register');
    await c.query("UPDATE kekip_registration_requests SET status='approved',password_hash=NULL,decided_at=now() WHERE username=$1",[name]);
-  }else await c.query("UPDATE kekip_registration_requests SET status='rejected',decided_at=now() WHERE username=$1",[name]);
+   await c.query('UPDATE city_identities SET account_id=$1 WHERE username=$2 AND account_id IS NULL',[accountId,name]);
+  }else {
+   await c.query('DELETE FROM city_identities WHERE username=$1 AND account_id IS NULL',[name]);
+   await c.query("UPDATE kekip_registration_requests SET status='rejected',decided_at=now() WHERE username=$1",[name]);}
   await c.query('INSERT INTO kekip_admin_audit(username,action) VALUES($1,$2)',[name,action]);
   await c.query('COMMIT');return {ok:true,status:approve?'approved':'rejected'};
  }catch(e){await c.query('ROLLBACK').catch(()=>{});if(e.code==='23505')fail('Bu kullanıcı adı zaten kayıtlı.',409);throw e;}finally{c.release();}
@@ -874,7 +878,9 @@ async function messageAction(db,a,action,b){
  }catch(e){await c.query('ROLLBACK').catch(()=>{});throw e;}finally{c.release();}
 }
 
-function attachAccounts(app,options={}){app.post(['/api/account/:action','/api/football/account/:action'],(req,res,next)=>json({limit:req.params.action==='profile-save'?'64kb':'16kb'})(req,res,next),async(req,res,next)=>{const action=req.params.action;if(req.path.startsWith('/api/football/')&&['list','claim'].includes(action))return next();res.set('Cache-Control','no-store');try{safeRequest(req);const b=req.body||{};if(action==='me'&&!sessionToken(req))return res.json({user:null});if(action==='ui-preferences-read'&&!sessionToken(req))return res.json({username:null,preferences:null});const db=await database();
+function attachAccounts(app,options={}){
+ require('./city-identity').attach(app,{database,safeRequest,throttle,fail,adminNames,passwordHash,verifyPassword,cookie,sessionToken,clearLegacy,options});
+ app.post(['/api/account/:action','/api/football/account/:action'],(req,res,next)=>json({limit:req.params.action==='profile-save'?'64kb':'16kb'})(req,res,next),async(req,res,next)=>{const action=req.params.action;if(req.path.startsWith('/api/football/')&&['list','claim'].includes(action))return next();res.set('Cache-Control','no-store');try{safeRequest(req);const b=req.body||{};if(action==='me'&&!sessionToken(req))return res.json({user:null});if(action==='ui-preferences-read'&&!sessionToken(req))return res.json({username:null,preferences:null});const db=await database();
 if(['admin-registration-list','admin-registration-approve','admin-registration-reject'].includes(action))return res.json(await registrationAction(db,req,action,b));
 if(action==='admin-access-status')return res.json(adminAccessStatus(await getAccount(db,req)));
 if(action.startsWith('admin-'))return res.json(await adminAction(db,req,action,b,options));
@@ -897,7 +903,20 @@ if(action==='ui-preferences-read')return res.json(await readUiPreferences(db,awa
 if(action==='ui-preferences-save')return res.json(await saveUiPreferences(db,await getAccount(db,req),b));
 if(action==='me'){const a=await getAccount(db,req);return res.json({user:a?{username:a.username,onboarded:a.onboarded,isAdmin:adminEligible(a)}:null})}
 if(action==='logout'){const t=sessionToken(req);if(t){await AccountHistory.logoutWithHistory(db,hash(t));options.disconnectSession?.(t);}cookie(res,req,'',0);clearLegacy(res,req);return res.json({ok:true})}
-if(action==='register'||action==='login'){const name=typeof b.username==='string'?b.username.trim().toLowerCase():'',password=b.password;if(!/^[a-z0-9_]{3,24}$/.test(name)||typeof password!=='string'||password.length<10||password.length>128)fail('Kullanıcı adı 3–24 harf/rakam/alt çizgi, şifre 10–128 karakter olmalı.');throttle(req,name);if(inFlight>=4)fail('Sunucu yoğun. Biraz sonra tekrar dene.',429);let a;inFlight++;try{if(action==='register'){
+if(action==='register'||action==='login'){let name=typeof b.username==='string'?b.username.trim().toLowerCase():'';
+ const password=b.password;
+ if(action==='login'&&name.includes('@')){
+  const email=require('./city-identity').address(name);
+  const match=await db.query('SELECT username FROM city_identities WHERE email=$1',[email]);
+  name=match.rows[0]?.username||'!unbound';
+  if(!match.rowCount){
+   throttle(req,'mail:'+hash(email));
+   if(inFlight>=4)fail('Sunucu yoğun.',429);
+   inFlight++;try{await verifyPassword(String(password).slice(0,128),'0'.repeat(32)+':'+'0'.repeat(128));}finally{inFlight--}
+   fail('Kullanıcı adı veya şifre yanlış.',401);
+  }
+ }
+ if(!/^[a-z0-9_]{3,24}$/.test(name)||typeof password!=='string'||password.length<10||password.length>128)fail('Kullanıcı adı 3–24 harf/rakam/alt çizgi, şifre 10–128 karakter olmalı.');throttle(req,name);if(inFlight>=4)fail('Sunucu yoğun. Biraz sonra tekrar dene.',429);let a;inFlight++;try{if(action==='register'){
  if(adminNames().includes(name))fail('Bu kullanıcı adı kullanılamaz.',409);
  const existing=await db.query('SELECT id FROM kekip_football_accounts WHERE username=$1',[name]);
  if(existing.rows.length)fail('Bu kullanıcı adı alınmış.',409);
@@ -913,8 +932,16 @@ if(action==='onboarding-catalog'||action==='onboarding-complete'){
  if(b.username!==a.username)fail('Hesap değişti. Sayfayı yenile.',409);
  const c=await db.connect();try{await c.query('BEGIN');const lock=await c.query('SELECT id FROM kekip_football_accounts WHERE id=$1 AND blocked_at IS NULL FOR UPDATE',[a.id]);if(!lock.rows.length)fail('Hesap erişimi kapalı.',403);const prior=await Wardrobe.readSaved(c,a.id);if(prior){await c.query('COMMIT');return res.json({ok:true,alreadyCompleted:true});}
  const eligible=Wardrobe.collection(b.character).items.filter(i=>i.onboardingEligible&&i.chestOnly!==true).map(i=>i.id);
- const appearance=Wardrobe.validate(b.character,{...b.draft,background:null},eligible);
+ const draft=b.cityStarter===true?require('./city-starter')(b.character):b.draft;
+ const appearance=Wardrobe.validate(b.character,{...draft,background:null},eligible);
  const chosen=[...new Set(Object.values(appearance.items).filter(Boolean))];
+ if(b.cityStarter===true){
+  const wardrobe=require('./home-wardrobe'),ch=b.character;
+  const style=ch==='gece'?'bunsNatural':'naturalLayers',gift='avatar.'+ch+'.hair.'+style;
+  const look=wardrobe.cleanLook(ch,{...wardrobe.defaults(),hair:{style,color:'original'}},[gift]);
+  const saved=await c.query('INSERT INTO kekip_home_wardrobe(account_id,character,look) VALUES($1,$2,$3::jsonb) ON CONFLICT DO NOTHING',[a.id,ch,JSON.stringify(look)]);
+  if(saved.rowCount)chosen.push(gift);
+ }
  await c.query('INSERT INTO kekip_cosmetic_inventory(account_id,item_id) SELECT $1,unnest($2::text[]) ON CONFLICT(account_id,item_id) DO NOTHING',[a.id,chosen]);
  await c.query('INSERT INTO kekip_modular_avatars(account_id,character,appearance) VALUES($1,$2,$3::jsonb)',[a.id,b.character,JSON.stringify(appearance)]);
  await c.query('COMMIT');return res.json({ok:true,appearance});
