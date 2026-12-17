@@ -993,11 +993,56 @@
       "loop": false,
       "event": "Envanter / eşya bırakma",
       "category": "Envanter / eşya bırakma"
+    },
+    {
+      "id": "U108",
+      "name": "Pop Sounds — pop8.wav",
+      "author": "EZduzziteh",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/pop-sounds-0",
+      "originalFile": "pop8.wav",
+      "logicalPath": "/party-lab/audio/round10-u108.wav",
+      "sha256": "cd3aba60c291ad8491dc5f21f3ff1bdd4ab2c575952562566ec1dc0f61fb5f87",
+      "size": 18308,
+      "duration": 0.103,
+      "truePeakDb": -3.3,
+      "category": "Arayüz / Eşya",
+      "event": "ui.select",
+      "existing": false,
+      "selection": "approved-pack representative"
+    },
+    {
+      "id": "A102",
+      "name": "80 CC0 RPG SFX — item_coins_03.ogg",
+      "author": "rubberduck",
+      "license": "CC0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "originalFile": "item_coins_03.ogg",
+      "logicalPath": "/party-lab/audio/round10-a102.ogg",
+      "sha256": "cd89cae2221ab5e911f93c208e8b905290f695eea3b1830bc9012cc46f6c047b",
+      "size": 24878,
+      "duration": 0.48,
+      "truePeakDb": -1.6,
+      "category": "Aktivite / Ticaret",
+      "event": "trade.buy",
+      "existing": false,
+      "selection": "approved-pack representative"
     }
   ],
-  "held": [
-    "H103",
-    "U108",
-    "A102"
-  ]
+  "held": [],
+  "playableAssets": 66,
+  "packResolution": {
+    "H103": {
+      "representative": "R5-05",
+      "reason": "Later per-file approval supersedes pack-wide choices"
+    },
+    "U108": {
+      "representative": "U108",
+      "originalFile": "pop8.wav"
+    },
+    "A102": {
+      "representative": "A102",
+      "originalFile": "item_coins_03.ogg"
+    }
+  }
 }
