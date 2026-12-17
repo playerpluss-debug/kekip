@@ -78,7 +78,7 @@ function createCdnMiddleware(root,enabled=process.env.KEKIP_CDN_ENABLED==='true'
      if(!digest)return next();
      res.set('Cache-Control','no-store');
      const versioned=manifest.contentAddressed?'/media-v1/'+digest+p:manifest.files[p][2];
-     return res.redirect(302,manifest.origin+(typeof versioned==='string'&&/^\/media-v1\/[a-f0-9]{64}\//.test(versioned)&&versioned.slice(75)===p.slice(1)?versioned:p));
+     return res.redirect(302,manifest.origin+(typeof versioned==='string'&&/^\/media-v1\/[a-f0-9]{64}\//.test(versioned)&&versioned==='/media-v1/'+digest+p?versioned:p));
    }catch{return next();}
  };
 }
