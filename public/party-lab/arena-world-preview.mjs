@@ -3,10 +3,10 @@ import {createGameClock} from './crown-game-clock.mjs?v=63';
 import {frameBudget,adaptiveScale} from './crown-frame-budget.mjs?v=58';
 import {createArrivalCard} from './crown-arrival.mjs?v=festival1';
 import {connectionNotice,updateHallConnection,lazyHall} from './crown-link.mjs?v=79';
-import {direct} from './kekipoly-director.mjs?v=showtime1';
+import {direct} from './kekipoly-director.mjs?v=stageui1';
 import {kingdom} from './kekipoly-stage.mjs?v=midnight1';
 import {createBoardOcclusion,meshOccluder} from './arena-world-occlusion.mjs?v=1';
-import {mountBoardSocial} from './arena-world-social.mjs?v=midnight1';
+import {mountBoardSocial} from './arena-world-social.mjs?v=stageui1';
 import {createIceHall} from './arena-world-ice.mjs?v=atelier2';
 import {createBalanceHall} from './arena-world-balance.mjs?v=atelier2';
 import {createGlassHall} from './arena-world-glass.mjs?v=atelier2';
@@ -15,7 +15,7 @@ import {createTimingHall} from './arena-world-timing.mjs?v=atelier2';
 import {createLengthHall} from './arena-world-length.mjs?v=atelier2';
 import {createColorHall} from './arena-world-color.mjs?v=atelier2';
 import {createReflexHall} from './arena-world-reflex.mjs?v=atelier2';
-import {crownUI,colors,zone,zones} from './crown-ui.mjs?v=clearboard1';
+import {crownUI,colors,zone,zones} from './crown-ui.mjs?v=stageui1';
 import {drawCrownTile} from './crown-tile-art.mjs?v=1';
 import {raceStage} from './crown-stage.mjs?v=showtime1';
 import {createCrownWorld} from './crown-world.mjs?v=clearboard1';
@@ -268,8 +268,8 @@ $('focus-stop').onclick=focusStop;$('overview').onclick=overview;function zoom(f
 let previewRound=null,previewPending=null;
 function showHallPreview(s){
  if(!s.intro)return;
- const previewKey=s.matchId+':'+s.intro.round+':'+s.intro.kind;if(previewKey===previewRound)return;
- const {kind,round}=s.intro,card=document.querySelector('.kp-intro-card');
+ const previewKey=s.matchId+':'+s.intro.round+':'+s.intro.kind;if(previewKey===previewRound&&document.querySelector('.kp-intro-visual .hall-preview'))return;
+ const {kind,round}=s.intro,card=document.querySelector('.kp-intro-visual');
  if(!card)return;
  previewRound=previewKey;
  const hall={reflex:reflexHall,color:colorHall,length:lengthHall,timing:timingHall,luck:luckHall,glass:glassHall,balance:balanceHall,ice:iceHall}[kind];
@@ -288,7 +288,7 @@ function showHallPreview(s){
   renderer.render(hall.preview(),cam);
   canvas.getContext('2d').drawImage(renderer.domElement,0,renderer.domElement.height-h,w,h,0,0,600,200);
   card.prepend(canvas);
- }catch(err){canvas.remove();console.warn('Salon önizlemesi',err)}
+ }catch(err){previewRound=null;canvas.remove();console.warn('Salon önizlemesi',err)}
  finally{renderer.setViewport(old)}
 }
 if(syncMode){iceHall=lazyHall('ice',()=>createIceHall(T,{host:$('ice-panel'),input:(id,seq,x,z,run,jump,push,done)=>network?.requestIceInput(id,seq,x,z,run,jump,push,done),getPawn:slot=>network?.getPawn(slot),getActor:slot=>network?.getActor(slot)}));balanceHall=lazyHall('balance',()=>createBalanceHall(T,{host:$('balance-panel'),input:(id,seq,x,z,run,jump,done)=>network?.requestBalanceInput(id,seq,x,z,run,jump,done),getPawn:slot=>network?.getPawn(slot),getActor:slot=>network?.getActor(slot)}));glassHall=lazyHall('glass',()=>createGlassHall(T,{host:$('glass-panel'),input:(...args)=>network?.requestGlassInput(...args),getPawn:slot=>network?.getPawn(slot),getActor:slot=>network?.getActor(slot)}));luckHall=lazyHall('luck',()=>createLuckHall(T,{host:$('luck-panel'),move:(id,turn,x,z,done)=>network.requestLuckMove(id,turn,x,z,done),choose:(id,turn,button,done)=>network.requestLuckChoose(id,turn,button,done),getPawn:slot=>network?.getPawn(slot),getActor:slot=>network?.getActor(slot)}));timingHall=lazyHall('timing',()=>createTimingHall(T,{host:$('timing-panel'),press:(id,question,done)=>network.requestTiming(id,question,done),getPawn:slot=>network?.getPawn(slot),getActor:slot=>network?.getActor(slot)}));lengthHall=lazyHall('length',()=>createLengthHall(T,{host:$('length-panel'),choose:(id,choice,done)=>network.requestLength(id,choice,done),getPawn:slot=>network?.getPawn(slot),getActor:slot=>network?.getActor(slot)}));colorHall=lazyHall('color',()=>createColorHall(T,{host:$('color-panel'),choose:(id,question,choice,done)=>network.requestColor(id,question,choice,done),getPawn:slot=>network?.getPawn(slot),getActor:slot=>network?.getActor(slot)}));reflexHall=lazyHall('reflex',()=>createReflexHall(T,{host:$('reflex-panel'),press:(id,attempt,done)=>network.requestReflex(id,attempt,done),getPawn:slot=>network?.getPawn(slot),getActor:slot=>network?.getActor(slot)}));const stage=raceStage(T,scene,nodes,{legacyDecor:!liveMatch});propertyView=stage;if(liveMatch)gameClock=createGameClock();if(liveMatch)routeChoice=createRouteChoice(T,{scene,camera,controls,canvas:renderer.domElement,nodes,routeBetweenStops:crownRouteBetweenStops,send:(action,extra,done)=>network?.requestProperty(action,extra,done)});economyUI=crownUI({focus:n=>network.lookAt(n),host:$('economy-panel'),shopHost:$('crown-shop'),nodes,send:(action,extra,done)=>network.requestProperty(action,extra,done)});marker.visible=false;for(const id of ['step','board-actor','gait','building-level'])$(id).disabled=true;$('roll-dice').disabled=true;$('actor-status').textContent='Çok oyunculu maç · karakterler hazırlanıyor';$('dice-status').textContent='Odaya bağlanılıyor…';import('./arena-world-sync.mjs?v=showtime1').then(m=>{network=m.mountBoardSync({T,renderer,scene,nodes,routeBetweenStops:(a,b,u)=>liveMatch?crownRouteBetweenStops(a,b,u):a.next===b.id?routeBetweenStops(a,b,u):{x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u},controls,camera,room:new URLSearchParams(location.search).get('room'),token:sessionStorage.getItem('arena-world-lab-token')||'',onState:s=>{linkNotice.update(s);if(!s.chatEvent)arrivalCard.update(s);if(!s.connected){gameClock?.hide();routeChoice?.hide();previewPending=null;economyUI?.hideShop();economyUI?.update(s);presentation?.update(s);$('roll-dice').disabled=true;$('dice-status').textContent=s.error||'Bağlantı bekleniyor';social.update(s);updateHallConnection(s,[reflexHall,colorHall,lengthHall,timingHall,luckHall,glassHall,balanceHall,iceHall]);audit.network={...s};return}presentation?.update(s);social.update(s);if(s.chatEvent)return;if(s.phase!=='moving'||s.motion?.fork?.chosen)routeChoice?.hide();if(s.intro)previewPending=s;else previewPending=null;audit.network={...s};if(s.economy?.race){stage.state(s);$('test-notice').textContent='Taç Yarışı'}economyUI.update(s);updateHallConnection(s,[reflexHall,colorHall,lengthHall,timingHall,luckHall,glassHall,balanceHall,iceHall]);document.body.classList.toggle('reflex-active',!!(s.reflex||s.color||s.length||s.timing||s.luck||s.glass||s.balance||s.ice));$('roll-dice').disabled=!!s.opening||!s.connected||s.phase!=='await-roll'||s.activeSlot!==s.you;$('dice-status').textContent=s.error||(!s.connected?'Bağlantı bekleniyor':s.phase==='minigame-pending'?'Mini oyun bekleniyor':s.phase==='finished'?'Maç tamamlandı':s.phase==='property-action'?'Durak etkinliği':s.phase==='moving'?('Oyuncu '+(s.activeSlot+1)+' · Hamle yapıyor'):s.activeSlot===s.you?'Sıra sende':'Sıra oyuncu '+(s.activeSlot+1));const active=s.players.find(p=>p.slot===s.activeSlot),me=s.players.find(p=>p.slot===s.you);$('stop-name').textContent='Tur '+(s.round||1)+(s.maxRounds?' / '+s.maxRounds:'')+' · '+(active?(active.slot===s.you?'Sıra sende':active.name||'Oyuncu '+(active.slot+1)):s.phase==='finished'?'Maç tamamlandı':'Mini oyun');$('stop-detail').textContent=me?'Konumun: '+(zones[zone(me.node)]+' #'+me.node):'Bağlantı bekleniyor';}});audit.network=network.stats;$('focus-stop').onclick=()=>{if(routeChoice?.active)routeChoice.frame(false);else network.focus();};$('overview').onclick=()=>{if(routeChoice?.active)routeChoice.frame(true);else{network.overview();overview();}};}).catch(e=>{$('roll-dice').disabled=true;$('dice-status').textContent='Maç bağlantısı kurulamadı';linkNotice.update({connected:false,linkStopped:true});console.warn(e);});}

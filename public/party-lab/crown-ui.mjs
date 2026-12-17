@@ -1,5 +1,5 @@
 import {routePath} from './crown-routes.mjs?v=aurora2';
-import {createLiveHud} from './crown-live-hud.mjs?v=midnight1';
+import {createLiveHud,hallActive} from './crown-live-hud.mjs?v=stageui1';
 import {cardDetails,merchantQuote} from './crown-card-details.mjs?v=midnight1';
 export const zones=['Korsan Sahili','Büyülü Orman','Buz Vadisi','Kraliyet Krallığı','Volkan Diyarı','Kayıp Tapınak'];
 export const zone=id=>Math.floor((id-1)*6/44);
@@ -62,8 +62,8 @@ export function crownUI({host,shopHost,send,nodes,focus}){
   const e=s.economy;lastState=s;
   const modern=!!e?.branching&&s.phase!=='finished',context=[s.matchId,s.turn,s.phase,s.you].join(':');
   if(guideContext!==context||!s.connected){guideVisible=false;guideContext=context;}
-  if(!modern||!s.connected||s.opening||s.phase==='minigame-pending')hud?.hide();
-  host.hidden=!e?.race||!!s.opening||s.phase==='minigame-pending'||(modern&&!s.connected);
+  if(!modern||!s.connected||s.opening||hallActive(s)||s.phase==='minigame-pending'){guideVisible=false;hud?.hide();}
+  host.hidden=!e?.race||!!s.opening||hallActive(s)||s.phase==='minigame-pending'||(modern&&!s.connected);
   if(host.hidden){renderKey=null;forkPanel=rolling=clock=null;if(shopKey!==null||!shopHost?.hidden)hideShop();return;}
   const nextRender=economyRenderKey(s);
   if(!force&&nextRender===renderKey){if(modern)host.hidden=!guideVisible;return;}

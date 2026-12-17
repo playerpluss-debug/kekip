@@ -4,6 +4,8 @@ import {score} from './kekipoly-score.mjs?v=midnight1';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs?v=midnight1';
 
+import {awardRows,awardStat} from './crown-award-rows.mjs?v=stageui1';
+
 export function direct(T,scene,camera){
  const audio=score(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const awards=document.createElement('section');awards.className='kp-awards';awards.hidden=true;document.body.append(awards);
@@ -11,14 +13,21 @@ export function direct(T,scene,camera){
  function showAwards(s,r){
   awards.hidden=!r?.awards;
   document.body.classList.toggle('kp-paying',!awards.hidden);
-  if(awards.hidden||awardId===r.id)return;
-  awardId=r.id;awards.replaceChildren();
-  for(const [i,a] of r.awards.entries()){
-   const row=document.createElement('div'),name=document.createElement('strong'),ka=document.createElement('b'),bonus=document.createElement('span');
-   row.style.setProperty('--award-delay',i*55+'ms');row.dataset.mine=String(a.slot===s.you);name.textContent=(i+1)+'. '+(s.players.find(p=>p.slot===a.slot)?.name||'Oyuncu '+(a.slot+1));
-   ka.textContent='+'+a.ka+' KA';bonus.textContent=a.bonus||'—';const score=r.ranking[i],stat=document.createElement('small');
-   stat.textContent=score.hits!=null?score.hits+' isabet':score.correct!=null?score.correct+' doğru':score.totalErrorMs!=null?score.totalErrorMs+' ms sapma':score.falls!=null?score.falls+' düşüş':score.eliminatedMs!=null?(score.eliminatedMs/1000).toFixed(1)+' sn':score.eliminatedTurn!=null?score.eliminatedTurn+'. hamle':'';
-   name.append(stat);row.append(name,ka,bonus);awards.append(row);
+  if(awards.hidden){awardId=null;return;}
+  const key=JSON.stringify([s.matchId,r.id,r.round,r.awards,r.ranking,s.players.map(p=>[p.slot,p.name])]);
+  if(awardId===key)return;
+  awardId=key;awards.replaceChildren();awards.setAttribute('aria-label','Mini oyun sıralaması ve ödüller');
+  const header=document.createElement('header'),heading=document.createElement('strong'),personal=document.createElement('span');
+  const rows=awardRows(r),mine=rows.find(a=>a.slot===s.you);
+  heading.textContent='Tur ödülleri';personal.textContent=mine?(mine.rank==null?'':mine.rank+'. sıra · ')+'+'+mine.ka+' KA'+(mine.bonus?' · '+mine.bonus:''):'';
+  header.append(heading,personal);awards.append(header);
+  for(const [i,a] of rows.entries()){
+   const row=document.createElement('div'),name=document.createElement('strong'),ka=document.createElement('b'),bonus=document.createElement('span'),face=document.createElement('i');
+   row.style.setProperty('--award-delay',i*55+'ms');row.dataset.mine=String(a.slot===s.you);row.dataset.rank=String(a.rank??'');face.className='kp-award-face';
+   face.style.setProperty('--portrait','var(--face-'+a.slot+',none)');face.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][a.slot]);
+   name.textContent=(a.rank==null?'':a.rank+'. ')+(s.players.find(p=>p.slot===a.slot)?.name||'Oyuncu '+(a.slot+1));
+   ka.textContent='+'+a.ka+' KA';bonus.textContent=a.bonus||'—';const stat=document.createElement('small');stat.textContent=awardStat(a.score);
+   name.append(stat);row.append(face,name,ka,bonus);awards.append(row);
   }
  }
  let podium=null,finalPodium=null,finalResult=null,result=null,paidRound=null,connected=false,matchId=null,seedFrame=false;

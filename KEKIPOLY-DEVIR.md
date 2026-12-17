@@ -43,3 +43,10 @@ Başlangıç sürümü `fed50f9e` (Gece Karnavalı). Hedef dal `main`. Yayını 
 `node --test test/crown-*.test.* test/arena-world-*.test.*` ile 224 test geçti. 2, 4, 6 ve 8 istemcili Socket.IO senaryoları ve aynı cama atlayan sekiz oyuncu dahil. Mobil Refleks sinyali 275 piksel ölçüldü. Chromium ile masaüstü, telefon oranı, altı bölge, tüccar, gerçek rigler, salonlar ve final incelendi. `scripts/kekipoly-halls.cjs` iki modelin ayak hizasını ve pozdan çıkışı, ayrıca gerçek sonuç panelini ve temsili ekran sınırlarını sınar. `scripts/arena-world-live-browser.cjs` 18 mağaza modelini üç ekran boyutunda denetler.
 
 Fiziksel telefon, gerçek internet gecikmesi, tüm kayıtlı kıyafetler, kulaklıkla ses dengesi ve uzun süreli insanlı oyun dengesi ayrıca değerlendirilmeli. Tarayıcıda yazılımsal WebGL kullanıldı. Bu kontroller manuel yayını veya GitHub Actions sonucunu doğrulamaz.
+
+# KEKIPOLY · Sahne Arayüzü · 17 Aralık 2026
+- Hazırlık sahnesinde görsel, başlık, ödül, oyuncular, geri sayım ve hazır düğmesi ayrı grid bölgelerinde. Görsel üretilemezse simge gösterilir; dar ve yatay ekran için ayrı düzen var.
+- Hazır isteği sunucu durumu onaylanana kadar kilitli; hata mesajı sayaç tarafından ezilmez. Eşya seçimi katalog kimliği değil yuva indeksini kullanır, hedef menzili sunucu listesinden doğrulanır.
+- HUD salonlara girildiğinde gizlenir. Oyuncu şeridi kaydırma konumunu korur; telefonlarda yatay kaydırılabilir. Portre yoksa numara yerine özgün siluet kullanılır.
+- Tur ödülleri koltuk kimliği ile doğru sonuçla eşleştirilir; gerçek sıra, KA ve varsa bonus, kişisel ödül özeti ve portre görünür. Sunucu oyun ve ekonomi sistemi değiştirilmedi.
+- Odaklı 37 test başarılı (HUD, rota, saat, tüccar, can, ekonomi, salon ve ödül eşlemesi). Bu ortamda tarayıcı görsel doğrulaması ve tam canlı maç yapılmadı. Geniş testte race testi yerel eksik modül nedeniyle çalıştırılamadı. Render deploy yapılmadı.

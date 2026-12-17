@@ -387,3 +387,79 @@ body.live-arena.reflex-active :is(#balance-panel,#ice-panel) :is(.glass-actions 
  body.live-arena.reflex-active #color-panel:not([data-phase=results]) h2{font-size:13px}
  body.live-arena.reflex-active #length-panel:not([data-phase=results]) .length-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Stage UI: disjoint layout regions even when the preview is unavailable. */
+body.live-arena .kp-intro .kp-intro-card{
+ grid-template: "visual headline" auto "visual prize" auto "roster roster" auto "status status" auto "ready ready" auto / minmax(0,1.1fr) minmax(0,1fr);
+ width:min(850px,100%);padding:clamp(10px,2vw,24px);border:1px solid #b88ce859;border-radius:24px;
+ background:linear-gradient(145deg,#312346f5,#1a142cf5);gap:10px 18px;
+}
+body.live-arena .kp-intro .kp-intro-card::before{content:none}
+body.live-arena .kp-intro .kp-intro-visual{
+ grid-area:visual;position:relative!important;display:grid;place-items:center;align-self:stretch;min-height:120px;width:100%;
+ overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 50% 30%,#775092,#211931 78%);border:1px solid #d9adff79;
+}
+body.live-arena .kp-intro .kp-intro-visual .kp-intro-icon{display:grid;place-items:center;grid-area:1/1;margin:0;width:76px;height:76px;font-size:44px;border-radius:20px}
+body.live-arena .kp-intro .kp-intro-visual:has(.hall-preview) .kp-intro-icon{visibility:hidden}
+body.live-arena .kp-intro .kp-intro-visual .hall-preview{grid-area:1/1;width:100%;height:100%;min-height:120px;max-height:220px;border:0;border-radius:0;object-fit:contain}
+body.live-arena .kp-intro .kp-intro-headline{grid-area:headline;align-self:end;text-align:left;justify-items:start}
+body.live-arena .kp-intro .kp-intro-headline h2{margin:0;color:#fff1dc}
+body.live-arena .kp-intro .kp-intro-headline p{margin:0;color:#ebdefa}
+body.live-arena .kp-intro .kp-prize{grid-area:prize;justify-self:start;align-self:start}
+body.live-arena .kp-intro .kp-intro-roster{grid-area:roster;grid-template-columns:repeat(4,minmax(0,1fr))}
+body.live-arena .kp-intro .kp-intro-info{grid-area:status;min-height:2.6em;display:grid;place-items:center;text-wrap:balance}
+body.live-arena .kp-intro .kp-ready{grid-area:ready;height:46px;min-height:46px;transform:none!important;translate:none!important;scale:1!important}
+body.live-arena .kp-intro .kp-ready[aria-pressed=true]{background:#296b59;color:#c6ffe6;border-color:#82e6be}
+body.live-arena :is(.kp-intro-seat,.kp-hud-seat-number,.kp-award-face){
+ background-color:var(--seat-color,#694b8c);background-image:var(--portrait,none),radial-gradient(circle at 50% 33%,#fff2 0 18%,#f5e2f7 19% 25%,transparent 26%),radial-gradient(ellipse at 50% 100%,#e6d3ed 0 33%,transparent 34%)!important;background-size:cover!important;background-position:center!important;
+}
+body.live-arena .kp-hud-roster{display:flex;flex-direction:column;overflow:hidden;max-height:calc(100dvh - 240px)}
+body.live-arena .kp-hud-seats{display:grid;gap:4px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:2px}
+body.live-arena .kp-hud-seat{grid-template-columns:28px minmax(0,1fr) 19px}
+body.live-arena .kp-hud-seat-number{width:28px;height:28px}
+body.kp-paying .kp-awards:not([hidden]){background:#1c132df5;border:1px solid #d1a5fa66;padding:8px;max-height:37dvh;gap:5px}
+.kp-awards>header{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 6px;color:#ffe6af}
+.kp-awards>header span{color:#b5f4dd;text-align:right}
+body.kp-paying .kp-awards>div{grid-template-columns:28px minmax(0,1fr) auto minmax(44px,25%);gap:6px}
+.kp-award-face{display:block;width:28px;height:28px;border-radius:50%;border:1px solid #e6c8ff66}
+body.kp-paying .kp-awards>div[data-rank="1"]{background:linear-gradient(115deg,#704626,#4e2d4b);border-color:#ffe0a0}
+.kp-awards strong small{margin:0;display:block;overflow:hidden;text-overflow:ellipsis}
+.kp-awards>div>span{overflow-wrap:anywhere;line-height:1.15}
+@media(max-width:650px) and (min-aspect-ratio:1/1){
+ body.live-arena .kp-intro .kp-intro-card{gap:5px 10px}
+}
+@media(max-width:650px) and (max-aspect-ratio:1/1){
+ body.live-arena .kp-intro .kp-intro-card{grid-template:"visual" auto "headline" auto "prize" auto "roster" auto "status" auto "ready" auto / minmax(0,1fr);gap:7px;padding:10px}
+ body.live-arena .kp-intro .kp-intro-visual .hall-preview{height:clamp(90px,20dvh,160px);min-height:0}
+ body.live-arena .kp-intro .kp-intro-visual{min-height:90px}
+ body.live-arena .kp-intro .kp-intro-roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.live-arena .kp-intro .kp-intro-headline{justify-items:center;text-align:center}
+ body.live-arena .kp-intro .kp-prize{justify-self:center}
+}
+@media(max-height:510px) and (min-aspect-ratio:13/10){
+ body.live-arena .kp-intro .kp-intro-card{grid-template:"visual headline" auto "visual prize" auto "roster status" auto "roster ready" auto / minmax(0,1.05fr) minmax(0,1fr);gap:4px 10px;padding:8px}
+ body.live-arena .kp-intro .kp-intro-visual{min-height:75px}
+ body.live-arena .kp-intro .kp-intro-visual .hall-preview{height:clamp(75px,29dvh,130px);min-height:0}
+ body.live-arena .kp-intro .kp-intro-roster{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.live-arena .kp-intro .kp-ready{height:40px;min-height:40px}
+}
+@media(max-width:650px){
+ body.live-arena .kp-hud-roster{max-height:none;gap:3px}
+ body.live-arena .kp-hud-seats{grid-auto-flow:column;grid-auto-columns:112px;grid-template-columns:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity}
+ body.live-arena .kp-hud-seat{scroll-snap-align:start;grid-template-columns:22px minmax(0,1fr) 13px;gap:3px}
+ body.live-arena .kp-hud-seat-number{width:22px;height:22px}
+ body.live-arena .kp-hud-goals{top:207px}
+ body.kp-paying .kp-awards>div{grid-template-columns:23px minmax(0,1fr) auto minmax(44px,24%)}
+ .kp-award-face{width:23px;height:23px}
+}
+@media(max-height:500px) and (min-width:651px){
+ body.live-arena .kp-hud-roster{max-height:43dvh}
+ body.live-arena .kp-hud-seats{grid-template-columns:repeat(2,128px)}
+}
+/* Preserve projected route-button coordinates; hover only changes luminance. */
+body.live-arena .kp-route-marker:is(:hover,:active,:focus-visible){transform:translate(-50%,-50%)!important;translate:none!important;scale:1!important}
+@media(max-width:650px) and (min-height:540px){
+ body.live-arena:has(#crown-arrival:not([hidden])) .kp-hud-roster{visibility:visible}
+ body.live-arena #crown-arrival{top:203px}
+ body.live-arena:has(#crown-arrival:not([hidden])) .kp-hud-goals{visibility:hidden}
+}
