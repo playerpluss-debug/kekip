@@ -59,3 +59,11 @@ export function combatPairFrame({dx,dz,viewX,viewZ,aspect=1.6,progress=0,distanc
  const zoom=close?Math.min(40,Math.max(distance,fit)):Math.min(30,Math.max(distance,11+Math.min(span,16)*.28));
  return {nx,nz,mix,distance:zoom,close,elevation:close?.62:.68};
 }
+
+// Explicit inspection glides are time-based, independent of render FPS.
+export function inspectionGlide(elapsed,distance,reduced=false){
+ const span=Number.isFinite(distance)?Math.max(0,distance):0;
+ const duration=reduced?0:Math.max(280,Math.min(520,280+span*4));
+ const u=duration===0?1:Math.max(0,Math.min(1,(Number.isFinite(elapsed)?elapsed:0)/duration));
+ return {duration,weight:u*u*(3-2*u),done:u>=1};
+}

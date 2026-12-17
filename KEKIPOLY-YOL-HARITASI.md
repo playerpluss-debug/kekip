@@ -32,7 +32,8 @@ Yeni hedef: önce mevcut deneyimi tamamlamak; daha sonra yeni özgün 3D mini oy
 - [x] Sabit tohumlu sentetik tahta ölçümü (2/4/6/8 kişi × 5/10/15 tur, 600 tahta hamlesi). Her işlemden sonra manuel bitirmeyen test politikası, 12 senaryonun toplamında 16.427,2 sn → 6.472,2 sn; mini oyun süreleri hariç. Aynı fiyat, ödül, işlem sayısı ve final oyuncu durumları. Bu gerçek maç süresi tahmini değil; hızlı manuel bitiren oyuncular için fark daha küçüktür. Betik: `node scripts/kekipoly-tempo-audit.mjs`.
 - [ ] Gerçek maçlarda ilk taç süresi, KA dağılımı, lider/sonuncu farkı, tekrar doğma, eşya hasarı ve mağaza alım oranını ölç. Kanıt olmadan fiyat/ödül değişikliği yok.
 - [x] Boşta bekleyen oyuncuya eşya ve güncel hedef menzili inceleme, aktif sıraya kadar kalan hamleler, taç için en kısa yürüyüş ve can bedelsiz alternatif, bakiye ve rakip tuzakları; yalnız kendi zarından önce açık komut.
-- [ ] Planlama araçlarını gerçek insanlı maçta dene; oyuncu kontrolü açıkken kamera kendiliğinden çalınmasın.
+- [x] Rakip turunda elle harita/taç/karakter inceleme, rakip zarı ve durak geçişinde korunur; Takip et ile aktif oyuncuya dön; kendi sıranda otomatik takip ve rota seçim önceliği.
+- [ ] Planlama ve kamera araçlarını gerçek insanlı maçta, fiziksel telefon ve masaüstünde dene.
 - Eylem bloke olduğunda neden, kalan süre veya karşı hamle anlaşılır. Çevrimdışı koltuk ve maç sonu ayrılma/rövanş UX.
 - İlk oyuncu için kısa interaktif öğretici ve durak işaretleri. Kapsamlı tek turluk alıştırma; botlu tam maç ancak temel akış doğrulandıktan sonra.
 
@@ -45,7 +46,8 @@ Yeni hedef: önce mevcut deneyimi tamamlamak; daha sonra yeni özgün 3D mini oy
 - Gece/Gölge rig ve kozmetikleri korunur; ayak temasları, dönüş, root-motion, hız/koşu, zıplama, düşme ve toparlanma tutarlılığı.
 - Sunucu yetkisini bozmayan sunumsal savrulma, kontrollü ragdoll-benzeri tepki, temas yönü ve mesafe, hedef/karşı hamle, kalkan, hasar, doğuş ve şifa. Görsel temas ve ses aynı anda.
 - 18 eşya: silüet, 3D model, doğru el/ayak yerleşimi, fırlatma izi, temas ve ses. Bölgesel tüccarlarla özgün karşılama/alışveriş sahnesi; mevcut fiyat ve stok politikası korunur.
-- Takip kamerası, kısa olay çekimi, iki oyuncunun aynı kadraja sığması, bina saydamlığı, manuel odak, motion-reduction ve stabil HUD. Zar, taç, sonuç ve final koreografileri.
+- [x] Manuel taç/durak/oyuncu/genel görünüm arasında 280–520 ms geçiş, kesilen olay çekiminde eski konuma sıçramama, boşta/zar/varışta 360 ms takip geçişi; yürüyüşte oyuncu kadraj dışındaysa anında kurtarma; azaltılmış hareket tercihinde doğrudan konum.
+- [ ] Takip kamerası ve iki oyuncunun aynı kadraja sığması, bina saydamlığı, manuel odak, motion-reduction ve stabil HUD için cihaz kabulü. Zar, taç, sonuç ve final koreografileri.
 - Ses karışımını fiziksel kulaklıkta test et; ortam, hareket, darbe, eşya, taç, mini oyun ve final ayrı seviyeler.
 
 ## 5. Beş mevcut mini oyunun son kalite turu (P1)

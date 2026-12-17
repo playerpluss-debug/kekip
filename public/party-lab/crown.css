@@ -429,3 +429,7 @@ dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border
 .kp-hud-plan [aria-pressed=true]{outline:2px solid #ffdc8a}
 @media(max-width:650px){.kp-live-hud .kp-hud-plan-toggle{font-size:11px;min-height:30px}.kp-hud-wait{font-size:10px}}
 @media(pointer:coarse){.kp-live-hud .kp-hud-plan-toggle{min-height:36px}}
+
+/* Explicit return from a manual camera view. Hidden in automatic/route mode. */
+#follow-active{color:#ffe2a5;border-color:#d9b873;background:#39234ded}
+#follow-active[hidden],.kp-route-active #follow-active{display:none!important}

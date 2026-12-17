@@ -2,8 +2,8 @@ import {seatName} from './crown-names.mjs';
 import {openingShot,openingGroupFrame} from './crown-opening-shot.mjs?v=1';
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {bindBoardConnection} from './crown-link.mjs?v=43';
-import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose,combatPairFrame} from './crown-camera.mjs?v=showtime1';
-import {nextFollowMode,liveFollowMode,insideFollowFrame} from './crown-camera-follow.mjs?v=83';
+import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose,combatPairFrame,inspectionGlide} from './crown-camera.mjs?v=cam2';
+import {cameraFollowContext,nextFollowMode,liveFollowMode,insideFollowFrame,shouldRescueFollow} from './crown-camera-follow.mjs?v=cam2';
 import {createBoardDice} from './arena-world-dice.mjs?v=starlight1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {loadBoardActor} from './arena-world-actor.mjs?v=contact1';
@@ -65,7 +65,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  const gestures=new Map();let landingCue=null,cardCue=null,crownCue=null;
  const reachPoint=new T.Vector3();
  const followGoal=new T.Vector3(),followEye=new T.Vector3(),followOffset=new T.Vector3(),eventGoal=new T.Vector3(),eventEye=new T.Vector3(),followHead=new T.Vector3(),followFeet=new T.Vector3();
- let manualAt=-Infinity,manualDragging=false;
+ let manualAt=-Infinity,manualDragging=false,manualGlide=null,reacquireAt=-Infinity;
  const tokens=new Map(),dice=createBoardDice(T,scene),byId=new Map(nodes.map(n=>[n.id,n]));
  const root=new T.Group();root.name='Synchronized board seats';scene.add(root);
  const sphere=new T.SphereGeometry(.33,16,12),body=new T.CapsuleGeometry(.29,.43,5,12),base=new T.CylinderGeometry(.41,.46,.12,24);
@@ -73,11 +73,12 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  let secondDie=null,cut=null,observed=null;
  function resetShot(){
   if(!cut)return;
-  camera.position.copy(cut.pos);controls.target.copy(cut.target);cut=null
+  // Keep the current eye when the event is interrupted; following rebases from it.
+  cut=null
  }
  controls.addEventListener('start',resetShot);
  let socket,unbindConnection,state=null,received=0,connected=false,activeRoll=null,rollClock=0,focus='off',closed=false,introCamera=null,introDone=!room,introWait=null,finalStartedAt=null;const reduceMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;const stopIntro=()=>{if(!state||state.opening)return;introDone=true;introCamera=null;};controls.addEventListener('start',stopIntro);
- const manualCamera=()=>{if(controls.kpRouteActive)return;manualDragging=true;focus='off';manualAt=performance.now();framing=1;};
+ const manualCamera=()=>{if(controls.kpRouteActive)return;manualDragging=true;manualGlide=null;focus='off';manualAt=performance.now();framing=1;};
  const endManualCamera=()=>{if(!manualDragging)return;manualDragging=false;manualAt=performance.now();};
  controls.addEventListener('start',manualCamera);controls.addEventListener('end',endManualCamera);window.addEventListener('blur',endManualCamera);
  const stats={connected:false,transport:'loading',players:[],phase:'connecting',you:null,visual:{positions:{},dieTop:null,dieVisible:false,actors:{},poseUpdates:0,idleSkipped:0}};
@@ -147,7 +148,12 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
     state?.turn===s.turn&&state?.economy?.arrival?.serial!==arrival.serial){
    slide={turn:s.turn,slot:arrival.slot,start:performance.now()};
   }
-  const nextFocus=nextFollowMode(state,s,focus,connected);if(nextFocus!==focus){focus=nextFocus;manualAt=-Infinity;}
+  const nextFocus=nextFollowMode(state,s,focus,connected,{dragging:manualDragging});
+  if(nextFocus==='active'&&(nextFocus!==focus||cameraFollowContext(state)!==cameraFollowContext(s)||!connected)){
+   reacquireAt=performance.now();manualGlide=null;manualAt=-Infinity;
+  }
+  focus=nextFocus;
+  if(s.opening||s.phase==='minigame-pending'||s.phase==='finished'){manualGlide=null;manualDragging=false;}
   connected=stats.connected=true;stats.transport='ready';stats.linkStopped=false;
   if(s.phase==='finished'&&finalStartedAt===null)finalStartedAt=s.serverTime;
   stats.opening=s.opening;stats.matchId=s.id;stats.serverTime=s.serverTime;formation=seatOffsets(s.players.map(p=>p.slot));state=s;received=performance.now();stats.received=received;stats.error=null;Object.assign(stats,{phase:s.phase,you:s.you,round:s.round,turn:s.turn,activeSlot:s.activeSlot,revision:s.revision,offlineDeadline:s.offlineDeadline??null,autoFinishMs:s.autoFinishMs??null,motion:s.motion,last:s.last,players:s.players,economy:s.economy??null,maxRounds:s.maxRounds,standings:s.standings,reflex:s.reflex??null,color:s.color??null,length:s.length??null,timing:s.timing??null,luck:s.luck??null,glass:s.glass??null,balance:s.balance??null,ice:s.ice??null,lastMiniGame:s.lastMiniGame??null,intro:s.intro??null});
@@ -289,7 +295,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
      camera.position.lerp(goal,blend);controls.target.lerp(new T.Vector3(point.x,1.25,point.z),blend);}
     introCamera.prev=t;
    }
-  }else if(!state.opening&&!introDone){stopIntro();focus='active';stats.visual.presented=null;}
+  }else if(!state.opening&&!introDone){stopIntro();focus='active';manualGlide=null;reacquireAt=t;stats.visual.presented=null;}
 
   stats.visual.cameraIntro=introCamera?'playing':introDone?'done':'waiting';stats.visual.dieVisible=dice.root.visible;stats.visual.dieTop=dice.root.visible?dice.topValue():null;
   const eco=state.economy;
@@ -308,7 +314,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    const caster=tokens.get(cut.slot),recipient=cut.recipient!=null?tokens.get(cut.recipient):null;
    const distance=caster&&recipient?caster.position.distanceTo(recipient.position):0;
    const shot=boardEventShot({kind:cut.kind,elapsed:t-cut.start,distance,aspect:camera.aspect});
-   if(!shot||!caster||!connected||cut.turn!==state.turn||eventKey!==cut.key||inHall||state.opening||!controls.enabled||controls.kpRouteActive)resetShot();
+   if(!shot||!caster||!connected||cut.turn!==state.turn||eventKey!==cut.key||inHall||state.opening||!controls.enabled||controls.kpRouteActive||focus!=='active'||manualDragging)resetShot();
    else{
     eventGoal.copy(caster.position);
     const dx=cut.pos.x-cut.target.x,dz=cut.pos.z-cut.target.z,flat=Math.hypot(dx,dz);
@@ -337,10 +343,20 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    }
   }
   function visiblePawn(p){if(!p)return false;camera.lookAt(controls.target);camera.updateMatrixWorld(true);followFeet.copy(p.position).project(camera);followHead.copy(p.position);followHead.y+=p.userData.label?.position.y??2.0;followHead.project(camera);return insideFollowFrame(followHead,followFeet);}
-  if(connected&&!manualDragging&&eco?.branching&&!inHall&&!state.opening&&!controls.kpRouteActive&&state.phase==='moving'&&focus!=='active')focus=liveFollowMode(state,focus,{manualAge:t-manualAt,visible:visiblePawn(tokens.get(m?.slot??state.activeSlot))});
-  const targetSlot=followSlot(state,focus);stats.visual.followMode=focus;stats.visual.followSlot=targetSlot;
+  if(connected&&!manualDragging&&eco?.branching&&!inHall&&!state.opening&&!controls.kpRouteActive&&state.phase==='moving'&&focus!=='active'){
+   const next=liveFollowMode(state,focus,{manualAge:t-manualAt});
+   if(next!==focus){focus=next;manualGlide=null;reacquireAt=t;}
+  }
+  if(controls.kpRouteActive)manualGlide=null;
+  if(manualGlide&&!inHall&&!state.opening&&!controls.kpRouteActive&&controls.enabled){
+   const g=manualGlide,sample=inspectionGlide(t-g.at,g.distance,reduceMotion);
+   controls.target.lerpVectors(g.fromTarget,g.target,sample.weight);camera.position.lerpVectors(g.fromEye,g.eye,sample.weight);
+   if(sample.done)manualGlide=null;
+  }
+  const targetSlot=followSlot(state,focus);stats.visual.followMode=focus;stats.visual.followSlot=targetSlot;stats.visual.cameraInspection=focus!=='active';stats.visual.cameraGlide=!!manualGlide;
+  if(focus==='off')stats.visual.cameraFraming={phase:'inspection',distance:Math.round(camera.position.distanceTo(controls.target)*100)/100};
   const dt=Math.min(.1,Math.max(0,(t-followTime)/1000));followTime=t;
-  if(targetSlot!==null&&!cut&&!inHall&&!manualDragging){
+  if(targetSlot!==null&&!cut&&!inHall&&!manualDragging&&!manualGlide){
    const p=tokens.get(targetSlot);
    if(p){
     // The world-space fork selector temporarily owns the camera. Do not
@@ -370,7 +386,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
      followEye.set(x+nx*planar,y+profile.distance*profile.elevation,z+nz*planar);
      const tracking=phase==='walk'?Math.max(ease,1-Math.exp(-dt*16)):ease;
      controls.target.lerp(followGoal,tracking);camera.position.lerp(followEye,tracking);
-     const rescue=focus==='active'&&!visiblePawn(p);if(rescue){controls.target.copy(followGoal);camera.position.copy(followEye);camera.lookAt(controls.target);camera.updateMatrixWorld(true);}
+     const rescue=focus==='active'&&shouldRescueFollow({visible:visiblePawn(p),phase,age:t-reacquireAt,reduced:reduceMotion});if(rescue){controls.target.copy(followGoal);camera.position.copy(followEye);camera.lookAt(controls.target);camera.updateMatrixWorld(true);}
      stats.visual.cameraFraming={phase,distance:Math.round(camera.position.distanceTo(controls.target)*100)/100,visible:visiblePawn(p),rescued:rescue};
     }else{
      const dx=p.position.x-controls.target.x,dz=p.position.z-controls.target.z;
@@ -379,17 +395,51 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    }
   }
  }
+ function beginInspection(mode){
+  resetShot();stopIntro();manualGlide=null;focus=mode;manualAt=performance.now();
+ }
+ function glideTo(target,eye){
+  if(!state?.economy?.branching||reduceMotion){controls.target.copy(target);camera.position.copy(eye);controls.update();return;}
+  manualGlide={at:performance.now(),fromTarget:controls.target.clone(),fromEye:camera.position.clone(),target,eye,distance:controls.target.distanceTo(target)};
+ }
+ function lookAtStop(n){
+  if(!n||controls.kpRouteActive)return;
+  beginInspection('off');
+  const target=new T.Vector3(n.x,.8,n.z),profile=boardCameraFrame({aspect:camera.aspect,fov:camera.fov,phase:'idle'});
+  const side=profile.distance;
+  const eye=state?.economy?.branching?new T.Vector3(n.x+side*.42,.8+side*.69,n.z+side*.59):new T.Vector3(n.x+8,12,n.z+11);
+  glideTo(target,eye);
+ }
+ function focusSelf(){
+  if(controls.kpRouteActive)return;
+  beginInspection('self');const p=tokens.get(state?.you);if(!p)return;
+  const target=new T.Vector3(p.position.x,.8,p.position.z);
+  if(state?.economy?.branching){
+   const f=boardCameraFrame({aspect:camera.aspect,fov:camera.fov,phase:'idle'}),d=f.distance;
+   glideTo(target,new T.Vector3(target.x+d*.42,target.y+d*.69,target.z+d*.59));
+  }else glideTo(target,new T.Vector3(target.x+13,17,target.z+16));
+ }
+ function inspectOverview(){
+  if(controls.kpRouteActive)return false;
+  beginInspection('off');
+  if(!state?.economy?.branching)return false;
+  const scale=Math.max(1,1.12/camera.aspect);glideTo(new T.Vector3(0,-3.4,0),new T.Vector3(9*scale,65*scale,75*scale));return true;
+ }
+ function resumeFollow(){
+  if(!state?.economy?.branching||state.opening||controls.kpRouteActive)return;
+  resetShot();stopIntro();manualGlide=null;focus='active';manualAt=-Infinity;reacquireAt=performance.now();
+ }
  function requestRoll(){if(!connected||!state||state.opening||state.phase!=='await-roll'||state.activeSlot!==state.you)return;socket.timeout(5000).emit('board:roll',{matchId:state.id,turn:state.turn},(err,result)=>{if(err||!result?.ok){stats.error=err?'Bağlantı zaman aşımı':result?.error||'Hamle uygulanamadı';onState(stats);}});}
  function loadSocket(){return typeof window.io==='function'?Promise.resolve():new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='/socket.io/socket.io.js';s.onload=resolve;s.onerror=reject;document.head.append(s);});}
  loadSocket().then(()=>{if(closed)return;stats.transport='connecting';socket=window.io(room&&/^[A-F0-9]{16}$/.test(room)?'/arena-world-match-'+room:'/arena-world-lab',{auth:{token},forceNew:true,autoConnect:false,transports:['websocket','polling'],tryAllTransports:true});unbindConnection=bindBoardConnection(socket,{receive:ingest,lost,onConnect(){stats.transport='awaiting-state';stats.loadedSent=false;}});socket.on('board:chat',event=>{if(connected&&event&&typeof event.text==='string'&&typeof event.name==='string'){const kind=new Map([['👋','wave'],['👏','clap'],['🎉','cheer'],['💃','dance']]).get(event.text);
  if(kind)gestures.set(event.slot,{kind,at:event.at});
  stats.chatEvent=event;onState(stats);delete stats.chatEvent;}});socket.connect();function lost(stopped){
   if(closed)return;
-  connected=stats.connected=false;resetShot();cardCue=null;crownCue=null;landingCue=null;stats.cardCue=null;stats.crownCue=null;stats.landingCue=null;
+  connected=stats.connected=false;manualGlide=null;manualDragging=false;resetShot();cardCue=null;crownCue=null;landingCue=null;stats.cardCue=null;stats.crownCue=null;stats.landingCue=null;
   stats.transport=stopped?'stopped':'reconnecting';stats.linkStopped=stopped;
   stats.error=stopped?'Maç bağlantısı kapandı.':'Yeniden bağlanılıyor…';
   onState(stats);
  }
   }).catch(()=>{if(!closed){stats.transport='load-error';stats.linkStopped=true;stats.error='Bağlantı yüklenemedi';onState(stats)}});
- return {stats,update,clock:localTime,requestRoll,requestReady(round,ready,done){if(!connected)return done({ok:false});socket.timeout(5000).emit('board:mini-ready',{round,ready},(err,result)=>done(err?{ok:false}:result));},sendChat(text,done){if(!connected)return done({ok:false,error:'Bağlantı yok.'});socket.timeout(5000).emit('board:chat',{text},(err,result)=>done(err?{ok:false,error:'Bağlantı zaman aşımı.'}:result));},getPawn:slot=>tokens.get(slot),getActor:slot=>actors.get(slot),requestReflex(id,attempt,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:reflex-press',{id,attempt},(err,result)=>done(err?{ok:false}:result));},requestColor(id,question,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:color-choose',{id,question,choice},(err,result)=>done(err?{ok:false}:result));},requestLength(id,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:length-choose',{id,choice},(err,result)=>done(err?{ok:false}:result));},requestTiming(id,question,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:timing-press',{id,question},(err,result)=>done(err?{ok:false}:result));},requestLuckMove(id,turn,x,z,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:luck-move',{id,turn,x,z},(err,result)=>done(err?{ok:false}:result));},requestLuckChoose(id,turn,button,done){if(!connected){done({ok:false});return;}socket.timeout(3000).emit('board:luck-choose',{id,turn,button},(err,result)=>done(err?{ok:false}:result));},requestGlassInput(id,seq,x,z,run,jump,done,lane){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:glass-input',{id,seq,x,z,run,jump,...(lane==null?{}:{lane})},(err,result)=>done(err?{ok:false}:result));},requestBalanceInput(id,seq,x,z,run,jump,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:balance-input',{id,seq,x,z,run,jump},(err,result)=>done(err?{ok:false}:result));},requestIceInput(id,seq,x,z,run,jump,push,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:ice-input',{id,seq,x,z,run,jump,push},(err,result)=>done(err?{ok:false}:result));},requestProperty(action,extra,done){if(!connected||!state){done({ok:false,error:'OFFLINE'});return;}socket.timeout(5000).emit('board:property-action',{...extra,matchId:state.id,turn:state.turn,action},(err,result)=>done(err?{ok:false,error:'OFFLINE'}:result));},lookAt(n){resetShot();stopIntro();focus='off';manualAt=performance.now();controls.target.set(n.x,.8,n.z);camera.position.set(n.x+8,12,n.z+11);controls.update()},focus(){resetShot();stopIntro();focus='self';manualAt=performance.now();const p=tokens.get(state?.you);if(p){controls.target.set(p.position.x,.8,p.position.z);camera.position.set(p.position.x+13,17,p.position.z+16);controls.update();}},overview(){resetShot();stopIntro();focus='off';manualAt=performance.now();},dispose(){controls.removeEventListener('start',manualCamera);controls.removeEventListener('end',endManualCamera);window.removeEventListener('blur',endManualCamera);controls.removeEventListener('start',resetShot);controls.removeEventListener('start',stopIntro);closed=true;unbindConnection?.();abort.abort();socket?.disconnect();dice.dispose();secondDie?.dispose();for(const actor of actors.values())actor.dispose();actors.clear();root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();}});sphere.dispose();body.dispose();base.dispose();root.removeFromParent();}};
+ return {stats,update,clock:localTime,requestRoll,requestReady(round,ready,done){if(!connected)return done({ok:false});socket.timeout(5000).emit('board:mini-ready',{round,ready},(err,result)=>done(err?{ok:false}:result));},sendChat(text,done){if(!connected)return done({ok:false,error:'Bağlantı yok.'});socket.timeout(5000).emit('board:chat',{text},(err,result)=>done(err?{ok:false,error:'Bağlantı zaman aşımı.'}:result));},getPawn:slot=>tokens.get(slot),getActor:slot=>actors.get(slot),requestReflex(id,attempt,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:reflex-press',{id,attempt},(err,result)=>done(err?{ok:false}:result));},requestColor(id,question,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:color-choose',{id,question,choice},(err,result)=>done(err?{ok:false}:result));},requestLength(id,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:length-choose',{id,choice},(err,result)=>done(err?{ok:false}:result));},requestTiming(id,question,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:timing-press',{id,question},(err,result)=>done(err?{ok:false}:result));},requestLuckMove(id,turn,x,z,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:luck-move',{id,turn,x,z},(err,result)=>done(err?{ok:false}:result));},requestLuckChoose(id,turn,button,done){if(!connected){done({ok:false});return;}socket.timeout(3000).emit('board:luck-choose',{id,turn,button},(err,result)=>done(err?{ok:false}:result));},requestGlassInput(id,seq,x,z,run,jump,done,lane){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:glass-input',{id,seq,x,z,run,jump,...(lane==null?{}:{lane})},(err,result)=>done(err?{ok:false}:result));},requestBalanceInput(id,seq,x,z,run,jump,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:balance-input',{id,seq,x,z,run,jump},(err,result)=>done(err?{ok:false}:result));},requestIceInput(id,seq,x,z,run,jump,push,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:ice-input',{id,seq,x,z,run,jump,push},(err,result)=>done(err?{ok:false}:result));},requestProperty(action,extra,done){if(!connected||!state){done({ok:false,error:'OFFLINE'});return;}socket.timeout(5000).emit('board:property-action',{...extra,matchId:state.id,turn:state.turn,action},(err,result)=>done(err?{ok:false,error:'OFFLINE'}:result));},lookAt:lookAtStop,focus:focusSelf,overview:inspectOverview,resumeFollow,inspectZoom(){if(state?.economy?.branching&&!controls.kpRouteActive)beginInspection('off');},dispose(){controls.removeEventListener('start',manualCamera);controls.removeEventListener('end',endManualCamera);window.removeEventListener('blur',endManualCamera);controls.removeEventListener('start',resetShot);controls.removeEventListener('start',stopIntro);closed=true;unbindConnection?.();abort.abort();socket?.disconnect();dice.dispose();secondDie?.dispose();for(const actor of actors.values())actor.dispose();actors.clear();root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();}});sphere.dispose();body.dispose();base.dispose();root.removeFromParent();}};
 }

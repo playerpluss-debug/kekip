@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from '../public/party-lab/crown-camera.mjs';
+import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose,inspectionGlide} from '../public/party-lab/crown-camera.mjs';
 test('responsive turn camera gives close dice shots and readable junctions',()=>{
  for(const aspect of [.38,.46,.56,1,1.33,1.77,2.4]){
   const phases=['idle','roll','walk','arrival','fork'];
@@ -59,4 +59,16 @@ test('all eighteen visual card poses are bounded and recipient reaction starts a
  }
  assert.equal(signatures.size,18);
  assert.equal(cardBodyPose(18,.5),null);
+});
+
+test('manual focus glides are bounded, monotonic and reduced-motion safe',()=>{
+ for(const distance of [0,1,12,60,120,Infinity,NaN]){
+  const initial=inspectionGlide(0,distance);
+  assert.equal(initial.weight,0);assert.ok(initial.duration>=280&&initial.duration<=520);
+  let last=0;
+  for(let t=0;t<=600;t+=10){const f=inspectionGlide(t,distance);assert.ok(f.weight>=last&&f.weight<=1);last=f.weight;}
+  assert.equal(inspectionGlide(initial.duration/2,distance).weight,.5);
+  assert.equal(inspectionGlide(600,distance).done,true);
+  assert.deepEqual(inspectionGlide(0,distance,true),{duration:0,weight:1,done:true});
+ }
 });

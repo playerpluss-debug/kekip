@@ -17,6 +17,10 @@ on:
       - test/crown-stop-tempo.test.mjs
       - test/crown-game-clock.test.mjs
       - scripts/kekipoly-tempo-audit.mjs
+      - public/party-lab/crown-camera.mjs
+      - public/party-lab/crown-camera-follow.mjs
+      - test/crown-camera.test.mjs
+      - test/crown-camera-follow.test.mjs
       - public/party-lab/crown-game-clock.mjs
       - public/party-lab/arena-world-sync.mjs
       - test/crown-live-hud.test.mjs

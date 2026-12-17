@@ -4,23 +4,29 @@ export function cameraFollowContext(s){
  if(!board(s))return null;
  return [s.id??s.matchId,s.turn,s.activeSlot,s.phase].join(':');
 }
-// Manual inspection persists while the board is idle. A new turn, roll,
-// arrival, or return from a hall takes ownership back. During a moving turn
-// (outside the fork) manual orbit is transient rather than permanently off.
-export function nextFollowMode(previous,next,mode,wasConnected=true){
+// Looking at the map during someone else's turn is deliberate. Keep that
+// view through rival rolls, landings and subsequent rival turns. Return to
+// automatic follow on the local player's next turn, reconnect or hall exit.
+export function nextFollowMode(previous,next,mode,wasConnected=true,{dragging=false}={}){
  if(!next?.economy?.branching)return mode;
  const key=cameraFollowContext(next);
  if(!key)return mode;
- if(!wasConnected||cameraFollowContext(previous)!==key)return 'active';
+ const prior=cameraFollowContext(previous);
+ if(!wasConnected||!prior)return 'active';
+ if(dragging||key===prior)return mode;
+ if(mode!=='active'&&next.activeSlot!==next.you)return mode;
+ return 'active';
+}
+export function liveFollowMode(s,mode,{route=false,manualAge=Infinity,dragging=false}={}){
+ if(!board(s)||route||dragging||mode==='active')return mode;
+ if(s.phase==='moving'&&s.activeSlot===s.you&&manualAge>=1250)return 'active';
  return mode;
 }
-export function liveFollowMode(s,mode,{route=false,manualAge=Infinity,visible=true}={}){
- if(!board(s)||route)return mode;
- if(s.phase==='moving'){
-  if(mode==='active')return mode;
-  if(manualAge>=1250||!visible)return 'active';
- }
- return mode;
+// Permit a short camera handoff at idle/roll/arrival; never sacrifice
+// visibility of a walking pawn to a cinematic transition.
+export function shouldRescueFollow({visible,phase,age,reduced=false}={}){
+ if(visible)return false;
+ return reduced||phase==='walk'||phase==='fork'||!Number.isFinite(age)||age>=360;
 }
 // Clip-space test includes head and feet, not just the pawn center. The
 // margins leave space for the HUD and avoid repeated rescue at screen edges.

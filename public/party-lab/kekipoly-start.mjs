@@ -21,7 +21,7 @@ if(query.has('practice')&&!query.has('room')&&!query.has('sync')){
   catch(e){console.error(e);message.textContent=/webgl/i.test(String(e))?'3D salon açılamadı. WebGL desteğini ve donanım hızlandırmasını kontrol et.':'Salon açılamadı. Tekrar dene.'}
  }
 }else{
- try{await import('./arena-world-preview.mjs?v=tempo1');}
+ try{await import('./arena-world-preview.mjs?v=cam2');}
  catch(error){
   console.error(error);
   const status=document.getElementById('status')??document.body.appendChild(document.createElement('div'));

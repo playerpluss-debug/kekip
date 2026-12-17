@@ -129,7 +129,7 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    await p.screenshot({path:'arena-world-live-qa/turn-camera-'+(p===a?'desktop':'mobile')+'.png'});
   }
   await a.locator('#focus-stop').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='self'&&window.arenaWorldAudit.network.visual.followSlot===window.arenaWorldAudit.network.you);
-  await a.locator('#overview').click();await a.waitForFunction(()=>window.arenaWorldAudit.network.visual.followMode==='off');
+  await a.locator('#overview').click();await a.waitForFunction(()=>{const v=window.arenaWorldAudit.network.visual;return v.followMode==='off'&&!v.cameraGlide;});
   await a.screenshot({path:"arena-world-live-qa/overview.png"});
   await a.locator('.kp-chat-toggle').click();await a.locator('.kp-chat-form input').fill('Kekipoly sohbet testi');await a.locator('.kp-chat-form button').click();await b.locator('.kp-chat-toggle').click();await b.locator('.kp-chat-log').getByText('Kekipoly sohbet testi',{exact:true}).waitFor({state:'visible'});await a.locator('.kp-chat-toggle').click();await b.locator('.kp-chat-toggle').click();
   // Frozen CI clock: ask the actual transport to produce a fresh per-seat
@@ -170,6 +170,13 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     }
     await Promise.all([b.screenshot({path:'arena-world-live-qa/mobile-stop.png'}),a.screenshot({path:'arena-world-live-qa/desktop-board.png'})]);
    }
+   const spectator=[a,b][1-slot];
+   if(slot===first){
+    await spectator.locator('#overview').click();
+    await spectator.waitForFunction(()=>{const v=window.arenaWorldAudit.network.visual;return v.followMode==='off'&&!v.cameraGlide;},null,{timeout:15000});
+    const follow=await spectator.locator('#follow-active').boundingBox(),viewport=spectator.viewportSize();
+    assert.ok(follow&&follow.x>=0&&follow.y>=0&&follow.x+follow.width<=viewport.width&&follow.y+follow.height<=viewport.height,'Follow button outside viewport');
+   }
    // Reproduce the real regression: inspect the map, then roll without
    // manually pressing the focus button again.
    await page.locator('#overview').click();
@@ -178,6 +185,10 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    await page.waitForFunction(()=>window.arenaWorldAudit.network.phase==='moving'&&window.arenaWorldAudit.network.motion,null,{timeout:30000,polling:200});
    await page.waitForFunction(()=>{const s=window.arenaWorldAudit.network;return s.visual.followMode==='active'&&s.visual.followSlot===s.activeSlot&&s.visual.cameraFraming?.visible===true;},null,{timeout:15000});
    console.log('Overview-to-roll camera reacquired slot '+slot);
+   if(slot===first){
+    await spectator.waitForFunction(()=>window.arenaWorldAudit.network.phase==='moving',null,{timeout:15000});
+    assert.equal(await spectator.evaluate(()=>window.arenaWorldAudit.network.visual.followMode),'off','Rival roll must not interrupt spectator inspection');
+   }
    const fork=await page.evaluate(()=>window.arenaWorldAudit.network.motion.fork);
    if(fork?.paths){
     advance(Math.max(1,fork.at-clock+200));
@@ -229,6 +240,14 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    const endsAt=await page.evaluate(()=>window.arenaWorldAudit.network.motion.endsAt);
    advance(Math.max(1,endsAt-clock+1));
    await page.waitForFunction(()=>window.arenaWorldAudit.network.phase==='property-action',null,{timeout:30000,polling:200});
+   if(slot===first){
+    await spectator.waitForFunction(()=>window.arenaWorldAudit.network.phase==='property-action',null,{timeout:15000});
+    assert.equal(await spectator.evaluate(()=>window.arenaWorldAudit.network.visual.followMode),'off','Rival landing must not interrupt spectator inspection');
+    await spectator.locator('#follow-active').click();
+    await spectator.waitForFunction(()=>{const s=window.arenaWorldAudit.network;return s.visual.followMode==='active'&&s.visual.followSlot===s.activeSlot&&s.visual.cameraFraming?.visible===true;},null,{timeout:15000});
+    assert.equal(await spectator.locator('#follow-active').isVisible(),false);
+    console.log('Manual spectator camera persists across rival roll and arrival; explicit active follow works.');
+   }
    if(await page.evaluate(()=>!!window.arenaWorldAudit.network.economy.duel)){
     await page.getByRole('button',{name:'Taş',exact:true}).click();
     await [a,b][1-slot].getByRole('button',{name:'Makas',exact:true}).click();
