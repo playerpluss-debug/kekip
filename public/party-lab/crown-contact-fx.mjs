@@ -19,7 +19,7 @@ export function hitKind(id,hit){
  if(hit.frozen)return 'frost';
  if(hit.swapped)return 'portal';
  if(hit.cashLoss&&id===5)return 'coins';
- if(hit.damage)return ({10:'blast',13:'break',14:'pulse',16:'kick'})[id]??'trap';
+ if(hit.damage)return ({10:'blast',13:'pulse',14:'pulse',16:'kick'})[id]??'trap';
  return null;
 }
 export function landingHit(old,next,arrival){

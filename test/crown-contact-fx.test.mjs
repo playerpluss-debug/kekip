@@ -9,6 +9,7 @@ test('shield, shield break, frost, coins, teleport and rebirth are distinguished
  assert.equal(hitKind(10,d(10,{hp:68})), 'blast');
  assert.equal(hitKind(10,d(10,{}, {shield:true})), 'guard');
  assert.equal(hitKind(13,d(13,{hp:86},{shield:true})), 'break');
+ assert.equal(hitKind(13,d(13,{hp:86})), 'pulse');
  assert.equal(hitKind(14,d(14,{hp:80})), 'pulse');
  assert.equal(hitKind(2,d(2,{ice:true})), 'frost');
  assert.equal(hitKind(5,d(5,{cash:28})), 'coins');

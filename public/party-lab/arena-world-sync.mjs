@@ -6,14 +6,15 @@ import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose,combatPairFrame,
 import {cameraFollowContext,nextFollowMode,liveFollowMode,insideFollowFrame,shouldRescueFollow} from './crown-camera-follow.mjs?v=cam2';
 import {createBoardDice} from './arena-world-dice.mjs?v=starlight1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=contact1';
+import {loadBoardActor} from './arena-world-actor.mjs?v=impact2';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
 
 // Visual-only choreography. The authoritative snapshot owns the result;
 // reconnects, repeated revisions and subsequent turns cannot replay a card.
-import {cardPerformance,cardLocalProgress,cardTravel,celebrationPose} from './crown-stunts.mjs?v=contact1';
+import {cardPerformance,cardLocalProgress,cardTravel,celebrationPose} from './crown-stunts.mjs?v=impact2';
 import {cardAction} from './crown-acting.mjs';
-import {hitDelta,landingHit} from './crown-contact-fx.mjs?v=tide2';
+import {hitDelta,landingHit} from './crown-contact-fx.mjs?v=impact2';
+import {cardImpactMotion,landingImpactMotion,impactDirection} from './crown-impact-motion.mjs?v=impact2';
 export function freshCardCue(previous,next,connected){
  const p=previous?.economy,e=next?.economy,id=e?.itemCue;
  if(!connected||!previous||previous.id!==next.id||previous.turn!==next.turn||
@@ -117,16 +118,22 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  function ingest(s){if(closed||!s||typeof s.id!=='string'||!Array.isArray(s.players)||!Number.isFinite(s.serverTime)||!Number.isInteger(s.revision)||!s.players.some(p=>p.slot===s.you))return false;if(state&&(s.id!==state.id||s.revision<state.revision))return false;
   const cue=freshCardCue(state,s,connected);
   if(cue){
-   const impacts={};
+   const impacts={},directions={};
+   const origins=Object.fromEntries(state.players.map(p=>[p.slot,p.node]));
+   const seatPoint=slot=>{const node=byId.get(origins[slot]),offset=formation[slot];return node&&{x:node.x+(offset?.x??0),z:node.z+(offset?.z??0)};};
    for(const q of s.economy.players??[]){
     if(q.slot!==cue.target&&!cue.victims?.includes(q.slot))continue;
     const old=state.economy.players.find(x=>x.slot===q.slot);
     if(!old)continue;
     impacts[q.slot]=hitDelta(old,q,cue.id,state.players.find(p=>p.slot===q.slot)?.node,s.players.find(p=>p.slot===q.slot)?.node);
+    // Collateral kick follows the primary pawn's travel; other hits point away
+    // from the caster's original location (including crowded same-stop seats).
+    const source=cue.id===16&&q.slot!==cue.target?cue.target:cue.slot;
+    directions[q.slot]=impactDirection(seatPoint(source),seatPoint(q.slot));
    }
    const beforeCaster=state.economy.players.find(q=>q.slot===cue.slot),afterCaster=s.economy.players.find(q=>q.slot===cue.slot);
    const heal=Math.max(0,(afterCaster?.hp??0)-(beforeCaster?.hp??0));
-   cardCue={...cue,impacts,heal,origins:Object.fromEntries(state.players.map(p=>[p.slot,p.node])),start:performance.now()};
+   cardCue={...cue,impacts,heal,origins,directions,start:performance.now()};
   }
   else if(!connected||s.turn!==state?.turn||(s.phase!=='await-roll'&&s.phase!=='moving')||s.opening)cardCue=null;
   stats.cardCue=cardCue;
@@ -139,7 +146,10 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   else if(arrival&&arrival.serial!==state.economy?.arrival?.serial&&state.phase==='moving'){
    const old=state.economy.players.find(q=>q.slot===arrival.slot),next=s.economy.players.find(q=>q.slot===arrival.slot);
    if(old&&next&&(next.hp<old.hp||(!old.protected&&next.protected)||old.shield&&!next.shield)){
-    landingCue={slot:arrival.slot,serial:arrival.serial,start:performance.now(),turn:s.turn,...landingHit(old,next,arrival)};
+    const hit=landingHit(old,next,arrival),path=s.last?.path??[],index=path.lastIndexOf(hit.origin);
+    const previous=index>0?path[index-1]:s.last?.from??state.players.find(q=>q.slot===arrival.slot)?.node;
+    const direction=impactDirection(byId.get(previous),byId.get(hit.origin));
+    landingCue={slot:arrival.slot,serial:arrival.serial,start:performance.now(),turn:s.turn,...hit,direction};
    }
   }
   stats.landingCue=landingCue;
@@ -190,53 +200,46 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    const crowded=!inHall&&state.players.some(q=>q.slot!==p.slot&&q.node===p.node);
    o.userData.label.visible=!crowded||p.slot===state.activeSlot||p.slot===state.you;
    if(!inHall)o.userData.label.position.y=(o.userData.baseY??=o.userData.label.position.y)+(crowded&&p.slot===state.you&&p.slot!==state.activeSlot?.55:0);
-   if(!state.reflex&&!state.color&&!state.length&&!state.timing&&!state.luck&&!state.glass&&!state.balance&&!state.ice)o.position.set(point.x+offset.x,.39+((point.y??.34)-.34),point.z+offset.z);if(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice){heading=0;mode='idle';}o.visible=true;stats.visual.positions[p.slot]={x:o.position.x,z:o.position.z};const actor=actors.get(p.slot);if(actor&&!state.luck&&!state.glass&&!state.balance&&!state.ice){const reacting=!reduceMotion&&!inHall&&(!!(cardCue&&t-cardCue.start<1200&&(p.slot===cardCue.slot||p.slot===cardCue.target||cardCue.impacts?.[p.slot]))||!!(crownCue?.slot===p.slot&&t-crownCue.start<1800)||!!(landingCue?.slot===p.slot&&t-landingCue.start<950)||gestures.has(p.slot)||state.phase==='finished');
+   if(!state.reflex&&!state.color&&!state.length&&!state.timing&&!state.luck&&!state.glass&&!state.balance&&!state.ice)o.position.set(point.x+offset.x,.39+((point.y??.34)-.34),point.z+offset.z);if(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice){heading=0;mode='idle';}o.visible=true;stats.visual.positions[p.slot]={x:o.position.x,z:o.position.z};const actor=actors.get(p.slot);if(actor&&!state.luck&&!state.glass&&!state.balance&&!state.ice){
+ const bodyEffects=!reduceMotion&&!inHall&&!state.opening&&connected&&mode==='idle';
+ const cardActive=bodyEffects&&cardCue&&state.turn===cardCue.turn&&(state.phase==='await-roll'||m&&now<m.moveAt);
+ const cardReaction=cardActive?cardImpactMotion(cardCue,p.slot,t-cardCue.start,cardCue.directions?.[p.slot]):null;
+ const landingReaction=bodyEffects&&landingCue?.slot===p.slot&&!crownCue?landingImpactMotion(landingCue,t-landingCue.start,landingCue.direction):null;
+ const reacting=!reduceMotion&&!inHall&&(!!cardReaction||!!landingReaction||!!(cardActive&&cardCue.slot===p.slot&&t-cardCue.start<1200)||!!(crownCue?.slot===p.slot&&t-crownCue.start<1800)||gestures.has(p.slot)||state.phase==='finished');
  const frame=poseSchedule(poseFrames.get(p.slot),{time:t,mode:reacting?'cast':mode,slot:p.slot,count:state.players.length});if(frame){let gesture=null;const g=gestures.get(p.slot);
  if(g&&!inHall&&!state.opening&&mode==='idle'&&now-g.at<4800)gesture={kind:g.kind,age:(now-g.at)/1000};
  else gestures.delete(p.slot);
  if(state.phase==='finished'&&state.standings){gesture=reduceMotion?null:finalGesture(state,p.slot,now,finalStartedAt);heading=0}
  let reach=null,choreography=null;
- if(cardCue&&!reduceMotion&&!inHall&&!state.opening&&connected&&mode==='idle'&&(state.phase==='await-roll'||m&&now<m.moveAt)&&state.turn===cardCue.turn){
-  const recipient=p.slot===cardCue.target||cardCue.victims?.includes(p.slot),casting=p.slot===cardCue.slot;
-  if(casting||recipient){
-   const secondary=cardCue.id===16&&recipient&&p.slot!==cardCue.target;
-   const u=cardLocalProgress(cardCue.id,t-cardCue.start,secondary);
-   if(u>=0&&u<1&&casting&&cardCue.id===14)heading+=Math.PI*2*u;
-   const hit=cardCue.impacts?.[p.slot],blocked=hit?.blocked??cardCue.blocked;
-   reach=cardReach(cardCue.id,u,recipient,blocked);
-   choreography=cardBodyPose(cardCue.id,u,recipient,blocked);
-   if(casting&&u>0&&u<.62){
+ if(cardActive&&cardCue.slot===p.slot){
+  const u=cardLocalProgress(cardCue.id,t-cardCue.start);
+  if(u>=0&&u<1){
+   if(cardCue.id===14)heading+=Math.PI*2*u;
+   reach=cardReach(cardCue.id,u);
+   choreography=cardBodyPose(cardCue.id,u);
+   if(u>0&&u<.62){
     const wind=Math.sin(u/.62*Math.PI);
     choreography={...choreography,twist:wind*([10,13].includes(cardCue.id)?-.46:cardCue.id===14?.62:-.18)};
    }
-   if(recipient&&hit&&(hit.damage||hit.blocked||hit.reborn)&&u>=.62&&u<1){
-    const v=(u-.62)/.38;
-    const pulse=Math.sin(Math.PI*Math.sqrt(v)),force=blocked?.13:hit.damage?Math.min(.56,.28+hit.damage*.009):.22;
-    choreography={...choreography,recoil:force*pulse,lift:hit.reborn?1-v:force*pulse*.62,
-     pitch:hit.reborn?.42*pulse:-force*1.2*pulse,lean:Math.sin(v*Math.PI*2)*force*.44,
-     twist:blocked?0:hit.reborn?Math.PI*2*v:Math.sin(v*Math.PI*2)*.35,
-     brace:pulse*(blocked?1:.7)};
-   }
-   const accent=!recipient||hit?.damage||blocked?cardAction(cardCue.id,u,recipient,blocked):null;
+   const accent=cardAction(cardCue.id,u,false,false),stunt=cardPerformance(cardCue.id,u);
    if(accent){gesture=null;choreography={...choreography,...accent}}
-   const stunt=cardPerformance(cardCue.id,u,recipient,{...hit,blocked});
-   if(stunt){
-    if(stunt.clip==='roll')reach=null;
-    choreography={...choreography,...stunt};
+   if(stunt){choreography={...choreography,...stunt};gesture=null;if(reach)reach.weight*=stunt.clip==='drink'?1:.23;}
+   if(reach){
     gesture=null;
-    if(reach)reach.weight*=stunt.clip==='drink'?1:.23;
-   }
-   if(reach||stunt?.clip==='roll'||(recipient&&hit&&u>=.35&&u<1)){
-    gesture=null;
-    const other=state.players.find(q=>q.slot===(casting?cardCue.target:cardCue.slot));
-    if(other&&byId.has(other.node)){
-     const dest=byId.get(u<.62?(cardCue.origins?.[other.slot]??other.node):other.node);const dx=dest.x-point.x,dz=dest.z-point.z;
-     if(Math.hypot(dx,dz)>.3)heading=Math.atan2(dx,dz);
+    const other=state.players.find(q=>q.slot===cardCue.target);
+    if(other){
+     const dest=byId.get(u<.62?(cardCue.origins?.[other.slot]??other.node):other.node);
+     if(dest){const dx=dest.x-point.x,dz=dest.z-point.z;if(Math.hypot(dx,dz)>.3)heading=Math.atan2(dx,dz);}
     }
    }
   }
  }
- if(!reach&&!reduceMotion&&connected&&!inHall&&!state.opening&&mode==='idle'&&m?.slot===p.slot&&now<m.moveAt){
+ if(cardReaction){
+  gesture=null;reach=null;choreography=cardReaction;
+  const direction=cardCue.directions?.[p.slot];
+  if(direction)heading=Math.atan2(-direction.x,-direction.z);
+ }
+ if(!reach&&!cardReaction&&!reduceMotion&&connected&&!inHall&&!state.opening&&mode==='idle'&&m?.slot===p.slot&&now<m.moveAt){
   reach=diceReach(now-m.startedAt,m.moveAt-m.startedAt);
   if(reach){gesture=null;heading=n.yaw+Math.PI/2;}
  }
@@ -244,19 +247,12 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   const age=(t-crownCue.start)/1000;
   if(age>=0&&age<1.8){gesture=null;choreography=celebrationPose(age,true,0);}
  }
- if(!reduceMotion&&!inHall&&landingCue?.slot===p.slot&&mode==='idle'&&!crownCue){
-  const u=(t-landingCue.start)/950;
-  if(u>=0&&u<1){
-   const k=Math.sin(Math.PI*Math.sqrt(u)),force=landingCue.blocked?.20:k;
-   gesture=null;choreography=landingCue.blocked?{clip:'guard',progress:u,brace:k*.8}:{action:u<.48?'tumble':'stun',clip:'trapStagger',progress:u,spin:u*15,force:force*k,
-    lift:.55*force*k,pitch:-.54*force*k,lean:.34*Math.sin(u*9)*k,brace:k*.58};
-  }
- }
+ if(landingReaction){gesture=null;reach=null;choreography=landingReaction;}
  actor.update({dt:frame.dt,mode,heading,gesture,choreography,speed:mode==='idle'?0:speed});
  if(reach){
   reachPoint.set(o.position.x+Math.sin(heading)*reach.distance+Math.cos(heading)*reach.side,o.position.y+reach.height,o.position.z+Math.cos(heading)*reach.distance-Math.sin(heading)*reach.side);
   actor.reach(reachPoint,reach.weight);
- }poseFrames.set(p.slot,frame);stats.visual.poseUpdates++;}else stats.visual.idleSkipped++;stats.visual.actors[p.slot].mode=mode;}else if(actor){
+ }poseFrames.set(p.slot,frame);stats.visual.poseUpdates++;}else stats.visual.idleSkipped++;stats.visual.actors[p.slot].mode=mode;stats.visual.actors[p.slot].impact=cardReaction?.kind??landingReaction?.kind??null;stats.visual.actors[p.slot].impactStage=cardReaction?.stage??landingReaction?.stage??null;}else if(actor){
     // These four halls own actor poses. Do not carry a throttled board-idle
     // frame across their ownership boundary when returning to the board.
     poseFrames.delete(p.slot);

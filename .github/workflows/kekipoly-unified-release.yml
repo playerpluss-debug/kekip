@@ -17,6 +17,16 @@ on:
       - test/crown-stop-tempo.test.mjs
       - test/crown-game-clock.test.mjs
       - scripts/kekipoly-tempo-audit.mjs
+      - public/party-lab/crown-contact-fx.mjs
+      - public/party-lab/crown-combat.mjs
+      - public/party-lab/crown-stage.mjs
+      - test/crown-contact-fx.test.mjs
+      - public/party-lab/crown-impact-motion.mjs
+      - public/party-lab/crown-stunts.mjs
+      - public/party-lab/arena-world-actor.mjs
+      - public/party-lab/kekipoly-director.mjs
+      - public/party-lab/kekipoly-score.mjs
+      - test/crown-impact-motion.test.mjs
       - public/party-lab/crown-camera.mjs
       - public/party-lab/crown-camera-follow.mjs
       - test/crown-camera.test.mjs

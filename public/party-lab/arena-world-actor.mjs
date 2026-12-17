@@ -1,4 +1,4 @@
-import {stunts,reactionTime} from './crown-stunts.mjs?v=contact1';
+import {stunts,reactionTime} from './crown-stunts.mjs?v=impact2';
 import {acting} from './crown-acting.mjs';
 import {optimizeActor} from './crown-avatar-detail.mjs';
 // Single local character pilot for the isolated board preview.
@@ -34,7 +34,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   if(!previewOnly)running=await optional('Mixamo koşu',async()=>{const m=await import('./avatar30-city-running.mjs');return m.createCityRunning(actor);});
   check();
   const root=new T.Group(),visual=new T.Group();root.name='Arena '+character;visual.name='Presentation-only body motion';root.add(visual);visual.add(actor.avatar);
-  const rollAxis=new T.Vector3(),accents=acting(T,actor.model),clips=stunts(T,actor.model);
+  const rollAxis=new T.Vector3(),localImpact=new T.Quaternion(),impactYaw=new T.Quaternion(),inverseImpactYaw=new T.Quaternion(),impactEuler=new T.Euler(),up=new T.Vector3(0,1,0),accents=acting(T,actor.model),clips=stunts(T,actor.model);
   const scale=.94;root.scale.setScalar(scale);
   let elapsed=0,phase=0,lastMode='idle',lastAir=false,yaw=0,reachSaved=null;
   const braceBones=['shoulder_L','elbow_L','shoulder_R','elbow_R'].map(n=>actor.model.getObjectByName(n));
@@ -94,13 +94,19 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
    const idlePhase=(elapsed/3.2)%1;
    // The nested visual group leaves the authoritative pawn and actor root untouched.
    const retreat=choreography?.recoil||0;
-   visual.position.x=-Math.sin(heading)*retreat;
-   visual.position.z=-Math.cos(heading)*retreat;
+   const bodyMotion=mode==='idle'&&!air;
+   visual.position.x=bodyMotion&&choreography?.directional?choreography.recoilX:-Math.sin(heading)*retreat;
+   visual.position.z=bodyMotion&&choreography?.directional?choreography.recoilZ:-Math.cos(heading)*retreat;
    visual.position.y=mode==='idle'&&!air?(choreography?.lift??0):0;
    const pitch=mode==='idle'&&!air?(choreography?.pitch??0):0;
    const rolling=choreography?.clip==='roll';
    if(rolling)visual.quaternion.setFromAxisAngle(rollAxis.set(Math.cos(heading),0,-Math.sin(heading)),pitch);
-   else visual.rotation.set(pitch,choreography?.twist??0,mode==='idle'&&!air?(choreography?.lean??0):0);
+   else if(bodyMotion&&choreography?.directional){
+    // Rotate additive impact accents in the actor's facing frame, not fixed world axes.
+    impactYaw.setFromAxisAngle(up,heading);inverseImpactYaw.copy(impactYaw).invert();
+    localImpact.setFromEuler(impactEuler.set(pitch,choreography.twist??0,choreography.lean??0));
+    visual.quaternion.copy(impactYaw).multiply(localImpact).multiply(inverseImpactYaw);
+   }else visual.rotation.set(pitch,choreography?.twist??0,bodyMotion?(choreography?.lean??0):0);
    if(lastMode!==mode){if(lastMode==='idle'||mode==='idle')phase=0;lastMode=mode;}
    const profile=mode==='run'?running?.profile:walking?.profile||actor.walkingProfile;
    const nominal=profile?.modelSpeed;

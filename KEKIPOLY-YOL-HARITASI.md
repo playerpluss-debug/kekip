@@ -44,7 +44,8 @@ Yeni hedef: önce mevcut deneyimi tamamlamak; daha sonra yeni özgün 3D mini oy
 
 ## 4. Karakter, eşya, fizik, kamera ve ses (P1)
 - Gece/Gölge rig ve kozmetikleri korunur; ayak temasları, dönüş, root-motion, hız/koşu, zıplama, düşme ve toparlanma tutarlılığı.
-- Sunucu yetkisini bozmayan sunumsal savrulma, kontrollü ragdoll-benzeri tepki, temas yönü ve mesafe, hedef/karşı hamle, kalkan, hasar, doğuş ve şifa. Görsel temas ve ses aynı anda.
+- [x] Sunucu verisine bağlı 12 farklı temas tepkisi; temastan önce sahte darbe yok (kalkan hazırlığı hariç), yönlü görsel geri tepme, birincil takla ve ikincil sendeleme, doğuş, 560–920 ms toparlanma, kemik dönüşleri geri yükleme ve temas başına gruplanmış özgün sesler.
+- [ ] Gerçek Gece/Gölge kombinlerinde ayak teması, darbe/şifa, takla ve eşyaların görsel pozlarını cihazlarda doğrula; fiziksel ragdoll gereksinimini sonra değerlendir.
 - 18 eşya: silüet, 3D model, doğru el/ayak yerleşimi, fırlatma izi, temas ve ses. Bölgesel tüccarlarla özgün karşılama/alışveriş sahnesi; mevcut fiyat ve stok politikası korunur.
 - [x] Manuel taç/durak/oyuncu/genel görünüm arasında 280–520 ms geçiş, kesilen olay çekiminde eski konuma sıçramama, boşta/zar/varışta 360 ms takip geçişi; yürüyüşte oyuncu kadraj dışındaysa anında kurtarma; azaltılmış hareket tercihinde doğrudan konum.
 - [ ] Takip kamerası ve iki oyuncunun aynı kadraja sığması, bina saydamlığı, manuel odak, motion-reduction ve stabil HUD için cihaz kabulü. Zar, taç, sonuç ve final koreografileri.

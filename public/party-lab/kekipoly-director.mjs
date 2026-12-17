@@ -1,10 +1,11 @@
 import {openingShot} from './crown-opening-shot.mjs?v=1';
 import {createPodium,createFinalPodium} from './crown-podium.mjs?v=showtime1';
-import {score} from './kekipoly-score.mjs?v=midnight1';
+import {score} from './kekipoly-score.mjs?v=impact2';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs?v=midnight1';
 
-import {contactTime,hitKind} from './crown-contact-fx.mjs?v=tide2';
+import {contactTime,hitKind} from './crown-contact-fx.mjs?v=impact2';
+import {impactSound,landingImpactKind} from './crown-impact-motion.mjs?v=impact2';
 import {awardRows,awardStat} from './crown-award-rows.mjs?v=stageui1';
 
 export function direct(T,scene,camera){
@@ -108,7 +109,8 @@ export function direct(T,scene,camera){
    eventNo=eco.serial;
    if(eco.event.includes('Taç alındı'))cue(eco.event,'crown');
    else if(eco.event.includes('Final Kaosu'))cue(eco.event,'chaos');
-   else if(eco.itemCue>=10&&eco.used){
+   else if(s.landingCue?.serial===eco.serial){/* contact sound is sampled in frame() */}
+   else if(s.cardCue?.serial===eco.serial||eco.itemCue>=10&&eco.used){
     audio.play('item'+eco.itemCue);
     if(eco.itemCue===12||eco.itemCue===17)cue(eco.event);
    }
@@ -182,13 +184,13 @@ export function direct(T,scene,camera){
   const s=network?.stats;if(!s?.connected){active.visible=false;return}
   const attack=s.cardCue;
   if(attack!==announced){announced=attack;announcedSeats.clear();}
-  if(attack&&game<0&&t-attack.start<1500){
+  if(attack&&game<0&&t-attack.start<1800){
    const results=Object.entries(attack.impacts??{}).filter(([id,hit])=>!announcedSeats.has(id)&&hitKind(attack.id,hit)&&t-attack.start>=contactTime(attack.id,attack.id===16&&Number(id)!==attack.target));
    if(results.length){
     for(const [id] of results)announcedSeats.add(id);
     const kinds=results.map(([,hit])=>hitKind(attack.id,hit));
     if(!seedFrame){
-     const sound=kinds.includes('reborn')?'recover':kinds.includes('break')?'shatter':kinds.includes('guard')?'deflect':attack.id===16&&results.some(([id])=>Number(id)!==attack.target)?'ricochet':null;
+     const sound=impactSound(kinds,{secondary:attack.id===16&&results.some(([id])=>Number(id)!==attack.target)});
      if(sound)audio.play(sound);
     }
     const summary=results.map(([id,hit])=>{
@@ -201,9 +203,9 @@ export function direct(T,scene,camera){
    }
   }
   const land=s.landingCue;
-  if(land&&land!==announcedLanding&&game<0&&t-land.start>=0&&t-land.start<650){
+  if(land&&land!==announcedLanding&&game<0&&t-land.start>=0&&t-land.start<1000){
    announcedLanding=land;
-   if(!seedFrame&&(land.reborn||land.blocked))audio.play(land.reborn?'recover':'deflect');
+   const sound=impactSound([landingImpactKind(land)]);if(!seedFrame&&sound)audio.play(sound);
   }
   const suppress=seedFrame;seedFrame=false;
   const slot=s.visual.presented,who=s.players.find(p=>p.slot===slot);

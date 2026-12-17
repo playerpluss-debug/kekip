@@ -1,4 +1,4 @@
-import {createContactFx,contactTime,hitKind,landingLabel} from './crown-contact-fx.mjs?v=tide2';
+import {createContactFx,contactTime,hitKind,landingLabel} from './crown-contact-fx.mjs?v=impact2';
 // Fixed upper bounds: two traps and one guard per seat, one shared material per effect.
 export function combat(T,root,geos,nodes,still,atelier){
  const mint=new T.MeshBasicMaterial({color:'#81f7d3',transparent:true,opacity:.24,depthWrite:false});

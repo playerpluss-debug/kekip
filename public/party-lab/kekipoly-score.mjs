@@ -1,5 +1,7 @@
 // Original event motifs. Frequencies, duration, envelope and timbre are independent of play logic.
 const cues={
+ impactBlast:[[110,73,49],.075,'triangle'],impactPulse:[[165,123,82],.07,'triangle'],
+ impactKick:[[220,110],.065,'triangle'],impactTrap:[[147,98],.07,'triangle'],impactFrost:[[1568,1046,784],.065,'sine'],
  deflect:[[932,1397,1865],.075,'sine'],recover:[[330,494,660],.15,'triangle'],
  shatter:[[1568,1046,659,392],.065,'triangle'],
  ricochet:[[392,587,784],.085,'triangle'],

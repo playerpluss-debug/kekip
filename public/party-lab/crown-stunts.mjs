@@ -80,7 +80,9 @@ Object.assign(tracks,{
  setback:{spine:[0,.12,.29,.18,0],neck:[0,.18,.36,.2,0],shoulder_R:arc([-.25,0,-.2],[-1.12,.2,-.22],[-.56,0,-.35]),elbow_R:[0,-1.1,-1.55,-1,0]},
  shieldBreak:{chest:arc([-.08,.2,.16],[-.3,-.25,-.18],[.12,0,.04]),neck:[0,-.3,.18,.12,0],shoulder_L:arc([-.8,0,.3],[-.6,0,1.1],[-.4,0,.25]),shoulder_R:arc([-.8,0,-.3],[-.6,0,-1.1],[-.4,0,-.25]),elbow_L:[0,-1.3,-.25,-.6,0],elbow_R:[0,-1.3,-.25,-.6,0]},
  shockHit:{spine:[0,-.23,-.36,.22,0],neck:[0,-.18,-.34,.08,0],shoulder_L:arc([-.4,0,.9],[-1,0,.85],[-.25,0,.28]),shoulder_R:arc([-.4,0,-.9],[-1,0,-.85],[-.25,0,-.28]),elbow_L:[0,-.5,-.8,-.6,0],elbow_R:[0,-.5,-.8,-.6,0]},
- trapStagger:{spine:arc([.22,0,.25],[-.22,0,-.25],[.15,0,.1]),neck:arc([-.24,0,.05],[.2,0,-.08],[.1,0,0]),shoulder_L:arc([-.35,0,.92],[-1.15,0,.8],[-.35,0,.24]),shoulder_R:arc([-.4,0,-.92],[-1.15,0,-.8],[-.35,0,-.24]),elbow_L:[0,-.4,-.9,-.6,0],elbow_R:[0,-.4,-.9,-.6,0]},
+ blastRecoil:{hip_L:[0,-.22,-.5,-.20,0],hip_R:[0,-.35,-.65,-.18,0],knee_L:[0,.32,.7,.25,0],knee_R:[0,.45,.85,.32,0],spine:arc([-.22,0,-.12],[-.32,0,.16],[.18,0,0]),neck:[0,-.32,.2,.13,0],shoulder_L:arc([-.35,0,.88],[-1.25,0,1.0],[-.48,0,.28]),shoulder_R:arc([-.35,0,-.88],[-1.25,0,-1.0],[-.48,0,-.28]),elbow_L:[0,-.65,-1.15,-.64,0],elbow_R:[0,-.65,-1.15,-.64,0]},
+ rebirth:{hip_L:[0,-.4,-.22,-.06,0],hip_R:[0,-.4,-.22,-.06,0],knee_L:[0,.6,.32,.08,0],knee_R:[0,.6,.32,.08,0],spine:[0,.25,.05,-.14,0],neck:[0,.24,-.15,-.08,0],shoulder_L:arc([-.52,0,.25],[-1.32,0,.78],[-.75,0,.44]),shoulder_R:arc([-.52,0,-.25],[-1.32,0,-.78],[-.75,0,-.44]),elbow_L:[0,-1.1,-.32,-.4,0],elbow_R:[0,-1.1,-.32,-.4,0]},
+ trapStagger:{hip_L:[0,-.26,-.4,-.14,0],hip_R:[0,-.15,-.48,-.2,0],knee_L:[0,.35,.55,.15,0],knee_R:[0,.23,.64,.18,0],spine:arc([.22,0,.25],[-.22,0,-.25],[.15,0,.1]),neck:arc([-.24,0,.05],[.2,0,-.08],[.1,0,0]),shoulder_L:arc([-.35,0,.92],[-1.15,0,.8],[-.35,0,.24]),shoulder_R:arc([-.4,0,-.92],[-1.15,0,-.8],[-.35,0,-.24]),elbow_L:[0,-.4,-.9,-.6,0],elbow_R:[0,-.4,-.9,-.6,0]},
 
 });
 const casts=['dice','boost','frost','swap','guard','steal','charm','dice','plant','open','throw','plant','drink','punch','punch','rewind',null,'cloak'];
@@ -199,7 +201,7 @@ export function castMotion(id, u, recipient, blocked, damage) {
 export function reactionTime(character, elapsed, pose, gesture) {
   if (gesture?.kind === 'cheer') return 0;
   if (!pose) return elapsed;
-  const contact = pose.clip === 'flinch' || pose.clip === 'roll' || pose.clip === 'slip' || pose.clip === 'shiver' || ['shieldBreak','shockHit','trapStagger'].includes(pose.clip);
+  const contact = pose.clip === 'flinch' || pose.clip === 'roll' || pose.clip === 'slip' || pose.clip === 'shiver' || ['shieldBreak','shockHit','trapStagger','blastRecoil'].includes(pose.clip);
   const guard = pose.clip === 'guard';
   const t = pose.progress;
   const shut = contact
