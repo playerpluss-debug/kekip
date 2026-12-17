@@ -68,6 +68,32 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     await shop.locator('.kp-shop-buy').click();assert.deepEqual(await fixture.evaluate(()=>window.shopRequests.at(-1)),{action:'shop',item:3});
     await shop.locator('#eco-finish').click();assert.deepEqual(await fixture.evaluate(()=>window.shopRequests.at(-1)),{action:'finish'});
     console.log('Merchant guaranteed fixture: five stocked cards, 3 viewport sizes, selection, purchase and finish verified.');
+    await fixture.goto(base+'/merchant-qa');
+    await fixture.evaluate(async economy=>{
+     const {createLiveHud}=await import('/party-lab/crown-live-hud.mjs'),{crownNodes}=await import('/party-lab/crown-routes.mjs');
+     economy.offer=null;economy.duel=null;economy.used=false;economy.crowns=[1,20];economy.players[0].items=[2,9];economy.players[0].targets={2:[1]};
+     const state={matchId:'plan-qa',connected:true,you:0,activeSlot:1,turn:1,round:1,maxRounds:5,phase:'await-roll',players:[{slot:0,name:'QA',node:6,online:true},{slot:1,name:'Rakip',node:3,online:true}],economy};
+     window.planCommands=[];window.planFocus=[];
+     const hud=createLiveHud({nodes:crownNodes,decorate(){},guide(){},focus(node){window.planFocus.push(node.id);},send(action,extra,done){window.planCommands.push({action,...extra});done({ok:true});}});
+     window.planState=state;window.planHud=hud;hud.update(state);
+    },economy);
+    const slot=fixture.locator('[data-hud-key="slot-0"]'),itemPanel=fixture.locator('.kp-hud-item-action');
+    await slot.click();await itemPanel.locator('button').filter({hasText:'Rakip'}).click();
+    assert.deepEqual(await fixture.evaluate(()=>window.planCommands),[]);assert.deepEqual(await fixture.evaluate(()=>window.planFocus),[3]);
+    await fixture.evaluate(()=>{window.planState={...window.planState,activeSlot:0,turn:2};window.planHud.update(window.planState);});
+    assert.equal(await slot.getAttribute('aria-pressed'),'true');
+    await itemPanel.locator('button').filter({hasText:'Rakip'}).click();assert.deepEqual(await fixture.evaluate(()=>window.planCommands),[{action:'use',item:2,toSlot:1}]);
+    await fixture.evaluate(()=>{window.planState={...window.planState,activeSlot:1,turn:3,round:2};window.planHud.update(window.planState);});
+    await fixture.locator('[data-hud-key="crown-plan"]').click();
+    const plan=fixture.locator('.kp-hud-plan');assert.match(await plan.textContent(),/En kısa yürüyüş · 1 adım/);assert.match(await plan.textContent(),/9 can geçiş bedeli/);
+    for(const viewport of [{width:1100,height:760},{width:390,height:844},{width:320,height:568}]){
+     await fixture.setViewportSize(viewport);const box=await plan.boundingBox();assert.ok(box&&box.x>=-.5&&box.y>=-.5&&box.x+box.width<=viewport.width+.5&&box.y+box.height<=viewport.height+.5,'Planner outside viewport');
+     await plan.getByRole('button',{name:'Kapat',exact:true}).click({trial:true,timeout:5000});
+     await fixture.screenshot({path:'arena-world-live-qa/strategy-fixture-'+viewport.width+'.png'});
+    }
+    await plan.getByRole('button',{name:'Kapat',exact:true}).click();assert.equal(await plan.count(),0);
+    console.log('Strategy fixture: waiting target inspection, explicit use on own turn, route cost and three viewport sizes verified.');
+
    }finally{await fixture.close();}
   }
   const a=await open('a',false),b=await open('b',true);

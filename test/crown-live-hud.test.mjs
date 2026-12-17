@@ -29,3 +29,13 @@ test('round progress stays bounded and handles missing total',()=>{
  assert.equal(liveHudRound(15,10).progress,1);
  assert.equal(liveHudRound(1,null).progress,null);
 });
+
+test('waiting players may inspect but cannot spend an item',()=>{
+ const waiting={...base,activeSlot:1};
+ for(const phase of ['await-roll','moving','property-action']){
+  const h=liveHudState({...waiting,phase});assert.equal(h.canInspect,true);assert.equal(h.canUse,false);
+ }
+ assert.equal(liveHudState({...base,economy:{...base.economy,used:true}}).canInspect,true);
+ assert.equal(liveHudState({...base,phase:'moving'}).canInspect,false);
+ assert.equal(liveHudState({...waiting,economy:{...base.economy,duel:{slots:[0,1],ready:[]}}}).canInspect,false);
+});

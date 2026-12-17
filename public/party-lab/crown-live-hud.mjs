@@ -1,6 +1,7 @@
 // Game HUD for the branching board. The existing guide and final result
 // remain available on demand; all commands still go through the server.
 import {cardDetails,cardBlockReason} from './crown-card-details.mjs?v=midnight1';
+import {turnWaitInfo,crownPlan,keepPlannedItem} from './crown-turn-planner.mjs?v=plan1';
 import {routePath,distances} from './crown-routes.mjs?v=aurora2';
 // Same tie rules as server standings; seat order stays stable while ranks update.
 export function liveHudRanks(players){
@@ -19,32 +20,37 @@ export function liveHudState(s){
  const e=s?.economy,p=e?.players?.find(p=>p.slot===s.you);
  if(!s?.connected||!e?.branching||!p||s.opening||hallActive(s)||s.phase==='finished'||s.phase==='minigame-pending')return null;
  const mine=s.activeSlot===s.you,responding=!!e.duel?.slots.includes(s.you)&&!e.duel.ready.includes(s.you);
- return {e,p,mine,responding,canUse:mine&&s.phase==='await-roll'&&!e.used,atStop:mine&&s.phase==='property-action'&&!e.duel};
+ return {e,p,mine,responding,canInspect:!e.duel&&(s.phase==='await-roll'||!mine),canUse:mine&&s.phase==='await-roll'&&!e.used,atStop:mine&&s.phase==='property-action'&&!e.duel};
 }
 export function createLiveHud({region,decorate,send,focus,nodes,guide}){
  const root=document.createElement('section');root.className='kp-live-hud';root.hidden=true;root.setAttribute('aria-label','Oyun göstergeleri');document.body.append(root);
  const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text??'';if(cls)n.className=cls;parent.append(n);return n};
  const button=(text,fn,parent,cls,disabled=false)=>{const b=el('button',text,parent,cls);b.type='button';b.disabled=disabled;b.onclick=fn;return b};
  const health=new Map();
- let selected=null,context='',pending=false,ticket=0,latest=null,lastKey=null,guideOpen=false;
- function hide(){health.clear();root.hidden=true;root.dataset.aim='';root.replaceChildren();selected=null;latest=null;context='';lastKey=null;pending=false;ticket++;guideOpen=false;document.body.classList.remove('kp-hud-mode');}
+ let selected=null,selectedId=null,planOpen=false,planTarget=null,matchContext='',context='',pending=false,ticket=0,latest=null,lastKey=null,guideOpen=false;
+ const clearItem=()=>{selected=selectedId=null;};
+ function selectItem(index,p){selected=toggleHudSlot(selected,index);selectedId=selected===null?null:p.items[selected];planOpen=false;}
+ function hide(){health.clear();root.hidden=true;root.dataset.aim='';root.replaceChildren();clearItem();planOpen=false;planTarget=null;matchContext='';latest=null;context='';lastKey=null;pending=false;ticket++;guideOpen=false;document.body.classList.remove('kp-hud-mode');}
  function update(s,shopping=false,force=false){
   const h=liveHudState(s);if(!h){hide();return;}
-  const {e,p,mine,responding,canUse,atStop}=h;
+  const {e,p,mine,responding,canUse,canInspect,atStop}=h;
   const next=[s.matchId,s.turn,s.phase,s.you].join(':');
-  if(context!==next){context=next;selected=null;pending=false;ticket++;guideOpen=false;}
-  if(!canUse||selected!==null&&!Number.isInteger(p.items[selected]))selected=null;
+  if(matchContext!==s.matchId){matchContext=s.matchId;clearItem();planOpen=false;planTarget=null;}
+  if(context!==next){context=next;pending=false;ticket++;guideOpen=false;}
+  if(!canInspect||shopping){clearItem();planOpen=false;}
+  else if(keepPlannedItem(p.items,selected,selectedId)===null)clearItem();
+  if(planTarget!==null&&!e.crowns.includes(planTarget))planTarget=null;
   latest={s,shopping};root.hidden=false;root.dataset.shopping=String(shopping);document.body.classList.add('kp-hud-mode');
-  const key=JSON.stringify([next,s.round,s.maxRounds,e.serial,e.used,e.duel,e.offer,p,s.activeSlot,s.players.map(q=>[q.slot,q.name,q.online,q.node]),e.players.map(q=>[q.slot,q.cash,q.crowns,q.wins,q.shield,q.hp,q.protected]),e.crowns,e.traps,e.chaos,shopping,selected,pending,guideOpen]);
+  const key=JSON.stringify([next,s.round,s.maxRounds,e.serial,e.used,e.duel,e.offer,p,s.activeSlot,s.players.map(q=>[q.slot,q.name,q.online,q.node]),e.players.map(q=>[q.slot,q.cash,q.crowns,q.wins,q.shield,q.hp,q.protected]),e.crowns,e.traps,e.chaos,shopping,selected,selectedId,planOpen,planTarget,pending,guideOpen]);
   if(!force&&key===lastKey)return;lastKey=key;
   const priorRoster=root.querySelector('.kp-hud-seats'),previousScroll=[priorRoster?.scrollLeft??0,priorRoster?.scrollTop??0];
   const focusKey=root.contains(document.activeElement)?document.activeElement?.dataset?.hudKey:null;
-  root.replaceChildren();root.dataset.aim=selected===null?'':String(p.items[selected]);
+  root.replaceChildren();root.dataset.aim=!canUse||selected===null?'':String(p.items[selected]);
   function restore(){const seats=root.querySelector('.kp-hud-seats');if(seats){seats.scrollLeft=previousScroll[0];seats.scrollTop=previousScroll[1];}if(focusKey){const next=[...root.querySelectorAll('button[data-hud-key]')].find(b=>b.dataset.hudKey===focusKey&&!b.disabled);next?.focus({preventScroll:true});}}
   const who=slot=>s.players.find(q=>q.slot===slot)?.name||'Oyuncu '+(slot+1);
   const act=(action,extra={})=>{
-   if(pending)return;pending=true;const n=++ticket,prior=context;update(s,shopping,true);
-   send(action,extra,r=>{if(n!==ticket||context!==prior||!latest)return;pending=false;if(r?.ok)selected=null;const current=latest;update(current.s,current.shopping,true);
+   if(pending||action==='use'&&!liveHudState(latest?.s)?.canUse)return;pending=true;const n=++ticket,prior=context;update(s,shopping,true);
+   send(action,extra,r=>{if(n!==ticket||context!==prior||!latest)return;pending=false;if(r?.ok)clearItem();const current=latest;update(current.s,current.shopping,true);
     if(!r?.ok){const msg=el('span','Hamle uygulanamadı',root,'kp-hud-error');msg.setAttribute('role','status');}
    });
   };
@@ -84,9 +90,9 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
   const wallet=el('div','',status,'kp-hud-wallet');
   const crownBalance=el('span','',wallet,'kp-hud-crowns');el('small','TAÇ',crownBalance);el('b',p.crowns,crownBalance);
   const cashBalance=el('span','',wallet,'kp-hud-cash');el('small','BAKİYE',cashBalance);el('b',p.cash+' KA',cashBalance);
-  const book=button(guideOpen?'Rehberi kapat':'Rehber',()=>{guideOpen=!guideOpen;guide(guideOpen);update(s,shopping,true)},status,'kp-hud-guide',shopping);book.setAttribute('aria-expanded',String(guideOpen));book.dataset.hudKey='guide';
+  const book=button(guideOpen?'Rehberi kapat':'Rehber',()=>{guideOpen=!guideOpen;if(guideOpen){clearItem();planOpen=false;}guide(guideOpen);update(s,shopping,true)},status,'kp-hud-guide',shopping);book.setAttribute('aria-expanded',String(guideOpen));book.dataset.hudKey='guide';
   const goals=el('div','',root,'kp-hud-goals');const here=s.players.find(x=>x.slot===s.you)?.node;
-  const steps=here&&s.phase!=='moving'?distances(here):null;
+  const steps=here&&(s.phase!=='moving'||s.activeSlot!==s.you)?distances(here):null;
   const nearest=steps?Math.min(...e.crowns.map(n=>steps.get(n))):null;
   for(const n of e.crowns){
    const b=button('#'+n+' · '+e.price+' KA'+(steps?' · '+steps.get(n)+' adım':''),()=>focus(nodes[n-1]),goals,'kp-hud-goal');
@@ -94,34 +100,69 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
    b.dataset.funded=String(p.cash>=e.price);
    b.title=(p.cash>=e.price?'Taç için yeterli KA':(e.price-p.cash)+' KA eksik')+' · Haritada göster';
   }
+  const waiting=turnWaitInfo(s);
+  if(!mine&&waiting)el('small',waiting.label,goals,'kp-hud-wait');
+  if(canInspect&&!shopping&&e.crowns.length){
+   const plan=button(planOpen?'Planı kapat':'Taç planı',()=>{planOpen=!planOpen;clearItem();if(guideOpen){guideOpen=false;guide(false);}update(s,shopping,true)},goals,'kp-hud-plan-toggle');
+   plan.setAttribute('aria-expanded',String(planOpen));plan.dataset.hudKey='crown-plan';
+  }
   if(p.shield||p.ice||p.charm||p.protected)el('small',[p.protected?'Doğuş koruması':'',p.shield?'⬡ Kalkan':'',p.ice?'❄ Buz':'',p.charm?'✧ Tılsım':''].filter(Boolean).join(' · '),goals,'kp-hud-buffs');
   if(shopping){restore();return;}
-  if(s.phase==='await-roll'){
+  if(canInspect){
    const slots=el('div','',root,'kp-hud-slots');slots.setAttribute('aria-label','Hızlı eşya yuvaları');
    for(let i=0;i<3;i++){
-    const id=p.items[i],item=e.catalog[id],b=button('',()=>{selected=toggleHudSlot(selected,i);update(s,shopping,true)},slots,'kp-hud-slot',!item||!canUse||pending);
+    const id=p.items[i],item=e.catalog[id],b=button('',()=>{selectItem(i,p);update(s,shopping,true)},slots,'kp-hud-slot',!item||pending);
     b.dataset.hudKey='slot-'+i;b.dataset.selected=String(!!item&&selected===i);b.dataset.rarity=item?.rarity??'';b.dataset.empty=String(!item);b.setAttribute('aria-pressed',String(!!item&&selected===i));b.setAttribute('aria-label',item?.name??'Boş yuva '+(i+1));el('small',String(i+1),b,'kp-hud-slot-index');
     if(item){decorate(b,item);el('span',item.name,b);}else el('span','—',b);
    }
    const item=selected===null?null:e.catalog[p.items[selected]];
-   if(canUse&&item){
+   if(item){
     const choice=el('div','',root,'kp-hud-action kp-hud-item-action');el('strong',item.name+' · '+item.rarity+' · '+item.price+' KA',choice);el('small',item.info,choice);
     const detail=cardDetails(item.id),blocked=cardBlockReason(item.id,p);
     el('small',detail.category+' · '+detail.timing,choice,'kp-card-timing');if(blocked)el('small',blocked,choice,'kp-card-blocked');
+    if(!canUse)el('small',mine?'Bu tur eşya kullanıldı.':'Planlama · Eşya yalnız kendi zarından önce kullanılabilir.',choice,'kp-hud-wait');
     const row=el('div','',choice,'kp-hud-buttons');
     if(item.id===14&&!blocked){
      const names=(p.targets?.[14]??[]).map(who);
      if(names.length)el('small','Etki alanı · '+names.join(', '),choice,'kp-area-targets');
     }
-    if([2,3,5,10,13,16].includes(item.id))for(const q of e.players.filter(q=>q.slot!==s.you))button(who(q.slot)+' · #'+(s.players.find(a=>a.slot===q.slot)?.node??'–')+' · '+(q.hp??100)+' ♥'+(q.shield?' · Kalkan':''),()=>act('use',{item:item.id,toSlot:q.slot}),row,'',pending||!!blocked||!p.targets?.[item.id]?.includes(q.slot));
-    else if([8,11].includes(item.id)){const start=s.players.find(q=>q.slot===s.you)?.node;const shown=new Set(),full=e.traps.filter(t=>t.slot===p.slot).length>=2;
+    if([2,3,5,10,13,16].includes(item.id))for(const q of e.players.filter(q=>q.slot!==s.you)){
+     const node=s.players.find(a=>a.slot===q.slot)?.node,eligible=!!p.targets?.[item.id]?.includes(q.slot);
+     const text=who(q.slot)+' · #'+(node??'–')+' · '+(q.hp??100)+' ♥'+(q.shield?' · Kalkan':'')+(!canUse?(eligible?' · Menzilde':' · Uygun değil'):'');
+     button(text,()=>canUse?act('use',{item:item.id,toSlot:q.slot}):focus(nodes[node-1]),row,'',canUse?(pending||!!blocked||!eligible):!nodes[node-1]);
+    }else if([8,11].includes(item.id)){const start=s.players.find(q=>q.slot===s.you)?.node;const shown=new Set(),full=e.traps.filter(t=>t.slot===p.slot).length>=2;
      if(full)el('small','Haritada en fazla iki tuzağın olabilir.',choice);
      for(const side of [false,true])for(const offset of [1,2,3]){
      const node=start?routePath(start,offset,side).at(-1):null,occupied=e.traps?.some(t=>t.node===node);
      if(shown.has(node))continue;shown.add(node);
-     button((side?'Yan ':'')+'+'+offset+' durak'+(node?' · #'+node:'')+(occupied?' · Dolu':''),()=>act('use',{item:item.id,offset,side}),row,'',pending||!!occupied||node===1||full);
-    }}else button('Kullan',()=>act('use',{item:item.id}),row,'primary',pending||!!blocked||item.id===15&&p.origin===s.players.find(q=>q.slot===s.you)?.node);
-    button('İptal',()=>{selected=null;update(s,shopping,true)},row,'',pending);
+     button((side?'Yan ':'')+'+'+offset+' durak'+(node?' · #'+node:'')+(occupied?' · Dolu':''),()=>canUse?act('use',{item:item.id,offset,side}):focus(nodes[node-1]),row,'',canUse?(pending||!!occupied||node===1||full):!nodes[node-1]);
+    }}else if(canUse)button('Kullan',()=>act('use',{item:item.id}),row,'primary',pending||!!blocked||item.id===15&&p.origin===s.players.find(q=>q.slot===s.you)?.node);
+    if(!canUse&&row.childElementCount>0)el('small','Hedefe dokunarak haritada incele. Menzil, oyuncular hareket ettikçe değişebilir.',choice,'kp-hud-wait');
+    button(canUse?'İptal':'Kapat',()=>{clearItem();update(s,shopping,true)},row,'',pending);
+   }
+  }
+  if(planOpen&&canInspect){
+   const target=planTarget??[...e.crowns].sort((a,b)=>(steps?.get(a)??Infinity)-(steps?.get(b)??Infinity)||a-b)[0];
+   const plan=crownPlan(s,target);
+   if(plan){
+    const panel=el('div','',root,'kp-hud-action kp-hud-item-action kp-hud-plan');
+    el('strong','Taç planı · #'+plan.target,panel);
+    el('small',plan.missing?plan.missing+' KA eksik':'Taç için yeterli KA var',panel,'kp-hud-plan-cash');
+    if(e.crowns.length>1){const row=el('div','',panel,'kp-hud-buttons');
+     for(const crown of e.crowns){const b=button('#'+crown,()=>{planTarget=crown;update(s,shopping,true)},row,'',false);b.setAttribute('aria-pressed',String(crown===target));b.dataset.hudKey='plan-'+crown;}
+    }
+    const show=(title,route)=>{if(!route)return;
+     const box=el('div','',panel,'kp-hud-plan-route');el('b',title+' · '+route.steps+' adım',box);
+     el('small',route.path.map(n=>'#'+n).join(' → '),box);
+     el('small',(route.crossingCost?route.crossingCost+' can geçiş bedeli (kalkan hariç)':'Can bedelli kestirme yok')+(route.trapCount?' · '+route.trapCount+' rakip tuzağı':''),box,'kp-hud-plan-risk');
+    };
+    show('En kısa yürüyüş',plan.shortest);
+    if(plan.noCrossing&&plan.shortest?.crossingCost)show('Can bedelsiz geçiş alternatifi',plan.noCrossing);
+    if(plan.here===plan.target)el('small','Taç bulunduğun durakta; satın alma fırsatı durak kurallarına bağlı.',panel,'kp-hud-wait');
+    el('small','Zar, kavşak seçimi ve durak etkileri sonucu değiştirebilir. Portal bağlantıları dahil değil.',panel,'kp-hud-wait');
+    const row=el('div','',panel,'kp-hud-buttons');
+    button('Tacı haritada göster',()=>focus(nodes[target-1]),row,'',!nodes[target-1]);
+    button('Kapat',()=>{planOpen=false;update(s,shopping,true)},row,'',false);
    }
   }
   if(responding){
@@ -140,10 +181,10 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
  function onKey(e){
   if(!latest||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,button,[contenteditable]')||document.body.classList.contains('kp-route-active'))return;
   const h=liveHudState(latest.s);if(!h||latest.shopping||pending||guideOpen)return;
-  if(e.code==='Space'&&h.mine&&latest.s.phase==='await-roll'&&selected===null){const dice=document.getElementById('roll-dice');if(dice&&!dice.disabled){e.preventDefault();dice.click();}return;}
-  if(!h.canUse)return;
+  if(e.code==='Space'&&h.mine&&latest.s.phase==='await-roll'&&selected===null&&!planOpen){const dice=document.getElementById('roll-dice');if(dice&&!dice.disabled){e.preventDefault();dice.click();}return;}
+  if(!h.canInspect)return;
   const n=/^Digit[123]$/.test(e.code)?Number(e.code.slice(-1))-1:-1,id=h.p.items[n];
-  if(n<0||!Number.isInteger(id))return;e.preventDefault();selected=toggleHudSlot(selected,n);update(latest.s,latest.shopping,true);
+  if(n<0||!Number.isInteger(id))return;e.preventDefault();selectItem(n,h.p);update(latest.s,latest.shopping,true);
  }
  window.addEventListener('keydown',onKey);
  return {update,hide,dispose(){hide();window.removeEventListener('keydown',onKey);root.remove();}};

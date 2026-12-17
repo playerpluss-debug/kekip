@@ -1,5 +1,5 @@
 import {routePath} from './crown-routes.mjs?v=aurora2';
-import {createLiveHud,hallActive} from './crown-live-hud.mjs?v=tide2';
+import {createLiveHud,hallActive} from './crown-live-hud.mjs?v=plan1';
 import {cardDetails,merchantQuote} from './crown-card-details.mjs?v=midnight1';
 export const zones=['Korsan Sahili','Büyülü Orman','Buz Vadisi','Kraliyet Krallığı','Volkan Diyarı','Kayıp Tapınak'];
 export const zone=id=>Math.floor((id-1)*6/44);
@@ -45,7 +45,7 @@ function decorateItem(button,item){
 }
 export function economyRenderKey(s){
  const e=s.economy;
- return JSON.stringify([s.matchId,s.connected,s.you,s.turn,s.phase,s.activeSlot,s.opening?true:false,s.offlineDeadline,s.motion?.turn,s.motion?.moveAt,s.motion?.faces,s.motion?.value,s.motion?.total,s.motion?.path,s.motion?.fork,s.players?.map(p=>[p.slot,p.node,p.name]),e,s.standings]);
+ return JSON.stringify([s.matchId,s.connected,s.you,s.turn,s.phase,s.activeSlot,s.opening?true:false,s.offlineDeadline,s.motion?.turn,s.motion?.moveAt,s.motion?.faces,s.motion?.value,s.motion?.total,s.motion?.path,s.motion?.fork,s.players?.map(p=>[p.slot,p.node,p.name,p.online]),e,s.standings]);
 }
 export function crownUI({host,shopHost,send,nodes,focus}){
  const compact=()=>matchMedia('(max-width:650px), (max-aspect-ratio:17/20)').matches;

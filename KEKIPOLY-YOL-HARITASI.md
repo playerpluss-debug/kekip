@@ -29,7 +29,8 @@ Yeni hedef: önce mevcut deneyimi tamamlamak; daha sonra yeni özgün 3D mini oy
 
 ## 2. Oyun temposu, strateji ve adalet (P0/P1)
 - Gerçek maçlarda ilk taç süresi, KA dağılımı, lider/sonuncu farkı, tekrar doğma, eşya hasarı ve mağaza alım oranını ölç. Kanıt olmadan fiyat/ödül değişikliği yok.
-- Boşta bekleyen oyuncuya harita/taç/menzil inceleme ve sonraki hareketi planlama imkanı; oyuncu kontrolü açıkken kamera kendiliğinden çalınmasın.
+- [x] Boşta bekleyen oyuncuya eşya ve güncel hedef menzili inceleme, aktif sıraya kadar kalan hamleler, taç için en kısa yürüyüş ve can bedelsiz alternatif, bakiye ve rakip tuzakları; yalnız kendi zarından önce açık komut.
+- [ ] Planlama araçlarını gerçek insanlı maçta dene; oyuncu kontrolü açıkken kamera kendiliğinden çalınmasın.
 - Eylem bloke olduğunda neden, kalan süre veya karşı hamle anlaşılır. Çevrimdışı koltuk ve maç sonu ayrılma/rövanş UX.
 - İlk oyuncu için kısa interaktif öğretici ve durak işaretleri. Kapsamlı tek turluk alıştırma; botlu tam maç ancak temel akış doğrulandıktan sonra.
 

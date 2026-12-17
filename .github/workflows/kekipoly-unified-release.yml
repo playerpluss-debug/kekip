@@ -9,6 +9,12 @@ on:
       - scripts/arena-world-live-browser.cjs
       - public/party-lab/arena-world-preview.mjs
       - public/party-lab/arena-world-preview.html
+      - public/party-lab/crown-turn-planner.mjs
+      - public/party-lab/crown-live-hud.mjs
+      - public/party-lab/crown-ui.mjs
+      - public/party-lab/crown.css
+      - test/crown-turn-planner.test.mjs
+      - test/crown-live-hud.test.mjs
       - public/party-lab/crown-frame-budget.mjs
       - public/party-lab/crown-instance-culling.mjs
       - public/party-lab/arena-world-occlusion.mjs
