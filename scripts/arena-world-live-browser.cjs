@@ -248,7 +248,13 @@ const {attachArenaWorldLive}=require('../arena-world-live');
     assert.equal(await shop.locator('.kp-shop-feature strong').textContent(),first);
     await page.screenshot({path:'arena-world-live-qa/merchant-'+slot+'.png'});
    }
-   await page.locator('#eco-finish').click();
+   const auto=await page.evaluate(()=>{const s=window.arenaWorldAudit.network;return s.autoFinishMs?{deadline:s.offlineDeadline,span:s.autoFinishMs}:null;});
+   if(auto){
+    assert.ok([2200,2400,3200].includes(auto.span));
+    await page.locator('.kp-game-clock .kp-clock-label').filter({hasText:'Sıra bitiyor'}).waitFor({state:'visible',timeout:10000});
+    advance(Math.max(1,auto.deadline-clock+1));
+    await page.waitForFunction(()=>window.arenaWorldAudit.network.phase!=='property-action',null,{timeout:30000,polling:200});
+   }else await page.locator('#eco-finish').click();
   }
   await b.locator('.kp-intro').waitFor({state:'visible'});await a.locator('.kp-intro').waitFor({state:'visible'});assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);const mobileSocket=[...io.of('/arena-world-match-'+code).sockets.values()].find(s=>s.data.boardSeat.id==='b');
   for(const p of [a,b]){

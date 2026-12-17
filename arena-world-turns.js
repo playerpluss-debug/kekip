@@ -11,7 +11,8 @@ const {routePath,skyways}=require('./crown-routes.cjs');
 const {ATTEMPTS,PENALTY_MS}=require('./arena-world-reflex');
 const {RANGES:TIMING_RANGES,WINDOW_MS:TIMING_WINDOW,PENALTY_MS:TIMING_PENALTY,compareTiming}=require('./arena-world-timing');
 const VISUAL_TIMING=Object.freeze({dice:2250,reveal:700,step:1050});
-function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),crownRace=false,branching=false,economyEnabled=crownRace,maxRounds=16,economyRandom=randomInt,offlineTurnMs=null,relaxedDecisions=false}={}){
+const STOP_PRESENTATION=Object.freeze({quiet:2200,event:3200,purchase:2400});
+function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=randomUUID(),crownRace=false,branching=false,economyEnabled=crownRace,maxRounds=16,economyRandom=randomInt,stockRandom,offlineTurnMs=null,relaxedDecisions=false}={}){
  if(!Array.isArray(players)||players.length<2||players.length>8)throw Error('2–8 oyuncu gerekli.');
  const seats=players.map(p=>{
   if(!p||typeof p.id!=='string'||!p.id||!Number.isInteger(p.slot)||p.slot<0||p.slot>7)throw Error('Geçersiz oyuncu.');
@@ -24,7 +25,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  if(cursor!==1||route.size!==44)throw Error('Rota kapalı değil.');
  if(economyEnabled&&!(crownRace?[5,10,15,12,16,20]:[12,16,20]).includes(maxRounds))throw Error('Invalid round count');
  if(offlineTurnMs!==null&&(!Number.isSafeInteger(offlineTurnMs)||offlineTurnMs<1000))throw Error('Invalid offline grace');
- const race=crownRace?createRace(seats,maxRounds,economyRandom,undefined,{branching}):null;
+ const race=crownRace?createRace(seats,maxRounds,economyRandom,undefined,{branching,stockRandom}):null;
  const economy=race||(economyEnabled?require('./arena-world-economy').createEconomy({players:seats.map(p=>p.id),nodes,random:economyRandom}):null);
  let phase='await-roll',round=1,index=0,turn=1,revision=0,motion=null,last=null,lastMiniGame=null,offlineDeadline=null;
  const fail=error=>({ok:false,error});
@@ -33,11 +34,26 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  const slotFor=id=>seats.find(p=>p.id===id)?.slot??null;
  function publicEconomy(){if(race)return race.snapshot();if(!economy)return null;const e=economy.snapshot();const {active,offer}=e;return {revision:e.revision,players:e.players.map(({id,...a})=>({slot:slotFor(id),...a})),properties:e.properties.map(({owner,...p})=>({...p,ownerSlot:slotFor(owner)})),active:active?{turn:active.turn,node:active.node,slot:slotFor(active.id),upgraded:active.upgraded,due:active.due,creditorSlot:slotFor(active.creditor),buyOpen:active.buyOpen,arrivalDelta:active.arrivalDelta}:null,offer:offer?{id:offer.id,turn:offer.turn,fromSlot:slotFor(offer.from),toSlot:slotFor(offer.to),give:offer.give,take:offer.take}:null};}
  const decision=relaxedDecisions?{roll:60000,stop:45000,shop:60000,duel:20000,fork:60000}:{roll:30000,stop:20000,shop:35000,duel:7500,fork:branching?60000:5000};
- let phaseLimit=null;
- function resetOffline(){
+ let phaseLimit=null,autoFinishMs=null;
+ function stopPresentation(purchased=false){
+  if(!branching)return STOP_PRESENTATION.event;
+  if(purchased)return STOP_PRESENTATION.purchase;
+  const a=race.snapshot().arrival;
+  // Keep the presentation time for rewards, hazards, duels, shops and portals.
+  return a?.tile==='safe'&&!a.transport&&!a.impact&&!a.contacts?.length&&!a.cashDelta&&!a.contractReward&&!a.item&&!a.crown
+   ?STOP_PRESENTATION.quiet:STOP_PRESENTATION.event;
+ }
+ function resetOffline(purchased=false){
+  autoFinishMs=null;
   if(race?.dueling()){offlineDeadline=phaseLimit=now()+decision.duel;return}
   if(race){
-   phaseLimit=['await-roll','property-action'].includes(phase)?now()+(phase==='await-roll'?decision.roll:race.needsChoice(current())?(race.snapshot().offer?.shop?decision.shop:decision.stop):3200):null;
+   let window=null;
+   if(phase==='await-roll')window=decision.roll;
+   else if(phase==='property-action'){
+    if(race.needsChoice(current()))window=race.snapshot().offer?.shop?decision.shop:decision.stop;
+    else window=autoFinishMs=stopPresentation(purchased);
+   }
+   phaseLimit=window===null?null:now()+window;
    offlineDeadline=phaseLimit===null||current().online?phaseLimit:Math.min(phaseLimit,now()+4500);return
   }
  offlineDeadline=offlineTurnMs!==null&&!current().online&&['await-roll','property-action'].includes(phase)?now()+offlineTurnMs:null;}
@@ -45,7 +61,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  function beginClock(){if(race)resetOffline()}
  function snapshot(){
   const active=['await-roll','moving','property-action'].includes(phase)?current():null;
-  return {id,revision,round,turn,phase,activeSlot:active?.slot??null,players:seats.map(({slot,node,online})=>({slot,node,online})),motion:motion?structuredClone(motion):null,last:last?{...last,path:[...last.path]}:null,serverTime:now(),offlineDeadline,lastMiniGame:lastMiniGame?structuredClone(lastMiniGame):null,...(economy?{economy:publicEconomy(),maxRounds,...(phase==='finished'?{standings:race?race.standings():economy.standings().map(({id,...row})=>({slot:slotFor(id),...row}))}:{})}:{})};
+  return {id,revision,round,turn,phase,activeSlot:active?.slot??null,players:seats.map(({slot,node,online})=>({slot,node,online})),motion:motion?structuredClone(motion):null,last:last?{...last,path:[...last.path]}:null,serverTime:now(),offlineDeadline,...(race&&branching?{autoFinishMs:phase==='property-action'?autoFinishMs:null}:{}),lastMiniGame:lastMiniGame?structuredClone(lastMiniGame):null,...(economy?{economy:publicEconomy(),maxRounds,...(phase==='finished'?{standings:race?race.standings():economy.standings().map(({id,...row})=>({slot:slotFor(id),...row}))}:{})}:{})};
  }
  function tick(){
   if(offlineDeadline!==null&&now()>=offlineDeadline&&(race||!current().online)){
@@ -128,7 +144,12 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
    if(phase==='await-roll'){if(!race.use(current(),request))return fail('INVALID_ACTION')}
    else if(phase==='property-action'){
     if(request.action==='finish')advance();
-    else if(!race.purchase(current(),request))return fail('INVALID_ACTION');
+    else {
+     if(!race.purchase(current(),request))return fail('INVALID_ACTION');
+     // A real decision retains its deadline; a completed purchase should not
+     // leave the room waiting for the former shop/crown decision window.
+     if(branching&&!race.needsChoice(current()))resetOffline(request.action!=='transfer');
+    }
    }else return fail('PHASE_LOCKED');
    revision++;return {ok:true};
   }
@@ -257,4 +278,4 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  }
  return {phaseInfo:()=>({phase,revision,round,players:seats.map(({slot,online})=>({slot,online}))}),beginClock,snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance,completeIce};
 }
-module.exports={createBoardMatch,VISUAL_TIMING};
+module.exports={createBoardMatch,VISUAL_TIMING,STOP_PRESENTATION};

@@ -30,3 +30,8 @@ test('preparation and launch use their own public server timestamp',()=>{
  assert.equal(gameClockState({...board,intro},0,2000).remaining,88000);
  assert.equal(gameClockState({...board,intro:{...intro,launchAt:4000}},0,1000).remaining,2000);
 });
+test('automatic stop clock uses the explicit shortened server window, not the old shop timer',()=>{
+ const state={...board,phase:'property-action',autoFinishMs:2400,offlineDeadline:3400,economy:{offer:{shop:true}}};
+ assert.deepEqual(gameClockState(state,1200),{id:'auto:1',label:'Sıra bitiyor',remaining:2200,span:2400,mode:'normal'});
+ assert.equal(gameClockState(state,3500).remaining,0);
+});

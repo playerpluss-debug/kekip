@@ -41,7 +41,7 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
   else if(keepPlannedItem(p.items,selected,selectedId)===null)clearItem();
   if(planTarget!==null&&!e.crowns.includes(planTarget))planTarget=null;
   latest={s,shopping};root.hidden=false;root.dataset.shopping=String(shopping);document.body.classList.add('kp-hud-mode');
-  const key=JSON.stringify([next,s.round,s.maxRounds,e.serial,e.used,e.duel,e.offer,p,s.activeSlot,s.players.map(q=>[q.slot,q.name,q.online,q.node]),e.players.map(q=>[q.slot,q.cash,q.crowns,q.wins,q.shield,q.hp,q.protected]),e.crowns,e.traps,e.chaos,shopping,selected,selectedId,planOpen,planTarget,pending,guideOpen]);
+  const key=JSON.stringify([next,s.round,s.maxRounds,e.serial,e.used,e.duel,e.offer,s.autoFinishMs,p,s.activeSlot,s.players.map(q=>[q.slot,q.name,q.online,q.node]),e.players.map(q=>[q.slot,q.cash,q.crowns,q.wins,q.shield,q.hp,q.protected]),e.crowns,e.traps,e.chaos,shopping,selected,selectedId,planOpen,planTarget,pending,guideOpen]);
   if(!force&&key===lastKey)return;lastKey=key;
   const priorRoster=root.querySelector('.kp-hud-seats'),previousScroll=[priorRoster?.scrollLeft??0,priorRoster?.scrollTop??0];
   const focusKey=root.contains(document.activeElement)?document.activeElement?.dataset?.hudKey:null;
@@ -170,7 +170,8 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
    for(const [i,name] of ['Taş','Kağıt','Makas'].entries())button(name,()=>act('duel',{move:i}),row,'',pending);
   }else if(e.duel)el('span','Düello devam ediyor',root,'kp-hud-message');
   else if(atStop){
-   const action=el('div','',root,'kp-hud-action'),o=e.offer??{};el('strong',o.buy?'Taç fırsatı':o.transfer?o.transfer.name:'Durak tamamlandı',action);
+   const action=el('div','',root,'kp-hud-action'),o=e.offer??{};el('strong',s.autoFinishMs>0?'Durak tamamlandı':o.buy?'Taç fırsatı':o.transfer?o.transfer.name:'Durak tamamlandı',action);
+   if(s.autoFinishMs>0){el('small','Sıra otomatik ilerleyecek.',action,'kp-hud-wait');if(o.buy&&p.cash<e.price)el('small','Taç için '+(e.price-p.cash)+' KA eksik.',action,'kp-hud-wait');}
    const row=el('div','',action,'kp-hud-buttons');
    if(o.buy)button('♛ Tacı al · '+e.price+' KA',()=>act('crown'),row,'primary',pending||p.cash<e.price);
    if(o.transfer)button('Geçiş · '+(o.transfer.cost?o.transfer.cost+' KA':'Ücretsiz'),()=>act('transfer'),row,'',pending||p.cash<o.transfer.cost||!!o.buy&&p.cash>=e.price);

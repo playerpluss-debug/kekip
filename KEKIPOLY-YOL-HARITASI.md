@@ -28,7 +28,9 @@ Yeni hedef: önce mevcut deneyimi tamamlamak; daha sonra yeni özgün 3D mini oy
 - [ ] Ölçüm: FPS/frame zamanı, ilk yükleme, sahne geçişi, bellek/gölge/çizim çağrıları; önce taban değer, sonra bütçe. Düşük donanımda dinamik çözünürlük ve gölge profili. Ağ koparsa net geri bildirim.
 
 ## 2. Oyun temposu, strateji ve adalet (P0/P1)
-- Gerçek maçlarda ilk taç süresi, KA dağılımı, lider/sonuncu farkı, tekrar doğma, eşya hasarı ve mağaza alım oranını ölç. Kanıt olmadan fiyat/ödül değişikliği yok.
+- [x] Otomatik bitiş: boş güvenli durak 2,2 sn; alımdan sonra geçerli hamle kalmadıysa 2,4 sn; olay/portal sunumu 3,2 sn. Gerçek karar pencereleri, fiyat ve ödüller korunuyor. Sunucudan gelen bitiş süresi HUD'da açıkça gösterilir.
+- [x] Sabit tohumlu sentetik tahta ölçümü (2/4/6/8 kişi × 5/10/15 tur, 600 tahta hamlesi). Her işlemden sonra manuel bitirmeyen test politikası, 12 senaryonun toplamında 16.427,2 sn → 6.472,2 sn; mini oyun süreleri hariç. Aynı fiyat, ödül, işlem sayısı ve final oyuncu durumları. Bu gerçek maç süresi tahmini değil; hızlı manuel bitiren oyuncular için fark daha küçüktür. Betik: `node scripts/kekipoly-tempo-audit.mjs`.
+- [ ] Gerçek maçlarda ilk taç süresi, KA dağılımı, lider/sonuncu farkı, tekrar doğma, eşya hasarı ve mağaza alım oranını ölç. Kanıt olmadan fiyat/ödül değişikliği yok.
 - [x] Boşta bekleyen oyuncuya eşya ve güncel hedef menzili inceleme, aktif sıraya kadar kalan hamleler, taç için en kısa yürüyüş ve can bedelsiz alternatif, bakiye ve rakip tuzakları; yalnız kendi zarından önce açık komut.
 - [ ] Planlama araçlarını gerçek insanlı maçta dene; oyuncu kontrolü açıkken kamera kendiliğinden çalınmasın.
 - Eylem bloke olduğunda neden, kalan süre veya karşı hamle anlaşılır. Çevrimdışı koltuk ve maç sonu ayrılma/rövanş UX.
