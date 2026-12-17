@@ -37,8 +37,6 @@ function config() {
     CITY_PUBLIC_URL: url,
     GOOGLE_CLIENT_ID: id,
     GOOGLE_CLIENT_SECRET: secret,
-    BREVO_API_KEY: key,
-    CITY_MAIL_FROM: sender,
   } = process.env;
   let google = false;
   try {
@@ -48,10 +46,8 @@ function config() {
     url,
     id,
     secret,
-    key,
-    sender,
     google,
-    mail: !!(key && address(sender)),
+    mail: false,
     redirect_uri: url + '/city/google/callback',
   };
 }
@@ -119,49 +115,6 @@ function attach(
     set(req, res, proof, purpose === 'state');
     return proof;
   }
-  async function dispatch(db, req, res, cfg, email, reset, subject = null) {
-    const {
-      rows: [owner],
-    } = await db.query(
-      'SELECT a.password_hash FROM city_identities i JOIN kekip_football_accounts a ON i.account_id=a.id WHERE i.email=$1 AND a.blocked_at IS NULL',
-      [email],
-    );
-    const code = String(crypto.randomInt(10000000, 100000000)),
-      nonce = random();
-    const fingerprint = sha(nonce + code);
-    const quota = await db.query(
-      'INSERT INTO city_mail_budget(day,sent) VALUES(current_date,1) ON CONFLICT(day) DO UPDATE SET sent=city_mail_budget.sent+1 WHERE city_mail_budget.sent<250 RETURNING sent',
-    );
-    if (!quota.rowCount) fail('Günlük e-posta sınırına ulaşıldı. Yarın tekrar dene.', 429);
-    await issue(
-      db,
-      req,
-      res,
-      reset ? 'reset' : 'verify',
-      email,
-      reset ? (owner ? sha(owner.password_hash) : null) : subject,
-      fingerprint,
-      nonce,
-    );
-    // Send the same neutral message for unknown addresses to avoid disclosing membership.
-    try {
-      await remote('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: { 'api-key': cfg.key, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          sender: { name: 'KEKIP City', email: cfg.sender },
-          to: [{ email }],
-          subject: 'KEKIP City · ' + (reset ? 'Şifre yenileme' : 'E-posta doğrulama'),
-          textContent:
-            'Kodun ' +
-            code +
-            '. Bu kod 10 dakika boyunca yalnızca işlemi başlattığın tarayıcıda geçerlidir. Kimseyle paylaşma. İşlemi sen başlatmadıysan bu mesajı yok say.',
-        }),
-      });
-    } catch {
-      fail('E-posta gönderilemedi. Daha sonra tekrar dene.', 503);
-    }
-  }
   // The public callback cannot pass the same-origin /api guard. Bind state to
   // the initiating browser and redeem it exactly once before calling Google.
   app.get('/city/google/callback', async (req, res) => {
@@ -210,10 +163,7 @@ function attach(
         !profile.hd &&
         !(await db.query('SELECT 1 FROM city_identities WHERE google_sub=$1', [profile.sub])).rowCount
       ) {
-        if (!cfg.mail) return res.redirect(303, '/welcome.html?google=mail');
-        throttle(req, 'city:send:' + sha(email));
-        await dispatch(db, req, res, cfg, email, false, profile.sub);
-        return res.redirect(303, '/welcome.html?google=code');
+        return res.redirect(303, '/welcome.html?google=mail');
       }
       await issue(db, req, res, 'verified', email, profile.sub);
       return res.redirect(303, '/welcome.html?google=ok');
@@ -250,39 +200,11 @@ function attach(
         });
         return res.json({ url: 'https://accounts.google.com/o/oauth2/v2/auth?' + query });
       }
-      if (action === 'send' && cfg.mail) {
-        if (!email) fail('Geçerli bir e-posta adresi yaz.');
-        const reset = b.reset === true;
-        await dispatch(db, req, res, cfg, email, reset);
-        return res.json({ sent: true });
-      }
-      if (!proof) expired();
-      if (action === 'verify') {
-        const {
-          rows: [row],
-        } = await db.query(
-          "UPDATE city_challenges SET attempts=attempts+1 WHERE digest=$1 AND purpose IN ('verify','reset') AND expires>now() AND attempts<5 RETURNING *",
-          [sha(proof)],
-        );
-        if (
-          !row ||
-          typeof b.code !== 'string' ||
-          !/^\d{8}$/.test(b.code) ||
-          row.fingerprint !== sha(proof + b.code)
-        )
-          expired();
-        await transaction(db, async (c) => {
-          if (!(await c.query('DELETE FROM city_challenges WHERE digest=$1', [sha(proof)])).rowCount)
-            expired();
-          if (row.purpose === 'reset') await issue(c, req, res, 'recover', row.email, null, row.subject);
-          else await issue(c, req, res, 'verified', row.email, row.subject);
-        });
-        return res.json({ reset: row.purpose === 'reset' });
-      }
+      if (!proof || !['resume', 'apply', 'link'].includes(action)) expired();
       const {
         rows: [ticket],
       } = await db.query(
-        "SELECT * FROM city_challenges WHERE digest=$1 AND purpose IN ('verified','recover') AND expires>now()",
+        "SELECT * FROM city_challenges WHERE digest=$1 AND purpose='verified' AND subject IS NOT NULL AND expires>now()",
         [sha(proof)],
       );
       if (!ticket) expired();
@@ -303,27 +225,6 @@ function attach(
       if (busy >= 3) fail('Sunucu yoğun. Tekrar dene.', 429);
       busy++;
       try {
-        if (action === 'reset' && ticket.purpose === 'recover') {
-          const digest = await passwordHash(password);
-          const id = await transaction(db, async (c) => {
-            await consume(c);
-            const {
-              rows: [a],
-            } = await c.query(
-              'SELECT a.id,a.password_hash FROM city_identities i JOIN kekip_football_accounts a ON a.id=i.account_id WHERE i.email=$1 AND a.blocked_at IS NULL FOR UPDATE OF a',
-              [ticket.email],
-            );
-            if (!a || sha(a.password_hash) !== ticket.fingerprint)
-              fail('Bu adresle şifre yenilenemedi. Bağlı adresini kontrol et.');
-            await c.query('UPDATE kekip_football_accounts SET password_hash=$2 WHERE id=$1', [a.id, digest]);
-            await c.query('DELETE FROM kekip_football_sessions WHERE account_id=$1', [a.id]);
-            await history.recordAccountEvent(c, a.id, 'password-change');
-            return a.id;
-          });
-          options.disconnectAccount?.(id);
-          set(req, res, '');
-          return res.json({ reset: true });
-        }
         if (ticket.purpose !== 'verified') expired();
         const { email: verified, subject } = ticket;
         const {
