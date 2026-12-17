@@ -61,7 +61,7 @@ function sameOriginSocket(req, done) {
   try { const u=new URL(origin); return done(null,['http:','https:'].includes(u.protocol)&&u.host===req.headers.host); }
   catch { return done(null,false); }
 }
-const io = new Server(server, { allowRequest: sameOriginSocket, maxHttpBufferSize: 64 * 1024 });
+const io = new Server(server, { allowRequest: sameOriginSocket, maxHttpBufferSize: 64 * 1024, perMessageDeflate: process.env.KEKIP_WS_COMPRESSION === 'true' ? { threshold: 1024, serverNoContextTakeover: true, clientNoContextTakeover: true, concurrencyLimit: 4, zlibDeflateOptions: { level: 3 } } : false });
 const homeLive=require('./home-live').attachHomeLive(io,accounts,{isDraining:()=>draining});
 const arenaWorld=process.env.KEKIP_ARENA_WORLD_ENABLED!=='false'?require('./arena-world-live').attachArenaWorldLive(io,accounts,{isDraining:()=>draining}):null;
 // Avatar Life beta: opt-in only.
