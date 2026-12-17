@@ -15,8 +15,7 @@ let mode = '',
   stage,
   selected = 'gece',
   busy = false,
-  verified,
-  reset = false;
+  verified;
 function viewport() {
   const v = window.visualViewport,
     h = v?.height || innerHeight;
@@ -116,8 +115,8 @@ const pass = (fresh) =>
 const name = (fresh) =>
   field(
     'username',
-    fresh ? 'Kullanıcı adı' : 'Kullanıcı adı veya e-posta',
-    fresh ? '3–24 harf, rakam veya alt çizgi' : 'Kullanıcı adın veya e-postan',
+    fresh ? 'Kullanıcı adı' : 'Kullanıcı adı',
+    fresh ? '3–24 harf, rakam veya alt çizgi' : 'Kullanıcı adın',
     'username',
   );
 const back = button('login', '← Girişe dön');
@@ -125,8 +124,8 @@ function show(key, note = '') {
   mode = key;
   message(note);
   if (['login', 'pending', 'pick'].includes(key)) sessionStorage.removeItem('cityStep');
-  else if (['choice', 'apply', 'link', 'code', 'reset'].includes(key))
-    sessionStorage.setItem('cityStep', JSON.stringify({ key, reset, time: Date.now() }));
+  else if (['choice', 'apply', 'link'].includes(key))
+    sessionStorage.setItem('cityStep', JSON.stringify({ key, time: Date.now() }));
   nav.hidden = !['login', 'register'].includes(mode);
   nav
     .querySelectorAll('button')
@@ -143,21 +142,19 @@ function show(key, note = '') {
           pass(false) +
           primary('Şehre gir  →') +
           google() +
-          (providers.mail || providers.google
+          (providers.google
             ? '<div class="links">' +
-              (providers.mail ? button('forgot', 'Şifremi unuttum') : '') +
               button('connect', 'Hesabımı bağla') +
               '</div>'
             : ''),
       );
       break;
     case 'register':
-      if (providers.mail || providers.google)
+      if (providers.google)
         screen(
           'Şehre katıl',
           '<p>İlk adımını at. Yönetici onayından sonra karakterini seçebilirsin.</p>' +
             google() +
-            (providers.mail ? button('mail', 'E-posta ile kayıt ol', 'primary') : '') +
             button('classic', 'Kullanıcı adıyla kayıt ol', '') +
             button('connect', 'Zaten hesabım var'),
         );
@@ -175,32 +172,6 @@ function show(key, note = '') {
         'Hesabını bağla',
         '<p>Önce adresini doğrula. Ardından mevcut kullanıcı adını ve şifreni girerek ilerlemeni koru.</p>' +
           google() +
-          (providers.mail ? button('mail', 'E-posta bağla', 'primary') : '') +
-          back,
-      );
-      break;
-    case 'mail':
-    case 'forgot':
-      reset = key === 'forgot';
-      screen(
-        reset ? 'Şifreni yenile' : 'Adresini doğrula',
-        '<p>' +
-          (reset
-            ? 'Hesabına bağlı adrese tek kullanımlık kod gönderelim.'
-            : 'Sana göndereceğimiz kodu bu tarayıcıda gir.') +
-          '</p>' +
-          field('email', 'E-posta', 'ornek@posta.com', 'email', 'email') +
-          primary('Kod gönder') +
-          back,
-      );
-      break;
-    case 'code':
-      screen(
-        'Postanı kontrol et',
-        '<p>Kod 10 dakika geçerli. Gereksiz posta klasörüne de bak.</p>' +
-          field('code', 'Doğrulama kodu', '8 haneli kod', 'one-time-code') +
-          primary('Doğrula') +
-          button(reset ? 'forgot' : 'mail', 'Yeniden kod iste') +
           back,
       );
       break;
@@ -225,9 +196,6 @@ function show(key, note = '') {
           back,
       );
       if (key === 'link' || key === 'apply') message(verified.email);
-      break;
-    case 'reset':
-      screen('Yeni şifren', pass(true) + primary('Şifremi yenile') + back);
       break;
     case 'pending':
       screen(
@@ -366,16 +334,6 @@ form.onsubmit = (e) => {
       case 'register':
         await api('register', data);
         return show('pending');
-      case 'mail':
-      case 'forgot':
-        await post('send', { ...data, reset });
-        return show('code');
-      case 'code':
-        if ((await post('verify', data)).reset) return show('reset');
-        return resume();
-      case 'reset':
-        await post('reset', data);
-        return show('login', 'Şifren yenilendi. Yeni şifrenle giriş yap.');
       case 'apply':
         await post('apply', { ...data, email: verified.email });
         return show('pending');
@@ -403,14 +361,13 @@ form.onsubmit = (e) => {
 run(async () => {
   try {
     providers = await post('config');
-    document.body.classList.toggle('basic', !providers.google && !providers.mail);
+    document.body.classList.toggle('basic', !providers.google);
     if (query.has('google')) {
       history.replaceState(null, '', '/welcome.html?next=' + encodeURIComponent(next));
-      if (query.get('google') === 'code') return show('code');
       if (query.get('google') === 'mail')
         return show(
           'login',
-          'Bu Google adresi için e-posta doğrulaması gerekiyor. Şimdilik kullanıcı adınla giriş yap.',
+          'Gmail hesabınla devam et veya kullanıcı adınla giriş yap.',
         );
       if (query.get('google') !== 'ok') return show('login', 'Google girişi tamamlanamadı.');
       show('login');
@@ -418,8 +375,6 @@ run(async () => {
     }
     const step = JSON.parse(sessionStorage.getItem('cityStep') || 'null');
     if (step && Date.now() - step.time < 600000) {
-      reset = step.reset;
-      if (['code', 'reset'].includes(step.key)) return show(step.key);
       if (['choice', 'apply', 'link'].includes(step.key)) {
         show('login');
         return await resume(step.key);
