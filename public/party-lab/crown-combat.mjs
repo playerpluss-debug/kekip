@@ -1,3 +1,4 @@
+import {cardLocalProgress,CARD_CONTACT} from './crown-stunts.mjs?v=showtime1';
 // Fixed upper bounds: two traps and one guard per seat, one shared material per effect.
 export function combat(T,root,geos,nodes,still,atelier){
  const mint=new T.MeshBasicMaterial({color:'#81f7d3',transparent:true,opacity:.24,depthWrite:false});
@@ -72,6 +73,28 @@ export function combat(T,root,geos,nodes,still,atelier){
   const sprite=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));
   sprite.scale.set(1.64,.41,1);root.add(sprite);health.set(slot,sprite);return sprite;
  }
+ // A small reusable impact label per seat, independent of the HP bar.
+ // Authoritative deltas decide the text; status-only effects never imply damage.
+ const feedback=new Map();
+ function impactLabel(slot,pawn,text,color,age){
+  let label=feedback.get(slot);
+  if(!label){
+   const c=document.createElement('canvas');c.width=256;c.height=80;
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+   label=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,depthTest:false}));
+   label.renderOrder=17;root.add(label);feedback.set(slot,label);
+  }
+  const key=text+color;
+  if(label.name!==key){
+   label.name=key;const map=label.material.map,ctx=map.image.getContext('2d');
+   ctx.clearRect(0,0,256,80);ctx.fillStyle='#241930ee';ctx.beginPath();ctx.roundRect(6,7,244,66,24);ctx.fill();
+   ctx.strokeStyle=color;ctx.lineWidth=3;ctx.stroke();ctx.fillStyle=color;
+   ctx.font='bold 32px system-ui';ctx.textAlign='center';ctx.fillText(text,128,51,228);map.needsUpdate=true;
+  }
+  label.visible=true;label.position.copy(pawn.position);
+  label.position.y+=(pawn.userData.label?.position.y??2)+.98+(still?0:.48*age);
+  label.scale.set(2.25,.70,1);label.material.opacity=still?1:Math.min(1,(1-age)*5);
+ }
  function frame(t,network,state,camera){
   const e=state.economy,visible=state.connected&&e?.branching&&!state.opening&&state.phase!=='finished';
   const a=still?0:t*.002;
@@ -130,6 +153,7 @@ export function combat(T,root,geos,nodes,still,atelier){
   for(const ring of echoes)ring.visible=false;
   for(const shell of guards)shell.visible=false;
   for(const label of health.values())label.visible=false;
+  for(const label of feedback.values())label.visible=false;
   for(const p of e?.players??[]){
    const pawn=network?.getPawn(p.slot),shell=guards[p.slot],show=visible&&pawn;
    const hit=cue?.impacts?.[p.slot],mark=targets[p.slot],wave=echoes[p.slot];
@@ -138,11 +162,17 @@ export function combat(T,root,geos,nodes,still,atelier){
     mark.rotation.x=Math.PI/2;mark.scale.setScalar(.78+.065*Math.sin(a*2));
    }
    const contact=cue?.id===16&&p.slot!==cue.target ? .7656 : .62;
-   if(show&&hit&&!still&&u>=contact&&u<1){
+   if(show&&hit&&!still&&(hit.damage||hit.blocked||hit.reborn)&&u>=contact&&u<1){
     const f=(u-contact)/(1-contact);
     burst(pawn.position,f,cue.id,hit);wave.visible=true;wave.material=hit.blocked||hit.reborn?gold:red;
     wave.position.copy(pawn.position);wave.position.y+=hit.reborn?2*(1-f):.58+f;
     wave.rotation.x=Math.PI/2+f*.35;wave.scale.set(.35+f,.35+f,2*(1-f));
+   }
+   const local=cue?cardLocalProgress(cue.id,t-cue.start,cue.id===16&&p.slot!==cue.target):-1;
+   if(show&&cue&&local>=(still?0:CARD_CONTACT)&&local<1.42){
+    const age=Math.max(0,Math.min(.99,(local-CARD_CONTACT)/.8));
+    const info=hit?(hit.reborn?['YENİDEN DOĞUŞ','#ffd98c']:hit.blocked?['ENGELLENDİ','#84ebd7']:hit.damage?['−'+hit.damage+' CAN','#ff9aac']:hit.frozen?['DONDU','#a9e8ff']:hit.cashLoss?['−'+hit.cashLoss+' KA','#ffd98c']:cue.id===3?['YER DEĞİŞTİ','#d8b4ff']:null):p.slot===cue.slot&&cue.heal?['+'+cue.heal+' CAN','#94f0b7']:null;
+    if(info)impactLabel(p.slot,pawn,...info,age);
    }
    const delayed=hit&&!still&&u>=0&&u<contact;
    const hp=delayed?hit.before:p.hp;
@@ -164,6 +194,6 @@ export function combat(T,root,geos,nodes,still,atelier){
   if(sparks.visible){sparks.instanceMatrix.needsUpdate=true;sparks.instanceColor.needsUpdate=true}
  },dispose(){
   sparks.dispose();sparks.geometry.dispose();sparks.material.dispose();
-  for(const s of [...health.values(),...signs.values(),...pins.values()])s.material.map.dispose()
+  for(const s of [...health.values(),...signs.values(),...pins.values(),...feedback.values()])s.material.map.dispose()
  }};
 }

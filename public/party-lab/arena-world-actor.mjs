@@ -1,4 +1,4 @@
-import {stunts,reactionTime} from './crown-stunts.mjs';
+import {stunts,reactionTime} from './crown-stunts.mjs?v=showtime1';
 import {acting} from './crown-acting.mjs';
 import {optimizeActor} from './crown-avatar-detail.mjs';
 // Single local character pilot for the isolated board preview.
@@ -79,7 +79,7 @@ export async function loadBoardActor({THREE:T,loader,character,signal,onStatus=(
   }
   const duration=mode=>mode==='run'?(running?.profile?.duration||.82):mode==='walk'?(walking?.profile?.duration||actor.walkDuration||1.12):1;
   function update({front=false,dt=0,mode='idle',heading=0,speed=0,air=null,gesture=null,choreography=null}={}){
-   if(closed)return;restoreReach();clips.restore();accents.restore();resetBrace();emotes?.restore();dt=Number.isFinite(dt)?Math.min(.1,Math.max(0,dt)):0;elapsed+=dt;
+   if(closed)return;restoreReach();emotes?.restore();clips.restore();accents.restore();resetBrace();dt=Number.isFinite(dt)?Math.min(.1,Math.max(0,dt)):0;elapsed+=dt;
    // Restore the base standing pose immediately after a gait or airborne pose.
    // Keep the breathing loop alive even while an external gait overlays it.
    const airborne=!!air&&['jump','fall','land'].includes(air.kind);

@@ -59,6 +59,64 @@ const tracks = {
     neck: [0, 0.23, -0.25, 0.15, 0],
   },
 };
+// Additional original full-body performances: triples are local XYZ Euler
+// offsets, not a replacement animation or world-space movement. First and
+// last samples are neutral so the locomotion mixer keeps owning the footing.
+const arc=(a,b,c)=>[[0,0,0],a,b,c,[0,0,0]];
+Object.assign(tracks,{
+ dice: {chest:arc([-.1,.23,0],[.12,-.24,0],[0,.08,0]),shoulder_R:arc([-.75,.2,-.22],[-1.65,-.18,-.3],[-.55,0,-.08]),elbow_R:[0,-1.4,-.2,-.65,0],neck:[0,.18,-.12,.04,0]},
+ boost: {spine:arc([.18,-.13,0],[-.18,.1,0],[-.1,0,0]),shoulder_L:arc([-.65,0,.35],[-1.7,0,.3],[-.5,0,0]),shoulder_R:arc([-.65,0,-.35],[-1.7,0,-.3],[-.5,0,0]),elbow_L:[0,-1.3,-.37,-.8,0],elbow_R:[0,-1.3,-.37,-.8,0]},
+ frost: {chest:arc([-.12,-.25,0],[.2,.18,0],[.06,0,0]),shoulder_R:arc([-.95,.2,-.2],[-1.65,0,-.35],[-.88,0,0]),elbow_R:[0,-1.15,-.1,-.36,0],shoulder_L:arc([-.3,0,.25],[-.7,0,.5],[-.3,0,.2])},
+ swap: {chest:arc([0,-.35,-.1],[0,.35,.1],[0,0,0]),shoulder_L:arc([-.65,0,.5],[-1.4,.15,.4],[-.4,0,.3]),shoulder_R:arc([-.65,0,-.5],[-1.4,-.15,-.4],[-.4,0,-.3]),elbow_L:[0,-.8,-.4,-.3,0],elbow_R:[0,-.8,-.4,-.3,0]},
+ steal: {chest:arc([.18,.18,0],[.26,-.22,.1],[-.12,0,0]),shoulder_R:arc([-.55,0,-.2],[-1.33,.15,-.1],[-.5,0,0]),elbow_R:[0,-.35,-.1,-1.5,0],neck:arc([.14,-.25,0],[.15,.12,0],[-.12,0,0])},
+ charm: {shoulder_L:arc([-.5,0,.36],[-1.35,0,.65],[-.6,0,.2]),shoulder_R:arc([-.57,0,-.36],[-1.55,0,-.65],[-.6,0,-.2]),elbow_L:[0,-1.1,-.6,-.8,0],elbow_R:[0,-1.2,-.5,-.8,0],neck:[0,.12,-.18,.08,0]},
+ plant: {spine:[0,.21,.43,.18,0],neck:[0,.32,.48,.12,0],shoulder_R:[0,-.45,-.82,-.45,0],elbow_R:[0,-.86,-.45,-.9,0],shoulder_L:arc([-.36,0,.3],[-.6,0,.4],[-.25,0,.2])},
+ open: {spine:[0,.18,.28,-.14,0],shoulder_L:arc([-.6,0,.25],[-.72,0,.6],[-1.65,0,.6]),shoulder_R:arc([-.6,0,-.25],[-.72,0,-.6],[-1.65,0,-.6]),elbow_L:[0,-1.1,-.35,-.6,0],elbow_R:[0,-1.1,-.35,-.6,0],neck:[0,.25,.32,-.17,0]},
+ rewind: {chest:arc([0,.28,-.15],[0,-.38,.15],[0,.22,0]),shoulder_R:arc([-.9,0,-.25],[-1.5,.2,-.6],[-.7,0,-.35]),shoulder_L:arc([-.65,0,.3],[-1.25,-.2,.6],[-.4,0,.2]),neck:arc([.12,-.3,0],[-.18,.3,0],[0,0,0])},
+ cloak: {chest:[0,.12,-.14,-.1,0],shoulder_L:arc([-.48,0,.24],[-.8,0,.83],[-.5,0,.35]),shoulder_R:arc([-.48,0,-.24],[-.8,0,-.83],[-.5,0,-.35]),elbow_L:[0,-1.35,-.55,-.72,0],elbow_R:[0,-1.35,-.55,-.72,0]},
+ shiver: {chest:arc([.18,0,.12],[.25,0,-.1],[.14,0,.06]),shoulder_L:arc([-.5,0,.22],[-.68,0,.28],[-.45,0,.12]),shoulder_R:arc([-.5,0,-.22],[-.68,0,-.28],[-.45,0,-.12]),elbow_L:[0,-1.45,-1.55,-.9,0],elbow_R:[0,-1.45,-1.55,-.9,0],neck:[0,.25,.35,.15,0]},
+ surprise: {spine:[0,-.12,-.2,.03,0],shoulder_L:arc([-.25,0,.5],[-.85,0,.75],[-.4,0,.22]),shoulder_R:arc([-.25,0,-.5],[-.85,0,-.75],[-.4,0,-.22]),neck:[0,-.22,-.14,.1,0]},
+ triumph:{chest:[0,-.1,-.18,-.08,0],shoulder_L:arc([-.8,0,.4],[-2.15,0,.3],[-1.15,0,.55]),shoulder_R:arc([-.8,0,-.4],[-2.15,0,-.3],[-1.15,0,-.55]),elbow_L:[0,-1.4,-.65,-1,0],elbow_R:[0,-1.4,-.65,-1,0],neck:[0,-.1,-.22,0,0]},
+ setback:{spine:[0,.12,.29,.18,0],neck:[0,.18,.36,.2,0],shoulder_R:arc([-.25,0,-.2],[-1.12,.2,-.22],[-.56,0,-.35]),elbow_R:[0,-1.1,-1.55,-1,0]},
+});
+const casts=['dice','boost','frost','swap','guard','steal','charm','dice','plant','open','throw','plant','drink','punch','punch','rewind',null,'cloak'];
+export const CARD_CONTACT=.62;
+export function cardLocalProgress(id,age,secondary=false){
+ const u=age/1200;
+ return id===16&&secondary?(u-.38)/.62:u;
+}
+// Keep teleport and knockback visual-only. A jump to a distant stop must
+// not look like walking through the map, and a delayed collateral hit must
+// not move before the contact frame.
+export function cardTravel(id,progress,{reborn=false}={}){
+ if(!Number.isFinite(progress))return 1;
+ if(reborn||id===3||id===15)return progress<CARD_CONTACT?0:1;
+ if(id!==16)return 1;
+ const v=Math.max(0,Math.min(1,(progress-CARD_CONTACT)/.34));
+ return v*(2-v);
+}
+export function cardPerformance(id,u,recipient=false,impact={}){
+ if(!Number.isInteger(id)||id<0||id>17||!Number.isFinite(u)||u<=0||u>=1)return null;
+ if(!recipient){
+  const clip=casts[id];
+  if(!clip)return null;
+  const fast=[2,5,10,13,14].includes(id);
+  const progress=fast?Math.min(1,u/.83):u;
+  return {clip,progress};
+ }
+ if(impact.blocked)return {clip:'guard',progress:Math.max(0,(u-.30)/.70)};
+ if(u<CARD_CONTACT)return null;
+ const progress=(u-CARD_CONTACT)/(1-CARD_CONTACT);
+ if(impact.damage>0)return castMotion(id,u,true,false,impact.damage);
+ if(id===2)return {clip:'shiver',progress};
+ if(id===3||id===5)return {clip:'surprise',progress};
+ return null;
+}
+export function celebrationPose(age,winner=true,slot=0){
+ if(!Number.isFinite(age)||age<0)return null;
+ const cycle=winner?1.8:2.6,u=((age+(slot%3)*.12)%cycle)/cycle;
+ return {clip:winner?'triumph':'setback',progress:u,lift:winner?.16*Math.sin(Math.PI*u)**2:0,pitch:winner?0:.08*Math.sin(Math.PI*u)};
+}
 // Ease into anticipation and out of recovery, keeping the two contact keys fixed.
 export function clipTime(t) {
   t = Math.max(0, Math.min(1, t));
@@ -81,7 +139,7 @@ export function stunts(T, model) {
     for (const [key, angles] of Object.entries(tracks[name])) {
       const bone = model.getObjectByName(key);
       if (!bone?.isBone) continue;
-      const data = angles.flatMap((x) => q.setFromEuler(new T.Euler(x, 0, 0)).toArray());
+      const data = angles.flatMap((x) => q.setFromEuler(new T.Euler(...(Array.isArray(x)?x:[x,0,0]))).toArray());
       const track = new T.QuaternionKeyframeTrack(key + '.quaternion', [0, 0.26, 0.47, 0.74, 1], data);
       rows.push({ bone, base: new T.Quaternion(), curve: track.createInterpolant() });
     }
@@ -135,7 +193,7 @@ export function castMotion(id, u, recipient, blocked, damage) {
 export function reactionTime(character, elapsed, pose, gesture) {
   if (gesture?.kind === 'cheer') return 0;
   if (!pose) return elapsed;
-  const contact = pose.clip === 'flinch' || pose.clip === 'roll' || pose.clip === 'slip';
+  const contact = pose.clip === 'flinch' || pose.clip === 'roll' || pose.clip === 'slip' || pose.clip === 'shiver';
   const guard = pose.clip === 'guard';
   const t = pose.progress;
   const shut = contact

@@ -2,16 +2,16 @@ import {seatName} from './crown-names.mjs';
 import {openingShot,openingGroupFrame} from './crown-opening-shot.mjs?v=1';
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {bindBoardConnection} from './crown-link.mjs?v=43';
-import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose} from './crown-camera.mjs?v=midnight1';
+import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose,combatPairFrame} from './crown-camera.mjs?v=showtime1';
 import {nextFollowMode,liveFollowMode,insideFollowFrame} from './crown-camera-follow.mjs?v=83';
 import {createBoardDice} from './arena-world-dice.mjs?v=starlight1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=midnight1';
+import {loadBoardActor} from './arena-world-actor.mjs?v=showtime1';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
 
 // Visual-only choreography. The authoritative snapshot owns the result;
 // reconnects, repeated revisions and subsequent turns cannot replay a card.
-import {castMotion} from './crown-stunts.mjs';
+import {cardPerformance,cardLocalProgress,cardTravel,celebrationPose} from './crown-stunts.mjs?v=showtime1';
 import {cardAction} from './crown-acting.mjs';
 export function freshCardCue(previous,next,connected){
  const p=previous?.economy,e=next?.economy,id=e?.itemCue;
@@ -122,9 +122,11 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
     if(!old)continue;
     const reborn=q.protected&&!old.protected;
     impacts[q.slot]={origin:state.players.find(p=>p.slot===q.slot)?.node,blocked:!!old.shield&&cue.id!==13,reborn,
-     damage:reborn?old.hp:Math.max(0,old.hp-q.hp),before:old.hp};
+     damage:reborn?old.hp:Math.max(0,old.hp-q.hp),before:old.hp,cashLoss:Math.max(0,old.cash-q.cash),frozen:!old.ice&&q.ice};
    }
-   cardCue={...cue,impacts,start:performance.now()};
+   const beforeCaster=state.economy.players.find(q=>q.slot===cue.slot),afterCaster=s.economy.players.find(q=>q.slot===cue.slot);
+   const heal=Math.max(0,(afterCaster?.hp??0)-(beforeCaster?.hp??0));
+   cardCue={...cue,impacts,heal,origins:Object.fromEntries(state.players.map(p=>[p.slot,p.node])),start:performance.now()};
   }
   else if(!connected||s.turn!==state?.turn||(s.phase!=='await-roll'&&s.phase!=='moving')||s.opening)cardCue=null;
   stats.cardCue=cardCue;
@@ -167,20 +169,23 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
      heading=Math.atan2(to.x-from.x,to.z-from.z);
     }
    }
-   // Finish the incoming arc at the previous stop before materialising at the harbour.
+   // Presentation follows contact time, even though the authoritative
+   // snapshot already contains the final stop. Never synthesize a walk.
    const impact=cardCue?.impacts?.[p.slot];
-   if(!reduceMotion&&!inHall&&impact?.reborn&&t-cardCue.start<744&&byId.has(impact.origin)){
-    point=byId.get(impact.origin);
-   }
-   if(!reduceMotion&&!inHall&&cardCue?.id===16&&impact&&!impact.reborn&&byId.has(impact.origin)){
-    const src=byId.get(impact.origin),f=Math.min(1,Math.max(0,(t-cardCue.start-744)/410)),v=f*(2-f);
-    point={x:src.x+(point.x-src.x)*v,z:src.z+(point.z-src.z)*v,y:(src.y??.34)+((point.y??.34)-(src.y??.34))*v};
+   if(!reduceMotion&&!inHall&&cardCue&&(!m||now<m.moveAt)&&state.turn===cardCue.turn){
+    const origin=cardCue.origins?.[p.slot],src=byId.get(origin);
+    const involved=p.slot===cardCue.slot||!!impact;
+    if(src&&involved&&origin!==p.node){
+     const secondary=cardCue.id===16&&p.slot!==cardCue.target;
+     const f=cardTravel(cardCue.id,cardLocalProgress(cardCue.id,t-cardCue.start,secondary),{reborn:impact?.reborn});
+     point={x:src.x+(point.x-src.x)*f,z:src.z+(point.z-src.z)*f,y:(src.y??.34)+((point.y??.34)-(src.y??.34))*f};
+    }
    }
    const offset=formation[p.slot];
    const crowded=!inHall&&state.players.some(q=>q.slot!==p.slot&&q.node===p.node);
    o.userData.label.visible=!crowded||p.slot===state.activeSlot||p.slot===state.you;
    if(!inHall)o.userData.label.position.y=(o.userData.baseY??=o.userData.label.position.y)+(crowded&&p.slot===state.you&&p.slot!==state.activeSlot?.55:0);
-   if(!state.reflex&&!state.color&&!state.length&&!state.timing&&!state.luck&&!state.glass&&!state.balance&&!state.ice)o.position.set(point.x+offset.x,.39+((point.y??.34)-.34),point.z+offset.z);if(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice){heading=0;mode='idle';}o.visible=true;stats.visual.positions[p.slot]={x:o.position.x,z:o.position.z};const actor=actors.get(p.slot);if(actor&&!state.luck&&!state.glass&&!state.balance&&!state.ice){const reacting=!reduceMotion&&cardCue&&t-cardCue.start<1200&&(p.slot===cardCue.slot||cardCue.impacts?.[p.slot]);
+   if(!state.reflex&&!state.color&&!state.length&&!state.timing&&!state.luck&&!state.glass&&!state.balance&&!state.ice)o.position.set(point.x+offset.x,.39+((point.y??.34)-.34),point.z+offset.z);if(state.reflex||state.color||state.length||state.timing||state.luck||state.glass||state.balance||state.ice){heading=0;mode='idle';}o.visible=true;stats.visual.positions[p.slot]={x:o.position.x,z:o.position.z};const actor=actors.get(p.slot);if(actor&&!state.luck&&!state.glass&&!state.balance&&!state.ice){const reacting=!reduceMotion&&!inHall&&(!!(cardCue&&t-cardCue.start<1200&&(p.slot===cardCue.slot||p.slot===cardCue.target||cardCue.impacts?.[p.slot]))||!!(crownCue?.slot===p.slot&&t-crownCue.start<1800)||!!(landingCue?.slot===p.slot&&t-landingCue.start<950)||gestures.has(p.slot)||state.phase==='finished');
  const frame=poseSchedule(poseFrames.get(p.slot),{time:t,mode:reacting?'cast':mode,slot:p.slot,count:state.players.length});if(frame){let gesture=null;const g=gestures.get(p.slot);
  if(g&&!inHall&&!state.opening&&mode==='idle'&&now-g.at<4800)gesture={kind:g.kind,age:(now-g.at)/1000};
  else gestures.delete(p.slot);
@@ -189,9 +194,8 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  if(cardCue&&!reduceMotion&&!inHall&&!state.opening&&connected&&mode==='idle'&&(state.phase==='await-roll'||m&&now<m.moveAt)&&state.turn===cardCue.turn){
   const recipient=p.slot===cardCue.target||cardCue.victims?.includes(p.slot),casting=p.slot===cardCue.slot;
   if(casting||recipient){
-   const raw=(t-cardCue.start)/1200;
    const secondary=cardCue.id===16&&recipient&&p.slot!==cardCue.target;
-   const u=secondary?(raw-.38)/.62:raw;
+   const u=cardLocalProgress(cardCue.id,t-cardCue.start,secondary);
    if(u>=0&&u<1&&casting&&cardCue.id===14)heading+=Math.PI*2*u;
    const hit=cardCue.impacts?.[p.slot],blocked=hit?.blocked??cardCue.blocked;
    reach=cardReach(cardCue.id,u,recipient,blocked);
@@ -200,7 +204,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
     const wind=Math.sin(u/.62*Math.PI);
     choreography={...choreography,twist:wind*([10,13].includes(cardCue.id)?-.46:cardCue.id===14?.62:-.18)};
    }
-   if(recipient&&hit&&u>=.62&&u<1){
+   if(recipient&&hit&&(hit.damage||hit.blocked||hit.reborn)&&u>=.62&&u<1){
     const v=(u-.62)/.38;
     const pulse=Math.sin(Math.PI*Math.sqrt(v)),force=blocked?.13:hit.damage?Math.min(.56,.28+hit.damage*.009):.22;
     choreography={...choreography,recoil:force*pulse,lift:hit.reborn?1-v:force*pulse*.62,
@@ -208,9 +212,9 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
      twist:blocked?0:hit.reborn?Math.PI*2*v:Math.sin(v*Math.PI*2)*.35,
      brace:pulse*(blocked?1:.7)};
    }
-   const accent=cardAction(cardCue.id,u,recipient,blocked);
+   const accent=!recipient||hit?.damage||blocked?cardAction(cardCue.id,u,recipient,blocked):null;
    if(accent){gesture=null;choreography={...choreography,...accent}}
-   const stunt=castMotion(cardCue.id,u,recipient,blocked,hit?.damage);
+   const stunt=cardPerformance(cardCue.id,u,recipient,{blocked,damage:hit?.damage});
    if(stunt){
     if(stunt.clip==='roll')reach=null;
     choreography={...choreography,...stunt};
@@ -221,7 +225,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
     gesture=null;
     const other=state.players.find(q=>q.slot===(casting?cardCue.target:cardCue.slot));
     if(other&&byId.has(other.node)){
-     const dest=byId.get(other.node);const dx=dest.x-point.x,dz=dest.z-point.z;
+     const dest=byId.get(u<.62?(cardCue.origins?.[other.slot]??other.node):other.node);const dx=dest.x-point.x,dz=dest.z-point.z;
      if(Math.hypot(dx,dz)>.3)heading=Math.atan2(dx,dz);
     }
    }
@@ -233,7 +237,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  }
  if(!reach&&!reduceMotion&&connected&&!inHall&&!state.opening&&mode==='idle'&&crownCue?.slot===p.slot&&state.turn===crownCue.turn&&state.phase!=='finished'){
   const age=(t-crownCue.start)/1000;
-  if(age>=0&&age<1.8){gesture={kind:'cheer',age};choreography={lift:.14*Math.sin(Math.PI*age/1.8),lean:0,pitch:0};}
+  if(age>=0&&age<1.8){gesture=null;choreography=celebrationPose(age,true,0);}
  }
  if(!reduceMotion&&!inHall&&landingCue?.slot===p.slot&&mode==='idle'&&!crownCue){
   const u=(t-landingCue.start)/950;
@@ -307,19 +311,20 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    const shot=boardEventShot({kind:cut.kind,elapsed:t-cut.start,distance,aspect:camera.aspect});
    if(!shot||!caster||!connected||cut.turn!==state.turn||eventKey!==cut.key||inHall||state.opening||!controls.enabled||controls.kpRouteActive)resetShot();
    else{
-    eventGoal.copy(caster.position);if(shot.together&&recipient)eventGoal.lerp(recipient.position,shot.mix);
-    if(cut.kind==='card'&&recipient&&!shot.together&&distance>7){
-     // Lift to a two-player view on long casts. No cross-map pan.
-     const beat=(t-cut.start)/shot.duration;
-     const k=Math.sin(Math.PI*.5*Math.min(1,beat/.39,(1-beat)/.26))**2;
-     eventGoal.lerp(recipient.position,k*(.46+.11*Math.min(1,beat/.62)));
-     shot.distance+=Math.min(56,distance/Math.max(.36,camera.aspect)*1.48+distance*.55)*k;
-     shot.elevation+=.19*k;
+    eventGoal.copy(caster.position);
+    const dx=cut.pos.x-cut.target.x,dz=cut.pos.z-cut.target.z,flat=Math.hypot(dx,dz);
+    let nx=flat>.001?dx/flat:.6,nz=flat>.001?dz/flat:.8;
+    if(cut.kind==='card'&&recipient){
+     const source=byId.get(cue.origins?.[cut.slot])??caster.position,target=byId.get(cue.origins?.[cut.recipient])??recipient.position;
+     const pair=combatPairFrame({dx:target.x-source.x,dz:target.z-source.z,viewX:nx,viewZ:nz,aspect:camera.aspect,progress:(t-cut.start)/shot.duration,distance:shot.distance});
+     if(pair){
+      eventGoal.lerp(recipient.position,pair.mix);nx=pair.nx;nz=pair.nz;
+      shot.distance=pair.distance;shot.elevation=pair.elevation;
+     }
     }
     eventGoal.y+=shot.targetY;
-    const dx=cut.pos.x-cut.target.x,dz=cut.pos.z-cut.target.z,flat=Math.hypot(dx,dz);
     const planar=shot.distance*Math.sqrt(1-shot.elevation**2);
-    eventEye.set(eventGoal.x+(flat>.001?dx/flat:.6)*planar,eventGoal.y+shot.distance*shot.elevation,eventGoal.z+(flat>.001?dz/flat:.8)*planar);
+    eventEye.set(eventGoal.x+nx*planar,eventGoal.y+shot.distance*shot.elevation,eventGoal.z+nz*planar);
     controls.target.copy(cut.target).lerp(eventGoal,shot.weight);camera.position.copy(cut.pos).lerp(eventEye,shot.weight);
     if(cut.kind==='landing'){
      const u=(t-cut.start)/shot.duration;
@@ -381,7 +386,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  if(kind)gestures.set(event.slot,{kind,at:event.at});
  stats.chatEvent=event;onState(stats);delete stats.chatEvent;}});socket.connect();function lost(stopped){
   if(closed)return;
-  connected=stats.connected=false;resetShot();cardCue=null;crownCue=null;stats.cardCue=null;stats.crownCue=null;
+  connected=stats.connected=false;resetShot();cardCue=null;crownCue=null;landingCue=null;stats.cardCue=null;stats.crownCue=null;stats.landingCue=null;
   stats.transport=stopped?'stopped':'reconnecting';stats.linkStopped=stopped;
   stats.error=stopped?'Maç bağlantısı kapandı.':'Yeniden bağlanılıyor…';
   onState(stats);

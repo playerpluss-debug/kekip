@@ -19,4 +19,4 @@ if(query.has('practice')&&!query.has('room')&&!query.has('sync')){
   try{const {train}=await import('./kekipoly-practice.mjs?v=midnight1');await train(kind,view,panel);message.remove()}
   catch(e){console.error(e);message.textContent='Salon açılamadı. Tekrar dene.'}
  }
-}else await import('./arena-world-preview.mjs?v=clearboard1');
+}else await import('./arena-world-preview.mjs?v=showtime1');

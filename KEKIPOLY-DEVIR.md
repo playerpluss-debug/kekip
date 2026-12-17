@@ -1,3 +1,10 @@
+# KEKIPOLY · Canlı Karakter Performansı · 17 Aralık 2026
+
+- Mevcut karakterlerin iskeletine özgün üç eksenli ek animasyonlar bağlandı. Zar, hız, donma, konum değiştirme, hırsızlık, tılsım, tuzak, kutu, savunma, içme, geri dönüş ve zafer farklı pozlarla okunur. Yaylı Çizme mevcut özel tekme hareketini korur. Animasyon katmanları ters sırayla temizlenir.
+- İstemci önceki sunucu duraklarını tutar; ışınlanma, yeniden doğuş ve geri savrulma görsel temas anına kadar bekler. İkincil çarpışma gecikmesi korunur. Gerçek sunucu HP/KA farklarıyla darbe, blok, donma ve şifa etiketleri üretilir; hasar vermeyen kartlar sahte hasar efekti üretmez.
+- Kamera yakındaki iki oyuncuyu aynı aks üzerinde, uzak oyuncuları temas anında yakınlaştırarak gösterir. Manuel kamera ve azaltılmış hareket tercihleri korunur. Podyumda kazanan ve kaybeden için ayrı hareketler yer alır.
+- 39 hedefli test başarılı; bunların arasında mevcut Three.js motoruyla sentetik kemik animasyonu, temas zamanı, kamera, dükkân, kontrat ve ekonomi var. Gerçek modellerle canlı ekran görüntüsü ve fiziksel cihaz testi yapılmadı. Yeni asset ve bağımlılık yok. Render manuel kullanıcıda.
+
 # KEKIPOLY · Sade Harita ve Gezgin Tüccarlar · 17 Aralık 2026
 
 - Altı tüccarın bölgesel eşya havuzu ve beş tekliflik ortak sunucu stoku vardır. İki yaygın, iki nadir ve bir değişken teklif (yüzde 35 destansı); iki turda bir yenilenir. İstemci yalnızca stoku gösterir, sunucu stok dışı veya tekrar alımı engeller. Tam çanta değiştirme ve fiyatlar korunur.

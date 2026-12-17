@@ -1,5 +1,5 @@
 import {openingShot} from './crown-opening-shot.mjs?v=1';
-import {createPodium,createFinalPodium} from './crown-podium.mjs?v=midnight1';
+import {createPodium,createFinalPodium} from './crown-podium.mjs?v=showtime1';
 import {score} from './kekipoly-score.mjs?v=midnight1';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs?v=midnight1';

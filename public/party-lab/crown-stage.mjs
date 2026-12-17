@@ -1,7 +1,7 @@
 import {crownTileTypes} from './crown-tile-art.mjs?v=1';
 import {sentries} from './crown-marvels.mjs';
 import {workshop} from './crown-workshop.mjs';
-import {combat} from './crown-combat.mjs?v=clearboard1';
+import {combat} from './crown-combat.mjs?v=showtime1';
 import {zone,colors} from './crown-ui.mjs?v=midnight1';
 // Client-only presentation. No economy or game timing changes.
 const itemEffects=[
@@ -286,7 +286,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    for(const o of pool)o.visible=false;
    return;
   }
-  if(cue.blocked&&target&&u>.62){
+  if((cue.impacts?.[cue.target]?.blocked??cue.blocked)&&target&&u>.62){
    const f=Math.min(1,(u-.62)/.38);
    for(let i=0;i<3;i++)part('ring',2,delta.x,delta.y+.65+i*.36,delta.z,.82+.13*f,.82+.13*f,.82+.13*f,Math.PI/2,0,a);
   }else if(id===0||id===7){

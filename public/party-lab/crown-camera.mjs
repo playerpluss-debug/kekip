@@ -37,3 +37,25 @@ export function cameraEase(dt,reduced=false){
   const profiles=[[.12,-.08,.06],[.34,-.13,-.08],[.02,.13,.10],[.18,-.14,0],[0,-.07,.09],[.06,.15,.12],[.16,-.06,-.08],[.10,.12,.05],[0,.08,.17],[.08,-.10,.10],[.17,-.14,.08],[.01,.06,.16],[.14,.02,-.06],[.19,-.12,.09],[.22,.01,.06],[.23,-.12,-.08],[.1,-.15,-.12],[.08,.07,.05]];
   const [lift,lean,pitch]=profiles[id]??profiles[id===11?8:id===12?6:2];return {lift:lift*wave,lean:lean*envelope,pitch:pitch*envelope};
  }
+
+// A readable action axis: look across two nearby pawns from the side
+// nearest the current view. Wide attacks keep the caster and contact area
+// readable without zooming out until the characters become specks.
+export function combatPairFrame({dx,dz,viewX,viewZ,aspect=1.6,progress=0,distance=0}={}){
+ if(![dx,dz,viewX,viewZ,aspect,progress,distance].every(Number.isFinite))return null;
+ const span=Math.hypot(dx,dz),view=Math.hypot(viewX,viewZ);
+ if(span<.1||view<.001)return null;
+ const a=Math.max(.35,Math.min(3,aspect)),u=Math.max(0,Math.min(1,progress));
+ const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
+ const fx=viewX/view,fz=viewZ/view;
+ let nx=-dz/span,nz=dx/span;if(nx*fx+nz*fz<0){nx=-nx;nz=-nz}
+ // Prefer a slightly oblique shot in portrait instead of excessive zoom.
+ const blend=a<.72?.42:.76;
+ nx=nx*blend+fx*(1-blend);nz=nz*blend+fz*(1-blend);
+ const normal=Math.hypot(nx,nz);nx/=normal;nz/=normal;
+ const close=span<=Math.max(7,Math.min(13,9*a)),mix=close?.5*smooth(u/.32):smooth((u-.43)/.33);
+ const width=Math.abs(dx*nz-dz*nx)+3.2;
+ const fit=width/(2*Math.tan(39*Math.PI/360)*a);
+ const zoom=close?Math.min(40,Math.max(distance,fit)):Math.min(30,Math.max(distance,11+Math.min(span,16)*.28));
+ return {nx,nz,mix,distance:zoom,close,elevation:close?.62:.68};
+}
