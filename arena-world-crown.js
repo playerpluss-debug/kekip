@@ -183,11 +183,20 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
  function arrive(seat,path){
   collision=itemCue=itemTarget=null;const p=at(seat),events=[],landed=seat.node,priorReward=p.contractKA,cashBefore=p.cash,itemsBefore=p.items.slice();let buy=null;
   const wasProtected=p.protected;let previous=p.origin,sprung=false;
+  // Capture each resolved hazard at its real stop, including a spent shield
+  // followed by damage. Never infer trap loss from the final wallet balance.
+  const contacts=[];
+  function resolveContact(node,kind,power,owner=null,loss=0){
+   const shield=p.shield,hp=p.hp;
+   const message=owner?impact(owner,p,seat,power):vitality.hurt(p,seat,power,round);
+   if(!wasProtected)contacts.push({node,kind,blocked:!!shield,damage:p.protected?hp:hp-p.hp,reborn:p.protected,loss});
+   return message;
+  }
   for(const node of path){
    if(branching){
     const crossing=skyways.get(previous);
     if(crossing?.to===node){
-     events.push(crossing.name+' · '+vitality.hurt(p,seat,crossing.damage,round));
+     events.push(crossing.name+' · '+resolveContact(node,'crossing',crossing.damage));
      // The two central gates share a single bounty per player per round.
      if((previous===13||previous===5)&&!p.protected&&p.gateRound!==round){
       const grant=people.some(q=>q.crowns>p.crowns)?9:5;
@@ -202,18 +211,18 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
     const [trap]=traps.splice(j,1);sprung=true;
     const loss=trap.kind===8&&!p.shield?Math.min(p.cash,14):0;
     p.cash-=loss;
-    events.push(catalog[trap.kind].name+' · '+impact(at(trap),p,seat,trap.kind===8?12:26,round)+(loss?' · −'+loss+' KA':''));
+    events.push(catalog[trap.kind].name+' · '+resolveContact(node,trap.kind===8?'snare':'mine',trap.kind===8?12:26,at(trap),loss)+(loss?' · −'+loss+' KA':''));
     if(!wasProtected&&p.protected)break;
    }else if(j!==-1&&!branching){traps.splice(j,1);if(!defend(p)){p.cash=Math.max(0,p.cash-14);events.push('Tuzak −14 KA')}else events.push('Kalkan')}
    if(!buy&&crowns.includes(node))buy=node;
   }
   if(branching&&!p.protected){
    const hazard=hazards[landed];
-   if(hazard)events.push('Bölge tehlikesi · '+vitality.hurt(p,seat,hazard,round));
+   if(hazard)events.push('Bölge tehlikesi · '+resolveContact(landed,'hazard',hazard));
   }
   if(branching&&!wasProtected&&p.protected){
    offer={buy:null,shop:false,transfer:null};say(events.join(' · '));
-   arrival={serial,slot:p.slot,node:landed,tile:'safe',transport:'Yeniden doğuş',to:1,cashDelta:p.cash-cashBefore,contractReward:0};return;
+   arrival={serial,contacts,slot:p.slot,node:landed,tile:'safe',transport:'Yeniden doğuş',to:1,cashDelta:p.cash-cashBefore,contractReward:0};return;
   }
   if(branching)walkContracts(p,path,events);
   // A loop may pass a crown, but cannot cash the same tile twice on this roll.
@@ -233,7 +242,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
   if(delta){delta=Math.max(-p.cash,delta);p.cash+=delta;events.push((delta>0?'+':'')+delta+' KA')}
   if(buy)events.push('Taç #'+buy+' · '+price+' KA');
   offer={buy,shop:tile==='shop',...(branching&&tile==='shop'?{stock:merchantStock(landed,round)}:{}),transfer:links().find(l=>l.from===landed)??null};say(events.join(' · ')|| (offer.shop?'Gezgin dükkânı':'Güvenli durak'));
-  arrival={serial,impact:events.filter(x=>/♥|Kalkan|koruması/.test(x)).join(' · '),slot:seat.slot,node:landed,tile,to:seat.node,contractReward:branching?p.contractKA-priorReward:0,cashDelta:p.cash-cashBefore,item:p.items.length>itemsBefore.length?catalog[p.items.at(-1)]?.name:null,crown:buy,crownPrice:price,canBuy:!!buy&&p.cash>=price,duel:!!duel};
+  arrival={serial,...(contacts.length?{contacts}:{}),impact:events.filter(x=>/♥|Kalkan|koruması/.test(x)).join(' · '),slot:seat.slot,node:landed,tile,to:seat.node,contractReward:branching?p.contractKA-priorReward:0,cashDelta:p.cash-cashBefore,item:p.items.length>itemsBefore.length?catalog[p.items.at(-1)]?.name:null,crown:buy,crownPrice:price,canBuy:!!buy&&p.cash>=price,duel:!!duel};
  }
  function settleDuel(){
   if(!duel)return;

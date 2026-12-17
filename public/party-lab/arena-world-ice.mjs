@@ -1,4 +1,4 @@
-import {hallAction} from './crown-hall-action.mjs?v=atelier2';
+import {hallAction} from './crown-hall-action.mjs?v=tide2';
 import {seatName} from './crown-names.mjs';
 import {landingTransition} from './crown-hall-transitions.mjs?v=1';
 import {decorate} from './kekipoly-stage.mjs?v=atelier2';

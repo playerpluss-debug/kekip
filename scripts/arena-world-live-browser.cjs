@@ -214,12 +214,19 @@ const {attachArenaWorldLive}=require('../arena-world-live');
    const preview=p.locator('.hall-preview');await preview.waitFor({state:'visible',timeout:30000});
    const ready=p.locator('.kp-ready'),before=await ready.boundingBox();
    if(p===a){await ready.hover();await p.waitForTimeout(220);assert.deepEqual(await ready.boundingBox(),before)}
-   for(const selector of ['.kp-intro-headline','.kp-intro-roster','.kp-ready']){
-    const bounds=await p.locator(selector).boundingBox();assert.ok(bounds&&bounds.x>=0&&bounds.y>=0&&bounds.x+bounds.width<=v.width+.5&&bounds.y+bounds.height<=v.height+.5,'Intro outside viewport: '+selector);
+   // Wide screens place the preview beside the title. Test the actual
+   // rectangle intersections in both layouts, including prize and countdown.
+   const boxes=[];
+   for(const selector of ['.hall-preview','.kp-intro-headline','.kp-prize','.kp-intro-roster','.kp-intro-info','.kp-ready']){
+    const box=await p.locator(selector).boundingBox();
+    assert.ok(box&&box.width>0&&box.height>0&&box.x>=-.5&&box.y>=-.5&&box.x+box.width<=v.width+.5&&box.y+box.height<=v.height+.5,'Intro outside viewport: '+selector);
+    for(const other of boxes){
+     const dx=Math.min(box.x+box.width,other.x+other.width)-Math.max(box.x,other.x);
+     const dy=Math.min(box.y+box.height,other.y+other.height)-Math.max(box.y,other.y);
+     assert.ok(dx<=.5||dy<=.5,selector+' overlaps '+other.selector);
+    }
+    boxes.push({...box,selector});
    }
-   const headline=await p.locator('.kp-intro-headline').boundingBox(),roster=await p.locator('.kp-intro-roster').boundingBox();
-   const picture=await preview.boundingBox();assert.ok(picture.y+picture.height<=headline.y);
-   assert.ok(headline.y+headline.height<roster.y,'Intro headline overlaps ready roster');
    await p.screenshot({path:'arena-world-live-qa/intro-'+(p===a?'desktop':'mobile')+'.png'});
   }
   assert.ok(mobileSocket);

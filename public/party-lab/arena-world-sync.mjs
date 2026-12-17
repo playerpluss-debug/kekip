@@ -13,7 +13,7 @@ import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-se
 // reconnects, repeated revisions and subsequent turns cannot replay a card.
 import {cardPerformance,cardLocalProgress,cardTravel,celebrationPose} from './crown-stunts.mjs?v=contact1';
 import {cardAction} from './crown-acting.mjs';
-import {hitDelta} from './crown-contact-fx.mjs?v=contact1';
+import {hitDelta,landingHit} from './crown-contact-fx.mjs?v=tide2';
 export function freshCardCue(previous,next,connected){
  const p=previous?.economy,e=next?.economy,id=e?.itemCue;
  if(!connected||!previous||previous.id!==next.id||previous.turn!==next.turn||
@@ -138,7 +138,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   else if(arrival&&arrival.serial!==state.economy?.arrival?.serial&&state.phase==='moving'){
    const old=state.economy.players.find(q=>q.slot===arrival.slot),next=s.economy.players.find(q=>q.slot===arrival.slot);
    if(old&&next&&(next.hp<old.hp||(!old.protected&&next.protected)||old.shield&&!next.shield)){
-    landingCue={slot:arrival.slot,serial:arrival.serial,start:performance.now(),turn:s.turn,...hitDelta(old,next,11,arrival.node,arrival.to)};
+    landingCue={slot:arrival.slot,serial:arrival.serial,start:performance.now(),turn:s.turn,...landingHit(old,next,arrival)};
    }
   }
   stats.landingCue=landingCue;

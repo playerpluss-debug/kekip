@@ -1,4 +1,4 @@
-import {createContactFx,contactTime,hitKind} from './crown-contact-fx.mjs?v=contact1';
+import {createContactFx,contactTime,hitKind,landingLabel} from './crown-contact-fx.mjs?v=tide2';
 // Fixed upper bounds: two traps and one guard per seat, one shared material per effect.
 export function combat(T,root,geos,nodes,still,atelier){
  const mint=new T.MeshBasicMaterial({color:'#81f7d3',transparent:true,opacity:.24,depthWrite:false});
@@ -84,8 +84,13 @@ export function combat(T,root,geos,nodes,still,atelier){
   contactFx.frame(t,network,state,visible);occupied.length=0;
   for(const tag of signs.values())tag.visible=false;
   for(const pin of pins.values())pin.visible=false;
-  const distance=camera?.position?.length?.()??0;
-  if(visible&&camera&&!state.motion?.fork){
+  // Zoom depends on eye-to-subject distance, not the district's distance
+  // from the world origin. Keep the tactical pins out of close action shots.
+  const subject=network?.getPawn(state.activeSlot)?.position;
+  const attacking=state.cardCue&&t-state.cardCue.start<1604;
+  const distance=attacking?0:
+   subject&&camera?.position?.distanceTo?camera.position.distanceTo(subject):camera?.position?.length?.()??0;
+  if(visible&&camera&&!attacking&&!state.motion?.fork){
    for(const id of e.crowns??[]){
     const n=nodes[id-1];
     const d=camera.position.distanceTo(n);
@@ -104,7 +109,7 @@ export function combat(T,root,geos,nodes,still,atelier){
    }
   }
   const at=visible&&network?.getPawn(state.activeSlot)?.position;
-  if(at&&distance<=55&&e.tiles&&!state.motion?.fork)for(const n of [...nodes].sort((a,b)=>{const risk=n=>e.traps?.some(t=>t.node===n.id)||e.hazards?.[n.id]?0:1;return risk(a)-risk(b)||Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z)})){
+  if(at&&!state.motion?.fork&&!attacking&&distance<=55&&e.tiles)for(const n of [...nodes].sort((a,b)=>{const risk=n=>e.traps?.some(t=>t.node===n.id)||e.hazards?.[n.id]?0:1;return risk(a)-risk(b)||Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z)})){
    if(e.crowns?.includes(n.id)||Math.hypot(n.x-at.x,n.z-at.z)>10||Math.hypot(n.x-at.x,n.z-at.z)<1.6)continue;
    const tile=e.tiles[n.id-1],danger=e.hazards?.[n.id];
    if(e.traps?.some(trap=>trap.node===n.id))waypoint(n,'Tuzak','#ff9b99',camera);
@@ -140,7 +145,7 @@ export function combat(T,root,geos,nodes,still,atelier){
    }
    const contact=cue?contactTime(cue.id,cue.id===16&&p.slot!==cue.slot&&p.slot!==cue.target):Infinity;
    const elapsed=cue?t-cue.start:-1,local=(elapsed-contact)/860;
-   if(show&&cue&&local>=(still?-contact/860:0)&&local<1){
+   if(show&&cue&&local>=0&&local<1){
     const age=Math.max(0,Math.min(.99,local));
     const kind=hitKind(cue.id,hit);
     const info=kind==='reborn'?['YENİDEN DOĞUŞ','#ffd98c']:kind==='guard'?['ENGELLENDİ','#84ebd7']:hit?.broken&&hit?.damage?['−'+hit.damage+' CAN · KIRILDI','#e2b9ff']:hit?.damage?['−'+hit.damage+' CAN','#ff9aac']:kind==='frost'?['DONDU','#a9e8ff']:kind==='coins'?['−'+hit.cashLoss+' KA','#ffd98c']:kind==='portal'?['YER DEĞİŞTİ','#d8b4ff']:p.slot===cue.slot&&cue.heal?['+'+cue.heal+' CAN','#94f0b7']:p.slot===cue.slot&&cue.id===5&&cue.impacts?.[cue.target]?.cashLoss?['+'+cue.impacts[cue.target].cashLoss+' KA','#ffd98c']:null;
@@ -148,9 +153,9 @@ export function combat(T,root,geos,nodes,still,atelier){
    }
    if(show&&landing?.slot===p.slot){
     const age=(t-landing.start)/860;
-    if(age>=0&&age<1){const kind=hitKind(11,landing);const info=kind==='reborn'?['YENİDEN DOĞUŞ','#ffd98c']:kind==='guard'?['ENGELLENDİ','#84ebd7']:landing.damage?['−'+landing.damage+' CAN','#ff9aac']:null;if(info)impactLabel(p.slot,pawn,...info,age);}
+    if(age>=0&&age<1){const info=landingLabel(landing);if(info)impactLabel(p.slot,pawn,...info,age);}
    }
-   const delayed=hit&&!still&&elapsed>=0&&elapsed<contact;
+   const delayed=hit&&elapsed>=0&&elapsed<contact;
    const hp=delayed?hit.before:p.hp;
    shell.visible=!!(show&&(delayed?hit.blocked||hit.broken:p.shield||p.protected));
    if(shell.visible){shell.position.copy(pawn.position);shell.position.y+=1;shell.scale.set(1.9,2.6,1.9);shell.rotation.y=a*.32}

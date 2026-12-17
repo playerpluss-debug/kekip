@@ -1,4 +1,4 @@
-import {headlands} from './crown-headlands.mjs';
+import {headlands} from './crown-headlands.mjs?v=tide2';
 import {marvel} from './crown-marvels.mjs';
 // Crown-only landscape. Original procedural geometry; no external models.
 // All stop IDs, route positions, and rules remain owned by arena-world-layout / server.

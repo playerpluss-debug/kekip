@@ -29,15 +29,27 @@ export function hallAction(T,scene,kind){
   const x=at.x,y=at.y+(endpoint?1.15:celebration?1.65:.1),z=at.z;
   const hue=celebration?(reaction==='winner'?'#ffce55':'#7bfcd6'):colors[kind];
   for(let i=0;i<12&&shards.count<96;i++){
-   const a=i*2.39996,r=power*(.46+i%4*.24);
+   const a=i*Math.PI/6,r=power*(.46+i%4*.24);
    if(endpoint){
     const t=Math.max(0,Math.min(1,power-i*.021));
-    dummy.position.set(x+(endpoint.x-x)*t,y+(endpoint.y-y)*t+Math.sin(Math.PI*t)*1.4,z+(endpoint.z-z)*t);
-   }else{const ring=kind==='glass'||kind==='balance',radius=ring?.24+(1-power)*1.18:r;
-    const height=ring?.1+.26*Math.sin(Math.PI*power):power*(.18+i%5*.22);
-    dummy.position.set(x+Math.sin(a)*radius,y+height,z+Math.cos(a)*radius);}
+    // Trails converge on the selected surface, never a hidden answer.
+    const arc=Math.sin(Math.PI*t),phase=t*12+i*Math.PI;
+    const dx=kind==='timing'?.19*Math.cos(phase):kind==='color'?.09*Math.sin(a):0;
+    const dy=kind==='length'?.38:kind==='reflex'?1.7:kind==='timing'?.88+.19*Math.sin(phase):1.1;
+    dummy.position.set(x+(endpoint.x-x)*t+arc*dx,y+(endpoint.y-y)*t+arc*dy,z+(endpoint.z-z)*t);
+   }else{
+    const age=1-power,arc=Math.sin(Math.PI*age);
+    let radius=r,height=power*(.18+i%5*.22);
+    if(kind==='balance'){radius=.24+age*1.55;height=.10+.12*arc;}
+    if(kind==='glass'){radius=.24+age*(.7+i%3*.29);height=.06+arc*(.35+i%4*.16);}
+    if(kind==='ice'){radius=.32+age*1.08;height=.06+arc*(.12+i%3*.16);}
+    if(kind==='luck'&&celebration){radius=.42+.32*age;height=age*.8+arc*.45;}
+    dummy.position.set(x+Math.sin(a)*radius,y+height,z+Math.cos(a)*radius);
+   }
    const s=endpoint ? .16-i*.009:.084*power;
-   dummy.scale.set(s,s*(kind==='ice'?4:1.95),s);dummy.rotation.set(a+power,0,a);dummy.updateMatrix();
+   dummy.scale.set(s,s*(kind==='ice'?4:kind==='balance'?2.6:1.95),s);
+   if(kind==='balance')dummy.rotation.set(Math.PI/2,a,0,'YXZ');
+   else dummy.rotation.set(a+power,0,a);dummy.updateMatrix();
    shards.setMatrixAt(shards.count,dummy.matrix);shards.setColorAt(shards.count++,tint.set(i%3?hue:'#ffffff'));
   }
  }

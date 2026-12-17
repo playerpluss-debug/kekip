@@ -22,6 +22,21 @@ export function hitKind(id,hit){
  if(hit.damage)return ({10:'blast',13:'break',14:'pulse',16:'kick'})[id]??'trap';
  return null;
 }
+export function landingHit(old,next,arrival){
+ const hit=hitDelta(old,next,11,arrival.node,arrival.to);
+ const contacts=arrival.contacts??[];
+ const loss=contacts.reduce((sum,c)=>sum+c.loss,0);
+ // The final HP difference misses earlier hits if a later hit caused respawn.
+ return {...hit,contacts,loss,blocked:hit.blocked&&!hit.damage,
+  shieldSpent:hit.blocked,origin:contacts.at(-1)?.node??arrival.node};
+}
+export function landingLabel(hit){
+ if(hit.reborn)return ['YENİDEN DOĞUŞ','#ffd98c'];
+ if(hit.blocked)return ['ENGELLENDİ','#84ebd7'];
+ if(!hit.damage)return null;
+ const shield=hit.shieldSpent?'KALKAN · ':'';
+ return [shield+'−'+hit.damage+' CAN'+(hit.loss?' · −'+hit.loss+' KA':''),'#ff9aac'];
+}
 export function contactEvents(cue,elapsed,landing,landingElapsed,still=false){
  const out=[];
  const add=(kind,slot,age,extra={})=>{
@@ -41,7 +56,13 @@ export function contactEvents(cue,elapsed,landing,landingElapsed,still=false){
    add('portal',cue.slot,age,{hit:{origin:cue.origins?.[cue.slot]}});
   }
  }
- if(landing)add(hitKind(11,landing),landing.slot,landingElapsed/860,{hit:landing});
+ if(landing?.contacts?.length){
+  for(const c of landing.contacts){
+   const kind=c.blocked?'guard':c.kind==='mine'?'blast':c.kind==='snare'?'trap':c.kind;
+   add(kind,landing.slot,landingElapsed/860,{node:c.node});
+  }
+  if(landing.reborn)add('reborn',landing.slot,landingElapsed/860,{hit:landing});
+ }else if(landing)add(hitKind(11,landing),landing.slot,landingElapsed/860,{hit:landing});
  return out;
 }
 const looks={
@@ -49,6 +70,7 @@ const looks={
  frost:[0x67cfff,0xe3faff,.96,16],portal:[0xc09aff,0x76f3f4,1.08,12],
  coins:[0xffc357,0xffefad,.75,9],blast:[0xff763b,0xffe5a0,1.65,18],
  pulse:[0xffa464,0xffe6a0,1.92,12],kick:[0xb9a4ff,0xffe6aa,1.2,12],
+ crossing:[0x69f5ff,0xf8fcff,1.04,9],hazard:[0xff4b29,0xffd66a,1.26,12],
  trap:[0xff6c89,0xffc369,1.2,12],reborn:[0xf9d789,0xfff2cb,1.4,14],
  heal:[0x62e7ad,0xe0ffca,.85,10]
 };
@@ -74,7 +96,7 @@ export function createContactFx(T,root,nodes,still){
  }
  function draw(e,network){
   const pawn=network?.getPawn(e.slot);if(!pawn)return;
-  const p=pawn.position,{kind,age:u}=e,[c,d,r,count]=looks[kind],fade=Math.sin(Math.PI*Math.max(.02,u))**.6;
+  const p=nodes[e.node-1]??pawn.position,{kind,age:u}=e,[c,d,r,count]=looks[kind],fade=Math.sin(Math.PI*Math.max(.02,u))**.6;
   const origin=e.hit?.origin!=null?nodes[e.hit.origin-1]:null;
   if(kind==='portal'||kind==='reborn'){
    if(origin)portal(origin,u,c,d);
@@ -93,6 +115,8 @@ export function createContactFx(T,root,nodes,still){
   for(let i=0;i<(still?Math.min(5,count):count);i++){
    const a=i*2.399963+u*(kind==='portal'?2:0),q=(i%4)/3,rad=r*(.28+u*(.55+q*.4));
    let x=Math.cos(a)*rad,z=Math.sin(a)*rad,y=.25+Math.sin(Math.PI*u)*(.48+q*.9),s=.055+.075*fade;
+   if(kind==='crossing'){y=.1+u*(1.2+q);s*=.72;}
+   if(kind==='hazard'){y=.12+.35*Math.sin(u*Math.PI);s*=1.3;}
    if(kind==='frost'){y=.22+q*.76;s=.09*fade+.025;}
    if(kind==='heal'||kind==='portal'||kind==='reborn')y=.25+u*2.1+q*.35;
    if(kind==='coins'){
@@ -100,7 +124,7 @@ export function createContactFx(T,root,nodes,still){
     if(dest){const f=Math.min(1,Math.max(0,u*1.45-i*.045));tmp.copy(p).lerp(dest,f);x=tmp.x-p.x+Math.cos(a)*.12;z=tmp.z-p.z+Math.sin(a)*.12;y=tmp.y-p.y+.88+Math.sin(Math.PI*f)*1.3;}
     stamp(coins,p,x,y,z,s*1.5,s*1.5,s*1.5,u*7+i,a,0,i%2?d:c);continue;
    }
-   const elong=kind==='frost'?3.6:kind==='blast'||kind==='break'?2.2:1.4;
+   const elong=kind==='crossing'?4:kind==='frost'?3.6:kind==='blast'||kind==='break'?2.2:1.4;
    stamp(chips,p,x,y,z,s,s*elong,s,a,u*4,i*.6,i%3?c:d);
   }
  }

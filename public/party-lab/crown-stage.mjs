@@ -1,7 +1,7 @@
 import {crownTileTypes} from './crown-tile-art.mjs?v=1';
 import {sentries} from './crown-marvels.mjs';
 import {workshop} from './crown-workshop.mjs';
-import {combat} from './crown-combat.mjs?v=contact1';
+import {combat} from './crown-combat.mjs?v=tide2';
 import {zone,colors} from './crown-ui.mjs?v=midnight1';
 // Client-only presentation. No economy or game timing changes.
 const itemEffects=[

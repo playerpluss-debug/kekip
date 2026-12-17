@@ -4,7 +4,7 @@ import {score} from './kekipoly-score.mjs?v=midnight1';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs?v=midnight1';
 
-import {contactTime,hitKind} from './crown-contact-fx.mjs?v=contact1';
+import {contactTime,hitKind} from './crown-contact-fx.mjs?v=tide2';
 import {awardRows,awardStat} from './crown-award-rows.mjs?v=stageui1';
 
 export function direct(T,scene,camera){

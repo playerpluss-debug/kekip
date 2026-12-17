@@ -67,6 +67,11 @@ export function headlands(T, root, geometry, material, edge, animated) {
     float surf=sin(shore.x*1.3+shore.z*.87+tideTime*1.35);
     float wash=1.-smoothstep(-5.54,-5.18+surf*.18,shore.y);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.38,.81,.84),wash*.91);
+    // Broken foam crests travel along the shoreline without extra geometry.
+    float edge=shore.y+5.32-.11*surf;
+    float lace=sin(shore.x*4.1+shore.z*2.7-tideTime*1.6)+cos(shore.z*5.3+tideTime);
+    float foam=(1.-smoothstep(.025,.115,abs(edge+.025*lace)))*smoothstep(-1.2,.55,lace);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.82,.98,1.),foam*.74);
    }
    if(river.x>.24){
     float hot=step(1.2,river.x);
