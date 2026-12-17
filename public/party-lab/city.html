@@ -621,6 +621,7 @@ function drawCity30(x,y,dx,dy,dt,inputX=0,inputY=0){
   frame.mixamoSeat=mixamoSeat;
   city30Clock+=dt;
   const visualMode=frame.action||frame.mixamoTurn?.kind||frame.mode,changed=visualMode!==city30LastMode||character!==city30LastCharacter;
+  window.CityAudioMotion?.({id:'local',local:true,x:p.x,y:p.y,t:performance.now(),mode:frame.mode,action:seated?'seated':frame.animation?.action||frame.action,phase:frame.animation?.gaitPhase??frame.pose.phase,surface:cityAudioSurface(p.x,p.y)});
   city30Stats.action=frame.action;city30Stats.phase=frame.pose.phase;city30Stats.position={x:p.x,y:p.y};city30Stats.motionMode=frame.mode;city30Stats.mixamoActive=!!frame.mixamoWalking?.active;city30Stats.runningActive=!!frame.mixamoRunning?.active;city30Stats.runningRate=frame.mixamoRunning?.rate??null;city30Stats.activity=activity?.kind??null;city30Stats.yaw=frame.yaw;window.CityOnline?.facing(frame.yaw);city30Stats.seatSlot=mixamoSeat?(activity.seatSlot??0):null;
   city30IdleAge=visualMode==='idle'&&!changed?city30IdleAge+dt:0;
   // Smooth frame timing and use hysteresis to avoid oscillating quality on short stalls.
@@ -672,7 +673,7 @@ function drawCity22(x,y,dx,dy,dt){
    city22State={...api.advance(city22State?.seated?{...city22State,seated:false}:city22State,{dx:b.x-a.x,dy:b.y-a.y,dt,run:running}),seatMix:mix};
   }
   const character=window.CityOnline?.character||selected,selection=window.CityOnline?.look22||city22Looks[character];
-  const m=city22State,h=api.HEIGHT*zoom;
+  const m=city22State,h=api.HEIGHT*zoom;window.CityAudioMotion?.({id:"local",local:true,x:p.x,y:p.y,t:performance.now(),mode:m.mode,action:m.seated?"seated":null,phase:m.phase,surface:cityAudioSurface(p.x,p.y)});
   const stable=!activity&&m.mode==='idle'&&(m.walk||0)===0&&(m.run||0)===0&&!m.seatMix;
   // Preserve full-resolution moving and interaction poses. Cache only exact stable poses.
   const options={character,selection,dir:m.dir,mode:m.mode,phase:m.phase,motion:m,height:h,shadow:false};
@@ -732,6 +733,7 @@ function drawRemoteFishingLine(actor,x,y,t,visual=null){
  g.strokeStyle='#e7d9bd';g.lineWidth=1;g.beginPath();g.moveTo(...start);g.quadraticCurveTo((start[0]+bx)/2,(start[1]+by)/2+6*zoom*u,bx,by);g.stroke();g.fillStyle='#db8e8f';g.beginPath();g.ellipse(bx,by,2.5*zoom,1.5*zoom,0,0,Math.PI*2);g.fill();g.restore();
 }
 function drawRemote22(actor,t){
+ if(!actor.npc&&actor.state){const m=actor.nativeMotion||actor.state;window.CityAudioMotion?.({id:actor.id,local:false,x:actor.x,y:actor.y,t,mode:m.mode,phase:m.phase,action:actor.state.seat?"seated":m.jump?"jump":null,surface:cityAudioSurface(actor.x,actor.y)});}
  const seat=actor.state.seat,fixture=seat&&(seat.station?W.stations?.find(s=>s.id===seat.id):W.objects.find(o=>o.id===seat.id));const seatPoint=fixture?.kind==='bench'&&typeof benchParts==='function'?benchParts(fixture).anchor:fixture;const [x,y]=fixture?P(seatPoint.seatX??seatPoint.x,seatPoint.seatY??seatPoint.y,fixture.seatZ??17):P(actor.x,actor.y),m=actor.motion22,api=window.KEKIPCityAvatar22;
  if(x<-150*zoom||x>width+150*zoom||y<-160*zoom||y>height+160*zoom||!m||!api)return;
  if(actor.npc){window.CityGuideModel?.draw(g,x,y,zoom,t,actor.state.name);return;}
@@ -1099,6 +1101,7 @@ if(cityGeceRequested&&cityAvatarParams.get('solo')!=='1'&&!cityAvatarParams.has(
  resumeJoin();
 }
 
-window.CityAudioSnapshot=()=>({scene:W.sceneId,phase:cityLight(performance.now()).phase,x:p.x,y:p.y,t:performance.now()});
+function cityAudioSurface(x,y){if(W.sceneId!=='city'&&W.sceneId!=='forest')return W.sceneId==='shop-interior'?'carpet':'wood';return roadAt(Math.floor(x),Math.floor(y))?'stone':'grass';}
+window.CityAudioSnapshot=()=>{const water=W.sceneId==='city'?W.objects.find(o=>o.kind==='water'):null;const f=activity?.fishingRound?.snapshot();return {scene:W.sceneId,phase:cityLight(performance.now()).phase,x:p.x,y:p.y,t:performance.now(),pond:water?{x:water.x,y:water.y}:null,fishing:f?{phase:f.phase,bite:f.bite,resultKind:f.resultKind}:null};};
 window.CityAudioStopInput=()=>{keys.clear();resetJoy();running=false;window.CityOnline?.input(0,0,false)};
-</script><script src="city-audio-ui.js?v=2-cozy-reset"></script></html>
+</script><script src="city-audio-config.js?v=round10"></script><script src="city-audio-engine.js?v=round10"></script><script src="city-audio-routing.js?v=round10"></script><script src="city-audio-ui.js?v=round10"></script></html>

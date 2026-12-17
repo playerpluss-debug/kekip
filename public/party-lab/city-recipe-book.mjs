@@ -15,7 +15,7 @@ export function createRecipeBook({mode='cafe',onIngredient=()=>{},onRecipe=()=>{
  let data=null,key=null,choice=null,seq=0;
  function render(){
  list.replaceChildren();detail.replaceChildren();
- for(const r of data?.recipes||[]){const b=btn('',()=>{key=r.key;choice=null;render();if(globalThis.matchMedia?.('(max-width:620px)')?.matches)detail.scrollIntoView?.({block:'start',behavior:'instant'})});b.setAttribute('aria-pressed',String(r.key===key));b.append(img(r.key),el('span',r.name));list.append(b)}
+ for(const r of data?.recipes||[]){const b=btn('',()=>{if(key!==r.key)globalThis.CityAudioEvent?.('activity.recipe.page');key=r.key;choice=null;render();if(globalThis.matchMedia?.('(max-width:620px)')?.matches)detail.scrollIntoView?.({block:'start',behavior:'instant'})});b.setAttribute('aria-pressed',String(r.key===key));b.append(img(r.key),el('span',r.name));list.append(b)}
  const r=data?.recipes?.find(x=>x.key===key);if(!r){detail.append(el('p','Tarifler sunucudan yükleniyor.','rb-muted'));return}
  const hero=el('div',null,'rb-hero'),title=el('div');title.append(el('h3',r.name),el('div','1 balık dilimi · '+labels[r.minRarity]+' veya üzeri','rb-muted'));hero.append(img(r.key),title);detail.append(hero);
  const eligible=r.ownedFish.length,fishLine=el('div',null,'rb-line');fishLine.append(el('span','Uygun balık dilimi'),el('strong',fmt(eligible)+' adet',eligible?'rb-ready':'rb-missing'));detail.append(fishLine);
@@ -31,7 +31,8 @@ export function createRecipeBook({mode='cafe',onIngredient=()=>{},onRecipe=()=>{
  detail.append(el('p','Net gelir, dilimleme ve tüm tarif malzemesi maliyetleri düşülerek hesaplanır. Ev kirası ve balık tutma giderleri dahil değildir. Balık boyu satış fiyatını etkiler.','rb-muted'));
  if(mode==='kitchen'){const b=btn('Bu tarifi hazırla',()=>onRecipe(r.key,opt?.owned?opt.value.id:null));b.className='rb-action';detail.append(b)}else detail.append(el('div',mode==='grocery'?'Malzemelerini tamamla; üretim kendi kiraladığın evin mutfağında yapılır.':'Yemek üretimi kendi kiraladığın evde, satış ise kafeteryada yapılır.','rb-muted'));
  }
- async function show(){root.hidden=false;const token=++seq;state.textContent='Tarif kitabı yükleniyor…';data=null;render();try{const r=await fetch('/api/city/production/recipes',{credentials:'same-origin',cache:'no-store'});const v=await r.json();if(!r.ok)throw Error(v.error||'Tarif kitabı açılamadı.');if(token!==seq||root.hidden)return;data=v;if(!v.recipes.some(x=>x.key===key)){key=v.recipes[0]?.key;choice=null}state.textContent='Tarifler · Envanterindeki malzemeler ve güncel satış fiyatları';render()}catch(e){if(token===seq&&!root.hidden){state.textContent=e.message;detail.replaceChildren(btn('Tekrar dene',()=>void show()));}}}
+ async function show(){root.hidden=false;const token=++seq;state.textContent='Tarif kitabı yükleniyor…';data=null;render();try{const r=await fetch('/api/city/production/recipes',{credentials:'same-origin',cache:'no-store'});const v=await r.json();if(!r.ok)throw Error(v.error||'Tarif kitabı açılamadı.');if(token!==seq||root.hidden)return;data=v;globalThis.CityAudioEvent?.('activity.recipe.open');if(!v.recipes.some(x=>x.key===key)){key=v.recipes[0]?.key;choice=null}state.textContent='Tarifler · Envanterindeki malzemeler ve güncel satış fiyatları';render()}catch(e){if(token===seq&&!root.hidden){state.textContent=e.message;detail.replaceChildren(btn('Tekrar dene',()=>void show()));}}}
  function hide(){seq++;root.hidden=true}
  return {root,show,hide};
 }
+

@@ -1,7 +1,7 @@
 /* KEKIP City: approved audio playback only. No synthesis or auto-start. */
 (function(root){
 'use strict';
-const buses=['music','ambience','effects','ui'],defaults=Object.freeze({master:.75,music:.45,ambience:.35,effects:.65,ui:.45,muted:false});
+const buses=['music','ambience','effects','ui'],defaults=Object.freeze({master:.65,music:.45,ambience:.35,effects:.55,ui:.45,muted:false});
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),num=(x,d)=>typeof x==='number'&&Number.isFinite(x)?x:d;
 function attenuation(distance,near=2,far=18){near=Math.max(0,num(near,2));far=Math.max(near+.01,num(far,18));return Math.pow(1-clamp((Math.max(0,num(distance,Infinity))-near)/(far-near)),2)}
 function sanitizeSettings(input){const out={...defaults};for(const k of ['master',...buses])out[k]=clamp(num(input?.[k],defaults[k]));out.muted=input?.muted===true;return out}
@@ -42,7 +42,7 @@ function create(manifest={},options={}){
  function ramp(param,to,seconds=.08){const t=ctx.currentTime,d=clamp(num(seconds,.08),0,8);if(param.cancelAndHoldAtTime)param.cancelAndHoldAtTime(t);else{const v=param.value;param.cancelScheduledValues(t);param.setValueAtTime(v,t)}if(d) param.linearRampToValueAtTime(to,t+d);else param.setValueAtTime(to,t)}
  function apply(){if(!ctx||disposed)return;ramp(master.gain,settings.muted?0:settings.master);for(const k of buses)ramp(nodes.get(k).gain,settings[k])}
  function setSettings(patch){settings=sanitizeSettings({...settings,...patch});try{root.localStorage.setItem(key,JSON.stringify(settings))}catch{}apply();return {...settings}}
- async function unlock(){if(disposed)return false;if(unlocking)return unlocking;unlocking=(async()=>{try{if(!ctx){const C=root.AudioContext||root.webkitAudioContext;if(!C)return false;ctx=new C();master=ctx.createGain();master.gain.value=settings.muted?0:settings.master;master.connect(ctx.destination);for(const k of buses){const n=ctx.createGain();n.gain.value=settings[k];n.connect(master);nodes.set(k,n)}}if(ctx.state!=='running')await ctx.resume();return !disposed&&ctx.state==='running'}catch(e){report(e);return false}})();try{return await unlocking}finally{unlocking=null}}
+ async function unlock(){if(disposed)return false;if(unlocking)return unlocking;unlocking=(async()=>{try{if(!ctx){const C=root.AudioContext||root.webkitAudioContext;if(!C)return false;ctx=new C();master=ctx.createGain();master.gain.value=settings.muted?0:settings.master;if(ctx.createDynamicsCompressor){const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-8;limiter.knee.value=4;limiter.ratio.value=16;limiter.attack.value=.003;limiter.release.value=.16;master.connect(limiter);limiter.connect(ctx.destination)}else master.connect(ctx.destination);for(const k of buses){const n=ctx.createGain();n.gain.value=settings[k];n.connect(master);nodes.set(k,n)}}if(ctx.state!=='running')await ctx.resume();return !disposed&&ctx.state==='running'}catch(e){report(e);return false}})();try{return await unlocking}finally{unlocking=null}}
  const ready=()=>!disposed&&!paused&&ctx?.state==='running';
  function destroy(l){if(!l||l.dead)return;l.dead=true;root.clearTimeout(l.timer);retiring.delete(l);l.media.pause();l.media.removeAttribute('src');l.media.load();try{l.source.disconnect();l.gain.disconnect();l.pan?.disconnect()}catch{}}
  function retire(l,fade){if(!l)return;if(!fade){destroy(l);return}retiring.add(l);ramp(l.gain.gain,0,fade);l.timer=root.setTimeout(()=>destroy(l),fade*1000+100)}
@@ -79,10 +79,11 @@ function create(manifest={},options={}){
   const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=wire(source,gain,a.bus,position),v={source,gain,pan,position,volume:a.volume*clamp(num(opt.volume,1))};source.buffer=b;spatial(v,0);voices.add(v);source.onended=()=>endVoice(v);try{source.start();return true}catch(e){endVoice(v);report(e);return false}
  }
  function playVariant(group,ids,opt={}){const valid=[...new Set(Array.isArray(ids)?ids:[])].filter(id=>assets.has(id));if(!valid.length)return Promise.resolve(false);const k=String(group).slice(0,64)+':'+String(opt.emitter||'local').slice(0,64);const previous=variants.get(k);const pool=valid.length>1?valid.filter(id=>id!==previous):valid;const chosen=pool[Math.floor(Math.random()*pool.length)];variants.set(k,chosen);if(variants.size>256)variants.delete(variants.keys().next().value);return play(chosen,opt)}
- async function suspend(){paused=true;epoch++;for(const v of [...voices])endVoice(v);for(const l of pendingLayers.values())destroy(l);pendingLayers.clear();for(const l of [...retiring])destroy(l);for(const l of layers.values())l.media.pause();if(ctx?.state==='running')try{await ctx.suspend()}catch(e){report(e)}}
+ async function suspend(){paused=true;epoch++;for(const v of [...voices])endVoice(v);for(const l of pendingLayers.values())destroy(l);pendingLayers.clear();for(const l of [...retiring])destroy(l);for(const l of layers.values())destroy(l);layers.clear();if(ctx?.state==='running')try{await ctx.suspend()}catch(e){report(e)}}
  async function resume(){if(!await unlock())return false;paused=false;for(const l of layers.values())try{await l.media.play()}catch(e){report(e)}return true}
  async function dispose(){if(disposed)return;disposed=true;epoch++;for(const d of downloads.values())d.controller.abort();for(const v of [...voices])endVoice(v);for(const l of [...layers.values(),...pendingLayers.values(),...retiring])destroy(l);layers.clear();pendingLayers.clear();cache.clear();cacheBytes=0;cooldowns.clear();variants.clear();if(ctx)try{await ctx.close()}catch{}}
  return Object.freeze({unlock,getSettings:()=>({...settings}),setSettings,setListener,setLayer,stopLayer,play,playVariant,suspend,resume,dispose,has:id=>assets.has(id)})
 }
 root.KEKIPCityAudio=Object.freeze({create,createAudioCdnResolver,attenuation,sanitizeSettings,defaults});
 })(typeof window!=='undefined'?window:globalThis);
+
