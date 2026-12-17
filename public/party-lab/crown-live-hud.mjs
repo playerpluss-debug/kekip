@@ -65,13 +65,15 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
    if(location&&s.phase!=='moving'){
     const stop=el('span',' #'+location,name,'kp-seat-stop');
     stop.title='Durak '+location;
-   }el('small',q.crowns+'  ·  '+q.cash+' KA',text,'kp-crown-count');el('small',seat.dataset.offline==='true'?'Çevrimdışı':'♥ '+(q.hp??100)+(q.shield?' ⬡':q.protected?' ✧':''),text,'kp-health');
+   }el('small',q.crowns+'  ·  '+q.cash+' KA',text,'kp-crown-count');el('small','♥ '+(q.hp??100)+(q.shield?' ⬡':q.protected?' ✧':''),text,'kp-health');
    const hp=Math.max(0,Math.min(100,q.hp??100));
    const before=health.get(q.slot);
    if(before!==undefined&&before!==hp)seat.dataset.change=hp<before?'hurt':'heal';
    health.set(q.slot,hp);
    seat.dataset.guard=q.protected?'spawn':q.shield?'shield':'';
-   seat.setAttribute('aria-label',who(q.slot)+', '+q.crowns+' taç, '+q.cash+' KA, '+hp+' can'+(q.protected?', doğuş koruması':q.shield?', kalkan':''));
+   const offline=seat.dataset.offline==='true';
+   if(offline){chip.title='Çevrimdışı';chip.setAttribute('aria-label','Çevrimdışı');}
+   seat.setAttribute('aria-label',ranks.get(q.slot)+'. sıra, '+who(q.slot)+(offline?', çevrimdışı':'')+', '+q.crowns+' taç, '+q.cash+' KA, '+hp+' can'+(q.protected?', doğuş koruması':q.shield?', kalkan':''));
    const meter=el('i','',text.lastElementChild,'kp-vital-track');
    meter.setAttribute('aria-hidden','true');
    meter.style.setProperty('--remaining',hp+'%');

@@ -1,3 +1,21 @@
+# KEKIPOLY · Rota ve temas · 17 Aralık 2026
+
+Başlangıç `2824c250`, çalışma dalı `kekipoly/rota-temas`, ilk kayıt `39f2cea0`. Başlangıçta incelenen 157 uzak dal arasında 6e011c58, 805db1bd, 6a21b3e9, c5a5c55b, 942fbfea ve 2824c250 yalnız main üzerinde, bu sırayla art arda yer alıyordu. Gelgit yamasını yeniden uygulama. Yayın kullanıcıya ait.
+
+## Oyun ve sunum
+
+- arena-world-crown.js, mevcut hasar kararlarının sonucunu arrival.contacts içinde yürüyüş sırasıyla verir. Her kayıtta durak, tür, engelleme, hasar, doğuş ve tuzağa özgü KA kaybı var. Can, kalkan, mağaza ve para hesapları aynı. Tahta geçişleri üzerindeki temaslar varışta kesinleşir. İstemci bunları varış anında asıl duraklarında gösterir. Eski paketlerde toplu değişim kullanılır.
+- crown-route-choice.mjs, seçilmiş yürüyüş bölümünü ve teklif edilen yolu birlikte değerlendirir. Bir kalkan ve bir tuzak sınırı, geçit çıkışı, geçilmiş taç, ölüm riski, tamamlanabilir kavşak görevi ve kapı ödülünü gösterir. İlerideki kavşaklarda ana yol varsayılır. Önizleme, rastgele durak kazancını veya gelecek zarları tahmin etmez.
+- arena-world-occlusion.mjs izlenen koltuklar için iki yükseklikte ışın kullanır. crown-combat.mjs harita işaretlerinin ölçeğini aktif karaktere göre seçer. crown-workshop.mjs uçuş yayını 14 parçalık ortak iz ile örnekler. crown-headlands.mjs kıyı köpüğünü mevcut malzemede üretir. crown-hall-action.mjs sekiz salonun tepki desenlerini 96 örnek sınırında ayırır. Yeni model, ses veya paket yok.
+- Sıralama şeridi çevrimdışı oyuncunun canını korur. Hazırlık durumu için sabit satır payı ayrıldı. scripts/arena-world-live-browser.cjs görselin başlığın üzerinde olmasını zorlayan eski kontrol yerine altı bölgenin kesişimini iki ekran boyutunda denetler.
+- Tüccar altı bölgeden beş ürün seçiyor. Stok iki tur sabit, son yuvada üst sınıf olasılığı %35. 18 kartın fiyatı, menzili ve karşı hamleleri, 44 durak, 11 özel geçiş, mini oyun ödülleri ve geri dönüş bonusları korunuyor. Mevcut hazırlık kuralı 90 saniyeden sonra çevrimiçi tek hazır oyuncuyla ilerler. Hiç kimse hazır değilse bekler.
+
+## Doğrulama ve sonraki çalışma
+
+- Bu sürümde 260 test geçti. test/crown-tide.test.mjs sekiz yeni senaryo içeriyor. 2/4/6/8 koltuklu simülasyonlar sekiz gerçek motoru ikişer kez döndürdü. Ağ aktarımı taklit edildi. Değişen JS dosyaları node --check ve git diff --check kontrollerinden geçti.
+- Bulut ortamındaki testlerde three modülü, Node çözümleme kancasıyla depodaki public/first-light/three-170.mjs dosyasına yönlendirildi. Üretim import haritası değişmedi. Socket.IO gerektiren test/arena-world-live.test.cjs, test/crown-network.test.cjs ve test/kekipoly-network.test.cjs çalıştırılamadı. Chromium çalıştırıcısının ikili dosyası eksikti. Yerel bağımlılık kurulmadı.
+- Sonraki kontrolde önce GitHub Actions sonuçlarına ve kekipoly-browser-verification görüntülerine bak. Başarılı koşuları tekrarlama. WebGL ile gerçek Gece ve Gölge ayak dönüşleri, sekiz kişilik podyum, portreler, mobil yatay hazırlık, savaşta bina saydamlığı ve zayıf ağda yeniden bağlanma öncelikli. Referans görsellerinde eylemin çevresindeki boşluk ve saldırının yönü belirgin. KEKIPOLY için kamera hareketi ve kalabalık sahnelerde hedeflerin okunabilirliği henüz insanlı maçla karşılaştırılmadı. Dengeyi değiştirmeden önce uzun maçlarda taç erişim süresi, eşya dağılımı ve geri dönüş oranını ölç.
+
 # KEKIPOLY · Arena Atölyesi · 17 Aralık 2026
 
 - Sekiz salonun dış arka planı için orijinal düşük maliyetli degrade doku, nötr dolgu/kenar ışığı ve oyuncu yere basma gölgesi. Dört hassas bulmaca salonu hareket eden dekor, yeni ışık uyarısı veya ipucu içermez.

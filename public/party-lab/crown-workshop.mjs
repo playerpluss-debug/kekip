@@ -270,7 +270,44 @@ export function workshop(T, root, nodes, still) {
   prop.visible = false;
   let last = null;
   const origin = new T.Vector3();
+  // Sample the same arc as the projectile. No history buffers: late frames
+  // and a new cue cannot leave fragments from a previous throw.
+  const trails = {
+    2: [0x65dcff, 0xecfcff], 10: [0xff783e, 0xffe285], 13: [0xb48aff, 0xffcfff],
+    8: [0xf59655, 0xffdc89], 11: [0xff5788, 0xffbcab],
+  };
+  const trail = new T.InstancedMesh(new T.OctahedronGeometry(1),
+    new T.MeshBasicMaterial({transparent:true, opacity:.87, depthWrite:false, toneMapped:false}), 14);
+  const shard = new T.Object3D(), tint = new T.Color();
+  trail.visible = trail.frustumCulled = false;
+  root.add(trail);
+  function trace(id, progress, height) {
+    const palette = trails[id];
+    if (still || !palette || progress<=0 || progress>=1) return;
+    const length = Math.max(1, start.distanceTo(end));
+    const gap = Math.min(.038, .30 / length);
+    trail.count = 0;
+    for (let i=0; i<14; i++) {
+      const v = progress - (i+1)*gap;
+      if (v<0) break;
+      const angle = v*26 + i*Math.PI;
+      const radius = id===13 ? .16 : id===2 ? .1 : .035;
+      shard.position.lerpVectors(start,end,v);
+      shard.position.y += height*Math.sin(Math.PI*v) + Math.sin(angle)*radius;
+      shard.position.x += Math.cos(angle)*radius;
+      const size = (.13-i*.008)*Math.min(1,(1-progress)*10);
+      shard.scale.set(size,size*(id===2?2.1:1),size);
+      shard.rotation.set(angle,v*6,i*.9);
+      shard.updateMatrix();
+      trail.setMatrixAt(i,shard.matrix);
+      trail.setColorAt(i,tint.setHex(palette[i%2]));
+      trail.count++;
+    }
+    trail.visible = trail.count>0;
+    if (trail.visible) trail.instanceMatrix.needsUpdate = trail.instanceColor.needsUpdate = true;
+  }
   function cast(cue, u, pawn, network, state) {
+    trail.visible = false;
     prop.visible = !!pawn;
     if (!pawn) return;
     const id = cue.id,
@@ -307,6 +344,7 @@ export function workshop(T, root, nodes, still) {
         end.y += 1;
       }
       const height = id === 16 ? 0.54 : 1.65;
+      trace(id, progress, height);
       prop.position.lerp(end, progress);
       prop.position.y += height * Math.sin(Math.PI * progress);
       axis.subVectors(end, start);
@@ -489,6 +527,10 @@ export function workshop(T, root, nodes, still) {
     paint,
     stall,
     dispose() {
+      trail.removeFromParent();
+      trail.geometry.dispose();
+      trail.material.dispose();
+      trail.dispose();
       body.dispose();
       wing.dispose();
       target?.dispose();

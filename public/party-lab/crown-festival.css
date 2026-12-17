@@ -477,3 +477,18 @@ body.live-arena .kp-route-end{max-width:130px;overflow:hidden;text-overflow:elli
  body.live-arena .kp-route-prompt strong{font-size:14px}
  body.live-arena .kp-route-marker{min-height:76px;padding:4px}
 }
+
+/* Disconnection keeps the health value and the selected portrait legible. */
+body.live-arena .kp-hud-seat[data-offline=true] .kp-hud-seat-number{position:relative}
+body.live-arena .kp-hud-seat[data-offline=true] .kp-hud-seat-number::after{
+ content:"";position:absolute;inset:auto 0 0 auto;width:9px;height:9px;border-radius:50%;
+ background:linear-gradient(135deg,#382d44 40%,white 41% 58%,#382d44 59%);border:1px solid white
+}
+body.live-arena .kp-intro .kp-intro-info{line-height:1.25;min-height:2.5em;font-variant-numeric:tabular-nums}
+@media(max-width:390px),(max-height:500px){
+ body.live-arena .kp-intro .kp-intro-info{min-height:3.75em}
+}
+@media(max-width:650px){
+ body.live-arena .kp-hud-seats{grid-auto-columns:126px}
+ body.live-arena .kp-hud-seat :is(.kp-crown-count,.kp-health){white-space:nowrap}
+}

@@ -147,6 +147,11 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   nearestId=info.nearest?.node;
   crownText.textContent=info.nearest?info.nearest.steps+' adım uzakta':'Taç yok';crownDetail.textContent=info.nearest?'Durak '+info.nearest.node+' · '+s.economy.price+' KA':'';
   crownTags.forEach((tag,i)=>{const n=crownPoints[i];tag.node=n?.id??null;if(n){tag.anchor.set(n.x,(n.y??.34)+2.7,n.z);tag.el.textContent='♛ TAÇ · '+n.id;}});
+  const passed=s.motion.path?.slice(0,f.index??0).find(node=>s.economy.crowns.includes(node));
+  if(passed!=null){
+   crownText.textContent='Taç #'+passed+' geçildi';
+   crownDetail.textContent='Varışta satın al · '+s.economy.price+' KA';
+  }
   const used=new Set();
   for(const path of Object.values(f.paths)){
    const end=path.at(-1),exit=portalExit(end,s.economy.tiles);
@@ -177,7 +182,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    l.button.dataset.risk=lethal?'fatal':damage?'hurt':'safe';
    if(path.slice(0,-1).some(n=>s.economy.forks?.includes(n)))l.label.textContent+=' ↗';
    const c=info.lanes[i];
-   l.crown.textContent=lethal?'Yeniden doğuş':!c?'':c.portal?'♛ Geçit çıkışında':c.landing?'♛ Taç durağı':c.onRoute?'♛ Taç geçişte':'Sonra ♛ '+(c.steps-path.length)+' adım';
+   l.crown.textContent=lethal?'Yeniden doğuş':passed!=null?'♛ #'+passed+' geçildi':!c?'':c.portal?'♛ Geçit çıkışında':c.landing?'♛ Taç durağı':c.onRoute?'♛ Taç geçişte':'Sonra ♛ '+(c.steps-path.length)+' adım';
    l.button.setAttribute('aria-label',[l.label,l.detail,l.crown].map(n=>n.textContent).join(', '));
   }
   frame(false);return true;

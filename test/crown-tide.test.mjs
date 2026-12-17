@@ -93,3 +93,23 @@ test('eight halls use finite, distinct bounded responses and release the instanc
  }
  assert.equal(signatures.size,8);
 });
+
+test('projectile trails terminate at contact, cannot leak between casts and respect reduced motion',async()=>{
+ const {workshop}=await import('../public/party-lab/crown-workshop.mjs');
+ for(const still of [true,false]){
+  const root=new T.Group(),a=new T.Group(),b=new T.Group();
+  b.position.set(8,.3,2);
+  const props=workshop(T,root,[{x:2,y:1,z:3}],still);
+  const trail=root.children.find(o=>o.isInstancedMesh);
+  for(const id of [2,8,10,11,13]){
+   const cue={id,slot:0,target:1};
+   const cast=u=>props.cast(cue,u,a,{getPawn:()=>b},{economy:{traps:[{slot:0,kind:id,node:1}]}});
+   cast(.24);assert.equal(trail.visible,false);
+   cast(.49);assert.equal(trail.visible,!still);
+   assert.ok(trail.count<=14&&trail.instanceMatrix.array.every(Number.isFinite));
+   cast(.62);assert.equal(trail.visible,false);
+   props.cast(null,0,null);assert.equal(trail.visible,false);
+  }
+  props.dispose();props.paint.dispose();assert.equal(trail.parent,null);
+ }
+});

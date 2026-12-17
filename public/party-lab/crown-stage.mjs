@@ -1,6 +1,6 @@
 import {crownTileTypes} from './crown-tile-art.mjs?v=1';
 import {sentries} from './crown-marvels.mjs';
-import {workshop} from './crown-workshop.mjs';
+import {workshop} from './crown-workshop.mjs?v=tide2';
 import {combat} from './crown-combat.mjs?v=tide2';
 import {zone,colors} from './crown-ui.mjs?v=midnight1';
 // Client-only presentation. No economy or game timing changes.
@@ -294,12 +294,6 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    if(u>.38)for(let i=0;i<(id===0?2:3);i++){
     const phase=a+i*Math.PI*2/(id===0?2:3);
     part('ring',i%2?0:3,Math.sin(phase)*.74,2.38,Math.cos(phase)*.74,.19,.19,.19,.3,phase);
-   }
-  }else if(id===2){
-   const f=Math.min(1,u*1.6);
-   for(let i=0;i<5;i++){
-    const b=a+i*1.257;
-    part('gem',2,delta.x*f+Math.cos(b)*.54,1+delta.y*f+Math.sin(f*Math.PI)*2,delta.z*f+Math.sin(b)*.54,.34,1,.34,0,b,.3);
    }
   }else if(id===3||id===4||id===6){
    for(let i=0;i<3;i++)part('ring',id===4?2:id===6?0:1,0,.5+i*.57,0,.94,.94,.94,Math.PI/2+.24*Math.sin(a+i),0,a);
