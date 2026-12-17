@@ -61,7 +61,9 @@ test('live-ready gate keeps engine unstarted until all connected players are rea
   assert.equal((await a.request('board:mini-ready',{round:1,ready:true})).ok,true);now+=60000;await wait();assert.equal(a.state.reflex,null);
   assert.equal((await b.request('board:mini-ready',{round:1,ready:true})).ok,true);await until(()=>a.state.intro?.launchAt!=null,'countdown');assert.equal(a.state.reflex,null);const deadline=a.state.intro.launchAt;now+=900;
   await b.request('board:mini-ready',{round:1,ready:true});await wait();assert.equal(a.state.intro.launchAt,deadline);
-  now=deadline-1;await wait();assert.equal(a.state.reflex,null);now++;await until(()=>!!a.state.reflex,'launch');assert.equal(a.state.intro,null);assert.equal((await b.request('board:chat',{text:'Hall'})).ok,false);
+  now=deadline-1;await wait();assert.equal(a.state.reflex,null);now++;
+  assert.equal((await b.request('board:mini-ready',{round:1,ready:false})).error,'COUNTDOWN');
+  await until(()=>!!a.state.reflex,'launch');assert.equal(a.state.intro,null);assert.equal((await b.request('board:chat',{text:'Hall'})).ok,false);
  }finally{transport.close()}
 });
 test('ready deadline waits for one human and locks the final countdown',async()=>{
@@ -96,4 +98,83 @@ test('production ready timeout advances when nobody clicks, reconnect cannot res
   b2.disconnect();now=launch;await until(()=>!!a.state.color,'automatic launch');assert.equal(a.state.intro,null);
   for(const retired of ['reflex','length','timing'])assert.equal(a.state[retired],null);
  }finally{transport.close()}
+});
+
+test('a disconnected luck seat receives short grace through the live transport, with no expired-turn resurrection',async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
+ const seats=[{id:'a',slot:0},{id:'b',slot:1},{id:'c',slot:2}];
+ const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,maxRounds:12});
+ const net=mockNetwork(),transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,luckEnabled:true,luckOptions:{now:()=>now,random:()=>0,turnMs:30000,offlineTurnMs:4500}});
+ try{
+  const clients=await Promise.all(seats.map(p=>net.open(p))),a=clients[0];
+  for(const client of clients){
+   const before=match.snapshot();assert.ok((await client.request('board:roll',{matchId:before.id,turn:before.turn})).ok);
+   now=match.snapshot().motion.endsAt;await until(()=>match.snapshot().phase==='property-action','arrival');
+   assert.ok((await client.request('board:property-action',{matchId:before.id,turn:before.turn,action:'finish'})).ok);
+  }
+  await until(()=>a.state?.luck?.phase==='choose','luck launch');
+  const first=a.state.luck,slot=first.activeSlot;assert.equal(slot,1);
+  clients[slot].disconnect();assert.equal(a.state.luck.endsAt,now+4500);
+  now+=1000;const renewed=await net.open(seats[slot]);assert.equal(a.state.luck.endsAt,first.endsAt);
+  renewed.disconnect();now=a.state.luck.endsAt;
+  await net.open(seats[slot]);assert.equal(a.state.luck.phase,'reveal');assert.equal(a.state.luck.last.kind,'timeout');
+ }finally{transport.close();}
+});
+
+test('production branching settlement matches the preview for five real engines and never pays the same round twice',async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
+ const seats=Array.from({length:4},(_,slot)=>({id:'p'+slot,slot}));
+ const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyRandom:lo=>lo,crownRace:true,branching:true,economyEnabled:true,maxRounds:5});
+ const net=mockNetwork(),transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,resultHoldMs:7000,reflexAutoAdvance:true,miniGameOrder:LIVE,...Object.fromEntries(LIVE.flatMap(k=>[[k+'Enabled',true],[k+'Options',{now:()=>now}]]))});
+ try{
+  const clients=await Promise.all(seats.map(p=>net.open(p))),first=clients[0];
+  for(let round=1;round<=5;round++){
+   for(let i=0;i<seats.length;i++){
+    const before=match.snapshot(),client=clients[before.activeSlot],req={matchId:before.id,turn:before.turn};
+    assert.equal(before.round,round);assert.ok((await client.request('board:roll',req)).ok);
+    now=match.snapshot().motion.endsAt;await until(()=>match.snapshot().phase==='property-action','arrival');
+    const duel=match.snapshot().economy.duel;
+    if(duel)for(const slot of duel.slots)assert.ok((await clients[slot].request('board:property-action',{...req,action:'duel',move:0})).ok);
+    assert.ok((await client.request('board:property-action',{...req,action:'finish'})).ok);
+   }
+   const kind=LIVE[round-1];
+   await until(()=>!!first.state?.[kind],'hall launch');
+   await until(()=>first.state[kind]?.phase==='results','hall results',()=>{now+=10000});
+   const awards=first.state[kind].awards;assert.equal(awards.length,seats.length);
+   const before=match.snapshot().economy.players;
+   await wait();now+=7001;await until(()=>match.snapshot().lastMiniGame?.round===round,'settlement');
+   const state=match.snapshot(),after=state.economy.players;
+   for(const p of after){
+    const award=awards.find(a=>a.slot===p.slot),old=before.find(a=>a.slot===p.slot),score=state.lastMiniGame.ranking.find(a=>a.slot===p.slot);
+    assert.equal(score.reward,award.ka);assert.equal(p.bonus??null,award.bonus??null);
+    const cashBonus=/^\+(\d+) KA$/.exec(award.bonus??'');
+    assert.equal(p.cash-old.cash,award.ka+(cashBonus?Number(cashBonus[1]):0));
+   }
+   const snapshot=match.snapshot();
+   assert.equal(match.nextRound(round,seats.map(s=>s.id),seats.length),false);
+   assert.deepEqual(match.snapshot().economy,snapshot.economy);
+  }
+  assert.equal(match.snapshot().phase,'finished');
+ }finally{transport.close();}
+});
+
+test('a disconnect at the exact ready-countdown deadline cannot cancel the committed launch for remaining seats',async()=>{
+ const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
+ const seats=[{id:'a',slot:0},{id:'b',slot:1}],match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,maxRounds:12});
+ const net=mockNetwork(),transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,colorEnabled:true,colorOptions:{now:()=>now},requireMiniReady:true,autoStartReadyTimeout:true,gateNow:()=>now});
+ try{
+  const clients=await Promise.all(seats.map(p=>net.open(p))),[a,b]=clients;
+  for(const client of clients){
+   const before=match.snapshot(),req={matchId:before.id,turn:before.turn};
+   assert.ok((await client.request('board:roll',req)).ok);
+   now=match.snapshot().motion.endsAt;await until(()=>match.snapshot().phase==='property-action','arrival');
+   assert.ok((await client.request('board:property-action',{...req,action:'finish'})).ok);
+  }
+  await until(()=>!!a.state.intro,'ready intro');
+  for(const client of clients)assert.ok((await client.request('board:mini-ready',{round:1,ready:true})).ok);
+  await until(()=>a.state.intro?.launchAt!==null,'countdown');
+  now=a.state.intro.launchAt;b.disconnect();
+  await until(()=>!!a.state.color,'committed launch');
+  assert.equal(a.state.intro,null);assert.equal(a.state.color.phase,'prepare');
+ }finally{transport.close();}
 });

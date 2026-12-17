@@ -59,3 +59,23 @@ test('disconnect during movement does not alter dice path; property grace starts
  assert.equal(m.roll('a',{matchId:'moving',turn:1}).ok,true);const motion=m.snapshot().motion;m.setOnline('a',false);assert.deepEqual(m.snapshot().motion,motion);assert.equal(m.snapshot().offlineDeadline,null);
  t=motion.endsAt;m.tick();assert.equal(m.snapshot().phase,'property-action');assert.equal(m.snapshot().offlineDeadline,t+45000);m.setOnline('a',true);assert.equal(m.snapshot().offlineDeadline,null);t+=60000;assert.equal(m.tick(),false);assert.equal(m.propertyAction('a',{matchId:'moving',turn:1,action:'finish'}).ok,true);
 });
+
+test('reconnecting on the expired offline deadline cannot revive the turn or rent decision',()=>{
+ let t=1000;const m=createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>t,random:()=>1,economyEnabled:true,offlineTurnMs:45000,id:'expired'});
+ m.setOnline('a',false);t=m.snapshot().offlineDeadline;
+ m.setOnline('a',true);assert.equal(m.snapshot().phase,'moving');assert.equal(m.snapshot().players[0].online,true);
+ assert.equal(m.roll('a',{matchId:'expired',turn:1}).ok,false);
+ t=m.snapshot().motion.endsAt;m.tick();m.setOnline('a',false);t=m.snapshot().offlineDeadline;
+ m.setOnline('a',true);assert.equal(m.snapshot().activeSlot,1);assert.equal(m.snapshot().turn,2);
+ assert.equal(m.propertyAction('a',{matchId:'expired',turn:1,action:'finish'}).ok,false);
+});
+test('production reconnect restores a live grace but never resurrects an expired AFK roll',()=>{
+ let t=1000;const m=createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>t,random:()=>1,economyRandom:lo=>lo,crownRace:true,branching:true,maxRounds:5,relaxedDecisions:true});
+ m.beginClock();const original=m.snapshot().offlineDeadline;
+ m.setOnline('a',false);t+=1000;m.setOnline('a',true);assert.equal(m.snapshot().offlineDeadline,original);
+ m.setOnline('a',false);t=m.snapshot().offlineDeadline;
+ m.setOnline('a',true);assert.equal(m.snapshot().phase,'moving');assert.equal(m.snapshot().motion.fork,undefined);
+ assert.equal(m.roll('a',{matchId:m.snapshot().id,turn:1}).ok,false);
+ t=m.snapshot().motion.endsAt;m.tick();m.setOnline('a',false);t=m.snapshot().offlineDeadline;
+ m.setOnline('a',true);assert.equal(m.snapshot().activeSlot,1);assert.equal(m.snapshot().turn,2);
+});

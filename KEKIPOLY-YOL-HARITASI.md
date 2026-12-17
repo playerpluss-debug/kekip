@@ -16,6 +16,8 @@ Yeni hedef: önce mevcut deneyimi tamamlamak; daha sonra yeni özgün 3D mini oy
 - [x] WebGL/başlangıç hatalarında tekrar deneme ve lobiye dönüş; antrenmanda anlaşılır mesaj.
 - [x] Gecikmiş gardırop/sohbet/yetkilendirme işlemlerinde eski bağlantı ve kapatılan maç kontrolleri; eski koltuk komutlarına açık hata yanıtı.
 - [x] Telefon/sekme görünür olduğunda ve ağ geri geldiğinde güncel snapshot isteği; açılış watchdog yarış durumu düzeltmesi.
+- [x] Gerçek Socket.IO 2/4/6/8 koltuklu oda açılışı, yeniden bağlanma ve çift zar reddi (5/10/15 tur ayarı; CI).
+- [x] Süresi dolan çevrimdışı turu yeniden bağlanma ile canlandırmama; Şans Butonları çevrimdışı sıra için 4,5 sn (çevrimiçi 30 sn korunur), hazır geri sayım sınırında iptali reddetme.
 - [ ] 2/4/6/8 gerçek Socket.IO koltuğu, 5/10/15 tur; girişe, rota, eşya, mağaza, ödül ve rövanş aşamalarına yeniden bağlanma.
 - [ ] Gecikme, paket kaybı, telefon arka planı, aynı anda komut, çift ödül ve AFK; izole test sunucusu. Gerçek kullanıcıların oyunu kilitlenmemeli.
 - [ ] Fiziksel cihazlarda klavye/dokunmatik, dikey/yatay yön, uzun isim ve sekiz kişilik HUD/podyum.

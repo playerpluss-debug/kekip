@@ -8,7 +8,13 @@ on:
       - scripts/kekipoly-halls.cjs
       - arena-world-live.js
       - arena-world-sync.js
+      - arena-world-turns.js
+      - arena-world-luck.js
+      - test/arena-world-turns.test.mjs
+      - test/arena-world-luck.test.mjs
+      - test/arena-world-eight-game-loop.test.cjs
       - public/party-lab/crown-link.mjs
+      - public/party-lab/arena-world-luck.mjs
       - test/arena-world-transport-stability.test.cjs
       - test/crown-link.test.mjs
   workflow_dispatch:
@@ -49,4 +55,4 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --package-lock=false three@0.170.0 socket.io-client@4.8.1
-      - run: node --test test/crown-*.test.* test/arena-world-seats.test.mjs test/arena-world-hall-camera.test.mjs test/arena-world-luck.test.mjs test/arena-world-transport-stability.test.cjs test/arena-world-eight-game-loop.test.cjs test/arena-world-live.test.cjs
+      - run: node --test test/crown-*.test.* test/arena-world-seats.test.mjs test/arena-world-hall-camera.test.mjs test/arena-world-luck.test.mjs test/arena-world-turns.test.mjs test/arena-world-transport-stability.test.cjs test/arena-world-eight-game-loop.test.cjs test/arena-world-live.test.cjs

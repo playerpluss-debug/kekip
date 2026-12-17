@@ -57,3 +57,26 @@ test('delayed server ticks consume the same valid movement interval and stop at 
  assert.ok(Math.abs(delayed.state().position.x-2)<1e-9);
  const stopped=delayed.state().position;delayed.advance(1000);assert.deepEqual(delayed.state().position,stopped);
 });
+
+test('offline luck turns have a bounded grace, timely return restores the original window',()=>{
+ let t=0;const g=createLuckGame({slots:[0,1,2],random:()=>0,now:()=>t,turnMs:30000,offlineTurnMs:4500});
+ const {activeSlot}=g.snapshot();assert.equal(activeSlot,1);g.setOnline(activeSlot,false);
+ assert.equal(g.snapshot().endsAt,4500);
+ t=4499;g.setOnline(activeSlot,true);assert.equal(g.snapshot().endsAt,30000);
+ g.setOnline(activeSlot,false);assert.equal(g.snapshot().endsAt,8999);
+ t=8999;g.setOnline(activeSlot,true);
+ assert.equal(g.snapshot().phase,'reveal');assert.equal(g.snapshot().last.kind,'timeout');
+ assert.equal(g.choose(activeSlot,{id:g.snapshot().id,turn:1,button:0}).ok,false);
+ g.setOnline(2,false);t+=REVEAL_MS;g.tick();
+ assert.equal(g.snapshot().activeSlot,2);assert.equal(g.snapshot().endsAt,t+4500);
+ t+=4500;g.tick();t+=REVEAL_MS;g.tick();
+ assert.equal(g.snapshot().phase,'results');assert.deepEqual(g.result().map(p=>p.slot),[0,2,1]);
+});
+test('offline grace never extends a nearly expired online luck turn; lab remains unchanged',()=>{
+ let t=0;const config={slots:[0,1],random:()=>0,now:()=>t,turnMs:30000};
+ const g=createLuckGame({...config,offlineTurnMs:4500}),lab=createLuckGame(config);
+ t=29000;g.setOnline(g.snapshot().activeSlot,false);lab.setOnline(lab.snapshot().activeSlot,false);
+ assert.equal(g.snapshot().endsAt,30000);assert.equal(lab.snapshot().endsAt,30000);
+ t=30000;g.setOnline(g.snapshot().activeSlot,true);assert.equal(g.snapshot().phase,'reveal');
+ assert.equal(lab.snapshot().phase,'choose');lab.tick();assert.equal(lab.snapshot().phase,'reveal');
+});

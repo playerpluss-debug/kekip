@@ -89,7 +89,11 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   phase='moving';offlineDeadline=null;revision++;
   return {ok:true,state:snapshot()};
  }
- function setOnline(playerId,online){const p=seats.find(p=>p.id===playerId);if(!p||typeof online!=='boolean')return false;if(p.online!==online){p.online=online;if(p===current()){
+ function setOnline(playerId,online){const p=seats.find(p=>p.id===playerId);if(!p||typeof online!=='boolean')return false;if(p.online!==online){
+  // An expired offline decision belongs to the server even if a reconnect
+  // reaches this handler just before the next transport timer.
+  if(online&&p===current()&&offlineDeadline!==null&&now()>=offlineDeadline)tick();
+  p.online=online;if(p===current()){
    if(!online&&phase==='moving'&&motion.fork&&!motion.fork.chosen){
     const f=motion.fork,deadline=Math.max(f.at,now())+4500;
     if(deadline<f.until){motion.endsAt-=f.until-deadline;f.until=deadline}

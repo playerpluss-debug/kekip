@@ -77,13 +77,14 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   // Replace stale socket before disconnect, preserving authoritative seat.
   connections.set(seat.id,s);if(old&&old!==s){clearSeatInput(seat.slot);old.disconnect(false);}
   if(!match.setOnline(seat.id,true)){connections.delete(seat.id);s.disconnect(false);return;}
+  active?.game.setOnline?.(seat.slot,true);
   broadcast();
   // Allow realtime movement rates while bounding abusive input per connection.
   if(typeof s.use==='function'){let windowAt=Date.now(),commands=0;s.use((packet,next)=>{const t=Date.now();if(t-windowAt>=1000){windowAt=t;commands=0;}if(++commands>90){const ack=packet.at(-1);if(typeof ack==='function')ack({ok:false,error:'RATE_LIMIT'});return;}next();});}
   s.on('board:mini-ready',(request,ack)=>{
    if(typeof ack!=='function')return;
    if(!requireMiniReady||!current()||!intro||request?.round!==intro.round||typeof request.ready!=='boolean'||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});
-   if(intro.launchAt!==null&&gateNow()>=intro.expiresAt)return ack({ok:false,error:'COUNTDOWN'});
+   if(intro.launchAt!==null&&gateNow()>=Math.min(intro.launchAt,intro.expiresAt))return ack({ok:false,error:'COUNTDOWN'});
    if(intro.ready.has(seat.slot)===request.ready)return ack({ok:true});
    if(request.ready)intro.ready.add(seat.slot);else intro.ready.delete(seat.slot);intro.launchAt=null;ack({ok:true});broadcast();
   });
@@ -137,7 +138,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
     else if(spec.policy==='private')send(s);
    });
   }
-  s.on('disconnect',()=>{if(connections.get(seat.id)!==s)return;connections.delete(seat.id);clearSeatInput(seat.slot);if(intro){intro.ready.delete(seat.slot);if(gateNow()<intro.expiresAt)intro.launchAt=null;intro.offlineGraceUntil=Math.min(intro.expiresAt,Math.max(intro.offlineGraceUntil,gateNow()+30000));}match.setOnline(seat.id,false);broadcast();});
+  s.on('disconnect',()=>{if(connections.get(seat.id)!==s)return;connections.delete(seat.id);clearSeatInput(seat.slot);active?.game.setOnline?.(seat.slot,false);if(intro){intro.ready.delete(seat.slot);if(gateNow()<Math.min(intro.expiresAt,intro.launchAt??Infinity))intro.launchAt=null;intro.offlineGraceUntil=Math.min(intro.expiresAt,Math.max(intro.offlineGraceUntil,gateNow()+30000));}match.setOnline(seat.id,false);broadcast();});
  });
  const timer=setInterval(()=>{
  let unlocked=false;
@@ -154,11 +155,12 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   const expired=gateNow()>=intro.expiresAt;
   const all=online.length>0&&(expired?(autoStartReadyTimeout||online.some(p=>intro.ready.has(p.slot))):online.every(p=>intro.ready.has(p.slot))&&(!offline||gateNow()>=intro.offlineGraceUntil));
   if(all&&intro.launchAt===null){intro.launchAt=gateNow()+3000;changed=true;}
-  if(!all&&intro.launchAt!==null){intro.launchAt=null;changed=true;}
+  if(!all&&intro.launchAt!==null&&(online.length===0||gateNow()<intro.launchAt)){intro.launchAt=null;changed=true;}
  }
  if(enabled.length&&state.phase==='minigame-pending'&&reflexRound!==state.round&&(!requireMiniReady||intro?.launchAt!=null&&gateNow()>=intro.launchAt)){
   const spec=halls.get(order[(state.round-1)%order.length]);
   const game=spec.create({...spec.options,slots:state.players.map(p=>p.slot)});
+  for(const p of state.players)if(!p.online)game.setOnline?.(p.slot,false);
   active={kind:spec.kind,game,clock:spec.options.now??Date.now,finish:spec.finish};
   intro=null;reflexRound=state.round;resultSince=null;changed=true;
  }
