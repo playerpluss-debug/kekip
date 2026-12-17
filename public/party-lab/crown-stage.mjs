@@ -1,7 +1,7 @@
 import {crownTileTypes} from './crown-tile-art.mjs?v=1';
 import {sentries} from './crown-marvels.mjs';
 import {workshop} from './crown-workshop.mjs';
-import {combat} from './crown-combat.mjs?v=showtime1';
+import {combat} from './crown-combat.mjs?v=contact1';
 import {zone,colors} from './crown-ui.mjs?v=midnight1';
 // Client-only presentation. No economy or game timing changes.
 const itemEffects=[
@@ -286,10 +286,10 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    for(const o of pool)o.visible=false;
    return;
   }
-  if((cue.impacts?.[cue.target]?.blocked??cue.blocked)&&target&&u>.62){
-   const f=Math.min(1,(u-.62)/.38);
-   for(let i=0;i<3;i++)part('ring',2,delta.x,delta.y+.65+i*.36,delta.z,.82+.13*f,.82+.13*f,.82+.13*f,Math.PI/2,0,a);
-  }else if(id===0||id===7){
+  if(u>=.62&&[2,3,5,10,13,14,15,16,17].includes(id)){
+   for(const o of pool)o.visible=false;return;
+  }
+  if(id===0||id===7){
    // Light up the roll range without duplicating the hand-held die.
    if(u>.38)for(let i=0;i<(id===0?2:3);i++){
     const phase=a+i*Math.PI*2/(id===0?2:3);
@@ -303,12 +303,10 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    }
   }else if(id===3||id===4||id===6){
    for(let i=0;i<3;i++)part('ring',id===4?2:id===6?0:1,0,.5+i*.57,0,.94,.94,.94,Math.PI/2+.24*Math.sin(a+i),0,a);
-   if(id===3)part('ring',2,delta.x,delta.y+1,delta.z,1,1,1,0,a);
+   if(id===3&&!cue.impacts?.[cue.target]?.blocked)part('ring',2,delta.x,delta.y+1,delta.z,1,1,1,0,a);
   }else if(id===5){
-   for(let i=0;i<9;i++){
-    const f=Math.min(1,Math.max(0,u*1.65-i*.08));
-    part('disk',0,delta.x*(1-f),1+delta.y*(1-f)+2*Math.sin(Math.PI*f),delta.z*(1-f),.34,.07,.34,1.2,a+i);
-   }
+   // The held token is anticipation; only authoritative transferred KA
+   // produces the moving coin trail in the contact layer.
   }else if(id===16){
    const f=Math.min(1,Math.max(0,(u-.32)/.30)),yaw=Math.atan2(delta.x,delta.z);
    if(u<.64)for(let i=0;i<7;i++){
@@ -319,12 +317,6 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
    for(let i=0;i<12;i++){
     const b=a+i*Math.PI/6;
     part('gem',i%2?2:3,.86*Math.sin(b),.2+u*1.6,.86*Math.cos(b),.23,.85,.23,0,b,.28);
-   }
-  }else if(id===10||id===13){
-   const x=delta.x,y=1.3+delta.y,z=delta.z;
-   for(let i=0;i<10;i++){
-    const angle=i*.628,r=(u-.62)*4;
-    part('gem',i%2?0:3,x+Math.sin(angle)*r,y+Math.sin(angle*3)*r,z+Math.cos(angle)*r,.2,.44,.2,a,angle);
    }
   }else if(id===12){
    for(let i=0;i<5;i++){
@@ -367,7 +359,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   lastMatch=s.matchId;previousEconomy=s.connected?s.economy:null;state=s;refreshGates(s.economy.links??[]);
   if(seq!==s.economy.serial){
    effect=crownEffect(previous,s.economy);seq=s.economy.serial;
-   if(Number.isInteger(s.economy.itemCue)&&!s.cardCue&&effect?.kind!=='crown')effect=null;
+   if(Number.isInteger(s.economy.itemCue)&&(!s.cardCue||[2,3,4,5,10,12,13,14,15,16,17].includes(s.economy.itemCue))&&effect?.kind!=='crown')effect=null;
    if(effect?.kind==='crown'&&!s.crownCue)effect=null;
    burst=previous&&effect?(effect.kind==='crown'?s.crownCue?.start:s.cardCue?.start)??performance.now():-10000;
    slot=effect?.kind==='crown'?(s.crownCue?.slot??s.activeSlot):(s.cardCue?.slot??s.activeSlot);

@@ -6,13 +6,14 @@ import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose,combatPairFrame}
 import {nextFollowMode,liveFollowMode,insideFollowFrame} from './crown-camera-follow.mjs?v=83';
 import {createBoardDice} from './arena-world-dice.mjs?v=starlight1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {loadBoardActor} from './arena-world-actor.mjs?v=showtime1';
+import {loadBoardActor} from './arena-world-actor.mjs?v=contact1';
 import {seatOffsets,poseSchedule,followSlot,finalGesture} from './arena-world-seat-layout.mjs?v=17';
 
 // Visual-only choreography. The authoritative snapshot owns the result;
 // reconnects, repeated revisions and subsequent turns cannot replay a card.
-import {cardPerformance,cardLocalProgress,cardTravel,celebrationPose} from './crown-stunts.mjs?v=showtime1';
+import {cardPerformance,cardLocalProgress,cardTravel,celebrationPose} from './crown-stunts.mjs?v=contact1';
 import {cardAction} from './crown-acting.mjs';
+import {hitDelta} from './crown-contact-fx.mjs?v=contact1';
 export function freshCardCue(previous,next,connected){
  const p=previous?.economy,e=next?.economy,id=e?.itemCue;
  if(!connected||!previous||previous.id!==next.id||previous.turn!==next.turn||
@@ -120,9 +121,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
     if(q.slot!==cue.target&&!cue.victims?.includes(q.slot))continue;
     const old=state.economy.players.find(x=>x.slot===q.slot);
     if(!old)continue;
-    const reborn=q.protected&&!old.protected;
-    impacts[q.slot]={origin:state.players.find(p=>p.slot===q.slot)?.node,blocked:!!old.shield&&cue.id!==13,reborn,
-     damage:reborn?old.hp:Math.max(0,old.hp-q.hp),before:old.hp,cashLoss:Math.max(0,old.cash-q.cash),frozen:!old.ice&&q.ice};
+    impacts[q.slot]=hitDelta(old,q,cue.id,state.players.find(p=>p.slot===q.slot)?.node,s.players.find(p=>p.slot===q.slot)?.node);
    }
    const beforeCaster=state.economy.players.find(q=>q.slot===cue.slot),afterCaster=s.economy.players.find(q=>q.slot===cue.slot);
    const heal=Math.max(0,(afterCaster?.hp??0)-(beforeCaster?.hp??0));
@@ -139,7 +138,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   else if(arrival&&arrival.serial!==state.economy?.arrival?.serial&&state.phase==='moving'){
    const old=state.economy.players.find(q=>q.slot===arrival.slot),next=s.economy.players.find(q=>q.slot===arrival.slot);
    if(old&&next&&(next.hp<old.hp||(!old.protected&&next.protected)||old.shield&&!next.shield)){
-    landingCue={slot:arrival.slot,serial:arrival.serial,start:performance.now(),turn:s.turn,blocked:old.shield&&!next.shield};
+    landingCue={slot:arrival.slot,serial:arrival.serial,start:performance.now(),turn:s.turn,...hitDelta(old,next,11,arrival.node,arrival.to)};
    }
   }
   stats.landingCue=landingCue;
@@ -214,7 +213,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    }
    const accent=!recipient||hit?.damage||blocked?cardAction(cardCue.id,u,recipient,blocked):null;
    if(accent){gesture=null;choreography={...choreography,...accent}}
-   const stunt=cardPerformance(cardCue.id,u,recipient,{blocked,damage:hit?.damage});
+   const stunt=cardPerformance(cardCue.id,u,recipient,{...hit,blocked});
    if(stunt){
     if(stunt.clip==='roll')reach=null;
     choreography={...choreography,...stunt};
@@ -242,8 +241,8 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  if(!reduceMotion&&!inHall&&landingCue?.slot===p.slot&&mode==='idle'&&!crownCue){
   const u=(t-landingCue.start)/950;
   if(u>=0&&u<1){
-   const k=Math.sin(Math.PI*Math.sqrt(u)),force=landingCue.blocked?.34:k;
-   gesture=null;choreography={action:u<.48?'tumble':'stun',spin:u*15,force:force*k,
+   const k=Math.sin(Math.PI*Math.sqrt(u)),force=landingCue.blocked?.20:k;
+   gesture=null;choreography=landingCue.blocked?{clip:'guard',progress:u,brace:k*.8}:{action:u<.48?'tumble':'stun',clip:'trapStagger',progress:u,spin:u*15,force:force*k,
     lift:.55*force*k,pitch:-.54*force*k,lean:.34*Math.sin(u*9)*k,brace:k*.58};
   }
  }

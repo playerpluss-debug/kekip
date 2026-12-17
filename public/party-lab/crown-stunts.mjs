@@ -78,6 +78,10 @@ Object.assign(tracks,{
  surprise: {spine:[0,-.12,-.2,.03,0],shoulder_L:arc([-.25,0,.5],[-.85,0,.75],[-.4,0,.22]),shoulder_R:arc([-.25,0,-.5],[-.85,0,-.75],[-.4,0,-.22]),neck:[0,-.22,-.14,.1,0]},
  triumph:{chest:[0,-.1,-.18,-.08,0],shoulder_L:arc([-.8,0,.4],[-2.15,0,.3],[-1.15,0,.55]),shoulder_R:arc([-.8,0,-.4],[-2.15,0,-.3],[-1.15,0,-.55]),elbow_L:[0,-1.4,-.65,-1,0],elbow_R:[0,-1.4,-.65,-1,0],neck:[0,-.1,-.22,0,0]},
  setback:{spine:[0,.12,.29,.18,0],neck:[0,.18,.36,.2,0],shoulder_R:arc([-.25,0,-.2],[-1.12,.2,-.22],[-.56,0,-.35]),elbow_R:[0,-1.1,-1.55,-1,0]},
+ shieldBreak:{chest:arc([-.08,.2,.16],[-.3,-.25,-.18],[.12,0,.04]),neck:[0,-.3,.18,.12,0],shoulder_L:arc([-.8,0,.3],[-.6,0,1.1],[-.4,0,.25]),shoulder_R:arc([-.8,0,-.3],[-.6,0,-1.1],[-.4,0,-.25]),elbow_L:[0,-1.3,-.25,-.6,0],elbow_R:[0,-1.3,-.25,-.6,0]},
+ shockHit:{spine:[0,-.23,-.36,.22,0],neck:[0,-.18,-.34,.08,0],shoulder_L:arc([-.4,0,.9],[-1,0,.85],[-.25,0,.28]),shoulder_R:arc([-.4,0,-.9],[-1,0,-.85],[-.25,0,-.28]),elbow_L:[0,-.5,-.8,-.6,0],elbow_R:[0,-.5,-.8,-.6,0]},
+ trapStagger:{spine:arc([.22,0,.25],[-.22,0,-.25],[.15,0,.1]),neck:arc([-.24,0,.05],[.2,0,-.08],[.1,0,0]),shoulder_L:arc([-.35,0,.92],[-1.15,0,.8],[-.35,0,.24]),shoulder_R:arc([-.4,0,-.92],[-1.15,0,-.8],[-.35,0,-.24]),elbow_L:[0,-.4,-.9,-.6,0],elbow_R:[0,-.4,-.9,-.6,0]},
+
 });
 const casts=['dice','boost','frost','swap','guard','steal','charm','dice','plant','open','throw','plant','drink','punch','punch','rewind',null,'cloak'];
 export const CARD_CONTACT=.62;
@@ -107,6 +111,8 @@ export function cardPerformance(id,u,recipient=false,impact={}){
  if(impact.blocked)return {clip:'guard',progress:Math.max(0,(u-.30)/.70)};
  if(u<CARD_CONTACT)return null;
  const progress=(u-CARD_CONTACT)/(1-CARD_CONTACT);
+ if(impact.broken)return {clip:'shieldBreak',progress};
+ if(id===14&&impact.damage>0)return {clip:'shockHit',progress};
  if(impact.damage>0)return castMotion(id,u,true,false,impact.damage);
  if(id===2)return {clip:'shiver',progress};
  if(id===3||id===5)return {clip:'surprise',progress};
@@ -193,7 +199,7 @@ export function castMotion(id, u, recipient, blocked, damage) {
 export function reactionTime(character, elapsed, pose, gesture) {
   if (gesture?.kind === 'cheer') return 0;
   if (!pose) return elapsed;
-  const contact = pose.clip === 'flinch' || pose.clip === 'roll' || pose.clip === 'slip' || pose.clip === 'shiver';
+  const contact = pose.clip === 'flinch' || pose.clip === 'roll' || pose.clip === 'slip' || pose.clip === 'shiver' || ['shieldBreak','shockHit','trapStagger'].includes(pose.clip);
   const guard = pose.clip === 'guard';
   const t = pose.progress;
   const shut = contact

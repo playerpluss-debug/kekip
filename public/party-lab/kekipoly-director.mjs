@@ -4,6 +4,7 @@ import {score} from './kekipoly-score.mjs?v=midnight1';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs?v=midnight1';
 
+import {contactTime,hitKind} from './crown-contact-fx.mjs?v=contact1';
 import {awardRows,awardStat} from './crown-award-rows.mjs?v=stageui1';
 
 export function direct(T,scene,camera){
@@ -168,7 +169,7 @@ export function direct(T,scene,camera){
    if(['wrong','early','miss'].includes(previousStatus))audio.play('miss');
   }
  }
- let announced=null;
+ let announced=null,announcedSeats=new Set(),announcedLanding=null;
  function frame(t,network){
   for(const [id,{node,start}] of gains){
    const u=(t-start)/1300,pawn=network?.getPawn(id);
@@ -180,22 +181,29 @@ export function direct(T,scene,camera){
   }
   const s=network?.stats;if(!s?.connected){active.visible=false;return}
   const attack=s.cardCue;
-  if(attack&&attack!==announced&&t-attack.start>=744&&t-attack.start<1500&&game<0){
-   announced=attack;
-   const results=Object.entries(attack.impacts??{}).filter(([,hit])=>hit.damage||hit.blocked);
+  if(attack!==announced){announced=attack;announcedSeats.clear();}
+  if(attack&&game<0&&t-attack.start<1500){
+   const results=Object.entries(attack.impacts??{}).filter(([id,hit])=>!announcedSeats.has(id)&&hitKind(attack.id,hit)&&t-attack.start>=contactTime(attack.id,attack.id===16&&Number(id)!==attack.target));
    if(results.length){
+    for(const [id] of results)announcedSeats.add(id);
+    const kinds=results.map(([,hit])=>hitKind(attack.id,hit));
     if(!seedFrame){
-     if(results.some(([,hit])=>hit.reborn))audio.play('recover');
-     else if(results.some(([,hit])=>hit.blocked))audio.play('deflect');
-     else if(attack.id===13)audio.play('shatter');
-     else if(attack.id===16&&results.length>1)audio.play('ricochet');
+     const sound=kinds.includes('reborn')?'recover':kinds.includes('break')?'shatter':kinds.includes('guard')?'deflect':attack.id===16&&results.some(([id])=>Number(id)!==attack.target)?'ricochet':null;
+     if(sound)audio.play(sound);
     }
     const summary=results.map(([id,hit])=>{
-     const name=s.players.find(q=>q.slot===Number(id))?.name??'Rakip';
-     return Array.from(name).slice(0,12).join('')+' '+(hit.blocked?'◇ Kalkan':hit.reborn?'↻ Liman':'−'+hit.damage+' ♥');
+     const name=Array.from(s.players.find(q=>q.slot===Number(id))?.name??'Rakip').slice(0,12).join('');
+     const kind=hitKind(attack.id,hit);
+     return name+' '+(kind==='guard'?'◇ Kalkan':kind==='reborn'?'↻ Liman':kind==='frost'?'❄ Dondu':kind==='coins'?'−'+hit.cashLoss+' KA':kind==='portal'?'↔ Yer değişti':'−'+hit.damage+' ♥');
     });
-    cue(summary.length<=2?(attack.id===16&&results.length===2?'Çifte çarpışma! ':'')+summary.join(' · '):results.length+' hedef · '+results.reduce((n,[,hit])=>n+hit.damage,0)+' hasar');
+    const damage=results.reduce((n,[,hit])=>n+hit.damage,0);
+    cue(summary.length<=2?(attack.id===16&&results.some(([id])=>Number(id)!==attack.target)?'Çarpışma! ':'')+summary.join(' · '):results.length+' hedef · '+damage+' hasar');
    }
+  }
+  const land=s.landingCue;
+  if(land&&land!==announcedLanding&&game<0&&t-land.start>=0&&t-land.start<650){
+   announcedLanding=land;
+   if(!seedFrame&&(land.reborn||land.blocked))audio.play(land.reborn?'recover':'deflect');
   }
   const suppress=seedFrame;seedFrame=false;
   const slot=s.visual.presented,who=s.players.find(p=>p.slot===slot);

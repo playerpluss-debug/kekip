@@ -1,4 +1,4 @@
-import {stunts,reactionTime} from './crown-stunts.mjs?v=showtime1';
+import {stunts,reactionTime} from './crown-stunts.mjs?v=contact1';
 import {acting} from './crown-acting.mjs';
 import {optimizeActor} from './crown-avatar-detail.mjs';
 // Single local character pilot for the isolated board preview.

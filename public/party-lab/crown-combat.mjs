@@ -1,4 +1,4 @@
-import {cardLocalProgress,CARD_CONTACT} from './crown-stunts.mjs?v=showtime1';
+import {createContactFx,contactTime,hitKind} from './crown-contact-fx.mjs?v=contact1';
 // Fixed upper bounds: two traps and one guard per seat, one shared material per effect.
 export function combat(T,root,geos,nodes,still,atelier){
  const mint=new T.MeshBasicMaterial({color:'#81f7d3',transparent:true,opacity:.24,depthWrite:false});
@@ -8,23 +8,7 @@ export function combat(T,root,geos,nodes,still,atelier){
  const mines=Array.from({length:16},()=>[create(geos.ring,red),create(geos.gem,gold)]);
  const guards=Array.from({length:8},()=>create(geos.orb,mint));
  const health=new Map();
- // Eight simultaneous hits share a single draw call. Never spawn a particle
- // per frame or attach feedback to a different player's model.
- const sparks=new T.InstancedMesh(new T.OctahedronGeometry(1),new T.MeshBasicMaterial(),8*9);
- const dummy=new T.Object3D(),tint=new T.Color();
- sparks.frustumCulled=false;sparks.visible=false;root.add(sparks);
- function burst(p,age,id,hit){
-  const color=hit.blocked?'#95ffed':hit.reborn?'#ffda7c':({2:'#76e3ff',5:'#ffcd60',10:'#ff87a6',13:'#c0a6ff',14:'#fff0ba'})[id]??'#ff946a';
-  const radius=.35+age*(id===14?1.6:.84);
-  for(let i=0;i<9;i++){
-   const a=i*2.39996+age*(hit.blocked?2:.4),y=hit.reborn?age*2.6:.72+Math.sin(age*Math.PI)*(.36+i%3*.19);
-   dummy.position.set(p.x+radius*Math.cos(a),p.y+y,p.z+radius*Math.sin(a));
-   dummy.rotation.set(age*4,a,id===13?age*5:.4);
-   const s=.085*(1-age);
-   dummy.scale.set(s,s*(id===2?4:id===14?3:1.75),s);dummy.updateMatrix();
-   sparks.setMatrixAt(sparks.count,dummy.matrix);sparks.setColorAt(sparks.count++,tint.set(color));
-  }
- }
+ const contactFx=createContactFx(T,root,nodes,still);
  // Large map pins remain visible when distant scenery hides the physical crown.
  const pins=new Map();
  function flag(key,n,y,color,text,size){
@@ -64,7 +48,6 @@ export function combat(T,root,geos,nodes,still,atelier){
   tag.visible=true;
  }
  const targets=Array.from({length:8},()=>create(geos.ring,gold));
- const echoes=Array.from({length:8},()=>create(geos.ring,red));
  let hud;
  function bar(slot){
   if(health.has(slot))return health.get(slot);
@@ -96,9 +79,9 @@ export function combat(T,root,geos,nodes,still,atelier){
   label.scale.set(2.25,.70,1);label.material.opacity=still?1:Math.min(1,(1-age)*5);
  }
  function frame(t,network,state,camera){
-  const e=state.economy,visible=state.connected&&e?.branching&&!state.opening&&state.phase!=='finished';
+  const e=state.economy,visible=state.connected&&e?.branching&&!state.opening&&!state.intro&&!['reflex','color','length','timing','luck','glass','balance','ice'].some(k=>state[k])&&state.phase!=='finished';
   const a=still?0:t*.002;
-  sparks.count=0;occupied.length=0;
+  contactFx.frame(t,network,state,visible);occupied.length=0;
   for(const tag of signs.values())tag.visible=false;
   for(const pin of pins.values())pin.visible=false;
   const distance=camera?.position?.length?.()??0;
@@ -143,57 +126,46 @@ export function combat(T,root,geos,nodes,still,atelier){
   hud??=globalThis.document?.querySelector('.kp-live-hud');
   const id=hud?.dataset?.aim,owner=e?.players?.find(q=>q.slot===state.you);
   const aim=visible&&id&&!hud.hidden&&state.activeSlot===state.you&&owner?.targets?.[id];
-  const impact=state.landingCue;
-  if(visible&&!still&&impact&&t>=impact.start&&t-impact.start<560){
-   const pawn=network?.getPawn(impact.slot);
-   if(pawn)burst(pawn.position,(t-impact.start)/560,11,impact);
-  }
-  const cue=state.cardCue,u=cue?(t-cue.start)/1200:-1;
+  const landing=state.landingCue, cue=state.cardCue;
   for(const ring of targets)ring.visible=false;
-  for(const ring of echoes)ring.visible=false;
   for(const shell of guards)shell.visible=false;
   for(const label of health.values())label.visible=false;
   for(const label of feedback.values())label.visible=false;
   for(const p of e?.players??[]){
    const pawn=network?.getPawn(p.slot),shell=guards[p.slot],show=visible&&pawn;
-   const hit=cue?.impacts?.[p.slot],mark=targets[p.slot],wave=echoes[p.slot];
+   const hit=cue?.impacts?.[p.slot],mark=targets[p.slot];
    if(show&&aim&&aim.includes(p.slot)){
     mark.visible=true;mark.position.copy(pawn.position);mark.position.y+=.12;
     mark.rotation.x=Math.PI/2;mark.scale.setScalar(.78+.065*Math.sin(a*2));
    }
-   const contact=cue?.id===16&&p.slot!==cue.target ? .7656 : .62;
-   if(show&&hit&&!still&&(hit.damage||hit.blocked||hit.reborn)&&u>=contact&&u<1){
-    const f=(u-contact)/(1-contact);
-    burst(pawn.position,f,cue.id,hit);wave.visible=true;wave.material=hit.blocked||hit.reborn?gold:red;
-    wave.position.copy(pawn.position);wave.position.y+=hit.reborn?2*(1-f):.58+f;
-    wave.rotation.x=Math.PI/2+f*.35;wave.scale.set(.35+f,.35+f,2*(1-f));
-   }
-   const local=cue?cardLocalProgress(cue.id,t-cue.start,cue.id===16&&p.slot!==cue.target):-1;
-   if(show&&cue&&local>=(still?0:CARD_CONTACT)&&local<1.42){
-    const age=Math.max(0,Math.min(.99,(local-CARD_CONTACT)/.8));
-    const info=hit?(hit.reborn?['YENİDEN DOĞUŞ','#ffd98c']:hit.blocked?['ENGELLENDİ','#84ebd7']:hit.damage?['−'+hit.damage+' CAN','#ff9aac']:hit.frozen?['DONDU','#a9e8ff']:hit.cashLoss?['−'+hit.cashLoss+' KA','#ffd98c']:cue.id===3?['YER DEĞİŞTİ','#d8b4ff']:null):p.slot===cue.slot&&cue.heal?['+'+cue.heal+' CAN','#94f0b7']:null;
+   const contact=cue?contactTime(cue.id,cue.id===16&&p.slot!==cue.slot&&p.slot!==cue.target):Infinity;
+   const elapsed=cue?t-cue.start:-1,local=(elapsed-contact)/860;
+   if(show&&cue&&local>=(still?-contact/860:0)&&local<1){
+    const age=Math.max(0,Math.min(.99,local));
+    const kind=hitKind(cue.id,hit);
+    const info=kind==='reborn'?['YENİDEN DOĞUŞ','#ffd98c']:kind==='guard'?['ENGELLENDİ','#84ebd7']:hit?.broken&&hit?.damage?['−'+hit.damage+' CAN · KIRILDI','#e2b9ff']:hit?.damage?['−'+hit.damage+' CAN','#ff9aac']:kind==='frost'?['DONDU','#a9e8ff']:kind==='coins'?['−'+hit.cashLoss+' KA','#ffd98c']:kind==='portal'?['YER DEĞİŞTİ','#d8b4ff']:p.slot===cue.slot&&cue.heal?['+'+cue.heal+' CAN','#94f0b7']:p.slot===cue.slot&&cue.id===5&&cue.impacts?.[cue.target]?.cashLoss?['+'+cue.impacts[cue.target].cashLoss+' KA','#ffd98c']:null;
     if(info)impactLabel(p.slot,pawn,...info,age);
    }
-   const delayed=hit&&!still&&u>=0&&u<contact;
+   if(show&&landing?.slot===p.slot){
+    const age=(t-landing.start)/860;
+    if(age>=0&&age<1){const kind=hitKind(11,landing);const info=kind==='reborn'?['YENİDEN DOĞUŞ','#ffd98c']:kind==='guard'?['ENGELLENDİ','#84ebd7']:landing.damage?['−'+landing.damage+' CAN','#ff9aac']:null;if(info)impactLabel(p.slot,pawn,...info,age);}
+   }
+   const delayed=hit&&!still&&elapsed>=0&&elapsed<contact;
    const hp=delayed?hit.before:p.hp;
-   shell.visible=!!(show&&(delayed?hit.blocked:p.shield||p.protected));
+   shell.visible=!!(show&&(delayed?hit.blocked||hit.broken:p.shield||p.protected));
    if(shell.visible){shell.position.copy(pawn.position);shell.position.y+=1;shell.scale.set(1.9,2.6,1.9);shell.rotation.y=a*.32}
    if(!show||hp===100&&!shell.visible){if(health.has(p.slot))health.get(p.slot).visible=false;continue}
    const label=bar(p.slot),key=hp+':'+shell.visible;
    label.visible=true;label.position.copy(pawn.position);label.position.y+=(pawn.userData.label?.position.y??2)+.48;
    if(label.name===key)continue;
    label.name=key;const map=label.material.map,ctx=map.image.getContext('2d');
-   ctx.fillStyle='#20132f';ctx.fillRect(0,0,160,40);
+   ctx.clearRect(0,0,160,40);ctx.fillStyle='#20132f';ctx.beginPath();ctx.roundRect(0,0,160,40,11);ctx.fill();
    ctx.fillStyle=shell.visible?'#46bead':hp<=30?'#d93956':'#c55886';ctx.fillRect(3,3,154*hp/100,34);
    ctx.font='bold 26px system-ui';ctx.fillStyle='white';ctx.textAlign='center';ctx.fillText((shell.visible?'⬡ ':'♥ ')+hp,80,29);map.needsUpdate=true;
   }
  }
- return {frame(t,network,state,camera){
-  frame(t,network,state,camera);
-  sparks.visible=sparks.count>0;
-  if(sparks.visible){sparks.instanceMatrix.needsUpdate=true;sparks.instanceColor.needsUpdate=true}
- },dispose(){
-  sparks.dispose();sparks.geometry.dispose();sparks.material.dispose();
-  for(const s of [...health.values(),...signs.values(),...pins.values(),...feedback.values()])s.material.map.dispose()
+ return {frame,dispose(){
+  contactFx.dispose();
+  for(const s of [...health.values(),...signs.values(),...pins.values(),...feedback.values()]){s.material.map.dispose();s.material.dispose();s.removeFromParent();}
  }};
 }

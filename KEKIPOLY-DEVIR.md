@@ -50,3 +50,9 @@ Fiziksel telefon, gerçek internet gecikmesi, tüm kayıtlı kıyafetler, kulakl
 - HUD salonlara girildiğinde gizlenir. Oyuncu şeridi kaydırma konumunu korur; telefonlarda yatay kaydırılabilir. Portre yoksa numara yerine özgün siluet kullanılır.
 - Tur ödülleri koltuk kimliği ile doğru sonuçla eşleştirilir; gerçek sıra, KA ve varsa bonus, kişisel ödül özeti ve portre görünür. Sunucu oyun ve ekonomi sistemi değiştirilmedi.
 - Odaklı 37 test başarılı (HUD, rota, saat, tüccar, can, ekonomi, salon ve ödül eşlemesi). Bu ortamda tarayıcı görsel doğrulaması ve tam canlı maç yapılmadı. Geniş testte race testi yerel eksik modül nedeniyle çalıştırılamadı. Render deploy yapılmadı.
+
+# KEKIPOLY · Temas Koreografisi · 17 Aralık 2026
+- Saldırı sonucu görünümü önceki ve sonraki yetkili oyuncu verilerinden çıkarılır: kalkan tüketimi, kırılma, gerçek can/KA değişimi, buz, konum değişimi, yeniden doğuş ve tuzak hasarı. Sunucu dengesi ve efektlerin oynanış kuralları değişmedi.
+- crown-contact-fx.mjs üç sabit InstancedMesh ile farklı temas profilleri sunar: koruma halkaları, kalkan kırığı, buz parçaları, çift konum portalı, gerçek KA transferi, patlama, alan halkası, savrulma, tuzak, doğuş ve şifa. Efektlerin tamamı istemci sunumudur. Gizli/hall durumunda kapanır; azaltılmış harekette sabit ve seyrek görünür.
+- Temas saati 744 ms, ikinci Yaylı Çizme hedefi yaklaşık 917 ms; sesli ve yazılı bildirimler ikinci hedefi erken açıklamaz. Başarılı takas ve para transferi doğrulanmamışsa hedef efekti yoktur. Yeni kalkan kırılma, alan darbesi, tuzak sendeleme ve kalkanla tuzak durdurma pozları mevcut Gece/Gölge rig hareketlerine eklenir.
+- 39 odaklı otomatik test başarılı; yeni efekt havuzu gerçek Three.js veri yapısı ile sınanmıştır. Gerçek tarayıcı/WebGL görsel kalite ve insanlı maç testi yapılmadı. Ücretli araç, yeni dış varlık veya Render deploy kullanılmadı.
