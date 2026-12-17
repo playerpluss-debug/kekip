@@ -88,6 +88,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
   await page.screenshot({path:out+'/rig-'+name+'.png'});
  }
  await page.evaluate(()=>closeCast());
+ const hallMetrics=[];
  for(const kind of require('../arena-world-live').ORDER){
   const api=require('../arena-world-'+kind),create=Object.entries(api).find(([k])=>k.startsWith('create'))[1];
   let clock=1000;const game=create({slots:[0,1,2,3,4,5,6,7],now:()=>clock});
@@ -106,19 +107,30 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
     const module=await import('/party-lab/arena-world-'+kind+'.mjs');
     const host=document.createElement('section');host.id=kind+'-panel';document.body.append(host);
     const create=module['create'+kind[0].toUpperCase()+kind.slice(1)+'Hall'];
-    const noop=()=>{},hall=create(T,{host,input:noop,press:noop,move:noop,choose:noop,getPawn:i=>cast[i],getActor:i=>avatars[i]});
+    const {lazyHall}=await import('/party-lab/crown-link.mjs');
+    const noop=()=>{},hall=lazyHall(kind,()=>create(T,{host,input:noop,press:noop,move:noop,choose:noop,getPawn:i=>cast[i],getActor:i=>avatars[i]}));
     renderer.setSize(innerWidth,innerHeight);hall.update(s);
     if(!hall.render(renderer,performance.now())||renderer.info.render.calls===0)throw Error(kind);
     const rect=host.getBoundingClientRect();if(rect.width<=0||rect.height<=0||rect.left<-.5||rect.top<-.5||rect.right>innerWidth+.5||rect.bottom>innerHeight+.5)throw Error(kind+' HUD outside viewport');
     for(const control of host.querySelectorAll('button:not(:disabled),.glass-stick,.luck-stick')){const b=control.getBoundingClientRect();if(b.width&&b.height&&(b.left<-.5||b.top<-.5||b.right>innerWidth+.5||b.bottom>innerHeight+.5))throw Error(kind+' control outside viewport: '+control.className);}
-    window.redraw=()=>hall.render(renderer,performance.now());window.cleanup=()=>{hall.dispose();host.remove()};
+    window.redraw=()=>hall.render(renderer,performance.now());
+    window.cleanup=()=>{
+     const info=renderer.info;
+     const before={calls:info.render.calls,triangles:info.render.triangles,geometries:info.memory.geometries,textures:info.memory.textures};
+     hall.update({connected:true,phase:'await-roll'});
+     if(hall.render(renderer,performance.now()))throw Error('Completed hall still renders');
+     const after={...info.memory};hall.dispose();host.remove();
+     if(after.geometries>=before.geometries)throw Error('Hall geometry not released: '+kind);
+     return {before,after};
+    };
    },{kind,s});
    await page.waitForTimeout(120);
    await page.evaluate(()=>window.redraw());
-   await page.screenshot({path:out+'/'+kind+(mobile?'-mobile':'')+'.png'});await page.evaluate(()=>cleanup());
+   await page.screenshot({path:out+'/'+kind+(mobile?'-mobile':'')+'.png'});const metrics=await page.evaluate(()=>cleanup());hallMetrics.push({kind,device:mobile?'mobile':'desktop',...metrics});
   }
   console.log(kind,'desktop + mobile');
  }
+ fs.writeFileSync(out+'/hall-resource-metrics.json',JSON.stringify(hallMetrics,null,2));
  // Exercise both real rigs with a tied eight-seat podium.
  await page.evaluate(()=>{document.body.classList.remove('reflex-active','kp-clock-visible');document.body.classList.add('kp-final');});
  for(const mobile of [false,true]){

@@ -30,3 +30,30 @@ export function adaptiveScale(state,delta,cap){
  if(fast>=300&&state.scale<cap)return {scale:Math.min(cap,state.scale+.125),slow:0,fast:0};
  return {scale:state.scale,slow,fast};
 }
+
+// Re-evaluate the automatic cap when a phone rotates or a desktop changes
+// viewport. Puzzle halls can use spare resolution; manual quality remains explicit.
+export function qualityPixelCap(width,height,dpr,{quality='auto',live=true,puzzle=false}={}){
+ const compact=live&&(width<=650||width/Math.max(1,height)<=17/20);
+ const limit=quality==='eco'?.85:quality==='high'?2:compact&&!puzzle?1:1.5;
+ return Math.min(Number.isFinite(dpr)&&dpr>0?dpr:1,limit);
+}
+
+// Bounded, local-only diagnostic samples. Separate board/hall windows so a
+// transition cannot disguise one scene's cost with another's.
+export function frameMonitor(){
+ let scene=null,start=null,last=null,frames=0,skips=0,cpu=0,intervals=[];
+ function reset(){scene=null;start=last=null;frames=skips=cpu=0;intervals=[];}
+ function record(t,cpuMs,key){
+  if(key!==scene){reset();scene=key;}
+  if(start===null)start=t;
+  if(last!==null&&t>last){intervals.push(t-last);if(intervals.length>240)intervals.shift();}
+  last=t;frames++;cpu+=Math.max(0,cpuMs);
+  if(t-start<1000)return null;
+  const sorted=intervals.slice().sort((a,b)=>a-b),p95=sorted[Math.max(0,Math.ceil(sorted.length*.95)-1)]??0;
+  const sample={scene:key,fps:Math.round(Math.max(0,frames-1)*1000/Math.max(1,t-start)),gpuWaitSkips:skips,meanCpuMs:Math.round(cpu/frames*10)/10,p95FrameMs:Math.round(p95*10)/10};
+  start=t;frames=1;cpu=cpuMs;skips=0;intervals=[];
+  return sample;
+ }
+ return {record,skip(){skips++},reset};
+}

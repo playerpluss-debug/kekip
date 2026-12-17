@@ -21,6 +21,8 @@ Yeni hedef: önce mevcut deneyimi tamamlamak; daha sonra yeni özgün 3D mini oy
 - [ ] 2/4/6/8 gerçek Socket.IO koltuğu, 5/10/15 tur; girişe, rota, eşya, mağaza, ödül ve rövanş aşamalarına yeniden bağlanma.
 - [ ] Gecikme, paket kaybı, telefon arka planı, aynı anda komut, çift ödül ve AFK; izole test sunucusu. Gerçek kullanıcıların oyunu kilitlenmemeli.
 - [ ] Fiziksel cihazlarda klavye/dokunmatik, dikey/yatay yön, uzun isim ve sekiz kişilik HUD/podyum.
+- [x] Tamamlanan salonların GPU kaynaklarını bırakma; kopmada aktif salonu koruma ve sonraki turda yeniden kurma. Antrenmanda uyarlanabilir çözünürlük, görünürlük ve kaynak temizliği; otomatik çözünürlüğü ekran yönüne göre güncelleme.
+- [ ] FPS/p95 kare süresi, CPU, GPU beklemesi, geometri/doku, çizim çağrısı ve üçgen sayısı: canlı QA ve salon kaynak JSON raporları eklendi, ilk CI ölçümü ve fiziksel cihaz karşılaştırması bekleniyor.
 - [ ] Ölçüm: FPS/frame zamanı, ilk yükleme, sahne geçişi, bellek/gölge/çizim çağrıları; önce taban değer, sonra bütçe. Düşük donanımda dinamik çözünürlük ve gölge profili. Ağ koparsa net geri bildirim.
 
 ## 2. Oyun temposu, strateji ve adalet (P0/P1)

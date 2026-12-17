@@ -251,7 +251,14 @@ const {attachArenaWorldLive}=require('../arena-world-live');
   await a.locator('.kp-ready').click();await b.waitForFunction(()=>window.arenaWorldAudit.network.intro?.ready.includes(0));assert.equal(await b.evaluate(()=>window.arenaWorldAudit.network.reflex),null);await b.locator('.kp-ready').click();
   await a.waitForFunction(()=>window.arenaWorldAudit.network.intro?.launchAt!=null,null,{timeout:30000,polling:200});
   advance(3001);
-  await b.waitForFunction(()=>['color','luck','glass','balance','ice'].some(k=>window.arenaWorldAudit.network[k]),{},{timeout:20000,polling:150});assert.equal(await b.locator('#economy-panel').isVisible(),false);assert.deepEqual(errors,[]);console.log('Live lobby, two device board turns, compact HUD, and first minigame entry passed.');
+  await b.waitForFunction(()=>['color','luck','glass','balance','ice'].some(k=>window.arenaWorldAudit.network[k]),{},{timeout:20000,polling:150});assert.equal(await b.locator('#economy-panel').isVisible(),false);
+  const performanceSamples={};
+  for(const [device,p] of [['desktop',a],['mobile',b]]){
+   await p.waitForFunction(()=>{const a=window.arenaWorldAudit;return a?.performanceByScene?.board&&Object.keys(a.performanceByScene).some(k=>k!=='board')},null,{timeout:30000,polling:200});
+   performanceSamples[device]=await p.evaluate(()=>({firstFrameMs:window.arenaWorldAudit.firstFrameMs,scenes:window.arenaWorldAudit.performanceByScene}));
+  }
+  fs.writeFileSync('arena-world-live-qa/performance-samples.json',JSON.stringify(performanceSamples,null,2));
+  console.log('Performance samples (CI software GPU):',JSON.stringify(performanceSamples));assert.deepEqual(errors,[]);console.log('Live lobby, two device board turns, compact HUD, and first minigame entry passed.');
  }catch(error){
   fs.mkdirSync('arena-world-live-qa',{recursive:true});
   for(const [i,p] of pages.entries()){

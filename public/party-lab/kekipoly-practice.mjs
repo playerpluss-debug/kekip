@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {isActiveGame} from './kekipoly-active-games.mjs?v=five1';
-import {frameBudget} from './crown-frame-budget.mjs?v=58';
+import {frameBudget,adaptiveScale,qualityPixelCap,frameMonitor} from './crown-frame-budget.mjs?v=perf1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as engines from './kekipoly-practice-engines.mjs?v=midnight1';
 import {loadBoardActor} from './arena-world-actor.mjs?v=showtime1';
@@ -49,13 +49,30 @@ export async function train(kind,view,host){
  if(!isActiveGame(kind))throw Error('Mini oyun aktif değil');
  const module=await import('./arena-world-'+kind+'.mjs?v=atelier2');
  const create=module['create'+kind[0].toUpperCase()+kind.slice(1)+'Hall'];
- const renderer=new T.WebGLRenderer({antialias:true});
+ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
  view.append(renderer.domElement);
- function resize(){renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight)}
- resize();window.addEventListener('resize',resize);
- const actors=[],pawns=[],players=[{slot:0,name:'Sen'},{slot:1,name:'Mira · Bot'}];
+ const actors=[],pawns=[],labels=[],players=[{slot:0,name:'Sen'},{slot:1,name:'Mira · Bot'}];
+ const cap=()=>qualityPixelCap(innerWidth,innerHeight,devicePixelRatio,{puzzle:kind==='color'});
+ let scale={scale:cap(),slow:0,fast:0},hall=null,budget=null,raf=0,closed=false;
+ const abort=new AbortController(),monitor=frameMonitor();
+ const audit=window.kekipolyPracticeAudit={kind,pixelRatio:scale.scale};
+ function resize(){
+  if(scale.scale>cap())scale={scale:cap(),slow:0,fast:0};
+  renderer.setPixelRatio(scale.scale);audit.pixelRatio=scale.scale;renderer.setSize(innerWidth,innerHeight);
+ }
+ function pagehide(e){if(!e.persisted)dispose();}
+ function dispose(){
+  if(closed)return;closed=true;abort.abort();cancelAnimationFrame(raf);budget?.dispose();
+  window.removeEventListener('resize',resize);window.removeEventListener('pagehide',pagehide);
+  hall?.dispose();for(const actor of actors)actor.dispose();
+  for(const label of labels){label.material.map.dispose();label.material.dispose();}
+  renderer.dispose();renderer.domElement.remove();
+ }
+ resize();window.addEventListener('resize',resize);window.addEventListener('pagehide',pagehide);
+ try{
  for(const character of ['gece','golge']){
-  const actor=await loadBoardActor({THREE:T,character,loader:new GLTFLoader(),useAccount:false,appearance:{character}});
+  const actor=await loadBoardActor({THREE:T,character,loader:new GLTFLoader(),useAccount:false,appearance:{character},signal:abort.signal});
+  if(closed){actor.dispose();return;}
   const pawn=new T.Group();pawn.add(actor.root);actors.push(actor);pawns.push(pawn);
  }
  // Show identity in shared physical arenas, including when the bot crosses paths.
@@ -65,10 +82,10 @@ export async function train(kind,view,host){
   ctx.fillStyle=i?'#ffdc98':'#b6fff1';ctx.textAlign='center';ctx.font='bold 35px system-ui';ctx.fillText(players[i].name,128,45,230);
   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
   const label=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));label.position.y=2.16;label.scale.set(1.6,.4,1);
-  pawns[i].userData.label=label;pawns[i].add(label);
+  pawns[i].userData.label=label;pawns[i].add(label);labels.push(label);
  }
  const game=engines[kind]({slots:[0,1]}),bot=opponent(kind,game);
- const hall=create(T,{host,getPawn:i=>pawns[i],getActor:i=>actors[i],
+ hall=create(T,{host,getPawn:i=>pawns[i],getActor:i=>actors[i],
   move:(id,turn,x,z,done)=>done(game.move(0,{id,turn,x,z})),
   press:(id,n,done)=>done(game.press(0,{id,[kind==='reflex'?'attempt':'question']:n})),
   choose:(id,n,...args)=>{
@@ -80,18 +97,31 @@ export async function train(kind,view,host){
    done(game.input(0,{id,seq,x,z,run,jump,...(push===undefined?{}:{push}),...(lane==null?{}:{lane})}));
   }
  });
- const budget=frameBudget(renderer.getContext());
- let last=-Infinity,revision=-1,prev=performance.now();
+ budget=frameBudget(renderer.getContext());
+ let last=-Infinity,revision=-1,prev=null,longFrames=0;
  function paint(t){
-  if(!budget.ready(t)){requestAnimationFrame(paint);return}
-  const dt=Math.max(0,Math.min(.1,(t-prev)/1000));prev=t;
+  if(closed)return;
+  if(document.hidden){prev=null;longFrames=0;monitor.reset();raf=requestAnimationFrame(paint);return;}
+  if(!budget.ready(t)){monitor.skip();raf=requestAnimationFrame(paint);return}
+  const cpuStart=performance.now(),delta=prev===null?0:t-prev;
+  longFrames=delta>250?longFrames+1:0;
+  if(delta>0){
+   const next=adaptiveScale(scale,longFrames>=2?250:delta,cap());
+   if(next.scale!==scale.scale){renderer.setPixelRatio(next.scale);audit.pixelRatio=next.scale;}
+   scale=next;
+  }
+  const dt=Math.max(0,Math.min(.1,delta/1000));prev=t;
   game.tick();bot(t);const r=game.snapshot(0);
   if(revision!==r.revision||t-last>75){
    hall.update({connected:true,players,you:0,[kind]:r});revision=r.revision;last=t;
    host.dataset.practice=r.phase;
   }
   if(['reflex','timing','length','color'].includes(kind))for(const actor of actors)actor.update({mode:'idle',dt});
-  hall.render(renderer,t);budget.submit(t);requestAnimationFrame(paint);
+  hall.render(renderer,t);budget.submit(t);
+  const sample=monitor.record(t,performance.now()-cpuStart,kind);
+  if(sample)audit.performance={...sample,pixelRatio:renderer.getPixelRatio(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures};
+  raf=requestAnimationFrame(paint);
  }
- paint(performance.now());
+ raf=requestAnimationFrame(paint);
+ }catch(e){dispose();throw e;}
 }

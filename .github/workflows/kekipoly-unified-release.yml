@@ -6,6 +6,14 @@ on:
       - scripts/arena-world-browser-ready.cjs
       - scripts/arena-world-luck-browser.cjs
       - scripts/kekipoly-halls.cjs
+      - scripts/arena-world-live-browser.cjs
+      - public/party-lab/arena-world-preview.mjs
+      - public/party-lab/arena-world-preview.html
+      - public/party-lab/crown-frame-budget.mjs
+      - public/party-lab/kekipoly-practice.mjs
+      - public/party-lab/kekipoly-start.mjs
+      - test/crown-adaptive-performance.test.mjs
+      - test/crown-lazy-hall.test.mjs
       - arena-world-live.js
       - arena-world-sync.js
       - arena-world-turns.js

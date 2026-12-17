@@ -1,8 +1,8 @@
 import {activeFork,createRouteChoice} from './crown-route-choice.mjs?v=tide2';
 import {createGameClock} from './crown-game-clock.mjs?v=63';
-import {frameBudget,adaptiveScale} from './crown-frame-budget.mjs?v=58';
+import {frameBudget,adaptiveScale,qualityPixelCap,frameMonitor} from './crown-frame-budget.mjs?v=perf1';
 import {createArrivalCard} from './crown-arrival.mjs?v=festival1';
-import {connectionNotice,updateHallConnection,lazyHall} from './crown-link.mjs?v=79';
+import {connectionNotice,updateHallConnection,lazyHall} from './crown-link.mjs?v=perf1';
 import {direct} from './kekipoly-director.mjs?v=tide2';
 import {kingdom} from './kekipoly-stage.mjs?v=midnight1';
 import {createBoardOcclusion,meshOccluder,boardSubjects} from './arena-world-occlusion.mjs?v=tide2';
@@ -34,7 +34,7 @@ const liveMatch=new URLSearchParams(location.search).get('sync')==='1'&&/^[A-F0-
 const nodes=liveMatch?crownNodes:classicNodes;if(liveMatch)audit.route='branch-network';
 const arrivalCard=createArrivalCard($('crown-arrival'));
 const scene=new T.Scene();scene.background=new T.Color('#9c87c2');scene.fog=new T.FogExp2('#9c87c2',.0026);
-const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});const pixelCap=liveMatch&&matchMedia('(max-width: 650px), (max-aspect-ratio: 17/20)').matches?1:1.5;renderer.setPixelRatio(Math.min(devicePixelRatio,pixelCap));audit.pixelRatio=renderer.getPixelRatio();renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;view.append(renderer.domElement);
+const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});let pixelCap=qualityPixelCap(innerWidth,innerHeight,devicePixelRatio,{live:liveMatch});renderer.setPixelRatio(pixelCap);audit.pixelRatio=renderer.getPixelRatio();renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.03;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;view.append(renderer.domElement);
 const camera=new T.PerspectiveCamera(39,1,.1,400),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=liveMatch?9:20;controls.maxDistance=260;controls.minPolarAngle=.20;controls.maxPolarAngle=1.20;
 scene.add(new T.HemisphereLight(0xe9d9ff,0x493461,1.35));const sun=new T.DirectionalLight(0xffd7a8,2.65);sun.position.set(-38,48,24);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-46,right:46,top:38,bottom:-38,near:1,far:130});sun.shadow.normalBias=.045;scene.add(sun);const fill=new T.DirectionalLight(0xc6acff,1.15);fill.position.set(30,15,-45);scene.add(fill);
 const mats=new Map();function mat(color,extra={}){const key=JSON.stringify([color,extra]);if(!mats.has(key))mats.set(key,new T.MeshStandardMaterial({color,roughness:.78,...extra}));return mats.get(key);}
@@ -232,7 +232,7 @@ function adaptShadows(delta){
  delta=Math.min(250,delta);
  // Static puzzle halls spend their spare frame budget on crisp edges.
  const snap=network.stats,staticHall=!!(snap.reflex||snap.color||snap.length||snap.timing);
- const cap=Math.min(devicePixelRatio,staticHall?Math.max(1.5,pixelCap):pixelCap);
+ const cap=qualityPixelCap(innerWidth,innerHeight,devicePixelRatio,{live:liveMatch,puzzle:staticHall});
  const bounded=autoScale.scale>cap?{...autoScale,scale:cap,fast:0,slow:0}:autoScale;
  const next=adaptiveScale(bounded,delta,cap);
  if(next.scale!==autoScale.scale){renderer.setPixelRatio(next.scale);audit.pixelRatio=renderer.getPixelRatio();}
@@ -252,7 +252,7 @@ if(syncMode){
  function quality(){
   const low=selector.value==='eco';
   slowFrames=fastFrames=0;autoScale={scale:Math.min(devicePixelRatio,pixelCap),slow:0,fast:0};
-  renderer.shadowMap.enabled=!low&&!(liveMatch&&selector.value==='auto'&&pixelCap===1);
+  renderer.shadowMap.enabled=!low&&!(liveMatch&&selector.value==='auto'&&qualityPixelCap(innerWidth,innerHeight,2)===1);
   renderer.setPixelRatio(Math.min(devicePixelRatio,low?.85:selector.value==='high'?2:pixelCap));
   audit.pixelRatio=renderer.getPixelRatio();audit.quality=selector.value;resize();
  }
@@ -261,7 +261,15 @@ if(syncMode){
  const row=document.createElement('label');row.append('Grafik ',selector);
  document.querySelector('.kp-mix>div')?.append(row);quality();
 }
-function resize(){renderer.setSize(view.clientWidth,view.clientHeight,false);camera.aspect=view.clientWidth/Math.max(1,view.clientHeight);camera.updateProjectionMatrix();}
+function resize(){
+ pixelCap=qualityPixelCap(innerWidth,innerHeight,devicePixelRatio,{live:liveMatch});
+ const snap=network?.stats,staticHall=!!(snap?.reflex||snap?.color||snap?.length||snap?.timing);
+ const quality=audit.quality??'auto',cap=qualityPixelCap(innerWidth,innerHeight,devicePixelRatio,{live:liveMatch,puzzle:staticHall,quality});
+ const scale=quality==='auto'?Math.min(autoScale.scale,cap):cap;
+ if(renderer.getPixelRatio()!==scale){renderer.setPixelRatio(scale);audit.pixelRatio=scale;}
+ if(quality==='auto'&&autoScale.scale>cap)autoScale={scale,slow:0,fast:0};
+ renderer.setSize(view.clientWidth,view.clientHeight,false);camera.aspect=view.clientWidth/Math.max(1,view.clientHeight);camera.updateProjectionMatrix();
+}
 function overview(){focused=false;if(routeChoice?.active){routeChoice.frame(true);return;}audit.cameraMode='overview';const scale=Math.max(1,1.12/camera.aspect);camera.position.set(9*scale,65*scale,75*scale);controls.target.set(0,-3.4,0);controls.update();}
 function focusStop(){if(routeChoice?.active){focused=false;routeChoice.frame(false);return;}focused=true;audit.cameraMode='stop';const x=marker.position.x,z=marker.position.z;controls.target.set(x,.8,z);camera.position.set(x+13,17,z+16);controls.update();}
 $('focus-stop').onclick=focusStop;$('overview').onclick=overview;function zoom(f){camera.position.sub(controls.target).multiplyScalar(f).add(controls.target);controls.update();}$('zoom-in').onclick=()=>zoom(.83);$('zoom-out').onclick=()=>zoom(1.2);window.addEventListener('resize',resize);resize();overview();choose(nodes[0]);
@@ -297,14 +305,18 @@ async function assets(){const base='./arena-world-assets/medieval/';const jobs=[
  b.name='Bridge candidate (not placed)';}]];await Promise.all(jobs.map(async([name,place])=>{try{const f=await loader.loadAsync(base+name);place(f.scene);audit.loadedAssets.push(name);}catch(e){audit.failedAssets.push(name);console.warn(name,e);}}));audit.assetsSettled=true;}if(liveMatch){audit.assetsSettled=true;}else assets();
 audit.ready=true; // Keep the loading notice until WebGL actually renders a frame.
 const budget=frameBudget(liveMatch?renderer.getContext():null);
-let raf,measureStart=0,measureFrames=0,measureSkips=0,measureCPU=0;
+let raf;const monitor=frameMonitor();audit.performanceByScene={};
 function render(t){
- if(document.hidden){lastFrame=0;measureStart=0;measureFrames=measureSkips=measureCPU=0;raf=requestAnimationFrame(render);return;}
- if(!budget.ready(t)){measureSkips++;raf=requestAnimationFrame(render);return;}
- const cpuStart=performance.now();if(!measureStart)measureStart=t;
+ if(document.hidden){lastFrame=0;monitor.reset();raf=requestAnimationFrame(render);return;}
+ if(!budget.ready(t)){monitor.skip();raf=requestAnimationFrame(render);return;}
+ const cpuStart=performance.now();
  if(previewPending){const pending=previewPending;previewPending=null;if(pending.connected&&pending.intro)showHallPreview(pending);}
  if(syncMode&&!network?.stats.connected&&audit.rendered&&t-lastFrame<100){raf=requestAnimationFrame(render);return;}if(lastFrame&&liveMatch)adaptShadows(t-lastFrame);const dt=lastFrame?Math.min(.1,(t-lastFrame)/1000):0;lastFrame=t;let mode='idle',speed=0;if(animation){if(animation.start===null)animation.start=t;const a=Math.min(1,(t-animation.start)/animation.duration),u=boardActor?a:a*a*(3-2*a);const point=routeBetweenStops(animation.from,animation.to,u),ahead=routeBetweenStops(animation.from,animation.to,Math.min(1,u+.015)),behind=routeBetweenStops(animation.from,animation.to,Math.max(0,u-.015));heading=Math.atan2(ahead.x-behind.x,ahead.z-behind.z);marker.position.set(point.x,.39+(boardActor?0:Math.sin(a*Math.PI)*.14),point.z);if(a>=1){audit.motionHistory.push({character:boardActor?.character??'marker',mode:animation.mode,from:animation.from.id,to:animation.to.id});if(audit.motionHistory.length>64)audit.motionHistory.shift();animation=null;updateBuilding();if(!rollState){lockRoll(false);}else if(rollState.path.length){choose(rollState.path.shift(),true);lockRoll(true);}else{audit.dice={state:'complete',value:rollState.value,from:rollState.from,to:selected.id,top:dice.topValue()};$('dice-status').textContent=rollState.value+' geldi · '+selected.name;rollState=null;lockRoll(false);}}else if(boardActor){mode=animation.mode;speed=3.51/(animation.duration/1000);}}if(rollState&&rollState.revealed===null){const result=dice.update(t);if(result!==null){rollState.revealed=t;audit.dice={state:'revealed',value:result,from:rollState.from,top:dice.topValue()};$('dice-status').textContent=result+' geldi!';}}else if(rollState&&!animation&&rollState.path.length&&t-rollState.revealed>=700){dice.hide();choose(rollState.path.shift(),true);lockRoll(true);}if(boardActor){boardActor.update({dt,mode,heading,speed});audit.actorMode=mode;} if(focused&&!routeChoice?.active){const dx=marker.position.x-controls.target.x,dz=marker.position.z-controls.target.z;controls.target.x+=dx;controls.target.z+=dz;camera.position.x+=dx;camera.position.z+=dz;}
  // Release the fork camera before the first walking frame. Waiting until
  // after controls.update() restores the pre-fork eye over an already moving pawn.
  if(routeChoice?.active&&!activeFork(network.stats,network.clock(t)))routeChoice.hide();
- network?.update(t);if(gameClock&&network)gameClock.update(network.stats,network.stats.connected?network.clock(t):0,t);if(propertyView){const s=network?.stats,inHall=!!(s?.reflex||s?.color||s?.length||s?.timing||s?.luck||s?.glass||s?.balance||s?.ice);if(!inHall&&s?.phase!=='finished')propertyView.update(t,network,camera,controls,renderer);economyUI.frame(t);arrivalCard.frame(t);}if(!presentation?.showPodium(renderer,network,t)&&!reflexHall?.render(renderer,t)&&!colorHall?.render(renderer)&&!lengthHall?.render(renderer)&&!timingHall?.render(renderer)&&!luckHall?.render(renderer,t)&&!glassHall?.render(renderer,t)&&!balanceHall?.render(renderer,t)&&!iceHall?.render(renderer,t)){seaTime.value=reducedCrownMotion?0:t*.001;scenery.update(reducedCrownMotion?0:t);atmosphere(t);bridges?.update(t,network?.stats);controls.update();presentation?.frame(t,network);routeChoice?.update(network?.stats,network?.stats.connected?network.clock(t):0);camera.updateMatrixWorld();const subjects=syncMode&&network?boardSubjects(network,t):marker;occlusion.update(camera,subjects,dt);renderer.render(scene,camera);}if(!audit.rendered){audit.firstFrameMs=Math.round(performance.now());status.hidden=true;}if(!audit.rendered||t-(audit.lastRenderSample??0)>=1000){audit.rendered=true;audit.lastRenderSample=t;audit.renderStats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}budget.submit(t);measureFrames++;measureCPU+=performance.now()-cpuStart;if(t-measureStart>=1000){audit.performance={fps:Math.round(measureFrames*1000/Math.max(1,t-measureStart)),gpuWaitSkips:measureSkips,meanCpuMs:Math.round(measureCPU/Math.max(1,measureFrames)*10)/10,shadows:renderer.shadowMap.enabled,pixelRatio:renderer.getPixelRatio(),geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures};measureStart=t;measureFrames=measureSkips=measureCPU=0;}raf=requestAnimationFrame(render);}raf=requestAnimationFrame(render);window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);budget.dispose();actorRequest?.abort();actorSerial++;boardActor?.dispose();reflexHall?.dispose();colorHall?.dispose();lengthHall?.dispose();timingHall?.dispose();luckHall?.dispose();glassHall?.dispose();balanceHall?.dispose();iceHall?.dispose();linkNotice?.dispose();routeChoice?.dispose();gameClock?.dispose();network?.dispose();presentation?.dispose();social.dispose();occlusion.dispose();bridges?.dispose();crownWorld?.dispose();economyUI?.dispose();arrivalCard.dispose();propertyView?.dispose();dice.dispose();controls.dispose();renderer.dispose();},{once:true});
+ network?.update(t);if(gameClock&&network)gameClock.update(network.stats,network.stats.connected?network.clock(t):0,t);if(propertyView){const s=network?.stats,inHall=!!(s?.reflex||s?.color||s?.length||s?.timing||s?.luck||s?.glass||s?.balance||s?.ice);if(!inHall&&s?.phase!=='finished')propertyView.update(t,network,camera,controls,renderer);economyUI.frame(t);arrivalCard.frame(t);}if(!presentation?.showPodium(renderer,network,t)&&!reflexHall?.render(renderer,t)&&!colorHall?.render(renderer)&&!lengthHall?.render(renderer)&&!timingHall?.render(renderer)&&!luckHall?.render(renderer,t)&&!glassHall?.render(renderer,t)&&!balanceHall?.render(renderer,t)&&!iceHall?.render(renderer,t)){seaTime.value=reducedCrownMotion?0:t*.001;scenery.update(reducedCrownMotion?0:t);atmosphere(t);bridges?.update(t,network?.stats);controls.update();presentation?.frame(t,network);routeChoice?.update(network?.stats,network?.stats.connected?network.clock(t):0);camera.updateMatrixWorld();const subjects=syncMode&&network?boardSubjects(network,t):marker;occlusion.update(camera,subjects,dt);renderer.render(scene,camera);}if(!audit.rendered){audit.firstFrameMs=Math.round(performance.now());status.hidden=true;}if(!audit.rendered||t-(audit.lastRenderSample??0)>=1000){audit.rendered=true;audit.lastRenderSample=t;audit.renderStats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};}budget.submit(t);
+ const snap=network?.stats,sceneKey=['reflex','color','length','timing','luck','glass','balance','ice'].find(k=>snap?.[k])??(snap?.phase==='finished'?'podium':'board');
+ const sample=monitor.record(t,performance.now()-cpuStart,sceneKey);
+ if(sample){audit.performance={...sample,shadows:renderer.shadowMap.enabled,pixelRatio:renderer.getPixelRatio(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures};audit.performanceByScene[sceneKey]=audit.performance;}
+ raf=requestAnimationFrame(render);}raf=requestAnimationFrame(render);window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);budget.dispose();actorRequest?.abort();actorSerial++;boardActor?.dispose();reflexHall?.dispose();colorHall?.dispose();lengthHall?.dispose();timingHall?.dispose();luckHall?.dispose();glassHall?.dispose();balanceHall?.dispose();iceHall?.dispose();linkNotice?.dispose();routeChoice?.dispose();gameClock?.dispose();network?.dispose();presentation?.dispose();social.dispose();occlusion.dispose();bridges?.dispose();crownWorld?.dispose();economyUI?.dispose();arrivalCard.dispose();propertyView?.dispose();dice.dispose();controls.dispose();renderer.dispose();},{once:true});

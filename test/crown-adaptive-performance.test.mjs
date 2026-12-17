@@ -31,3 +31,27 @@ test('HUD signature ignores heartbeat-only changes but includes authoritative ec
  assert.notEqual(economyRenderKey(state),economyRenderKey({...state,players:[{slot:0,node:2,name:'A'}]}));
  assert.notEqual(economyRenderKey(state),economyRenderKey({...state,economy:{serial:1,players:[{slot:0,cash:60}]}}));
 });
+
+test('viewport caps respond to rotation and preserve explicit quality preferences',async()=>{
+ const {qualityPixelCap}=await import('../public/party-lab/crown-frame-budget.mjs');
+ assert.equal(qualityPixelCap(390,844,3),1);
+ assert.equal(qualityPixelCap(844,390,3),1.5);
+ assert.equal(qualityPixelCap(390,844,3,{puzzle:true}),1.5);
+ assert.equal(qualityPixelCap(390,844,3,{quality:'high'}),2);
+ assert.equal(qualityPixelCap(1280,720,2,{quality:'eco'}),.85);
+ assert.equal(qualityPixelCap(1280,720,1),1);
+ assert.equal(qualityPixelCap(390,844,.6),.6);
+});
+test('diagnostics measure actual frame intervals, separate scenes and ignore hidden-tab gaps',async()=>{
+ const {frameMonitor}=await import('../public/party-lab/crown-frame-budget.mjs');
+ const m=frameMonitor();let sample;
+ assert.equal(m.record(0,2,'board'),null);
+ for(let t=20;t<=1000;t+=20){if(t===100)m.skip();sample=m.record(t,2,'board');}
+ assert.deepEqual(sample,{scene:'board',fps:50,gpuWaitSkips:1,meanCpuMs:2,p95FrameMs:20});
+ assert.equal(m.record(1020,8,'glass'),null);
+ for(let t=1070;t<=2020;t+=50)sample=m.record(t,8,'glass');
+ assert.deepEqual(sample,{scene:'glass',fps:20,gpuWaitSkips:0,meanCpuMs:8,p95FrameMs:50});
+ m.reset();assert.equal(m.record(50000,3,'glass'),null);
+ for(let t=50020;t<=51000;t+=20)sample=m.record(t,3,'glass');
+ assert.equal(sample.p95FrameMs,20);assert.equal(sample.fps,50);
+});

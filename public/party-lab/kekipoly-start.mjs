@@ -17,11 +17,11 @@ if(query.has('practice')&&!query.has('room')&&!query.has('sync')){
  }else{
   menu.className='kp-exit';link('‹ Antrenman','?practice');link('Tekrar','?practice='+kind);
   document.body.append(view,panel,message);message.className='kp-boot';message.textContent=names[kind]+' hazırlanıyor…';
-  try{const {train}=await import('./kekipoly-practice.mjs?v=five1');await train(kind,view,panel);message.remove()}
+  try{const {train}=await import('./kekipoly-practice.mjs?v=perf1');await train(kind,view,panel);message.remove()}
   catch(e){console.error(e);message.textContent=/webgl/i.test(String(e))?'3D salon açılamadı. WebGL desteğini ve donanım hızlandırmasını kontrol et.':'Salon açılamadı. Tekrar dene.'}
  }
 }else{
- try{await import('./arena-world-preview.mjs?v=five1');}
+ try{await import('./arena-world-preview.mjs?v=perf1');}
  catch(error){
   console.error(error);
   const status=document.getElementById('status')??document.body.appendChild(document.createElement('div'));
