@@ -2,8 +2,8 @@ import {headlands} from './crown-headlands.mjs';
 import {marvel} from './crown-marvels.mjs';
 // Crown-only landscape. Original procedural geometry; no external models.
 // All stop IDs, route positions, and rules remain owned by arena-world-layout / server.
-import {habitat} from './crown-habitat.mjs';
-import {zone,zones} from './crown-ui.mjs?v=midnight1';
+import {habitat} from './crown-habitat.mjs?v=clearboard1';
+import {zone,zones} from './crown-ui.mjs?v=clearboard1';
 import {routeAtDistance,routeLength,nodes as classicNodes} from './arena-world-layout.mjs?v=7';
 import {crownRoadLanes} from './crown-routes.mjs?v=aurora2';
 import {biomeSurfaceStyle,applyCrownTerrainSurface} from './crown-terrain-surface.mjs?v=1';
@@ -700,7 +700,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  }
  let atmosphereCount=0;
  if(nodes[0]?.crownBranch){
-  patchCount=habitat(T,root,[terrain,interior,cliff],plan,nodes,crownRoadLanes(),zone,{cyl,rock,box:cube,gem},material,gardenBatches);
+  patchCount=habitat(T,root,[terrain,interior,cliff],plan,nodes,crownRoadLanes(),zone,{cyl,rock,box:cube,gem},material,gardenBatches,animated);
   const air=createRegionAtmosphere(T,plan.footprints);root.add(air.points);geos.add(air.geometry);mats.add(air.material);atmosphereCount=air.count;
   animated.push(air.update);
  }

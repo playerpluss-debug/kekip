@@ -42,11 +42,13 @@ export function combat(T,root,geos,nodes,still,atelier){
   }
   s.renderOrder=key.startsWith('c')?14:12;s.visible=true;s.position.set(n.x,n.y+y,n.z);s.scale.set(size,size*.6,1);
  }
- const signs=new Map(),clip=new T.Vector3();
+ const signs=new Map(),clip=new T.Vector3(),occupied=[];
  function waypoint(node,text,color,camera){
   if(!camera)return;
   clip.set(node.x,node.y+2.5,node.z).project(camera);
   if(clip.z< -1||clip.z>1||Math.abs(clip.x)>.72||clip.y>.48||clip.y<-.42)return;
+  if(occupied.length>=3||occupied.some(p=>Math.abs(p.x-clip.x)<.22&&Math.abs(p.y-clip.y)<.13))return;
+  occupied.push({x:clip.x,y:clip.y});
   const key=node.id+text;let tag=signs.get(key);
   if(!tag){
    const c=document.createElement('canvas');c.width=256;c.height=64;
@@ -73,7 +75,7 @@ export function combat(T,root,geos,nodes,still,atelier){
  function frame(t,network,state,camera){
   const e=state.economy,visible=state.connected&&e?.branching&&!state.opening&&state.phase!=='finished';
   const a=still?0:t*.002;
-  sparks.count=0;
+  sparks.count=0;occupied.length=0;
   for(const tag of signs.values())tag.visible=false;
   for(const pin of pins.values())pin.visible=false;
   const distance=camera?.position?.length?.()??0;
@@ -96,7 +98,7 @@ export function combat(T,root,geos,nodes,still,atelier){
    }
   }
   const at=visible&&network?.getPawn(state.activeSlot)?.position;
-  if(at&&distance<=55&&e.tiles&&!state.motion?.fork)for(const n of nodes){
+  if(at&&distance<=55&&e.tiles&&!state.motion?.fork)for(const n of [...nodes].sort((a,b)=>{const risk=n=>e.traps?.some(t=>t.node===n.id)||e.hazards?.[n.id]?0:1;return risk(a)-risk(b)||Math.hypot(a.x-at.x,a.z-at.z)-Math.hypot(b.x-at.x,b.z-at.z)})){
    if(e.crowns?.includes(n.id)||Math.hypot(n.x-at.x,n.z-at.z)>10||Math.hypot(n.x-at.x,n.z-at.z)<1.6)continue;
    const tile=e.tiles[n.id-1],danger=e.hazards?.[n.id];
    if(e.traps?.some(trap=>trap.node===n.id))waypoint(n,'Tuzak','#ff9b99',camera);

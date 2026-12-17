@@ -315,3 +315,12 @@ body.live-arena #crown-shop .kp-shop-feature p{min-height:2.5em;line-height:1.25
  body.live-arena #crown-shop .kp-shop-feature{grid-template-columns:56px minmax(0,1fr)}
  body.live-arena #crown-shop .kp-shop-feature-art{width:56px;height:56px;max-width:56px;max-height:56px}
 }
+
+/* Five genuine offers instead of an eighteen-card catalogue. */
+body.live-arena #crown-shop .kp-stock-note{color:#e8d9ba;text-align:center;font:650 12px/1.2 system-ui;margin:0}
+body.live-arena .crown-shop[data-live=true][data-stocked=true]>.kp-shop-strip{grid-template-columns:repeat(5,minmax(0,1fr));min-height:0;gap:6px}
+body.live-arena #crown-shop[data-stocked=true] .kp-shop-strip button .item-art{width:32px;height:32px}
+@media(max-width:540px){
+ body.live-arena .crown-shop[data-live=true][data-stocked=true]>.kp-shop-strip{gap:4px}
+ body.live-arena #crown-shop[data-stocked=true] .kp-shop-strip button .item-art{width:25px;height:25px}
+}

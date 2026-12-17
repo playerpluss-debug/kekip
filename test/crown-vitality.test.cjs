@@ -3,9 +3,9 @@ const {createRace}=require('../arena-world-crown'),{createBoardMatch}=require('.
 const {skyways,routePath,distances}=require('../crown-routes.cjs');
 const setup=(n=2)=>{
  const seats=Array.from({length:n},(_,slot)=>({slot,id:String(slot),node:1}));
- const r=createRace(seats,10,lo=>lo,65,{branching:true}),read=()=>r.snapshot();
+ const r=createRace(seats,10,lo=>lo,65,{branching:true,stockRandom:lo=>lo}),read=()=>r.snapshot();
  function buy(p,id){
-  p.node=5;r.arrive(p,[5]);assert.ok(r.purchase(p,{action:'shop',item:id}));r.reset();p.node=1;
+  p.node=({0:28,1:5,2:20,3:5,4:20,5:5,6:8,7:28,8:5,9:5,10:36,11:36,12:8,13:20,14:36,15:8,16:28,17:20})[id];r.arrive(p,[p.node]);assert.ok(r.purchase(p,{action:'shop',item:id}));r.reset();p.node=1;
  }
  const use=(p,item,extra={})=>r.use(p,{action:'use',item,...extra});
  return {r,seats,read,buy,use};
@@ -61,7 +61,7 @@ test('defeat keeps crowns and inventory, caps cash loss and prevents consecutive
  r.settle(seats.map(p=>p.id),0);assert.equal(read().players[4].protected,false);
 });
 test('full shop needs matching replacement and payment, winner reward respects capacity',()=>{
- const {seats:[a],r,read,buy}=setup();buy(a,8);buy(a,8);a.node=5;r.arrive(a,[5]);
+ const {seats:[a],r,read,buy}=setup();buy(a,8);buy(a,8);a.node=20;r.arrive(a,[20]);
  const req={action:'shop',item:4,replace:1};assert.equal(r.purchase(a,req),false);assert.ok(r.purchase(a,{...req,previous:8}));assert.equal(read().players[0].cash,16);
  r.settle(['0','1'],2);assert.deepEqual(read().players[0].items,[9,4,8]);assert.equal(read().players[0].bonus,'+3 KA');
 });

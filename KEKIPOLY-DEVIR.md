@@ -1,3 +1,9 @@
+# KEKIPOLY · Sade Harita ve Gezgin Tüccarlar · 17 Aralık 2026
+
+- Altı tüccarın bölgesel eşya havuzu ve beş tekliflik ortak sunucu stoku vardır. İki yaygın, iki nadir ve bir değişken teklif (yüzde 35 destansı); iki turda bir yenilenir. İstemci yalnızca stoku gösterir, sunucu stok dışı veya tekrar alımı engeller. Tam çanta değiştirme ve fiyatlar korunur.
+- Yollardan daha uzakta ve daha seyrek bitkiler, daha az parlak yol çizgisi, bağlama göre gök geçitleri, en fazla üç çakışmayan yakın durak etiketi. En fazla 18 yaprak kümesi hareket eder; mevcut azaltılmış hareket ayarını izler. Yol grafiği ve duraklar korunur.
+- Tüccar, can, kontrat ve ekonomi testleri 22/22 geçti. Tarayıcı test senaryosu güncellendi; bu ortamda yeni görsel sahne ve gerçek çok oyunculu maç çalıştırılmadı. Render yayını kullanıcıya ait.
+
 # KEKIPOLY · Gelgit · 17 Aralık 2026
 
 Ay Atölyesi üzerinde geliştirildi. Teslim öncesinde main üzerindeki fa0a5c71 değişiklikleri korundu. Render yayını kullanıcıya ait. Yeni bağımlılık, harici görsel, ses dosyası veya model yok. Yeni çevre geometrisi, eşya detayları ve sentezlenmiş sesler proje için üretildi.

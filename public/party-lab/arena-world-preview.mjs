@@ -15,10 +15,10 @@ import {createTimingHall} from './arena-world-timing.mjs?v=midnight1';
 import {createLengthHall} from './arena-world-length.mjs?v=midnight1';
 import {createColorHall} from './arena-world-color.mjs?v=midnight1';
 import {createReflexHall} from './arena-world-reflex.mjs?v=midnight1';
-import {crownUI,colors,zone,zones} from './crown-ui.mjs?v=midnight1';
+import {crownUI,colors,zone,zones} from './crown-ui.mjs?v=clearboard1';
 import {drawCrownTile} from './crown-tile-art.mjs?v=1';
-import {raceStage} from './crown-stage.mjs?v=midnight1';
-import {createCrownWorld} from './crown-world.mjs?v=midnight1';
+import {raceStage} from './crown-stage.mjs?v=clearboard1';
+import {createCrownWorld} from './crown-world.mjs?v=clearboard1';
 import {createBoardDice,diceRoute} from './arena-world-dice.mjs?v=starlight1';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -94,12 +94,12 @@ if(liveMatch){
     float stagger=mod(floor(p.y*.73),2.)*.5;
     float brick=1.-smoothstep(.009,.04,abs(fract(4.*p.x+stagger)-.5));
     diffuseColor.rgb*=1.-.14*brick;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.49,.21),.43*line+.55*rivet);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.49,.21),.23*line+.18*rivet);
     diffuseColor.rgb*=.96+.035*grain-.10*seam-.16*edge;`);
  };
 }
 mesh(ribbon,roadMat,0,0,0,1,1,1,scene,false);
-for(const sign of [-1,1]){const v=[];for(let i=0;i<352;i++){const t=i/352,p=routePoint(t),a=routePoint(t-.0001),b=routePoint(t+.0001),dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);v.push(new T.Vector3(p.x-sign*dz/len*1.77,.16,p.z+sign*dx/len*1.77));}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(v,true),352,.085,5,true),mat('#bca2bb'),0,0,0,1,1,1,scene,false);}
+for(const sign of [-1,1]){const v=[];for(let i=0;i<352;i++){const t=i/352,p=routePoint(t),a=routePoint(t-.0001),b=routePoint(t+.0001),dx=b.x-a.x,dz=b.z-a.z,len=Math.hypot(dx,dz);v.push(new T.Vector3(p.x-sign*dz/len*1.77,.16,p.z+sign*dx/len*1.77));}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(v,true),352,liveMatch?.055:.085,5,true),mat(liveMatch?'#a78eab':'#bca2bb'),0,0,0,1,1,1,scene,false);}
 if(liveMatch)for(const {fork,points} of crownRoadLanes()){
  const v=[],ix=[],borders=[[],[]];for(let i=0;i<points.length;i++){
   const p=points[i],a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;
@@ -118,10 +118,10 @@ if(liveMatch)for(const {fork,points} of crownRoadLanes()){
  });
  g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
  mesh(g,roadMat,0,0,0,1,1,1,scene,false);
- for(const line of borders)mesh(new T.TubeGeometry(new T.CatmullRomCurve3(line),64,.067,5,false),mat('#c6a9d8'),0,0,0,1,1,1,scene,false);
+ for(const line of borders)mesh(new T.TubeGeometry(new T.CatmullRomCurve3(line),64,.055,5,false),mat('#9c879e'),0,0,0,1,1,1,scene,false);
 }
 // Luminous one-way sky rails leave ground roads and landmark silhouettes visible.
-import {constellation} from './crown-constellation.mjs?v=aurora2';
+import {constellation} from './crown-constellation.mjs?v=clearboard1';
 const bridges=liveMatch?constellation(T,scene,nodes,skyways,crownRouteBetweenStops):null;
 if(liveMatch){
  const pin=new T.ConeGeometry(.22,.65,6),up=new T.Vector3(0,1,0);
@@ -129,7 +129,7 @@ if(liveMatch){
   const a=nodes[id-1],b=nodes[to-1],points=Array.from({length:41},(_,i)=>{
    const p=crownRouteBetweenStops(a,b,i/40);return new T.Vector3(p.x,p.y+.06,p.z);
   });
-  const curve=new T.CatmullRomCurve3(points),paint=new T.MeshBasicMaterial({color:'#f7b368',transparent:true,opacity:.74,depthWrite:false});
+  const curve=new T.CatmullRomCurve3(points),paint=new T.MeshBasicMaterial({color:'#bca58a',transparent:true,opacity:.36,depthWrite:false});
   scene.add(new T.Mesh(new T.TubeGeometry(curve,40,.044,5,false),paint));
   for(const t of [.12,.5,.88]){
    const m=new T.Mesh(pin,paint);m.position.copy(curve.getPoint(t));m.quaternion.setFromUnitVectors(up,curve.getTangent(t));scene.add(m);
@@ -141,7 +141,7 @@ const tileGeo=new T.ExtrudeGeometry(rounded(3.23,2.88,liveMatch?.59:.27),{depth:
 const icons={start:'♛',property:'⌂',chance:'?',income:'●',bridge:'↔',treasure:'◆',shop:'▣',rest:'✦',tax:'!',bonus:'★',portal:'◎'},hits=[];
 const stopColors={start:'#a864df',bridge:'#69a8c9',rest:'#77b59e',tax:'#b45d76',chance:'#9470ca',income:'#d3ae63',treasure:'#d68b42',shop:'#509d8f',bonus:'#c59e45',portal:'#7865c2'};
 function labelTexture(n){const c=document.createElement('canvas');c.width=c.height=liveMatch?256:128;const ctx=c.getContext('2d');if(liveMatch){drawCrownTile(ctx,n.id);}else{ctx.fillStyle='#fff6e6';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 68px system-ui';ctx.shadowColor='#352043';ctx.shadowBlur=3;ctx.fillText(icons[n.type],64,49);ctx.shadowBlur=0;ctx.font='bold 21px system-ui';ctx.fillText(String(n.id).padStart(2,'0'),64,99);}const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;if(liveMatch)t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());return t;}
-for(const n of nodes){const g=new T.Group();g.position.set(n.x,.19+(n.y-.34),n.z);g.rotation.y=n.yaw-Math.PI/2;scene.add(g);const d=districts.find(d=>d.id===n.group),color=liveMatch?colors[zone(n.id)]:d?.color||(stopColors[n.type]||'#d4a75e');const tile=mesh(tileGeo,mat(color,{roughness:.52,emissive:color,emissiveIntensity:.075}),0,0,0,1,1,1,g);tile.userData.node=n.id;hits.push(tile);const border=mesh(tileGeo,mat('#e9cda0'),0,-.055,0,1.025,.72,1.025,g);border.receiveShadow=true;const label=mesh(new T.PlaneGeometry(2.55,2.55),new T.MeshBasicMaterial({map:labelTexture(n),transparent:true,depthWrite:false}),0,.205,0,1,1,1,g,false);label.rotation.x=-Math.PI/2;
+for(const n of nodes){const g=new T.Group();g.position.set(n.x,.19+(n.y-.34),n.z);g.rotation.y=n.yaw-Math.PI/2;scene.add(g);const d=districts.find(d=>d.id===n.group),color=liveMatch?colors[zone(n.id)]:d?.color||(stopColors[n.type]||'#d4a75e');const tile=mesh(tileGeo,mat(color,{roughness:.52,emissive:color,emissiveIntensity:liveMatch?.035:.075}),0,0,0,1,1,1,g);tile.userData.node=n.id;hits.push(tile);const border=mesh(tileGeo,mat(liveMatch?'#cdbb9e':'#e9cda0'),0,-.055,0,1.025,.72,1.025,g);border.receiveShadow=true;const label=mesh(new T.PlaneGeometry(2.55,2.55),new T.MeshBasicMaterial({map:labelTexture(n),transparent:true,depthWrite:false}),0,.205,0,1,1,1,g,false);label.rotation.x=-Math.PI/2;
  if(n.plot&&!liveMatch){const p=n.plot;const connector=box(mat('#ad9ba7'),(n.x+p.x)/2,.145,(n.z+p.z)/2,.88,.12,1.60);connector.rotation.y=n.yaw-Math.PI/2;const lot=new T.Group();lot.position.set(p.x,p.y,p.z);lot.rotation.y=n.yaw-Math.PI/2;scene.add(lot);box(stone,0,.09,0,p.width,.18,p.depth,lot);box(garden,0,.205,0,p.width-.22,.08,p.depth-.22,lot);box(mat('#c5b5a3'),0,.255,-1.67,.78,.035,.50,lot);const edge=mat(d.color);for(const sign of [-1,1])box(edge,sign*(p.width/2-.10),.34,0,.13,.22,p.depth,lot);box(edge,0,.34,p.depth/2-.10,p.width,.22,.13,lot);for(const x of [-1.3,1.3])for(const z of [-1.75,1.75]){box(cream,x,.42,z,.21,.40,.21,lot);mesh(ball,gold,x,.67,z,.105,.11,.105,lot);}for(const x of [-1.27,1.27]){mesh(ball,mat('#9362ad'),x,.38,-.92,.19,.20,.20,lot);mesh(ball,mat('#c08ad7'),x,.38,.92,.19,.20,.20,lot);}}
 }
 function tower(x,z,r,h,parent){cyl(stone,x,h/2,z,r,h,parent);cyl(gold,x,h,z,r*1.1,.18,parent);mesh(cone,roof,x,h+r*.95,z,r*1.3,r*2.1,r*1.3,parent);mesh(ball,gold,x,h+r*2.02,z,.12,.12,.12,parent);box(glow,x,h*.65,z+r*.97,.28,.65,.08,parent);}
