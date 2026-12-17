@@ -40,14 +40,21 @@ export function constellation(T,scene,nodes,skyways,sample){
  }
  const deck=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.3,metalness:.32,transparent:true,opacity:.45,depthWrite:false}),steps.length);
  steps.forEach(([m,c],i)=>{deck.setMatrixAt(i,m);deck.setColorAt(i,new T.Color(c))});
- const cables=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.4,metalness:.32}),rails.length);
+ const cables=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshStandardMaterial({roughness:.4,metalness:.32,transparent:true,depthWrite:false}),rails.length);
  rails.forEach(([m,c],i)=>{cables.setMatrixAt(i,m);cables.setColorAt(i,new T.Color(c))});
  group.add(cables);
  const stars=new T.InstancedMesh(new T.OctahedronGeometry(.14),new T.MeshBasicMaterial(),paths.length);
  paths.forEach(({color},i)=>stars.setColorAt(i,new T.Color(color)));
  stars.frustumCulled=false;group.add(deck,stars);scene.add(group);
  let last=-Infinity;
- function update(ms){
+ function update(ms,state){
+  const fork=state?.motion?.fork,choosing=fork&&!fork.chosen;
+  const stop=state?.players?.find(p=>p.slot===state.activeSlot)?.node;
+  const near=skyways.has(stop)||!!fork?.crossing;
+  cables.material.opacity=choosing?.16:near?.94:.42;
+  deck.material.opacity=choosing?.06:near?.45:.17;
+  stars.visible=!choosing;
+
   if(ms-last<50||still&&last>=0)return;
   last=ms;
   paths.forEach(({point},i)=>{

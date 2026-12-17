@@ -202,7 +202,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    }
    if(recipient&&hit&&u>=.62&&u<1){
     const v=(u-.62)/.38;
-    const pulse=Math.sin(Math.PI*Math.sqrt(v)),force=blocked?.13:hit.damage?.46:.22;
+    const pulse=Math.sin(Math.PI*Math.sqrt(v)),force=blocked?.13:hit.damage?Math.min(.56,.28+hit.damage*.009):.22;
     choreography={...choreography,recoil:force*pulse,lift:hit.reborn?1-v:force*pulse*.62,
      pitch:hit.reborn?.42*pulse:-force*1.2*pulse,lean:Math.sin(v*Math.PI*2)*force*.44,
      twist:blocked?0:hit.reborn?Math.PI*2*v:Math.sin(v*Math.PI*2)*.35,
@@ -217,7 +217,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
     gesture=null;
     if(reach)reach.weight*=stunt.clip==='drink'?1:.23;
    }
-   if(reach||stunt?.clip==='roll'){
+   if(reach||stunt?.clip==='roll'||(recipient&&hit&&u>=.35&&u<1)){
     gesture=null;
     const other=state.players.find(q=>q.slot===(casting?cardCue.target:cardCue.slot));
     if(other&&byId.has(other.node)){

@@ -1,3 +1,11 @@
+# KEKIPOLY · Gelgit · 17 Aralık 2026
+
+Ay Atölyesi üzerinde geliştirildi. Teslim öncesinde main üzerindeki fa0a5c71 değişiklikleri korundu. Render yayını kullanıcıya ait. Yeni bağımlılık, harici görsel, ses dosyası veya model yok. Yeni çevre geometrisi, eşya detayları ve sentezlenmiş sesler proje için üretildi.
+
+- crown-headlands.mjs dış arazi halkasını denize kadar uzatır. Kıyı bitkileri mevcut 340 kümelik bütçeyi yol çevresiyle paylaşır. Durak grafiği, rota süresi ve yetkili sunucu konumları değişmedi.
+- arena-world-sync.js içindeki halls tablosu motoru, kabul edilen komutları, bildirim biçimini ve sonuç işlemini eşleştirir. Özel soru görüntülerini her koltuk için ayrı üret. Yeni motor için turns içindeki sonuç doğrulamasını, istemcide lazyHall bağlantısını, tanıtım ve kontrol bilgilerini ekle. Sahne parçalarını crown-hall-sets.mjs üzerinden mevcut tamponlarla paylaş. Motor değişirse scripts/kekipoly-practice-build.cjs ile yerel alıştırmayı da derle.
+- Sunucu testi sekiz oyunu 2, 4, 6 ve 8 koltukla ikişer kez döndürür. Hızlandırılmış süre sonları kullanır. Tarayıcı testlerinde gerçek modeller, iki ekran oranı, mağazada üç boyut ve sekiz kişilik podyum kontrol edildi. Fiziksel telefon, uzun maç dengesi ve gerçek ağ gecikmesi ayrıca ölçülmeli.
+
 # KEKIPOLY · Ay Atölyesi · 17 Aralık 2026
 
 Başlangıç sürümü `fed50f9e` (Gece Karnavalı). Hedef dal `main`. Yayını kullanıcı Render üzerinden manuel başlatacak. Veri tabanı değişikliği, yeni bağımlılık, harici model ya da ücretli servis yok. City ev tapusu testleri ve City ses sistemi kapsam dışında.

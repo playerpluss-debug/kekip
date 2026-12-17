@@ -1,3 +1,4 @@
+import {headlands} from './crown-headlands.mjs';
 import {marvel} from './crown-marvels.mjs';
 // Crown-only landscape. Original procedural geometry; no external models.
 // All stop IDs, route positions, and rules remain owned by arena-world-layout / server.
@@ -119,7 +120,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  const crystal=(g,c,x,y,z,w,h,d)=>mesh(gem,material(c,{roughness:.32,metalness:.12}),g,x,y,z,w,h,d);
  const shade=palettes.map(p=>p.map(c=>new T.Color(c)));
  // One continuous outer landscape mesh: blended biome edges instead of 44 disks.
- const pos=[],col=[],surface=[],idx=[],rings=nodes[0]?.crownBranch?9:5,N=352;
+ const coast=[],pos=[],col=[],surface=[],idx=[],rings=nodes[0]?.crownBranch?9:5,N=352;
  const parcels=[...plan.footprints,...plan.details,...plan.neighborhoods,...plan.gardens];let outerMax=0;
  for(let i=0;i<=N;i++){
   const p=routeAtDistance(routeLength*(i%N)/N),r=radial(p),node=(i%N)/8;
@@ -138,9 +139,11 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
    if(prev!==k&&f<.5)c.lerp(tone(prev),.5*(1-smooth(f*2)));
    if(next!==k&&f>.5)c.lerp(tone(next),.5*smooth((f-.5)*2));
    c.lerp(shade[k][2],Math.min(.25,terrainHeight*.09));c.multiplyScalar(.90+.09*Math.sin(i*.31+j*1.6));col.push(c.r,c.g,c.b);surface.push(...style);
+   if(j===rings-1)coast.push({x,z,k,color:c});
    if(i<N&&j<rings-1){const a=i*rings+j,b=a+rings;idx.push(a,a+1,b,a+1,b+1,b)}
   }
  }
+ const cliff=nodes[0]?.crownBranch?headlands(T,root,geometry,material,coast,animated):null;
  const terrain=geometry(new T.BufferGeometry());terrain.setAttribute('position',new T.Float32BufferAttribute(pos,3));terrain.setAttribute('color',new T.Float32BufferAttribute(col,3));terrain.setIndex(idx);terrain.computeVertexNormals();if(nodes[0]?.crownBranch)terrain.setAttribute('crownTerrainStyle',new T.Float32BufferAttribute(surface,4));
  const terrainMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.91,side:T.DoubleSide});if(nodes[0]?.crownBranch)applyCrownTerrainSurface(terrainMat);mats.add(terrainMat);const belt=mesh(terrain,terrainMat,root);belt.name='Continuous six-biome terrain';
  let interior,patchCount=0;
@@ -697,7 +700,7 @@ export function createCrownWorld(T,scene,nodes,{still=false}={}){
  }
  let atmosphereCount=0;
  if(nodes[0]?.crownBranch){
-  patchCount=habitat(T,root,[terrain,interior],plan,nodes,crownRoadLanes(),zone,{cyl,rock,box:cube,gem},material,gardenBatches);
+  patchCount=habitat(T,root,[terrain,interior,cliff],plan,nodes,crownRoadLanes(),zone,{cyl,rock,box:cube,gem},material,gardenBatches);
   const air=createRegionAtmosphere(T,plan.footprints);root.add(air.points);geos.add(air.geometry);mats.add(air.material);atmosphereCount=air.count;
   animated.push(air.update);
  }

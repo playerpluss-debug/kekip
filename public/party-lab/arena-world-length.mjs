@@ -78,7 +78,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  workshop.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,0,p.rz);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();batch.setMatrixAt(i,dummy.matrix);batch.setColorAt(i,new T.Color(p.color));});
  batch.computeBoundingSphere();scene.add(batch);
  const style=createHallStyle(T,scene,{kind:'length'});
- for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cyl,'#2e2040',0,.13,0,1.35,.25,1.35);mesh(g,cyl,ownerColors[slot],0,.27,0,1.3,.06,1.3);style.console(g,ownerColors[slot]);style.answerKey(g,ownerColors[slot]);g.userData.answerKey.material=g.userData.answerKey.material.clone();stations.set(slot,g);}
+ for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cube,'#112f48',0,.13,0,3.22,.25,2.56);mesh(g,cube,ownerColors[slot],0,.27,0,3.06,.06,2.42);style.console(g,ownerColors[slot]);style.answerKey(g,ownerColors[slot]);g.userData.answerKey.material=g.userData.answerKey.material.clone();stations.set(slot,g);}
  const fitting=createHallAvatarFitting(T),hallCamera=createHallCamera(T,{desktop:camera,host,kind:'color',stations,screenBounds:[[-5.6,.4,-5.72],[5.6,.4,-5.72],[-5.6,7.1,-5.72],[5.6,7.1,-5.72]]});
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  let state=null,key='',busy=false,received=0,epoch=0,roundId=null,wasConnected=false,requestNo=0,phaseDuration=2000,renderCanvas=null,activeCamera=null;

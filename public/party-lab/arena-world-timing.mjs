@@ -72,7 +72,7 @@ export function createTimingHall(T,{host,press,getPawn,getActor}){
  rows.forEach((p,i)=>{dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(0,0,p.rz);dummy.scale.set(p.w,p.h,p.d);dummy.updateMatrix();chamber.setMatrixAt(i,dummy.matrix);chamber.setColorAt(i,new T.Color(p.color));});
  chamber.computeBoundingSphere();scene.add(chamber);
  const style=createHallStyle(T,scene,{kind:'timing'});
- for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cyl,'#2d203d',0,.13,0,1.35,.25,1.35);mesh(g,cyl,ownerColors[slot],0,.27,0,1.3,.06,1.3);style.console(g,ownerColors[slot]);style.answerKey(g,ownerColors[slot],true);stations.set(slot,g)}
+ for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cyl,'#2d203d',0,.13,0,1.35,.25,1.35);mesh(g,cyl,ownerColors[slot],0,.27,0,1.3,.06,1.3);const dial=mesh(g,ring,'#ffd891',0,.324,0,1.39,1.39,1.39);dial.rotation.x=Math.PI/2;style.console(g,ownerColors[slot]);style.answerKey(g,ownerColors[slot],true);stations.set(slot,g)}
  const fitting=createHallAvatarFitting(T),hallCamera=createHallCamera(T,{desktop:camera,host,kind:'timing',stations,screenBounds:[[-3.6,.4,-5.28],[3.6,.4,-5.28],[-3.6,7.1,-5.28],[3.6,7.1,-5.28]]});
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  let state=null,key='',paintKey='',busy=false,pending=null,epoch=0,requestNo=0,questionKey=null,wasConnected=false,answeredBaseline=false,renderCanvas=null;

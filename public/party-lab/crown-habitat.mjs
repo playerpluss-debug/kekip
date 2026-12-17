@@ -16,15 +16,18 @@ export function habitat(T,root,surfaces,plan,nodes,lanes,zone,shapes,material,ba
   ['#463549','#6e4558','#ae5b51','#ffad56'],['#646158','#427260','#92af65','#ffd66d']
  ];
  for(const surface of surfaces){
-  const pos=surface.attributes.position;
-  for(let j=0;j<1300&&patches.length<(surface===surfaces[0]?184:340);j++){
+  const pos=surface.attributes.position,flow=surface.attributes.current;
+  // Reserve a share of the same instance budget for the new shoreline.
+  const limit=surface===surfaces[0]?155:flow?340:276;
+  for(let j=0;j<1300&&patches.length<limit;j++){
    const i=Math.floor(rand()*pos.count),x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);
+   if(flow&&(flow.getX(i)>0||y<.21))continue;
    if(Math.abs(x)<7.8&&Math.abs(z+12.1)<5.9||Math.abs(x)<14.2&&Math.abs(z-2)<2)continue;
    if(patches.some(p=>(p.x-x)**2+(p.z-z)**2<1.45)||parcels.some(p=>(p.x-x)**2+(p.z-z)**2<(p.radius+.23)**2))continue;
    if(plan.samples.some(p=>(p.x-x)**2+(p.z-z)**2<2.65**2))continue;
    const near=nodes.reduce((a,b)=>(b.x-x)**2+(b.z-z)**2<(a.x-x)**2+(a.z-z)**2?b:a);
    const k=zone(near.id),[soil,dark,leaf,bloom]=palette[k],a=rand()*6.28;
-   const s=.38+rand()*.45,tall=surface===surfaces[0]&&rand()<.22&&Math.hypot(x-near.x,z-near.z)>4;
+   const s=.38+rand()*.45,tall=(flow||surface===surfaces[0])&&rand()<(flow?.41:.22)&&Math.hypot(x-near.x,z-near.z)>4;
    patches.push({x,z});
    add('rock',soil,x,y-.06,z,s,.15*s+.08,.72*s,a);
    if(k===2||k===4){

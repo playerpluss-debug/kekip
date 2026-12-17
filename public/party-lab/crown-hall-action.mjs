@@ -6,19 +6,23 @@ export function hallAction(T,scene,kind){
  const shards=new T.InstancedMesh(geom,ink,96),dummy=new T.Object3D(),at=new T.Vector3(),tint=new T.Color();
  shards.frustumCulled=false;shards.visible=false;scene.add(shards);
  const hits=new Map(),colors={reflex:'#ffda7f',length:'#72eaff',color:'#fff3bb',timing:'#ffc879',ice:'#adfaff',balance:'#ffb25f',glass:'#91dfff',luck:'#ff7b95'};
- function contact(slot,object,power,endpoint){
+ function contact(slot,object,power,endpoint,reaction){
   if(still||!object||!(power>0))return;
   object.getWorldPosition(at);
-  const x=at.x,y=at.y+(endpoint?1.15:.1),z=at.z;
+  const celebration=reaction==='winner'||reaction==='safe';
+  const x=at.x,y=at.y+(endpoint?1.15:celebration?1.65:.1),z=at.z;
+  const hue=celebration?(reaction==='winner'?'#ffce55':'#7bfcd6'):colors[kind];
   for(let i=0;i<12&&shards.count<96;i++){
    const a=i*2.39996,r=power*(.46+i%4*.24);
    if(endpoint){
     const t=Math.max(0,Math.min(1,power-i*.021));
     dummy.position.set(x+(endpoint.x-x)*t,y+(endpoint.y-y)*t+Math.sin(Math.PI*t)*1.4,z+(endpoint.z-z)*t);
-   }else dummy.position.set(x+Math.sin(a)*r,y+power*(.18+i%5*.22),z+Math.cos(a)*r);
+   }else{const ring=kind==='glass'||kind==='balance',radius=ring?.24+(1-power)*1.18:r;
+    const height=ring?.1+.26*Math.sin(Math.PI*power):power*(.18+i%5*.22);
+    dummy.position.set(x+Math.sin(a)*radius,y+height,z+Math.cos(a)*radius);}
    const s=endpoint ? .16-i*.009:.084*power;
    dummy.scale.set(s,s*(kind==='ice'?4:1.95),s);dummy.rotation.set(a+power,0,a);dummy.updateMatrix();
-   shards.setMatrixAt(shards.count,dummy.matrix);shards.setColorAt(shards.count++,tint.set(i%3?colors[kind]:'#ffffff'));
+   shards.setMatrixAt(shards.count,dummy.matrix);shards.setColorAt(shards.count++,tint.set(i%3?hue:'#ffffff'));
   }
  }
  function launch(slot,from,to){

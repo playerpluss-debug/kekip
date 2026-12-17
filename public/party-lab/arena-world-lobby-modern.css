@@ -182,3 +182,11 @@ main,.embedded-lobby main{height:100dvh;max-width:1120px;min-height:0;display:fl
 }
 #players .seat.ready .seat-portrait::before{box-shadow:0 0 0 2px #abffda}
 #room button:focus-visible{outline:3px solid #a1ffdb;outline-offset:2px}
+#players .seat.empty{background:linear-gradient(160deg,#35244755,#180e2a55);border:1px dashed #ad94c352;box-shadow:none}
+#players .seat.empty>span{display:none}
+#players .seat.empty b{color:#d1bde1}
+#players .seat.self{border-color:#82efdb;box-shadow:inset 0 0 0 1px #82efdb66}
+#players .seat.self .seat-portrait::before{content:"Sen";width:auto;padding-inline:5px}
+#players .seat>b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#players .seat-state[data-state=offline]{color:#ffb2ae}
+#players .seat-state[data-state=waiting]{color:#ffd78c}

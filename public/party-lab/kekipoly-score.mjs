@@ -164,6 +164,12 @@ export function score(host=document.querySelector('.tools')){
  }
  function play(id,scale=1){
   if(!Object.hasOwn(cues,id)||!Number.isFinite(scale)||scale<=0)return;
+  if(id==='step'){
+   const [pitch,decay]=[[196,.076],[116,.098],[970,.062],[315,.055],[86,.114],[231,.087]][region]??[148,.07];
+   tone(pitch*scale,decay,'triangle',.012,'fx',.018,pitch*.53);
+  }
+  if(id==='item2'||id==='item10')tone(id==='item2'?1860:1200,.38,'sine',.312,'fx',.026,265);
+  if(id==='item2')for(let i=0;i<3;i++)tone(1520+i*243,.13,'sine',.744+i*.035,'fx',.024,850+i*217);
   if(id==='crown'){
    for(const [i,f] of [196,294,392,494].entries())tone(f,1.35,'triangle',.06*i,'fx',.024,f);
   }

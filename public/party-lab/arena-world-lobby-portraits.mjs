@@ -9,7 +9,7 @@ export function createLobbyPortraits(){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(32,256/300,.01,100);scene.add(new T.HemisphereLight(0xf8e5ff,0x655478,2.1));const key=new T.DirectionalLight(0xffedd5,3);key.position.set(-3,5,4);scene.add(key);const fill=new T.DirectionalLight(0xc9b0ff,1.3);fill.position.set(3,2,-3);scene.add(fill);
   let actor;
   try{actor=await loadBoardActor({THREE:T,loader:new GLTFLoader(),character:p.character,appearance:p.appearance||{character:p.character,saved:false},useAccount:false,previewOnly:true,signal:abort.signal});if(closed)throw Error('closed');scene.add(actor.root);actor.update({dt:.03,mode:'idle',heading:0});actor.root.updateMatrixWorld(true);
-   const b=new T.Box3().setFromObject(actor.root),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),h=Math.max(.1,size.y),distance=h/(2*Math.tan(camera.fov*Math.PI/360))*1.19;camera.position.set(center.x+h*.13,center.y+h*.06,center.z+distance);camera.lookAt(center);
+   const b=new T.Box3().setFromObject(actor.root),size=b.getSize(new T.Vector3()),center=b.getCenter(new T.Vector3()),h=Math.max(.1,size.y),distance=h/(2*Math.tan(camera.fov*Math.PI/360))*1.1;camera.position.set(center.x+h*.13,center.y+h*.06,center.z+distance);camera.lookAt(center);
    return {actor,scene,camera,views:new Set(),last:-Infinity};
   }catch(error){actor?.dispose();throw error}
  }

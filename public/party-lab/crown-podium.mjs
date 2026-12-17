@@ -16,7 +16,7 @@ function stageLights(T,scene){
 function salute(network,row,winner,age,reduced){
  const actor=network.getActor?.(row.slot);
  actor?.update({front:true,dt:0,mode:'idle',heading:0,gesture:reduced||(!winner&&row.rank>3)?null:{kind:winner?'cheer':'clap',age:(age+row.slot*.24)%(winner?1.8:2.4)},
- choreography:reduced?null:winner?{lift:.24*Math.max(0,Math.sin(age*5+row.slot))**2,lean:.09*Math.sin(age*5+row.slot)}:{action:'sad',...(row.rank>3&&row.slot%2?{clip:'tease',progress:(age*.49+row.slot*.1)%1}:{}),force:row.rank>3?.75+.19*Math.sin(age*2+row.slot):0,pitch:row.slot%2?.18:.06,lean:.045*Math.sin(age*3+row.slot)}});
+ choreography:reduced?null:winner?{action:row.slot%2?'salute':null,force:.44*(1-Math.cos(age*4)),lift:(row.slot%2?.14:.24)*Math.max(0,Math.sin(age*5+row.slot))**2,lean:.09*Math.sin(age*5+row.slot),twist:.15*Math.sin(age*3+row.slot)}:{action:'sad',...(row.rank>3&&row.slot%2?{clip:'tease',progress:(age*.49+row.slot*.1)%1}:{}),force:row.rank>3?.75+.19*Math.sin(age*2+row.slot):0,pitch:row.slot%2?.18:.06,lean:.045*Math.sin(age*3+row.slot)}});
 }
 // A separate scene for the existing result hold. No new network phase or timer.
 export function podiumLayout(aspect,count){

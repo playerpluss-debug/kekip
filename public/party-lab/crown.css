@@ -178,7 +178,7 @@ dialog.race-link{box-sizing:border-box;width:min(390px,92vw);padding:22px;border
 .kp-hud-slot span{font-size:10px;line-height:1.05;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .kp-hud-slot-index{position:absolute;left:5px;top:3px;font-size:9px;color:#dfc7ef}
 .kp-hud-slot[data-rarity=Nadir]{border-color:#89dded}.kp-hud-slot[data-rarity=Destansı]{border-color:#e4b3ff}
-.kp-hud-slot[data-selected=true]{outline:2px solid #ffdc8a;transform:translateY(-5px);box-shadow:0 5px 18px #fbc96c50}
+.kp-hud-slot[data-selected=true]{outline:2px solid #ffdc8a;transform:none;box-shadow:0 5px 18px #fbc96c50}
 .kp-hud-action{position:absolute;left:50%;bottom:max(102px,calc(env(safe-area-inset-bottom) + 88px));transform:translateX(-50%);display:grid;justify-items:center;gap:7px;width:min(470px,calc(100vw - 24px));padding:12px 10px;background:linear-gradient(0deg,#1c1327ee,#2b1d40a8);border-radius:18px;box-shadow:0 8px 28px #10091e55;pointer-events:auto;text-align:center}
 .kp-hud-action:not(.kp-hud-item-action){bottom:max(18px,env(safe-area-inset-bottom))}
 .kp-hud-action>strong{font-size:18px;font-weight:900;color:#ffe2ab}.kp-hud-action>small{font-size:12px;font-weight:600}

@@ -86,7 +86,9 @@ export function combat(T,root,geos,nodes,still,atelier){
    if(distance>55){
     const used=new Set(e.crowns);
     for(const q of [...state.players].sort((a,b)=>Number(b.slot===state.you)-Number(a.slot===state.you))){
-     const n=nodes[q.node-1];if(!n||used.has(n.id))continue;
+     const n=nodes[q.node-1];if(!n)continue;
+     if(q.slot===state.you&&used.has(n.id)){flag('pself',n,2.1,'#82ffdf','SEN',Math.min(8,distance*.058));continue}
+     if(used.has(n.id))continue;
      used.add(n.id);const self=q.slot===state.you;
      flag('p'+(self?'self':n.id),n,2.3,self?'#82ffdf':'#ecd6ff',self?'SEN':'#'+n.id,Math.min(8,distance*.058));
     }
@@ -101,6 +103,8 @@ export function combat(T,root,geos,nodes,still,atelier){
    else if(danger)waypoint(n,'−'+danger+' CAN','#ffa2ae',camera);
    else if(tile==='shop')waypoint(n,'Tüccar','#ffd98c',camera);
    else if(tile==='portal')waypoint(n,'Geçit','#8af1e4',camera);
+   else if(tile==='duel')waypoint(n,'Düello','#ffb88e',camera);
+   else if(tile==='loss')waypoint(n,'KA kaybı','#ffabb1',camera);
   }
   mines.forEach(([ring,gem],i)=>{
    const trap=e?.traps?.[i],n=trap&&nodes[trap.node-1];

@@ -291,3 +291,27 @@ body.live-arena .kp-intro .kp-intro-roster{
 }
 .kp-intro-player .kp-intro-seat{background-image:var(--portrait);background-position:center;background-size:cover;color:white;text-shadow:0 1px 3px #1c0d34,0 0 4px #150f29}
 @media(max-height:580px){.kp-intro .kp-control-keys{display:inline;margin-left:.4em}}
+
+/* Keep rank, turn and life feedback on separate visual channels. */
+body.live-arena .kp-hud-seat[data-guard="spawn"] .kp-health{color:#84ffdb}
+body.live-arena .kp-hud-seat[data-guard="shield"] .kp-health{color:#8edfff}
+body.live-arena .kp-hud-seat[data-self="true"] .kp-hud-seat-number{outline:2px solid #86ffdf;outline-offset:1px}
+body.live-arena .kp-hud-seat[data-leader="true"] .kp-hud-rank{color:#ffe49d;text-shadow:0 0 9px #ff9d4977}
+body.live-arena :is(button,[role=button]):focus-visible{outline:3px solid #ffe297;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ body.live-arena .kp-hud-seat[data-change]{animation:kp-life-response .65s ease-out}
+ body.live-arena .kp-hud-seat[data-change="heal"]{--life-flash:#6fffc960}
+ @keyframes kp-life-response{from{box-shadow:inset 0 0 32px var(--life-flash,#ff425e99)}}
+}
+body.live-arena #crown-shop .kp-shop-strip button{min-width:0;padding:2px;gap:1px;align-content:center}
+body.live-arena #crown-shop .kp-shop-strip button small{font:750 10px/1.1 system-ui;color:#ffe6aa;white-space:nowrap;font-variant-numeric:tabular-nums}
+body.live-arena #crown-shop .kp-shop-strip button[data-affordable=false] small{color:#ffb5b2}
+body.live-arena #crown-shop .kp-shop-strip button .item-art{width:27px;height:27px}
+body.live-arena #crown-shop .kp-shop-feature p{min-height:2.5em;line-height:1.25;text-wrap:balance}
+@media(min-height:681px){
+ body.live-arena #crown-shop .kp-shop-feature-art{width:clamp(84px,13vh,115px);height:clamp(84px,13vh,115px)}
+}
+@media(max-height:680px) and (min-width:360px){
+ body.live-arena #crown-shop .kp-shop-feature{grid-template-columns:56px minmax(0,1fr)}
+ body.live-arena #crown-shop .kp-shop-feature-art{width:56px;height:56px;max-width:56px;max-height:56px}
+}

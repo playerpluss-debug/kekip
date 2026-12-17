@@ -59,6 +59,19 @@ const tracks = {
     neck: [0, 0.23, -0.25, 0.15, 0],
   },
 };
+// Ease into anticipation and out of recovery, keeping the two contact keys fixed.
+export function clipTime(t) {
+  t = Math.max(0, Math.min(1, t));
+  if (t < 0.26) {
+    const u = t / 0.26;
+    return 0.26 * u * u * (2 - u);
+  }
+  if (t > 0.74) {
+    const u = (1 - t) / 0.26;
+    return 1 - 0.26 * u * u * (2 - u);
+  }
+  return t;
+}
 export function stunts(T, model) {
   const clips = new Map(),
     active = [],
@@ -80,7 +93,7 @@ export function stunts(T, model) {
       if (!Object.hasOwn(tracks, c?.clip) || !Number.isFinite(c.progress)) return;
       for (const row of clips.get(c.clip) ?? bind(c.clip)) {
         row.base.copy(row.bone.quaternion);
-        row.bone.quaternion.multiply(q.fromArray(row.curve.evaluate(c.progress)));
+        row.bone.quaternion.multiply(q.fromArray(row.curve.evaluate(clipTime(c.progress))));
         active.push(row);
       }
     },
@@ -116,4 +129,24 @@ export function castMotion(id, u, recipient, blocked, damage) {
     brace: 0,
     twist: 0,
   };
+}
+
+// Sample the existing eyelid clips on impact. No edits to face meshes or cosmetics.
+export function reactionTime(character, elapsed, pose, gesture) {
+  if (gesture?.kind === 'cheer') return 0;
+  if (!pose) return elapsed;
+  const contact = pose.clip === 'flinch' || pose.clip === 'roll' || pose.clip === 'slip';
+  const guard = pose.clip === 'guard';
+  const t = pose.progress;
+  const shut = contact
+    ? Math.sin(Math.PI * Math.min(1, t / 0.48))
+    : guard
+      ? Math.sin(Math.PI * Math.max(0, Math.min(1, (t - 0.35) / 0.34)))
+      : pose.action === 'sad'
+        ? 0.56 * pose.force
+        : pose.action === 'tumble'
+          ? pose.force
+          : 0;
+  if (!(shut > 1e-6)) return elapsed;
+  return character === 'golge' ? 1.2 + 0.16 * shut : 3.7 + 0.14 * shut;
 }

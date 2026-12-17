@@ -194,7 +194,7 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
   if(hit){const b=r.buttons[r.last.button];heading=Math.atan2(b.x-px,b.z-pz)}
   const reaction=animateReveal&&state.connected?(winner?'winner':atStage&&r.phase==='reveal'&&reveal>=680?r.last.kind:null):null,age=winner?elapsed:reveal-680,weight=reaction?Math.max(0,Math.sin(Math.PI*Math.min(1,age/(winner?1600:900)))):0;const bounce=!reduced&&(reaction==='safe'||reaction==='winner')?.36*weight:0;
   poses.set(p.slot,{x:px,z:pz,heading,zone});pawn.position.set(px,.18+bounce,pz);const actor=getActor?.(p.slot);pawn.rotation.set(reduced?0:reaction==='red'||reaction==='timeout'?.13*weight:0,actor?0:heading,0);
-  if(reaction==='red')impactFx.contact(p.slot,pawn,weight);
+  if(reaction==='red'||reaction==='winner'||reaction==='safe')impactFx.contact(p.slot,pawn,weight,null,reaction);
   if(actor){reactions.restore(p.slot);fitting.fit(p.slot,pawn,actor);actor.update({dt,mode:moving?'walk':'idle',heading,speed:moving?5:0,choreography:!reduced&&reaction==='red'?{action:'shock',clip:['flinch','guard','slip'][r.last.button%3],progress:Math.min(1,age/900),force:weight,pitch:-.35*weight,lean:.3*Math.sin(age*.017)*weight,brace:weight,recoil:.34*weight,lift:r.last.button%3===0?.56*weight:0}:!reduced&&reaction==='timeout'?{action:'sad',force:weight}:null});
    if(hit&&!reduced&&animateReveal&&reveal<680){buttons[r.last.button].cap.getWorldPosition(reachTarget);reachTarget.y+=.10;const weight=Math.sin(Math.PI*Math.min(1,reveal/680));if(actor.reach?.(reachTarget,weight))host.dataset.reachSlot=String(p.slot);}
    else if(reaction&&reactions.apply(p.slot,actor,reaction,reduced?weight*.5:weight,heading)){host.dataset.reactionSlot=String(p.slot);host.dataset.reactionKind=reaction;}

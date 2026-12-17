@@ -10,7 +10,26 @@ const {createBalanceGame}=require('./arena-world-balance');
 const {createIceGame}=require('./arena-world-ice');
 function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflexEnabled=false,reflexOptions={},reflexAutoAdvance=false,resultHoldMs=7000,colorEnabled=false,colorOptions={},lengthEnabled=false,lengthOptions={},timingEnabled=false,timingOptions={},luckEnabled=false,luckOptions={},glassEnabled=false,glassOptions={},balanceEnabled=false,balanceOptions={},iceEnabled=false,iceOptions={},miniGameOrder=null,namespace='/arena-world-lab',names={},onCloseSocket=null,openingEnabled=false,requireMiniReady=false,gateNow=Date.now,chatEnabled=false,canChat=async()=>true,onFinished=()=>{}}){
  if(!match||typeof authorize!=='function')throw Error('Trusted match and authorization required');
- const ns=io.of(namespace),connections=new Map();let reflex=null,color=null,length=null,timing=null,luck=null,glass=null,balance=null,ice=null,reflexRound=0,resultSince=null,intro=null;const chatAt=new Map();const enabled=[...(reflexEnabled?['reflex']:[]),...(colorEnabled?['color']:[]),...(lengthEnabled?['length']:[]),...(timingEnabled?['timing']:[]),...(luckEnabled?['luck']:[]),...(glassEnabled?['glass']:[]),...(balanceEnabled?['balance']:[]),...(iceEnabled?['ice']:[])];const order=miniGameOrder??enabled;if(!Array.isArray(order)||(enabled.length&&!order.length)||order.some(k=>!enabled.includes(k)))throw Error('Invalid minigame order');const reflexNow=reflexOptions.now??Date.now;if(reflexAutoAdvance&&(!enabled.length||enabled.some(k=>typeof match[({reflex:'completeReflex',color:'completeColor',length:'completeLength',timing:'completeTiming',luck:'completeLuck',glass:'completeGlass',balance:'completeBalance',ice:'completeIce'})[k]]!=='function')||!Number.isFinite(resultHoldMs)||resultHoldMs<0))throw Error('Invalid minigame loop');
+ const ns=io.of(namespace),connections=new Map(),chatAt=new Map();
+ let active=null,reflexRound=0,resultSince=null,intro=null;
+ // Trusted constructors, allowed input verbs and finish handlers share one registry.
+ // Each engine still validates its own sequence numbers, phase and payload.
+ const halls=new Map([
+  ['reflex',createReflex,reflexEnabled,reflexOptions,['press'],'accepted'],
+  ['color',createColorGame,colorEnabled,colorOptions,['choose'],'accepted'],
+  ['length',createLengthGame,lengthEnabled,lengthOptions,['choose'],'accepted'],
+  ['timing',createTimingGame,timingEnabled,timingOptions,['press'],'private'],
+  ['luck',createLuckGame,luckEnabled,luckOptions,['move','choose']],
+  ['glass',createGlassGame,glassEnabled,glassOptions,['input']],
+  ['balance',createBalanceGame,balanceEnabled,balanceOptions,['input']],
+  ['ice',createIceGame,iceEnabled,iceOptions,['input']]
+ ].map(([kind,create,on,options,verbs,policy])=>[kind,{
+  kind,create,on,options,verbs,policy,finish:'complete'+kind[0].toUpperCase()+kind.slice(1)
+ }]));
+ const emptyHalls=Object.fromEntries([...halls.keys()].map(k=>[k,null]));
+ const enabled=[...halls.keys()].filter(k=>halls.get(k).on),order=miniGameOrder??enabled;
+ if(!Array.isArray(order)||(enabled.length&&!order.length)||order.some(k=>!enabled.includes(k)))throw Error('Invalid minigame order');
+ if(reflexAutoAdvance&&(!enabled.length||enabled.some(k=>typeof match[halls.get(k).finish]!=='function')||!Number.isFinite(resultHoldMs)||resultHoldMs<0))throw Error('Invalid minigame loop');
  // Appearance comes only from the trusted match creator, never socket payloads.
  const roster=new Map(match.snapshot().players.map(p=>{const raw=appearances[p.slot];if(!raw||!['gece','golge'].includes(raw.character))return [p.slot,null];const copy=JSON.stringify({character:raw.character,saved:raw.saved===true,look:raw.look??null,preview:raw.preview??null});if(copy.length>16384)throw Error('Appearance snapshot too large');return [p.slot,JSON.parse(copy)];}));
  // One clock per match. Slow or absent clients cannot hold a room indefinitely.
@@ -20,7 +39,13 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
  let finishedNotified=false;
  let opening=openingEnabled?{deadline:gateNow()+32000,start:null,duration:4200+expected*1050}:null;
  const info=()=>match.phaseInfo?.()??match.snapshot();
- const stateFor=(s,state=match.snapshot())=>{const packet={...state,streamSequence:++streamSequence,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],expiresAt:intro.expiresAt,launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,reflex:reflex?{...reflex.snapshot(),autoAdvance:reflexAutoAdvance,round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,color:color?{...color.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,length:length?{...length.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,timing:timing?{...timing.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,luck:luck?{...luck.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,glass:glass?{...glass.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,balance:balance?{...balance.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,ice:ice?{...ice.snapshot(),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy}:null,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};
+ const stateFor=(s,state=match.snapshot())=>{const packet={...state,streamSequence:++streamSequence,opening:opening?{...opening,loaded:loaded.size}:null,intro:intro?{kind:intro.kind,round:intro.round,ready:[...intro.ready],expiresAt:intro.expiresAt,launchAt:intro.launchAt,offlineGraceUntil:intro.offlineGraceUntil,serverTime:gateNow()}:null,...emptyHalls,you:s.data.boardSeat.slot,players:state.players.map(p=>({...p,name:typeof names[p.slot]==='string'?names[p.slot].slice(0,40):undefined,appearance:roster.get(p.slot)}))};
+  if(active){
+   const {kind,game}=active;
+   // Never reuse a private puzzle snapshot across seats, including reconnects.
+   packet[kind]={...game.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy};
+   if(kind==='reflex')packet[kind].autoAdvance=reflexAutoAdvance;
+  }
   if(state.economy?.branching){
    for(const kind of enabled){
     const game=packet[kind];
@@ -44,7 +69,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   for(const s of connections.values())if(s.connected)s.emit('board:state',stateFor(s,shared));
  };
  ns.use(async(s,next)=>{try{const seat=await authorize(s);if(!seat||typeof seat.id!=='string'||!Number.isInteger(seat.slot))return next(Error('UNAUTHORIZED'));s.data.boardSeat=seat;next();}catch{next(Error('UNAUTHORIZED'));}});
- const clearSeatInput=slot=>{for(const game of [luck,glass,balance,ice])game?.clearInput(slot)};
+ const clearSeatInput=slot=>active?.game.clearInput?.(slot);
  ns.on('connection',s=>{
   const seat=s.data.boardSeat,old=connections.get(seat.id);
   // Replace stale socket before disconnect, preserving authoritative seat.
@@ -95,14 +120,20 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
    const before=info().revision,result=match.propertyAction(seat.id,request);
    ack(result);if(info().revision!==before)broadcast();
   });
-  s.on('board:reflex-press',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!reflex||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const result=reflex.press(seat.slot,request);ack(result);if(result.ok)broadcast();});
-  s.on('board:color-choose',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!color||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const result=color.choose(seat.slot,request);ack(result);if(result.ok)broadcast();});
-  s.on('board:length-choose',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!length||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const result=length.choose(seat.slot,request);ack(result);if(result.ok)broadcast();});
-  s.on('board:timing-press',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!timing||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=timing.snapshot().revision,result=timing.press(seat.slot,request);ack(result);if(result.ok){if(timing.snapshot().revision!==before)broadcast();else send(s);}});
-  for(const [event,method] of [['board:luck-move','move'],['board:luck-choose','choose']])s.on(event,(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!luck||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=luck.snapshot().revision,result=luck[method](seat.slot,request);ack(result);if(luck.snapshot().revision!==before)broadcast();});
-  s.on('board:glass-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!glass||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=glass.snapshot().revision,result=glass.input(seat.slot,request);ack(result);if(glass.snapshot().revision!==before)broadcast();});
-  s.on('board:balance-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!balance||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=balance.snapshot().revision,result=balance.input(seat.slot,request);ack(result);if(balance.snapshot().revision!==before)broadcast();});
-  s.on('board:ice-input',(request,ack)=>{if(typeof ack!=='function')return;if(connections.get(seat.id)!==s||!ice||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});const before=ice.snapshot().revision,result=ice.input(seat.slot,request);ack(result);if(ice.snapshot().revision!==before)broadcast();});
+  for(const spec of halls.values())for(const verb of spec.verbs){
+   s.on('board:'+spec.kind+'-'+verb,(request,ack)=>{
+    if(typeof ack!=='function')return;
+    if(connections.get(seat.id)!==s||active?.kind!==spec.kind||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});
+    const {game}=active;
+    const before=spec.policy==='accepted'?null:game.snapshot().revision;
+    const result=game[verb](seat.slot,request);
+    ack(result);
+    if(spec.policy==='accepted'){if(result.ok)broadcast();return;}
+    if(spec.policy==='private'&&!result.ok)return;
+    if(game.snapshot().revision!==before)broadcast();
+    else if(spec.policy==='private')send(s);
+   });
+  }
   s.on('disconnect',()=>{if(connections.get(seat.id)!==s)return;connections.delete(seat.id);clearSeatInput(seat.slot);if(intro){intro.ready.delete(seat.slot);if(gateNow()<intro.expiresAt)intro.launchAt=null;intro.offlineGraceUntil=Math.min(intro.expiresAt,Math.max(intro.offlineGraceUntil,gateNow()+30000));}match.setOnline(seat.id,false);broadcast();});
  });
  const timer=setInterval(()=>{
@@ -122,10 +153,20 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   if(all&&intro.launchAt===null){intro.launchAt=gateNow()+3000;changed=true;}
   if(!all&&intro.launchAt!==null){intro.launchAt=null;changed=true;}
  }
- if(enabled.length&&state.phase==='minigame-pending'&&reflexRound!==state.round&&(!requireMiniReady||intro?.launchAt!=null&&gateNow()>=intro.launchAt)){const kind=order[(state.round-1)%order.length],slots=state.players.map(p=>p.slot);intro=null;reflex=kind==='reflex'?createReflex({...reflexOptions,slots}):null;color=kind==='color'?createColorGame({...colorOptions,slots}):null;length=kind==='length'?createLengthGame({...lengthOptions,slots}):null;timing=kind==='timing'?createTimingGame({...timingOptions,slots}):null;luck=kind==='luck'?createLuckGame({...luckOptions,slots}):null;glass=kind==='glass'?createGlassGame({...glassOptions,slots}):null;balance=kind==='balance'?createBalanceGame({...balanceOptions,slots}):null;ice=kind==='ice'?createIceGame({...iceOptions,slots}):null;reflexRound=state.round;resultSince=null;changed=true;}if((reflex||color||length||timing||luck||glass||balance||ice)&&state.phase!=='minigame-pending'){reflex=null;color=null;length=null;timing=null;luck=null;glass=null;balance=null;ice=null;resultSince=null;changed=true;}if(reflex?.tick()||color?.tick()||length?.tick()||timing?.tick()||luck?.tick()||glass?.tick()||balance?.tick()||ice?.tick())changed=true;
- const mini=reflex||color||length||timing||luck||glass||balance||ice;if(reflexAutoAdvance&&mini?.snapshot().phase==='results'){
-  const clock=ice?(iceOptions.now??Date.now):balance?(balanceOptions.now??Date.now):glass?(glassOptions.now??Date.now):luck?(luckOptions.now??Date.now):timing?(timingOptions.now??Date.now):length?(lengthOptions.now??Date.now):color?(colorOptions.now??Date.now):reflexNow;resultSince??=clock();
-  if(clock()-resultSince>=resultHoldMs&&(ice?match.completeIce(reflexRound,ice.result()):balance?match.completeBalance(reflexRound,balance.result()):glass?match.completeGlass(reflexRound,glass.result()):luck?match.completeLuck(reflexRound,luck.result()):timing?match.completeTiming(reflexRound,timing.result()):length?match.completeLength(reflexRound,length.result()):color?match.completeColor(reflexRound,color.result()):match.completeReflex(reflexRound,reflex.snapshot().ranking))){reflex=null;color=null;length=null;timing=null;luck=null;glass=null;balance=null;ice=null;resultSince=null;changed=true;}
+ if(enabled.length&&state.phase==='minigame-pending'&&reflexRound!==state.round&&(!requireMiniReady||intro?.launchAt!=null&&gateNow()>=intro.launchAt)){
+  const spec=halls.get(order[(state.round-1)%order.length]);
+  const game=spec.create({...spec.options,slots:state.players.map(p=>p.slot)});
+  active={kind:spec.kind,game,clock:spec.options.now??Date.now,finish:spec.finish};
+  intro=null;reflexRound=state.round;resultSince=null;changed=true;
+ }
+ if(active&&state.phase!=='minigame-pending'){active=null;resultSince=null;changed=true;}
+ if(active?.game.tick())changed=true;
+ if(reflexAutoAdvance&&active&&active.game.snapshot().phase==='results'){
+  const {clock,finish,game,kind}=active;
+  resultSince??=clock();
+  if(clock()-resultSince>=resultHoldMs&&match[finish](reflexRound,kind==='reflex'?game.snapshot().ranking:game.result())){
+   active=null;resultSince=null;changed=true;
+  }
  }
  if(changed)broadcast();
  if(!finishedNotified&&info().phase==='finished'){finishedNotified=true;onFinished();}

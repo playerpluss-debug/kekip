@@ -91,7 +91,8 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   });
   const fit=forkCameraBounds(includeCrown?[...routePoints,...crownPoints]:[from,...near],camera.aspect,camera.fov);if(!fit)return;
   controls.maxDistance=Math.max(saved?.maxDistance??260,fit.distance*1.08);camera.far=Math.max(saved?.far??400,controls.maxDistance+fit.radius+30);camera.updateProjectionMatrix();
-  const center=new T.Vector3(fit.x,fit.y,fit.z),eye=new T.Vector3(fit.x-direction.x*fit.distance*.43,fit.y+fit.distance*.903,fit.z-direction.z*fit.distance*.43);
+  const slope=includeCrown?.43:camera.aspect<.85?.56:.65;
+  const center=new T.Vector3(fit.x,fit.y,fit.z),eye=new T.Vector3(fit.x-direction.x*fit.distance*slope,fit.y+fit.distance*Math.sqrt(1-slope*slope),fit.z-direction.z*fit.distance*slope);
   glide={at:performance.now(),from:camera.position.clone(),base:controls.target.clone(),center,eye};
   if(still){camera.position.copy(eye);controls.target.copy(center);controls.update();glide=null}
   crownButton.setAttribute('aria-pressed',String(includeCrown));routeButton.setAttribute('aria-pressed',String(!includeCrown));

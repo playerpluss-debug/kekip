@@ -23,8 +23,9 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
  const root=document.createElement('section');root.className='kp-live-hud';root.hidden=true;root.setAttribute('aria-label','Oyun göstergeleri');document.body.append(root);
  const el=(tag,text,parent,cls)=>{const n=document.createElement(tag);n.textContent=text??'';if(cls)n.className=cls;parent.append(n);return n};
  const button=(text,fn,parent,cls,disabled=false)=>{const b=el('button',text,parent,cls);b.type='button';b.disabled=disabled;b.onclick=fn;return b};
+ const health=new Map();
  let selected=null,context='',pending=false,ticket=0,latest=null,lastKey=null,guideOpen=false;
- function hide(){root.hidden=true;root.dataset.aim='';root.replaceChildren();selected=null;latest=null;context='';lastKey=null;pending=false;ticket++;guideOpen=false;document.body.classList.remove('kp-hud-mode');}
+ function hide(){health.clear();root.hidden=true;root.dataset.aim='';root.replaceChildren();selected=null;latest=null;context='';lastKey=null;pending=false;ticket++;guideOpen=false;document.body.classList.remove('kp-hud-mode');}
  function update(s,shopping=false,force=false){
   const h=liveHudState(s);if(!h){hide();return;}
   const {e,p,mine,responding,canUse,atStop}=h;
@@ -59,6 +60,11 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
     stop.title='Durak '+location;
    }el('small',q.crowns+'  ·  '+q.cash+' KA',text,'kp-crown-count');el('small',seat.dataset.offline==='true'?'Çevrimdışı':'♥ '+(q.hp??100)+(q.shield?' ⬡':q.protected?' ✧':''),text,'kp-health');
    const hp=Math.max(0,Math.min(100,q.hp??100));
+   const before=health.get(q.slot);
+   if(before!==undefined&&before!==hp)seat.dataset.change=hp<before?'hurt':'heal';
+   health.set(q.slot,hp);
+   seat.dataset.guard=q.protected?'spawn':q.shield?'shield':'';
+   seat.setAttribute('aria-label',who(q.slot)+', '+q.crowns+' taç, '+q.cash+' KA, '+hp+' can'+(q.protected?', doğuş koruması':q.shield?', kalkan':''));
    const meter=el('i','',text.lastElementChild,'kp-vital-track');
    meter.setAttribute('aria-hidden','true');
    meter.style.setProperty('--remaining',hp+'%');

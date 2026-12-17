@@ -17,7 +17,7 @@ export function colorReviewLabel(a){const pick=Number.isInteger(a.choice)&&a.cho
 export function createColorHall(T,{host,choose,getPawn,getActor}){
  let animateSet;const scene=new T.Scene();scene.background=new T.Color('#18353e');scene.fog=new T.FogExp2('#18353e',.018);
  const camera=new T.PerspectiveCamera(40,1,.1,120);camera.position.set(0,14,25);camera.lookAt(0,2,-1);const light=new T.DirectionalLight(0xf7f5e9,2.3);light.position.set(3,12,8);scene.add(light,new T.HemisphereLight(0xe3f5f1,0x304c59,2));
- const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,24),materials=new Map(),stations=new Map(),borrowed=new Map();
+ const cube=new T.BoxGeometry(),cyl=new T.CylinderGeometry(1,1,1,6),materials=new Map(),stations=new Map(),borrowed=new Map();
  const mat=c=>{if(!materials.has(c))materials.set(c,new T.MeshStandardMaterial({color:c,roughness:.7}));return materials.get(c);};
  function mesh(parent,geo,c,x,y,z,w,h,d){const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);m.scale.set(w,h,d);parent.add(m);return m;}
  const box=(p,c,x,y,z,w,h,d)=>mesh(p,cube,c,x,y,z,w,h,d);

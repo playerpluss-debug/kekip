@@ -136,7 +136,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
      el('span',quote.missing?quote.missing+' KA eksik'+(quote.full?' · Çanta dolu':''):quote.full?'Dolu · Değiştirmek istediğin kartı seç':'Alınca kalan: '+quote.remaining+' KA',card).className='kp-card-quote';
      const nextCard=button('›',()=>change(1),false,browse);nextCard.className='kp-shop-arrow';nextCard.setAttribute('aria-label','Sonraki kart');
      shopGrid=el('div','',shopHost);shopGrid.className='kp-shop-strip';
-     catalog.forEach((q,i)=>{const b=button('',()=>{shopSelection=i;shopKey=null;update(s,true)},false,shopGrid);b.dataset.selected=String(i===shopSelection);b.dataset.affordable=String((!full||e.branching)&&p.cash>=q.price);b.dataset.rarity=q.rarity;b.setAttribute('aria-label',q.name+' · '+q.price+' KA');b.setAttribute('aria-pressed',String(i===shopSelection));decorateItem(b,q);el('small',String(i+1),b);});
+     catalog.forEach((q,i)=>{const b=button('',()=>{shopSelection=i;shopKey=null;update(s,true)},false,shopGrid);b.dataset.selected=String(i===shopSelection);b.dataset.affordable=String((!full||e.branching)&&p.cash>=q.price);b.dataset.rarity=q.rarity;b.setAttribute('aria-label',q.name+' · '+q.price+' KA');b.setAttribute('aria-pressed',String(i===shopSelection));b.title=q.name+' · '+q.info;decorateItem(b,q);el('small',q.price+' KA',b);});
      if(full&&e.branching){
       const replace=el('div','',shopHost);replace.className='kp-replace';
       p.items.forEach((old,i)=>button(catalog[old].name+' → '+item.name,()=>act('shop',{item:item.id,replace:i,previous:old}),p.cash<item.price,replace));

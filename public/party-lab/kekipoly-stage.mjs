@@ -1,3 +1,4 @@
+import {buildHallSet} from './crown-hall-sets.mjs';
 // All geometry is authored here. Hardware instancing keeps the scenery in a few draws.
 export const palettes={
  reflex:['#171f30','#c7ab86','#ffe2ad'],color:['#18353e','#9ec7c2','#e2eae3'],
@@ -120,7 +121,7 @@ export function decorate(T,scene,kind){
    box(gold,side*6.35,3.72,-5.2,.12,6.84,.2);
    for(const y of [1,6.5])box(c,side*6.74,y,-5.2,.95,.36,.3,0,0,side*.25);
   }else if(kind==='color'){
-   for(let k=0;k<3;k++)gem(['#6bded9','#cd92de','#ffe09e'][k],side*(4.9+k*.69),3.9,-5.32,.43,1.4-.27*k,.45,0,.5,side*.1);
+   box('#b2dacc',side*3.81,3.7,-5.68,.11,7.13,.19);
   }else if(kind==='timing'){
    for(let j=0;j<7;j++)box(gold,side*(6.6+j*.49),1.1,-5.2,.27,1.2+j*.4,.33);
   }else if(kind==='glass'){
@@ -187,18 +188,12 @@ export function decorate(T,scene,kind){
   if(kind==='reflex'){
    for(let j=0;j<9;j++){
     const x=sign*(5.8+.33*j);
-    box('#bf874a',x,3.35,-5.98,.19,5.8,.2,0,0,sign*.12);
     box(gold,x,.06,-1+j*.85,.08,.028,1.25);
    }
   }else if(kind==='length'){
    for(let j=0;j<21;j++){
     box(j%5?c:gold,sign*5.32,.53+j*.265,-5.16,j%5?.2:.52,.046,.08);
     box('#54799b',sign*(j*.45),.026,1,.016,.016,12);
-   }
-  }else if(kind==='color'){
-   for(let j=0;j<8;j++){
-    const a=j*Math.PI/4;
-    gem('#508d89',sign*(4.28+.63*Math.cos(a)),3.4+.97*Math.sin(a),-5.03,.18,.38,.14,0,0,a);
    }
   }else if(kind==='timing'){
    for(const size of [1.3,1.65])rings.push([gold,sign*6,3.2,-4.9,size,size,size]);
@@ -230,6 +225,7 @@ export function decorate(T,scene,kind){
    }
   }
  }
+ buildHallSet(kind,{box,gem,rings,c,gold});
  // Separate silhouettes and motion rhythms for each hall.
  const tempo={reflex:2.6,color:1.1,length:.75,timing:Math.PI,luck:1.9,glass:.65,balance:1.35,ice:1.65}[kind];
  const systems=[];

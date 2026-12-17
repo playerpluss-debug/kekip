@@ -69,6 +69,8 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
   signalCtx.font='900 100px system-ui';if(phase==='green'){
    signalCtx.beginPath();signalCtx.moveTo(341,90);signalCtx.lineTo(375,122);signalCtx.lineTo(429,53);
    signalCtx.lineCap=signalCtx.lineJoin='round';signalCtx.lineWidth=17;signalCtx.strokeStyle='#20182f';signalCtx.stroke();
+  }else if(cue.symbol==='Ⅱ'){
+   for(const x of [348,400])signalCtx.fillRect(x,50,21,81);
   }else signalCtx.fillText(cue.symbol,384,91);
   signalCtx.font='900 66px system-ui';signalCtx.fillText(cue.label,384,204);signalTex.needsUpdate=true;
  }
@@ -110,7 +112,7 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
  arenaBatch.computeBoundingSphere();scene.add(arenaBatch);
  const style=createHallStyle(T,scene,{kind:'reflex'});
  for(let slot=0;slot<8;slot++){const group=new T.Group(),x=(slot%4-1.5)*4,z=slot<4?-.9:3.5;group.position.set(x,0,z);scene.add(group);
-  mesh(group,cylinder,'#21172d',0,.13,0,1.53,.25,1.53);mesh(group,cylinder,ownerColors[slot],0,.25,0,1.47,.10,1.47,.25);mesh(group,cylinder,'#544363',0,.315,0,1.31,.07,1.31);
+  mesh(group,cube,'#21172d',0,.13,0,3.21,.25,3.21);mesh(group,cylinder,ownerColors[slot],0,.25,0,1.47,.10,1.47,.25);mesh(group,cylinder,'#544363',0,.315,0,1.31,.07,1.31);
   style.console(group,ownerColors[slot]);
   mesh(group,cylinder,'#35203e',0,1.24,-.66,.38,.15,.38);const cap=mesh(group,cylinder,ownerColors[slot],0,1.4,-.66,.32,.18,.32,.35);
   // Independent cap material: feedback must not recolor another station or console.

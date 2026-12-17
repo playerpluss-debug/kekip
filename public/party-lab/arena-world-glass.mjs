@@ -148,7 +148,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
    const blend=1-Math.exp(-dt*20),dx=p.x-old.x,dz=p.z-old.z,x=Math.abs(dx)<.01?p.x:old.x+dx*blend,z=Math.abs(dz)<.01?p.z:old.z+dz*blend,y=Math.abs(p.y-old.y)<.01?p.y:old.y+(p.y-old.y)*blend;
    const airAt=!p.grounded&&p.status==='racing'?(old.airAt??t):null,landAt=p.grounded&&p.status==='racing'?(old.grounded===false?t:old.landAt):null;
    poses.set(p.slot,{x,y,z,status:p.status,grounded:p.grounded,airAt,landAt});pawn.position.set(x,y+.02,z);pawn.visible=y>-7.5;const actor=getActor?.(p.slot),moving=p.status==='racing'&&p.grounded&&(p.speed??(Math.hypot(dx,dz)>.045?4.6:0))>.12,mode=moving?((p.speed??4.6)>5.1?'run':'walk'):'idle';
-   if(landAt!=null)impactFx.contact(p.slot,pawn,Math.max(0,1-(t-landAt)/320));
+   if(landAt!=null)impactFx.contact(p.slot,pawn,Math.max(0,1-(t-landAt)/390));
    const airborne=p.status==='racing'&&!p.grounded,falling=p.status==='falling',tilt=falling?Math.min(.5,Math.max(0,-y*.10)):airborne?-.10:0;pawn.rotation.set(Math.cos(p.heading)*tilt,actor?0:p.heading,-Math.sin(p.heading)*tilt);if(actor){fitting.fit(p.slot,pawn,actor);const air=falling?{kind:'fall',progress:Math.min(1,-y/4)}:airborne?{kind:'jump',progress:p.jumpProgress??Math.min(1,Math.max(0,(t-airAt)/820))}:landAt!==null&&landAt!==undefined&&t-landAt<180?{kind:'land',progress:(t-landAt)/180}:null;actor.update({dt,mode,heading:p.heading,speed:moving?(p.speed??4.6):0,air,choreography:{brace:stillCamera?0:airborne?.72:landAt?.68*Math.max(0,1-(t-landAt)/260):0}});if(p.slot===state.you)host.dataset.pose=air?.kind??mode;}
   }
   renderer.getSize(size);const aspect=size.x/Math.max(1,size.y),mobile=aspect<.85,pose=poses.get(me.slot)??me;
