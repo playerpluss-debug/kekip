@@ -324,3 +324,66 @@ body.live-arena #crown-shop[data-stocked=true] .kp-shop-strip button .item-art{w
  body.live-arena .crown-shop[data-live=true][data-stocked=true]>.kp-shop-strip{gap:4px}
  body.live-arena #crown-shop[data-stocked=true] .kp-shop-strip button .item-art{width:25px;height:25px}
 }
+
+/* Arena match controls: a single stable dock that the camera measures.
+   The original stimulus remains in the world and is never recoloured. */
+body.live-arena.reflex-active :is(#color-panel,#length-panel,#timing-panel):not([data-phase=results]):not([data-phase=review]):not([hidden]){
+ inset:auto auto max(10px,env(safe-area-inset-bottom)) 50%;
+ transform:translateX(-50%);width:min(540px,calc(100vw - 24px));max-height:min(42dvh,250px);
+ display:grid;grid-template-columns:minmax(0,1fr);gap:6px;padding:10px 14px;
+ border:1px solid color-mix(in srgb,var(--hall) 42%,#2b2946);
+ border-radius:16px;background:linear-gradient(145deg,var(--hall-bg),#141323f5);
+ box-shadow:0 10px 34px #05071777;text-align:left;align-content:center;
+ font-variant-numeric:tabular-nums;
+}
+body.live-arena.reflex-active #color-panel:not([data-phase=results]):has(.color-grid):not([hidden]){
+ grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto auto 1fr;
+ width:min(430px,calc(100vw - 24px));
+}
+body.live-arena.reflex-active #color-panel:not([data-phase=results]) h2{
+ display:block;max-width:none;font-size:15px;line-height:1.22;letter-spacing:.04em;
+}
+body.live-arena.reflex-active #color-panel:not([data-phase=results]) p{display:block;font-size:12px;line-height:1.35;margin:0;color:#d2e7ea}
+body.live-arena.reflex-active #color-panel:not([data-phase=results]) .color-timer{font-size:20px;line-height:1.1;color:var(--hall)}
+body.live-arena.reflex-active #color-panel:not([data-phase=results]) .color-progress{display:flex;gap:3px;flex-wrap:wrap}
+body.live-arena.reflex-active #color-panel .color-grid{grid-column:2;grid-row:1 / span 4;display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));width:clamp(140px,23dvh,174px);max-width:none;gap:4px;align-self:center}
+body.live-arena.reflex-active #color-panel .color-cell{width:100%;height:auto;aspect-ratio:1;min-height:44px;min-width:44px;border-radius:8px;box-shadow:inset 0 0 0 1px #ffffff50}
+body.live-arena.reflex-active #color-panel .color-cell::after{content:attr(data-key);font-size:10px;background:#151323a0;color:white;padding:1px 4px;border-radius:4px}
+body.live-arena.reflex-active #color-panel .color-cell:focus-visible{outline:2px solid white;outline-offset:-3px}
+body.live-arena.reflex-active #length-panel:not([data-phase=results]){grid-template-columns:minmax(0,1fr) auto}
+body.live-arena.reflex-active #length-panel:not([data-phase=results]) :is(.length-heading,.length-hint,.length-progress){display:block;margin:0}
+body.live-arena.reflex-active #length-panel:not([data-phase=results]) .length-heading h2{font-size:16px}
+body.live-arena.reflex-active #length-panel:not([data-phase=results]) .length-progress{display:flex;justify-content:flex-end;grid-row:1;grid-column:2}
+body.live-arena.reflex-active #length-panel:not([data-phase=results]) .length-hint{grid-column:1/-1;color:#cdddeb;font-size:12px;line-height:1.35}
+body.live-arena.reflex-active #length-panel:not([data-phase=results]) :is(.length-options,.length-clock,.length-wait,.length-ready){grid-column:1/-1;width:100%;max-width:none}
+body.live-arena.reflex-active #length-panel .length-option{min-height:44px;border:1px solid #9ac5e45c;border-radius:8px}
+body.live-arena.reflex-active #timing-panel:not([data-phase=results]):not([data-phase=review]){grid-template-columns:1fr auto;width:min(430px,calc(100vw - 24px))}
+body.live-arena.reflex-active #timing-panel:not([data-phase=results]) .length-hint{font-size:13px;line-height:1.3}
+body.live-arena.reflex-active #timing-panel .timing-press{grid-column:2;grid-row:1/span 3;min-height:52px;align-self:center}
+body.live-arena.reflex-active #timing-panel .timing-note{grid-column:1;font-size:11px}
+body.live-arena.reflex-active :is(#color-panel,#length-panel,#timing-panel,#luck-panel,#glass-panel,#balance-panel,#ice-panel,#reflex-panel) button:is(:hover,:active){transform:none;scale:1;translate:none}
+body.live-arena.reflex-active #reflex-panel:not([data-phase=results]) .reflex-info{border-radius:14px;border:1px solid #e2be8a65;background:#182333eb;box-shadow:0 10px 28px #05091966}
+body.live-arena.reflex-active #reflex-panel #reflex-press{border-radius:12px;box-shadow:inset 0 -4px #1d172c55,0 5px 14px #06091d60}
+body.live-arena.reflex-active #glass-panel[data-phase=race] .glass-lanes{
+ position:absolute;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+ display:flex;gap:6px;padding:6px;border:1px solid #9adbea55;background:#16283fea;
+ border-radius:13px;pointer-events:auto;z-index:4;
+}
+body.live-arena.reflex-active #glass-panel .glass-lane{min-height:44px;min-width:70px;padding:4px 8px;border-radius:8px;background:#264960;color:#e3f5ff;border:1px solid #7abed28a;font-weight:800;font-size:12px}
+body.live-arena.reflex-active #glass-panel .glass-lane:disabled{opacity:.45}
+body.live-arena.reflex-active #glass-panel[data-phase=race] .glass-note{bottom:76px}
+body.live-arena.reflex-active :is(#balance-panel,#ice-panel) :is(.glass-actions button,.ice-push){border-radius:12px;border:1px solid #e7d4af50}
+@media(pointer:coarse),(max-width:650px),(max-aspect-ratio:17/20){
+ body.live-arena.reflex-active #glass-panel[data-phase=race] .glass-lanes{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 98px)}
+ body.live-arena.reflex-active #glass-panel[data-phase=race] .glass-note{display:none}
+}
+@media(max-height:480px) and (min-aspect-ratio:13/10){
+ body.live-arena.reflex-active :is(#color-panel,#length-panel,#timing-panel):not([data-phase=results]):not([data-phase=review]):not([hidden]){
+  inset:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) auto auto;
+  transform:none;width:min(250px,38vw);max-height:calc(100dvh - 16px);padding:8px;
+ }
+ body.live-arena.reflex-active #color-panel:not([data-phase=results]):has(.color-grid):not([hidden]){grid-template-columns:1fr;width:min(220px,38vw);grid-template-rows:auto}
+ body.live-arena.reflex-active #color-panel .color-grid{grid-column:1;grid-row:auto;justify-self:center;width:140px}
+ body.live-arena.reflex-active #color-panel:not([data-phase=results]) h2{font-size:13px}
+ body.live-arena.reflex-active #length-panel:not([data-phase=results]) .length-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

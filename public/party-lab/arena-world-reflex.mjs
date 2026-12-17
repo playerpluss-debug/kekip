@@ -1,9 +1,9 @@
-import {hallAction} from './crown-hall-action.mjs';
+import {hallAction} from './crown-hall-action.mjs?v=atelier2';
 import {seatName} from './crown-names.mjs';
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=midnight1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=atelier2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=midnight1';
-import {createHallCamera} from './arena-world-hall-camera.mjs?v=midnight1';
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=atelier2';
 // Separate lightweight 3D competition hall; no second WebGL context.
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function reflexCue(phase){
@@ -151,7 +151,7 @@ export function createReflexHall(T,{host,press,getPawn,getActor}){
   if(canvas!==renderer.domElement){canvas?.removeEventListener?.('pointerdown',worldPress);canvas=renderer.domElement;canvas?.addEventListener?.('pointerdown',worldPress);}
   let swing=0;
   for(const p of state.reflex.players){const station=stations.get(p.slot),pawn=getPawn?.(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,position:pawn.position.clone(),rotation:pawn.rotation.clone()});station.group.add(pawn);}
-   if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);}let weight=0;if(presses.has(p.slot)){let motion=presses.get(p.slot);if(motion===null){motion={last:t,elapsed:0};
+   if(pawn){pawn.position.set(0,.35,.12);impactFx.ground(p.slot,pawn,.315);pawn.rotation.set(0,Math.PI,0);}let weight=0;if(presses.has(p.slot)){let motion=presses.get(p.slot);if(motion===null){motion={last:t,elapsed:0};
     if(p.status==='hit')impactFx.launch(p.slot,station.cap,strikePoint);presses.set(p.slot,motion);}motion.elapsed+=Math.min(100,Math.max(0,t-motion.last));motion.last=t;weight=reflexPressWeight(motion.elapsed);if(motion.elapsed>=520)presses.delete(p.slot);}swing=Math.max(swing,weight);station.cap.position.y=1.4-.13*weight;const actor=getActor?.(p.slot);if(actor){fitting.fit(p.slot,pawn,actor);station.cap.getWorldPosition(target);target.y+=.09;const reached=actor.reach(target,weight);if(weight>.2&&reached)host.dataset.reachSlot=String(p.slot);}}
   strikers.forEach((arm,i)=>arm.rotation.z=(i?1:-1)*(.16-.85*swing));
   host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.reflex.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'reflex'))(performance.now());impactFx.draw();renderer.render(scene,activeCamera);return true;

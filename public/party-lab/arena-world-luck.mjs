@@ -1,8 +1,8 @@
-import {hallAction} from './crown-hall-action.mjs';
+import {hallAction} from './crown-hall-action.mjs?v=atelier2';
 import {seatName} from './crown-names.mjs';
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=midnight1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=atelier2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
-import {fitPortraitFrame} from './arena-world-hall-camera.mjs?v=midnight1';
+import {fitPortraitFrame,measuredHallViewport} from './arena-world-hall-camera.mjs?v=atelier2';
 import {createLuckReactions,createLuckVisualClock} from './arena-world-luck-reactions.mjs?v=2';
 import {createLuckAudio} from './arena-world-luck-audio.mjs?v=18';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
@@ -193,16 +193,16 @@ export function createLuckHall(T,{host,move,choose,getPawn,getActor}){
   const hit=atStage&&r.phase==='reveal'&&r.last?.button!=null;
   if(hit){const b=r.buttons[r.last.button];heading=Math.atan2(b.x-px,b.z-pz)}
   const reaction=animateReveal&&state.connected?(winner?'winner':atStage&&r.phase==='reveal'&&reveal>=680?r.last.kind:null):null,age=winner?elapsed:reveal-680,weight=reaction?Math.max(0,Math.sin(Math.PI*Math.min(1,age/(winner?1600:900)))):0;const bounce=!reduced&&(reaction==='safe'||reaction==='winner')?.36*weight:0;
-  poses.set(p.slot,{x:px,z:pz,heading,zone});pawn.position.set(px,.18+bounce,pz);const actor=getActor?.(p.slot);pawn.rotation.set(reduced?0:reaction==='red'||reaction==='timeout'?.13*weight:0,actor?0:heading,0);
+  poses.set(p.slot,{x:px,z:pz,heading,zone});pawn.position.set(px,.18+bounce,pz);impactFx.ground(p.slot,pawn,.175);const actor=getActor?.(p.slot);pawn.rotation.set(reduced?0:reaction==='red'||reaction==='timeout'?.13*weight:0,actor?0:heading,0);
   if(reaction==='red'||reaction==='winner'||reaction==='safe')impactFx.contact(p.slot,pawn,weight,null,reaction);
   if(actor){reactions.restore(p.slot);fitting.fit(p.slot,pawn,actor);actor.update({dt,mode:moving?'walk':'idle',heading,speed:moving?5:0,choreography:!reduced&&reaction==='red'?{action:'shock',clip:['flinch','guard','slip'][r.last.button%3],progress:Math.min(1,age/900),force:weight,pitch:-.35*weight,lean:.3*Math.sin(age*.017)*weight,brace:weight,recoil:.34*weight,lift:r.last.button%3===0?.56*weight:0}:!reduced&&reaction==='timeout'?{action:'sad',force:weight}:null});
    if(hit&&!reduced&&animateReveal&&reveal<680){buttons[r.last.button].cap.getWorldPosition(reachTarget);reachTarget.y+=.10;const weight=Math.sin(Math.PI*Math.min(1,reveal/680));if(actor.reach?.(reachTarget,weight))host.dataset.reachSlot=String(p.slot);}
    else if(reaction&&reactions.apply(p.slot,actor,reaction,reduced?weight*.5:weight,heading)){host.dataset.reactionSlot=String(p.slot);host.dataset.reactionKind=reaction;}
   }}
  renderer.getSize(size);const w=size.x,h=Math.max(1,size.y),rect=renderer.domElement.getBoundingClientRect(),panel=host.getBoundingClientRect(),mobile=w/h<.85;
- const right=mobile?w:Math.max(w*.48,Math.min(w,(panel.left-rect.left)*w/Math.max(1,rect.width))),bottom=mobile?Math.max(h*.40,Math.min(h,(panel.top-rect.top)*h/Math.max(1,rect.height))):h;
+ const safe=measuredHallViewport(renderer,host,'luck',w,h);
  const half=spectators.length?8.85:7.1;
- const ck=[w,h,half,Math.round(right),Math.round(bottom)].join(':');if(ck!==cameraKey){cameraKey=ck;const points=[];for(const xx of [-half,half])for(const yy of [0,5.15])for(const zz of [-6.1,7.85]){const v=new T.Vector3(xx,yy,zz).applyMatrix4(portrait.matrixWorldInverse);points.push({x:v.x,y:v.y})}Object.assign(portrait,fitPortraitFrame(points,{width:w,height:h,top:Math.min(76,h*.2),bottom,left:0,right,padding:8}));portrait.updateProjectionMatrix()}
+ const ck=[w,h,half,Math.round(safe.left),Math.round(safe.top),Math.round(safe.right),Math.round(safe.bottom)].join(':');if(ck!==cameraKey){cameraKey=ck;const points=[];for(const xx of [-half,half])for(const yy of [0,5.15])for(const zz of [-6.1,7.85]){const v=new T.Vector3(xx,yy,zz).applyMatrix4(portrait.matrixWorldInverse);points.push({x:v.x,y:v.y})}Object.assign(portrait,fitPortraitFrame(points,{width:w,height:h,...safe,padding:8}));portrait.updateProjectionMatrix()}
  host.dataset.cameraMode=mobile?'portrait':'desktop';(animateSet??=decorate(T,scene,'luck'))(performance.now());impactFx.draw();renderer.render(scene,portrait);return true}
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'luck'))(performance.now());return scene

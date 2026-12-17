@@ -1,9 +1,9 @@
-import {hallAction,reliefFaces} from './crown-hall-action.mjs';
+import {hallAction,reliefFaces} from './crown-hall-action.mjs?v=atelier2';
 import {seatName} from './crown-names.mjs';
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=midnight1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=atelier2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=midnight1';
-import {createHallCamera} from './arena-world-hall-camera.mjs?v=midnight1';
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=atelier2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // The display draws four 450 x 63 rows at x=75 and y=72+i*64.
 export function lengthChoiceAtUV(u,v){
@@ -79,7 +79,7 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  batch.computeBoundingSphere();scene.add(batch);
  const style=createHallStyle(T,scene,{kind:'length'});
  for(let slot=0;slot<8;slot++){const g=new T.Group();g.position.set((slot%4-1.5)*4,0,slot<4?-.65:3.5);scene.add(g);mesh(g,cube,'#112f48',0,.13,0,3.22,.25,2.56);mesh(g,cube,ownerColors[slot],0,.27,0,3.06,.06,2.42);style.console(g,ownerColors[slot]);style.answerKey(g,ownerColors[slot]);g.userData.answerKey.material=g.userData.answerKey.material.clone();stations.set(slot,g);}
- const fitting=createHallAvatarFitting(T),hallCamera=createHallCamera(T,{desktop:camera,host,kind:'color',stations,screenBounds:[[-5.6,.4,-5.72],[5.6,.4,-5.72],[-5.6,7.1,-5.72],[5.6,7.1,-5.72]]});
+ const fitting=createHallAvatarFitting(T),hallCamera=createHallCamera(T,{desktop:camera,host,kind:'length',stations,screenBounds:[[-5.6,.4,-5.72],[5.6,.4,-5.72],[-5.6,7.1,-5.72],[5.6,7.1,-5.72]]});
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  let state=null,key='',busy=false,received=0,epoch=0,roundId=null,wasConnected=false,requestNo=0,phaseDuration=2000,renderCanvas=null,activeCamera=null;
  const answerBaseline=new Map();
@@ -137,9 +137,9 @@ export function createLengthHall(T,{host,choose,getPawn,getActor}){
  const status=host.querySelector('.length-status');if(status){const count=r.players.filter(p=>p.answered).length;status.textContent=r.phase==='lit'?count+' / '+r.players.length+' oyuncu cevapladı':r.players.length+' oyuncu hazır';}
  }
  const impactFx=hallAction(T,scene,'length');
- function render(renderer,t=performance.now()){impactFx.begin();if(!state?.length)return false;host.dataset.dock="bottom";activeCamera=hallCamera.frame(renderer,state.players);if(renderCanvas!==renderer.domElement){renderCanvas?.removeEventListener?.('pointerdown',pick);renderCanvas=renderer.domElement;renderCanvas?.addEventListener?.('pointerdown',pick);}const r=state.length,timer=host.querySelector('.length-timer');if(timer&&r.endsAt!==null){const left=lengthRemaining(r,received,performance.now()),duration=phaseDuration;timer.textContent=(left/1000).toFixed(1)+' sn';const fill=host.querySelector('.length-clock-rail i');if(fill)fill.style.transform='scaleX('+Math.min(1,left/duration)+')';if(left<=0&&['preview','lit'].includes(r.phase)){const target=host.querySelector('.length-target'),grid=host.querySelector('.length-options');if(target)target.style.visibility='hidden';if(grid){grid.style.visibility='hidden';for(const b of grid.querySelectorAll('button'))b.disabled=true;}paint('SÜRE DOLDU',null,'expired',r);}}
+ function render(renderer,t=performance.now()){impactFx.begin();if(!state?.length)return false;activeCamera=hallCamera.frame(renderer,state.players);if(renderCanvas!==renderer.domElement){renderCanvas?.removeEventListener?.('pointerdown',pick);renderCanvas=renderer.domElement;renderCanvas?.addEventListener?.('pointerdown',pick);}const r=state.length,timer=host.querySelector('.length-timer');if(timer&&r.endsAt!==null){const left=lengthRemaining(r,received,performance.now()),duration=phaseDuration;timer.textContent=(left/1000).toFixed(1)+' sn';const fill=host.querySelector('.length-clock-rail i');if(fill)fill.style.transform='scaleX('+Math.min(1,left/duration)+')';if(left<=0&&['preview','lit'].includes(r.phase)){const target=host.querySelector('.length-target'),grid=host.querySelector('.length-options');if(target)target.style.visibility='hidden';if(grid){grid.style.visibility='hidden';for(const b of grid.querySelectorAll('button'))b.disabled=true;}paint('SÜRE DOLDU',null,'expired',r);}}
 
- for(const p of r.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));const cap=g.userData.answerKey;cap.material.emissiveIntensity=p.answered?.65:.23;style.respond(g,getActor?.(p.slot),r.id+':'+epoch,Number(state.connected&&!reduced&&p.answered&&!answerBaseline.get(p.slot)));}}
+ for(const p of r.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);impactFx.ground(p.slot,pawn,.315);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));const cap=g.userData.answerKey;cap.material.emissiveIntensity=p.answered?.65:.23;style.respond(g,getActor?.(p.slot),r.id+':'+epoch,Number(state.connected&&!reduced&&p.answered&&!answerBaseline.get(p.slot)));}}
  for(const rack of racks)rack.visible=screenReady&&r.phase==='lit';beams.show(screenReady&&r.phase==='lit',r.id);
  host.dataset.avatarCount=String(r.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'length'))(performance.now());impactFx.draw();renderer.render(scene,activeCamera);return true;}
  return {update,render,preview(){

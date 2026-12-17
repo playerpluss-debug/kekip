@@ -6,6 +6,22 @@ export function hallAction(T,scene,kind){
  const shards=new T.InstancedMesh(geom,ink,96),dummy=new T.Object3D(),at=new T.Vector3(),tint=new T.Color();
  shards.frustumCulled=false;shards.visible=false;scene.add(shards);
  const hits=new Map(),colors={reflex:'#ffda7f',length:'#72eaff',color:'#fff3bb',timing:'#ffc879',ice:'#adfaff',balance:'#ffb25f',glass:'#91dfff',luck:'#ff7b95'};
+ // Contact shadows give the avatars weight on stationary stations and
+ // moving floors without relying on the main board's shadow-map budget.
+ const size=48,pixels=new Uint8Array(size*size*4);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const r=Math.hypot((x+.5-size/2)/(size/2),(y+.5-size/2)/(size/2)),i=4*(y*size+x);
+  pixels[i]=pixels[i+1]=pixels[i+2]=15;pixels[i+3]=Math.round(115*Math.max(0,1-r*r)**2);
+ }
+ const shadowTexture=new T.DataTexture(pixels,size,size,T.RGBAFormat);
+ shadowTexture.minFilter=shadowTexture.magFilter=T.LinearFilter;shadowTexture.needsUpdate=true;
+ const shadowGeo=new T.PlaneGeometry(1.65,1.25),shadowMat=new T.MeshBasicMaterial({map:shadowTexture,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ const shadows=Array.from({length:8},()=>{const m=new T.Mesh(shadowGeo,shadowMat);m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=1;return m});
+ function ground(slot,pawn,y,show=true){
+  const m=shadows[slot];if(!m||!pawn?.parent||!show||!pawn.visible)return;
+  if(m.parent!==pawn.parent)pawn.parent.add(m);m.position.set(pawn.position.x,y,pawn.position.z);m.visible=true;
+ }
+ function resetShadows(){for(const m of shadows){m.visible=false;m.removeFromParent();}}
  function contact(slot,object,power,endpoint,reaction){
   if(still||!object||!(power>0))return;
   object.getWorldPosition(at);
@@ -38,7 +54,7 @@ export function hallAction(T,scene,kind){
   shards.visible=shards.count>0;
   if(shards.visible){shards.instanceMatrix.needsUpdate=true;shards.instanceColor.needsUpdate=true}
  }
- return {contact,launch,draw,begin(){shards.count=0},reset(){hits.clear();shards.visible=false},dispose(){hits.clear();shards.removeFromParent();shards.dispose();geom.dispose();ink.dispose()}};
+ return {contact,launch,draw,ground,begin(){shards.count=0;for(const m of shadows)m.visible=false},reset(){hits.clear();shards.visible=false;resetShadows()},dispose(){hits.clear();resetShadows();shadowGeo.dispose();shadowMat.dispose();shadowTexture.dispose();shards.removeFromParent();shards.dispose();geom.dispose();ink.dispose()}};
 }
 
 // Split a single authoritative image into independently framed pieces without

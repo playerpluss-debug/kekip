@@ -1,9 +1,9 @@
-import {hallAction} from './crown-hall-action.mjs';
+import {hallAction} from './crown-hall-action.mjs?v=atelier2';
 import {seatName} from './crown-names.mjs';
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=midnight1';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=atelier2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=midnight1';
-import {createHallCamera} from './arena-world-hall-camera.mjs?v=midnight1';
+import {createHallCamera} from './arena-world-hall-camera.mjs?v=atelier2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // No moving clock, live counter, flashing light or opponent response animation.
 export function timingCanPress(s,busy=false){return !!(s?.connected&&s.timing?.phase==='active'&&!s.timing.answered&&!busy);}
@@ -110,7 +110,7 @@ export function createTimingHall(T,{host,press,getPawn,getActor}){
  if(r.phase==='results'){host.append(el('small','TOPLAM MUTLAK SAPMA · DÜŞÜK OLAN KAZANIR','timing-caption'));const table=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const rank=r.ranking.findIndex(q=>q.totalErrorMs===p.totalErrorMs)+1,row=el('div',null,'length-result-row'+(rank===1?' winner':'')+(p.slot===s.you?' own':''));const who=el('div',null,'length-who');who.append(el('b',rank+'.'),el('span',p.slot===s.you?'Sen':seatName(state,p.slot)));row.append(who,el('strong',p.totalErrorMs+' ms'));if(r.previewRewards)row.append(el('span','+'+(p.answered>0?((r.prizes??[60,45,30,15])[i]||0):0)+' KA','length-reward'));table.append(row)}host.append(table);for(const [i,a] of (r.attempts??[]).entries())host.append(review(a,i+1));host.append(el('small','Ana haritaya dönüş hazırlanıyor…','length-return'))}
  }
  const impactFx=hallAction(T,scene,'timing');
- function render(renderer,t=performance.now()){impactFx.begin();if(!state?.timing)return false;host.dataset.dock="bottom";const r=state.timing;
+ function render(renderer,t=performance.now()){impactFx.begin();if(!state?.timing)return false;const r=state.timing;
  for(const [i,arm] of pointers.entries()){
   const ms=i?r.review?.elapsedMs:r.review?.targetMs;
   arm.visible=r.phase==='review'&&Number.isFinite(ms);
@@ -122,7 +122,7 @@ export function createTimingHall(T,{host,press,getPawn,getActor}){
   arm.rotation.z=-Math.PI*2*ms/10000*ease;
   arm.scale.setScalar(1+.052*Math.sin(v*Math.PI));
  }
- const activeCamera=hallCamera.frame(renderer,state.players);if(renderCanvas!==renderer.domElement){renderCanvas?.removeEventListener?.('pointerdown',worldPress);renderCanvas=renderer.domElement;renderCanvas?.addEventListener?.('pointerdown',worldPress);}for(const [slot,g] of stations){const pawn=getPawn?.(slot);if(pawn&&!borrowed.has(slot)){borrowed.set(slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn)}if(pawn){pawn.position.set(0,.35,.12);pawn.rotation.set(0,Math.PI,0);fitting.fit(slot,pawn,getActor?.(slot));if(state.you===slot&&r.answered&&!answeredBaseline&&r.phase==='active'){
+ const activeCamera=hallCamera.frame(renderer,state.players);if(renderCanvas!==renderer.domElement){renderCanvas?.removeEventListener?.('pointerdown',worldPress);renderCanvas=renderer.domElement;renderCanvas?.addEventListener?.('pointerdown',worldPress);}for(const [slot,g] of stations){const pawn=getPawn?.(slot);if(pawn&&!borrowed.has(slot)){borrowed.set(slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn)}if(pawn){pawn.position.set(0,.35,.12);impactFx.ground(slot,pawn,.315);pawn.rotation.set(0,Math.PI,0);fitting.fit(slot,pawn,getActor?.(slot));if(state.you===slot&&r.answered&&!answeredBaseline&&r.phase==='active'){
   if(g.userData.scored!==r.id+':'+r.question){
    g.userData.scored=r.id+':'+r.question;impactFx.launch(slot,g.userData.answerKey,screen.position);
   }

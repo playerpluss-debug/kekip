@@ -1,7 +1,7 @@
-import {hallAction} from './crown-hall-action.mjs';
+import {hallAction} from './crown-hall-action.mjs?v=atelier2';
 import {seatName} from './crown-names.mjs';
 import {landingTransition} from './crown-hall-transitions.mjs?v=1';
-import {decorate} from './kekipoly-stage.mjs?v=midnight1';
+import {decorate} from './kekipoly-stage.mjs?v=atelier2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createIceEffects} from './arena-world-ice-effects.mjs?v=77';
 import {createIceAudio} from './arena-world-ice-audio.mjs?v=midnight1';
@@ -124,7 +124,7 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
    // A short event must still be visible after a slow frame or a delayed snapshot.
    const newPush=state.connected&&!!prior&&Number.isFinite(p.pushAt)&&p.pushAt!==old.seenPushAt;
    const pushStart=!state.connected?null:newPush?(r.serverTime>=p.pushAt&&r.serverTime-p.pushAt<=450?t:null):(old.pushStart??null);
-   const landing=landingTransition(prior,p,t);poses.set(p.slot,{x,y,z,fallAt,seenPushAt:p.pushAt,pushStart,grounded:p.grounded,status:p.status,landAt:landing.landAt});pawn.position.set(x,fallY+.025,z);pawn.visible=fallY>-8;
+   const landing=landingTransition(prior,p,t);poses.set(p.slot,{x,y,z,fallAt,seenPushAt:p.pushAt,pushStart,grounded:p.grounded,status:p.status,landAt:landing.landAt});pawn.position.set(x,fallY+.025,z);pawn.visible=fallY>-8;impactFx.ground(p.slot,pawn,.025,p.grounded&&p.status==='active');
    const moving=!falling&&p.grounded&&p.speed>.2,heading=p.heading,velocityHeading=Math.atan2(p.vx,p.vz),alignment=(Math.sin(heading)*p.vx+Math.cos(heading)*p.vz)/Math.max(.001,p.speed),sliding=moving&&p.speed>1.25&&alignment<.55,mode=moving&&!sliding?(p.speed>4.8?'run':'walk'):'idle';
    const pushAge=pushStart===null?Infinity:Math.max(0,t-pushStart),pushing=!falling&&p.grounded&&pushAge<390,pushWeight=pushing?Math.sin(Math.PI*Math.min(1,(pushAge+35)/425)):0;
    const skid=skids[p.slot];skid.visible=state.connected&&!reduced&&moving&&p.speed>1.7&&Math.hypot(x,z)<r.radius-.2;skid.position.set(x,0,z);skid.rotation.y=Math.atan2(p.vx,p.vz);skid.scale.set(1,1,Math.min(1.8,.55+p.speed*.12));

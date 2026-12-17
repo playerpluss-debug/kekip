@@ -7,14 +7,14 @@ import {direct} from './kekipoly-director.mjs?v=showtime1';
 import {kingdom} from './kekipoly-stage.mjs?v=midnight1';
 import {createBoardOcclusion,meshOccluder} from './arena-world-occlusion.mjs?v=1';
 import {mountBoardSocial} from './arena-world-social.mjs?v=midnight1';
-import {createIceHall} from './arena-world-ice.mjs?v=midnight1';
-import {createBalanceHall} from './arena-world-balance.mjs?v=midnight1';
-import {createGlassHall} from './arena-world-glass.mjs?v=midnight1';
-import {createLuckHall} from './arena-world-luck.mjs?v=midnight1';
-import {createTimingHall} from './arena-world-timing.mjs?v=midnight1';
-import {createLengthHall} from './arena-world-length.mjs?v=midnight1';
-import {createColorHall} from './arena-world-color.mjs?v=midnight1';
-import {createReflexHall} from './arena-world-reflex.mjs?v=midnight1';
+import {createIceHall} from './arena-world-ice.mjs?v=atelier2';
+import {createBalanceHall} from './arena-world-balance.mjs?v=atelier2';
+import {createGlassHall} from './arena-world-glass.mjs?v=atelier2';
+import {createLuckHall} from './arena-world-luck.mjs?v=atelier2';
+import {createTimingHall} from './arena-world-timing.mjs?v=atelier2';
+import {createLengthHall} from './arena-world-length.mjs?v=atelier2';
+import {createColorHall} from './arena-world-color.mjs?v=atelier2';
+import {createReflexHall} from './arena-world-reflex.mjs?v=atelier2';
 import {crownUI,colors,zone,zones} from './crown-ui.mjs?v=clearboard1';
 import {drawCrownTile} from './crown-tile-art.mjs?v=1';
 import {raceStage} from './crown-stage.mjs?v=showtime1';
@@ -230,7 +230,11 @@ function adaptShadows(delta){
   autoScale={...autoScale,slow:23,fast:0};
  }
  delta=Math.min(250,delta);
- const cap=Math.min(devicePixelRatio,pixelCap),next=adaptiveScale(autoScale,delta,cap);
+ // Static puzzle halls spend their spare frame budget on crisp edges.
+ const snap=network.stats,staticHall=!!(snap.reflex||snap.color||snap.length||snap.timing);
+ const cap=Math.min(devicePixelRatio,staticHall?Math.max(1.5,pixelCap):pixelCap);
+ const bounded=autoScale.scale>cap?{...autoScale,scale:cap,fast:0,slow:0}:autoScale;
+ const next=adaptiveScale(bounded,delta,cap);
  if(next.scale!==autoScale.scale){renderer.setPixelRatio(next.scale);audit.pixelRatio=renderer.getPixelRatio();}
  autoScale=next;
  if(renderer.shadowMap.enabled){

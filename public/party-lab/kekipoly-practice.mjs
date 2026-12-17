@@ -2,7 +2,7 @@ import * as T from 'three';
 import {frameBudget} from './crown-frame-budget.mjs?v=58';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as engines from './kekipoly-practice-engines.mjs?v=midnight1';
-import {loadBoardActor} from './arena-world-actor.mjs?v=midnight1';
+import {loadBoardActor} from './arena-world-actor.mjs?v=showtime1';
 
 // The opponent consumes only its public snapshot, including revealed glass.
 function opponent(kind,game){
@@ -45,7 +45,7 @@ function opponent(kind,game){
  };
 }
 export async function train(kind,view,host){
- const module=await import('./arena-world-'+kind+'.mjs?v=midnight1');
+ const module=await import('./arena-world-'+kind+'.mjs?v=atelier2');
  const create=module['create'+kind[0].toUpperCase()+kind.slice(1)+'Hall'];
  const renderer=new T.WebGLRenderer({antialias:true});
  view.append(renderer.domElement);

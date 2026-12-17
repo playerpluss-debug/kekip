@@ -75,13 +75,26 @@ export function kingdom(T,scene,nodes,scenery){
   dust((i,a)=>{const p=scenery.treeSpots[i%scenery.treeSpots.length];if(p)a.setXYZ(i,p.x+Math.sin(i+t*.45),.45+((t*.4+i*.817)%2.6),p.z+.7*Math.cos(i+t))});
  };
 }
+// A small authored SRGB gradient is shared by all mini-game backgrounds.
+// No images loaded from external services; it never overlays gameplay signals.
+export function hallBackdrop(T,kind){
+ const base=palettes[kind][0],rgb=[1,3,5].map(i=>parseInt(base.slice(i,i+2),16)),w=64,h=128,data=new Uint8Array(w*h*4);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  const u=x/(w-1),v=y/(h-1),center=1-Math.min(1,Math.hypot((u-.5)*1.65,(v-.62)*1.12));
+  const gain=.53+.58*center+.12*v,offset=(y*w+x)*4;
+  for(let c=0;c<3;c++)data[offset+c]=Math.round(Math.max(0,Math.min(255,rgb[c]*gain+9*center)));
+  data[offset+3]=255;
+ }
+ const tex=new T.DataTexture(data,w,h,T.RGBAFormat);tex.colorSpace=T.SRGBColorSpace;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearFilter;tex.needsUpdate=true;return tex;
+}
 export function decorate(T,scene,kind){
  const offset=scene.children.length;
  const [bg,c,gold]=palettes[kind],rows=[],marks=[],rings=[];
- scene.background.set(bg);if(scene.fog)scene.fog.color.set(bg);
+ const originalBackground=scene.background;const backdrop=hallBackdrop(T,kind);scene.background=backdrop;if(scene.fog)scene.fog.color.set(bg);
  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const profile=hallAtmosphereProfile(kind);
- const light=new T.PointLight(c,profile.intensity,profile.range,2);light.position.set(-5,6,-5);scene.add(light);
+ const light=new T.PointLight(profile.staticCue?'#f4e8db':c,profile.intensity*.72,profile.range,2);light.position.set(-5,6,-5);scene.add(light);
+ const rim=new T.DirectionalLight(profile.staticCue?'#e7efff':c,.44);rim.position.set(5,6,-8);scene.add(rim);
  const box=(...r)=>rows.push(r),gem=(...r)=>marks.push(r);
  if(kind==='glass'){
   // Suspended bridge, hanging lanterns at each row and a lit finish arch.
@@ -109,7 +122,7 @@ export function decorate(T,scene,kind){
    box(i%5?c:gold,s*9,.15+i*.23,-6,i%5?.45:1.1,.07,.14);if(i%5===0)gem(gold,s*9.86,.15+i*.23,-6,.12,.12,.12);
   }
  }else if(kind==='color'){
-  for(let i=0;i<15;i++)box(['#4980b9','#8767b6','#c06897','#409593'][i%4],(i-7)*1.6,1,-10,1.45,4+Math.cos(i)*2,.45,0,.1,.07);
+  for(let i=0;i<15;i++)box(['#4f6674','#66677a','#746578','#527777'][i%4],(i-7)*1.6,1,-10,1.45,4+Math.cos(i)*2,.45,0,.1,.07);
  }else{
   for(let i=0;i<17;i++){const x=(i-8)*1.3;box('#543459',x,1.2,-9,.77,4,.8);gem(gold,x,3.7,-9,.22,.42,.22)}
   for(const x of [-9,9])rings.push([c,x,3,-6,2.3,2.3,2.3]);
@@ -236,16 +249,16 @@ export function decorate(T,scene,kind){
  const props=scene.children.slice(offset);
  animate.dispose=()=>{
   for(const o of props){o.removeFromParent();o.geometry?.dispose();o.material?.dispose();o.dispose?.()}
-  props.length=0;
+  props.length=0;scene.background=originalBackground;backdrop.dispose();
  };
  return animate;
  function animate(ms){
   if(last!==null&&(still||profile.staticCue||ms-last<profile.interval))return;last=ms;
   // A still sample is identical regardless of the timestamp at first render.
-  const t=still||profile.staticCue?0:ms*.001;light.intensity=profile.intensity;
+  const t=still||profile.staticCue?0:ms*.001;light.intensity=profile.intensity*.72;
   light.position.x=-5;
-  if(kind==='balance')systems.at(-1).rotation.y=t*.22;
-  if(kind==='ice')systems[0].rotation.y=t*.028;
+  if(kind==='balance')systems.at(-1).rotation.y=t*.12;
+  if(kind==='ice')systems[0].rotation.y=t*.012;
   if(kind==='luck')systems[0].position.y=.16*Math.sin(t*tempo);
   if(kind==='glass')systems[1].position.y=.12*Math.sin(t*tempo);
   particles?.((i,a)=>{const angle=i*2.4+t*.08,r=10+i%5,f=(i*.317+t*.12)%1;

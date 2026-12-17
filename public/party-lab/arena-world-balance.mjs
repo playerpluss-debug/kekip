@@ -1,7 +1,7 @@
-import {hallAction} from './crown-hall-action.mjs';
+import {hallAction} from './crown-hall-action.mjs?v=atelier2';
 import {seatName} from './crown-names.mjs';
 import {landingTransition} from './crown-hall-transitions.mjs?v=1';
-import {decorate} from './kekipoly-stage.mjs?v=midnight1';
+import {decorate} from './kekipoly-stage.mjs?v=atelier2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=midnight1';
 import {createLuckReactions} from './arena-world-luck-reactions.mjs?v=1';
@@ -138,7 +138,7 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
    // Detach once at the lip: a falling body travels down the world, not with the moving disk.
    let fallOrigin=old.fallOrigin??null;
    if(falling){if(!fallOrigin){disk.updateWorldMatrix(true,false);fallPoint.set(x,0,z);disk.localToWorld(fallPoint);fallOrigin=fallPoint.clone();scene.add(pawn);}const radial=Math.hypot(x,z)||1,drift=reduced?0:Math.min(.85,fallAge*.9);pawn.position.set(fallOrigin.x+x/radial*drift,fallOrigin.y+fallY+.025,fallOrigin.z+z/radial*drift);}
-   else{if(pawn.parent!==disk)disk.add(pawn);pawn.position.set(x,y+.025,z);}
+   else{if(pawn.parent!==disk)disk.add(pawn);pawn.position.set(x,y+.025,z);impactFx.ground(p.slot,pawn,.024,p.grounded);}
    const ring=waves[p.slot],age=p.waveAt==null?Infinity:now-p.waveAt;
    ring.visible=!reduced&&state.connected&&age>=0&&age<420;
    if(ring.visible){

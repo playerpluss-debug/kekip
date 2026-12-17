@@ -7,6 +7,35 @@ export function fitPortraitFrame(points,{width,height,top,bottom,left=0,right=wi
  const centerX=(minX+maxX)/2-((left+right)/width-1)*halfW,centerY=(minY+maxY)/2-(1-(top+bottom)/height)*halfH;
  return {left:centerX-halfW,right:centerX+halfW,bottom:centerY-halfH,top:centerY+halfH};
 }
+// Measure actual overlays rather than guessing from viewport orientation.
+export function hallViewport({width,height,panel=null,clockBottom=0,buttonTop=null,infoBottom=0,phase='lit',kind}){
+ const w=Math.max(1,width),h=Math.max(1,height),clamp=(v,max)=>Math.max(0,Math.min(max,v));
+ let left=0,right=w,top=clamp(clockBottom,Math.min(100,h*.4)),bottom=h;
+ if(phase==='results')return {left,right,top:0,bottom};
+ if(kind==='reflex'){
+  top=Math.max(top,clamp(infoBottom,h));if(buttonTop!=null)bottom=clamp(buttonTop,h);
+ }else if(panel){
+  const p={left:clamp(panel.left,w),right:clamp(panel.right,w),top:clamp(panel.top,h),bottom:clamp(panel.bottom,h)};
+  // Prefer the largest genuinely unobstructed rectangle. Side docks and
+  // compact bottom docks have different geometry even at the same aspect.
+  if(p.right>p.left&&p.bottom>p.top){
+   const candidates=[
+    {left:0,right:p.left,top,bottom:h},{left:p.right,right:w,top,bottom:h},
+    {left:0,right:w,top,bottom:p.top},{left:0,right:w,top:Math.max(top,p.bottom),bottom:h}
+   ].filter(r=>r.right-r.left>=Math.min(100,w*.4)&&r.bottom-r.top>=Math.min(100,h*.4));
+   candidates.sort((a,b)=>(b.right-b.left)*(b.bottom-b.top)-(a.right-a.left)*(a.bottom-a.top));
+   if(candidates.length)return candidates[0];
+  }
+ }
+ if(bottom-top<Math.min(100,h*.4)){top=0;bottom=h;}
+ return {left,right,top,bottom};
+}
+export function measuredHallViewport(renderer,host,kind,width,height){
+ const rect=renderer.domElement.getBoundingClientRect(),sx=width/Math.max(1,rect.width),sy=height/Math.max(1,rect.height);
+ const bounds=el=>{if(!el||el.hidden||!el.getClientRects().length)return null;const r=el.getBoundingClientRect();return {left:(r.left-rect.left)*sx,right:(r.right-rect.left)*sx,top:(r.top-rect.top)*sy,bottom:(r.bottom-rect.top)*sy};};
+ const info=bounds(host.querySelector('.reflex-info')),button=bounds(host.querySelector('#reflex-press')),clock=bounds(document.querySelector('.kp-game-clock:not([hidden])'));
+ return hallViewport({width,height,kind,phase:host.dataset.phase,panel:bounds(host),infoBottom:info?.bottom??0,buttonTop:button?.top??null,clockBottom:clock?.bottom??0});
+}
 export function createHallCamera(T,{desktop,host,kind,stations,screenBounds}){
  const portrait=new T.OrthographicCamera(-1,1,1,-1,.1,120);portrait.position.set(0,kind==="reflex"?19:14,26);portrait.lookAt(0,1,-1);portrait.updateMatrixWorld(true);
  let lastMode=null,lastKey='',points=[],cached;
@@ -17,9 +46,9 @@ export function createHallCamera(T,{desktop,host,kind,stations,screenBounds}){
   for(const [slot,group] of stations){
    const i=slots.indexOf(slot);group.visible=i>=0;if(i<0)continue;
    const row=Math.floor(i/columns),n=Math.min(columns,slots.length-row*columns);
-   const x=(i%columns-(n-1)/2)*(mobile?(kind==='reflex'?4.9:4.2):4);
+   const x=(i%columns-(n-1)/2)*(mobile?(kind==='reflex'?4.4:3.55):3.85);
    const start=mobile&&kind==='reflex'?(slots.length>4?-3.8:-1.6):-.65;
-   group.position.set(x,0,start+row*(mobile?3.18:4.15));
+   group.position.set(x,0,start+row*(mobile?2.85:3.75));
   }
  }
  function sample(){points=[];const add=(x,y,z)=>{v.set(x,y,z).applyMatrix4(portrait.matrixWorldInverse);points.push({x:v.x,y:v.y});};
@@ -32,15 +61,7 @@ export function createHallCamera(T,{desktop,host,kind,stations,screenBounds}){
  portrait.position.set(0,kind==='reflex'?19:mobile?20:14,26);
  portrait.lookAt(0,1,-1);portrait.updateMatrixWorld(true);sample();lastMode=mobile;lastKey='';}
  host.dataset.cameraMode=mobile?'portrait':'desktop';
- const phase=host.dataset.phase,rect=renderer.domElement.getBoundingClientRect(),ratio=h/Math.max(1,rect.height);
- const info=host.querySelector('.reflex-info'),button=host.querySelector('#reflex-press');
- let top=0,bottom=h,left=0,right=w;
- if(phase!=='results'){
-  if(kind==='reflex'){top=info?Math.max(0,(info.getBoundingClientRect().bottom-rect.top)*ratio):0;bottom=button?Math.min(h,(button.getBoundingClientRect().top-rect.top)*ratio):h;}
-  else if(mobile||host.dataset.dock==='bottom'){top=document.body.classList.contains('kp-clock-visible')?Math.min(78,h*.2):12;bottom=Math.min(h,(host.getBoundingClientRect().top-rect.top)*ratio);}else{right=Math.min(w,(host.getBoundingClientRect().left-rect.left)*w/Math.max(1,rect.width));}
- }
- // Keep the stage visible even on extremely short displays.
- if(bottom-top<100){top=0;bottom=h;}if(right-left<100){left=0;right=w;}
+ const {top,bottom,left,right}=measuredHallViewport(renderer,host,kind,w,h);
  const key=[w,h,Math.round(top),Math.round(bottom),Math.round(left),Math.round(right)].join(':');if(key!==lastKey){cached=fitPortraitFrame(points,{width:w,height:h,top,bottom,left,right});Object.assign(portrait,cached);portrait.updateProjectionMatrix();lastKey=key;}
  return portrait;
  }

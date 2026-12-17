@@ -1,3 +1,10 @@
+# KEKIPOLY · Arena Atölyesi · 17 Aralık 2026
+
+- Sekiz salonun dış arka planı için orijinal düşük maliyetli degrade doku, nötr dolgu/kenar ışığı ve oyuncu yere basma gölgesi. Dört hassas bulmaca salonu hareket eden dekor, yeni ışık uyarısı veya ipucu içermez.
+- Refleks, Renk Farkı, Hedef Boyu, Tam Zamanında ve Şans Butonları kamerası ekranın gerçek panel sınırlarını ölçer. Dar ekranda alttan, kısa yatay ekranda yandan kontrol alanı; renk seçenekleri 3x3 sıralı kalır. Dört sabit bulmaca salonu uygun FPS ile daha net piksel oranına çıkabilir. Diğer kalite seçenekleri korunur.
+- Cam Geçit: Sol / Orta / Sağ tuşları (1/2/3), cama doğrudan dokunma ve durağan Boşluk ile en yakın sütuna destekli atlama; hareketli Boşluk mevcut manuel atlama. Sonraki sırayı ve zaman tamponunu sunucu doğrular; gizli güvenli yol, çarpışma, 150 sn ve ödüller değişmedi.
+- 87 hedefli test geçti (sekiz minigame motoru, kamera sınırları, Three.js sahne üretimi ve temizleme, giriş doğrulaması). Yerel Chromium ikili dosyası eksik olduğu için gerçek tarayıcı ekran görüntüsü alınamadı; canlı deploy, fiziksel telefon ve gerçek modellerle görünüm doğrulanmadı. Yeni bağımlılık, ücretli servis, dış görsel ve Render deploy yok.
+
 # KEKIPOLY · Canlı Karakter Performansı · 17 Aralık 2026
 
 - Mevcut karakterlerin iskeletine özgün üç eksenli ek animasyonlar bağlandı. Zar, hız, donma, konum değiştirme, hırsızlık, tılsım, tuzak, kutu, savunma, içme, geri dönüş ve zafer farklı pozlarla okunur. Yaylı Çizme mevcut özel tekme hareketini korur. Animasyon katmanları ters sırayla temizlenir.
