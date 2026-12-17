@@ -24,7 +24,8 @@ const STARTER_IDS=Object.freeze(['bed','lamp','kitchen','fridge','rack','desk','
 const BY_ID=new Map(CATALOG.map(i=>[i.id,i]));
 const SOURCE='home_furniture';
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};
-const enabled=()=>process.env.KEKIP_HOME_SALES_ENABLED==='true';
+// Owner-approved release; explicit false (or an invalid override) still closes sales.
+const enabled=()=> (process.env.KEKIP_HOME_SALES_ENABLED ?? 'true')==='true';
 async function balance(db,id){const q=await db.query('SELECT COALESCE(sum(amount),0) AS balance FROM kekip_coin_ledger WHERE account_id=$1',[id]);return Number(q.rows[0].balance)}
 async function owned(db,id){const q=await db.query("SELECT source_id FROM kekip_coin_ledger WHERE account_id=$1 AND source_kind=$2 AND amount<0 UNION SELECT substring(item_id from 10) AS source_id FROM kekip_cosmetic_inventory WHERE account_id=$1 AND item_id LIKE 'homegift.%'",[id,SOURCE]);return [...new Set(q.rows.map(r=>r.source_id).filter(v=>BY_ID.has(v)))]}
 async function list(db,a,saleEnabled=enabled()){return {username:a.username,saleEnabled,catalog:CATALOG,starter:STARTER_IDS,owned:await owned(db,a.id),balance:await balance(db,a.id)}}

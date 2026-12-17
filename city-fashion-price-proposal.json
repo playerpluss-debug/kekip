@@ -4,7 +4,7 @@
   "salesEnabled": true,
   "notes": [
     "Owner authorized continuation with provisional initial prices on 2026-12-14; future KC price balancing is separate.",
-    "Sales eligibility is limited to these exact product IDs and requires the existing server environment gate KEKIP_CITY_FASHION_SALES_ENABLED=true.",
+    "Sales eligibility is limited to these exact product IDs and is enabled by default after owner approval; the existing environment gate can explicitly disable it.",
     "Existing legacy prices, reward limits, hair dyes and basic clothing colors unchanged by this package.",
     "Six original face options remain free and never purchased.",
     "2026-12-14 owner approved both new collection visuals and continuation to permanent integration. Twelve new provisional prices; existing global sales gate remains required."

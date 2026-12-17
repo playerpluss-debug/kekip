@@ -211,7 +211,7 @@ test('future face offers use the same atomic KC purchase and character entitleme
 });
 
 
-test('configured release has exactly 208 paid offers, six free originals and a fail-closed deployment gate',async()=>{
+test('configured release has exactly 208 paid offers, six free originals and an enabled-by-default deployment gate with explicit shutoff',async()=>{
  const release=require('../city-fashion-price-proposal.json'),offers=await shop.saleCatalog();
  assert.equal(offers.length,214);assert.equal(Object.keys(release.facePrices).length,46);assert.equal(offers.filter(p=>shop.canSell(p,true)).length,208);assert.ok(offers.every(p=>!shop.canSell(p,false)));assert.ok(offers.filter(p=>p.starter).every(p=>p.priceKC===null&&!p.saleEnabled));
  const {proposedFacePrice}=await import('../public/party-lab/avatar-face-price-proposal.mjs');
@@ -221,7 +221,7 @@ test('configured release has exactly 208 paid offers, six free originals and a f
  const open=await shop.list(f.db,account,'golge',{saleEnabled:true});assert.equal(open.saleEnabled,true);assert.equal([...open.catalog,...open.faceCatalog].filter(p=>p.saleEnabled).length,102);
  const got=await shop.buy(f.db,account,order,{saleEnabled:true,reauthorize:async()=>account});assert.equal(got.balance,460);assert.deepEqual(got.faceOwned,[id]);
  await assert.rejects(shop.buy(f.db,account,{...order,id:'avatar.golge.face.iris.default',expectedPrice:0},{saleEnabled:true,reauthorize:async()=>account}),e=>e.status===409);
- const old=process.env.KEKIP_CITY_FASHION_SALES_ENABLED;try{delete process.env.KEKIP_CITY_FASHION_SALES_ENABLED;assert.equal(shop.enabled(),false);process.env.KEKIP_CITY_FASHION_SALES_ENABLED='true';assert.equal(shop.enabled(),true);}finally{if(old===undefined)delete process.env.KEKIP_CITY_FASHION_SALES_ENABLED;else process.env.KEKIP_CITY_FASHION_SALES_ENABLED=old;}
+ const old=process.env.KEKIP_CITY_FASHION_SALES_ENABLED;try{delete process.env.KEKIP_CITY_FASHION_SALES_ENABLED;assert.equal(shop.enabled(),true);process.env.KEKIP_CITY_FASHION_SALES_ENABLED='false';assert.equal(shop.enabled(),false);process.env.KEKIP_CITY_FASHION_SALES_ENABLED='invalid';assert.equal(shop.enabled(),false);process.env.KEKIP_CITY_FASHION_SALES_ENABLED='true';assert.equal(shop.enabled(),true);}finally{if(old===undefined)delete process.env.KEKIP_CITY_FASHION_SALES_ENABLED;else process.env.KEKIP_CITY_FASHION_SALES_ENABLED=old;}
 });
 
 

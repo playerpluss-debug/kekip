@@ -7,3 +7,13 @@ test('all 135 furniture prices are positive, unique IDs; starter catalog separat
 test('same item retries debit only once',async()=>{const db=fake();const first=await buy(db,account,body,opts),second=await buy(db,account,body,opts);assert.equal(first.balance,120);assert.deepEqual(first.owned,['lav-sofa']);assert.equal(second.alreadyOwned,true);assert.equal(db.records().length,1)});
 test('insufficient funds and forged prices never debit',async()=>{const db=fake(100);await assert.rejects(buy(db,account,body,opts),{status:409});await assert.rejects(buy(db,account,{...body,expectedPrice:1},opts),{status:409});assert.equal(db.records().length,0)});
 test('closed sales and changed session never debit',async()=>{const db=fake();await assert.rejects(buy(db,account,body,{...opts,saleEnabled:false}),{status:409});await assert.rejects(buy(db,account,body,{...opts,reauthorize:async()=>({id:'b',username:'test'})}),{status:409});assert.equal(db.records().length,0)});
+
+test('approved furniture sales default to open, while explicit overrides can close them',async()=>{
+ const furniture=require('../home-furniture'),key='KEKIP_HOME_SALES_ENABLED',old=process.env[key];
+ try{
+  delete process.env[key];assert.equal(furniture.enabled(),true);
+  const db=fake();const result=await buy(db,account,body,{reauthorize:async()=>account});assert.equal(result.balance,120);
+  process.env[key]='false';assert.equal(furniture.enabled(),false);await assert.rejects(buy(db,account,body,{reauthorize:async()=>account}),{status:409});
+  process.env[key]='invalid';assert.equal(furniture.enabled(),false);process.env[key]='true';assert.equal(furniture.enabled(),true);
+ }finally{if(old===undefined)delete process.env[key];else process.env[key]=old;}
+});
