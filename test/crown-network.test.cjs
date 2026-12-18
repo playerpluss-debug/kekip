@@ -61,6 +61,18 @@ for(const [size,maxRounds,branching=false] of [[2,5],[2,10],[3,10],[4,10],[6,15]
     }[k]||[k+'-input',{id,seq:1,x:0,z:-1,run:true,jump:k!=='ice',...(k==='ice'?{push:true}:{})}];
     const responses=await Promise.all(players.map(p=>send(p.slot,event,body)));
     for(const r of responses)assert.ok(r.ok,k+' '+JSON.stringify(r));
+    if(k==='fishing'||k==='monster'){
+     const before=clients[0].state[k],slot=before.boss??1,witness=(slot+1)%size;
+     assert.equal((await send(slot,event,body)).ok,false);
+     clients[slot].disconnect();
+     await wait(()=>clients[witness].state.players.find(p=>p.slot===slot).online===false);
+     time+=450;await open(slot);
+     const after=clients[slot].state[k];
+     assert.equal(after.id,before.id);assert.equal(after.endsAt,before.endsAt);
+     assert.equal(after.boss,before.boss);
+     assert.equal((await send(slot,event,body)).ok,false);
+     assert.ok((await send(slot,event,{...body,seq:2,keys:0})).ok);
+    }
    }
    await wait(()=>clients[0].state.lastMiniGame?.round===round,10000);
    assert.equal(clients[0].state.lastMiniGame.kind,k);

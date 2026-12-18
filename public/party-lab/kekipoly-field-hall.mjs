@@ -168,10 +168,11 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   const time=r.serverTime+Math.max(0,Math.min(125,t-received));
   renderer.getSize(size);camera.aspect=size.x/size.y;camera.updateProjectionMatrix();
   const big=me.slot===r.boss,wide=mode!=='play'&&!reduced;
-  const distance=(lake?me.mode==='fight'?18:21:big?28:23)*Math.max(1,.79/camera.aspect)+(wide?6:0);
+  const distance=(lake?me.mode==='fight'?18:21:big?28:23)*Math.max(1,(lake?.73:.69)/camera.aspect)+(wide?6:0);
   goal.set(me.x*(wide?.24:.73),.55,lake?(me.hz!=null&&['aim','wait','fight'].includes(me.mode)?(me.z+me.hz)*.5:me.z-4.4):me.z*.59);
   if(lake&&me.mode==='aim')goal.x+=(me.aim||0)*2.9;
   const blend=zoom?1-Math.exp(-dt*5):1;focus.lerp(goal,blend);zoom+=(distance-zoom)*blend;
+  scene.fog.near=zoom+9;scene.fog.far=zoom+31;
   camera.position.set(focus.x+shake*Math.sin(t),zoom*.79,focus.z+zoom*.64);camera.lookAt(focus);shake*=.76;
   art.animate(r,time,me,reduced);
   for(const p of r.players)player(p,time,dt);

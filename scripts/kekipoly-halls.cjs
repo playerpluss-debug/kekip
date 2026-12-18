@@ -209,9 +209,14 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
   else await practice.waitForSelector('.kf-actions .cool');
   await practice.keyboard.up('Space');
   await practice.screenshot({path:out+'/'+kind+'-practice.png'});
+  const beforeResize=await practice.evaluate(()=>window.kekipolyPracticeAudit.frames);
   await practice.setViewportSize({width:390,height:844});
   await practice.locator('.kf-actions button').nth(1).tap();
-  await practice.waitForFunction(()=>window.kekipolyPracticeAudit?.performance?.calls>0);
+  await practice.waitForFunction(before=>{
+   const a=window.kekipolyPracticeAudit;
+   return a.viewport==='390x844'&&a.frames>=before+4&&a.performance?.calls>0
+  },beforeResize);
+  await practice.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await practice.screenshot({path:out+'/'+kind+'-practice-mobile.png'});
   const audit=await practice.evaluate(()=>window.kekipolyPracticeAudit);
   console.log('Practice QA',kind,JSON.stringify(audit),audio.size,'sample requests');

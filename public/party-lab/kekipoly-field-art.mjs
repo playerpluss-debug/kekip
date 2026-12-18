@@ -258,7 +258,8 @@ export function fieldArt(T,lake){
   }
  }
  function animate(r,time,focus,reduce){
-  const u=reduce?0:time*.001;
+  // Epoch seconds exceed shader float precision and flatten surface detail.
+  const u=reduce?0:(time-r.startsAt)*.001;
   for(const o of ripples)if(o.visible){
    const f=Math.max(0,(time-o.userData.t)/570);
    o.visible=f<1&&!reduce;o.scale.setScalar(.16+f*(lake?2.5:o.userData.type==='wave'?9.8:4))

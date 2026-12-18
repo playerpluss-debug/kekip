@@ -56,7 +56,15 @@ export async function train(kind,view,host){
  let scale={scale:cap(),slow:0,fast:0},hall=null,budget=null,raf=0,closed=false;
  const abort=new AbortController(),monitor=frameMonitor();
  const audit=window.kekipolyPracticeAudit={kind,pixelRatio:scale.scale};
+ // A canvas resize clears its drawing buffer. Commit it together with the next
+ // permitted GPU frame, even if a previous frame is still waiting on a fence.
+ let pendingResize=false;
  function resize(){
+  if(hall&&['fishing','monster'].includes(kind)){pendingResize=true;return}
+  applySize()
+ }
+ function applySize(){
+  pendingResize=false;
   if(scale.scale>cap())scale={scale:cap(),slow:0,fast:0};
   renderer.setPixelRatio(scale.scale);audit.pixelRatio=scale.scale;renderer.setSize(innerWidth,innerHeight);
  }
@@ -105,6 +113,7 @@ export async function train(kind,view,host){
   if(closed)return;
   if(document.hidden){prev=null;longFrames=0;monitor.reset();raf=requestAnimationFrame(paint);return;}
   if(!budget.ready(t)){monitor.skip();raf=requestAnimationFrame(paint);return}
+  if(pendingResize){applySize();monitor.reset();prev=null}
   const cpuStart=performance.now(),delta=prev===null?0:t-prev;
   longFrames=delta>250?longFrames+1:0;
   if(delta>0){
@@ -120,6 +129,10 @@ export async function train(kind,view,host){
   }
   if(['reflex','timing','length','color'].includes(kind))for(const actor of actors)actor.update({mode:'idle',dt});
   hall.render(renderer,t);budget.submit(t);
+  if(field){
+   audit.viewport=innerWidth+'x'+innerHeight;
+   audit.frames=(audit.frames||0)+1
+  }
   const sample=monitor.record(t,performance.now()-cpuStart,kind);
   if(sample)audit.performance={...sample,pixelRatio:renderer.getPixelRatio(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures};
   raf=requestAnimationFrame(paint);
