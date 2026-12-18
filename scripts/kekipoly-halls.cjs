@@ -92,6 +92,12 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
  for(const kind of require('../arena-world-live').ORDER){
   const api=require('../arena-world-'+kind),create=Object.entries(api).find(([k])=>k.startsWith('create'))[1];
   let clock=1000;const game=create({slots:[0,1,2,3,4,5,6,7],now:()=>clock});
+  if(['fishing','monster'].includes(kind)){
+   clock+=3100;game.tick();
+   const {id,boss}=game.snapshot();
+   game.input(boss??0,{id,seq:1,x:0,z:-1,keys:kind==='monster'?2:1});
+   clock+=250;game.tick();
+  }
   if(['timing','length','color'].includes(kind)){
    for(let j=0;j<3;j++){
     const r=game.snapshot(0);

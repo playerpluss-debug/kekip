@@ -1,12 +1,12 @@
 import {openingShot} from './crown-opening-shot.mjs?v=1';
 import {createPodium,createFinalPodium} from './crown-podium.mjs?v=showtime1';
-import {score} from './kekipoly-score.mjs?v=assets2';
-const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
-import {palettes} from './kekipoly-stage.mjs?v=midnight1';
+import {score} from './kekipoly-score.mjs?v=field1';
+const kinds=['reflex','color','length','timing','luck','glass','balance','ice','fishing','monster'];
+import {palettes} from './kekipoly-stage.mjs?v=field1';
 
 import {contactTime,hitKind} from './crown-contact-fx.mjs?v=impact2';
 import {impactSound,landingImpactKind} from './crown-impact-motion.mjs?v=impact2';
-import {awardRows,awardStat} from './crown-award-rows.mjs?v=stageui1';
+import {awardRows,awardStat} from './crown-award-rows.mjs?v=field1';
 
 export function direct(T,scene,camera){
  const audio=score(),reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -84,7 +84,7 @@ export function direct(T,scene,camera){
    document.body.style.setProperty('--kp-shade',shade);
   }
   const who=s.players.find(p=>p.slot===s.activeSlot),mine=s.activeSlot===s.you;
-  game=kinds.findIndex(k=>s[k]);audio.setHall(game>=0);audio.setQuiet(s.timing?.phase==='active');audio.theme(s.phase==='finished'?10:game<0&&s.economy?.chaos?9:game+1,Math.floor(((who?.node||1)-1)*6/44));
+  game=kinds.findIndex(k=>s[k]);audio.setHall(game>=0);audio.setQuiet(s.timing?.phase==='active');audio.theme(s.phase==='finished'?10:game<0&&s.economy?.chaos?9:game>=8?game+3:game+1,Math.floor(((who?.node||1)-1)*6/44));
   const hidden=opening||game>=0||!!s.intro||!who;
   if(baseline){
    const eco=s.economy,me=eco?.players.find(p=>p.slot===s.you),hall=game>=0?s[kinds[game]]:null;

@@ -4,6 +4,7 @@ export function awardRows(r){
  return (r?.awards??[]).map(a=>({...a,...(ranks.get(a.slot)??{score:{},rank:null})})).sort((a,b)=>(a.rank??Infinity)-(b.rank??Infinity));
 }
 export function awardStat(score={}){
+ if(score.score!=null)return score.score+' puan';
  if(score.hits!=null)return score.hits+' isabet';
  if(score.correct!=null)return score.correct+' doğru';
  if(score.totalErrorMs!=null)return score.totalErrorMs+' ms sapma';

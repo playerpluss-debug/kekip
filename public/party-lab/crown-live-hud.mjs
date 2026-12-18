@@ -14,7 +14,7 @@ export function liveHudRound(round,maxRounds){
  const current=Math.max(1,Math.floor(Number.isFinite(round)?round:1));
  return {label:'TUR '+current+(total?' / '+total:''),progress:total?Math.min(1,current/total):null};
 }
-export const hallActive=s=>!!(s?.intro||["reflex","color","length","timing","luck","glass","balance","ice"].some(k=>s?.[k]));
+export const hallActive=s=>!!(s?.intro||["reflex","color","length","timing","luck","glass","balance","ice","fishing","monster"].some(k=>s?.[k]));
 export const toggleHudSlot=(selected,index)=>selected===index?null:index;
 export function liveHudState(s){
  const e=s?.economy,p=e?.players?.find(p=>p.slot===s.you);

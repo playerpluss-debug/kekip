@@ -54,3 +54,25 @@ test('jump telegraph, damage, collapse, capture and guarded respawn',()=>{
  advance(600);send(0,1,1,0);s=advance(450);assert.ok(s.players[1].out);assert.ok(s.players[0].score>0);
  s=advance(1700);assert.equal(s.players[1].out,0);assert.ok(s.players[1].guard>s.serverTime)
 });
+test('stomp and roar have distinct windups and cannot be chained during cooldown',()=>{
+ for(const k of [1,2]){
+  const {advance,send}=setup('monster');advance(3000);send(0,1<<k);
+  const s=advance(50);assert.equal(s.attack.k,k);
+  send(0,0);advance(900);send(0,1<<k);assert.equal(advance(50).attack,null);
+ }
+});
+test('throw consumes one nearby vehicle and refuses remote interaction',()=>{
+ const {advance,send}=setup('monster');advance(3000);send(0,16);
+ assert.equal(advance(100).attack,null);
+ for(let i=0;i<4;i++){send(0,0,1);advance(200)}
+ send(0,16);const s=advance(100);assert.equal(s.attack.k,4);
+ assert.equal(s.vehicles.filter(v=>!v).length,1);
+ assert.ok(advance(1100).events.some(e=>e.type==='blast'))
+});
+test('a crystal pays once while unavailable and disconnect releases movement',()=>{
+ const {advance,send,g}=setup('monster');advance(3000);
+ advance(800);send(1,0,0,1);const s=advance(50);assert.equal(s.players[1].crystals,1);
+ assert.equal(advance(500).players[1].crystals,1);
+ send(1,2,0,1);advance(150);g.setOnline(1,false);
+ const p=advance(100).players[1];g.setOnline(1,true);assert.equal(advance(500).players[1].z,p.z)
+});

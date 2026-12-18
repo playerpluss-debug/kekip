@@ -81,7 +81,7 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
   })
  }
  function spawn(p,index){
-  const [x,z]=spawns[index];Object.assign(p,{x,z,y:0,vx:0,vz:0,out:0,guard:t+1600,slow:0,stun:0,jump:0});
+  const [x,z]=spawns[index];Object.assign(p,{x,z,y:0,vx:0,vz:0,out:0,guard:t+1600,slow:0,stun:0,jump:0,boost:0});
  }
  function rotate(index){
   stage=index;attack=null;boss=players[(start+index)%n];
@@ -131,14 +131,14 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
    p.cd[2]=t+9500;p.guard=t+950;
    if(dist(boss,p)<3.2&&boss.guard<=t&&!attack){boss.stun=t+900;boss.guard=t+4300;p.score+=4;event('shock',p)}
   }
-  for(const o of drops)if(o.at<=t&&dist(p,o)<.97){
+  for(const o of drops)if(o.at<=t&&p.speed>0&&dist(p,o)<.97){
    o.at=t+5900;
    if(o.type===1)p.guard=t+2800;
    else if(o.type===2)p.boost=t+2400;
    else{p.score+=5;p.crystals=(p.crystals||0)+1}
    event('gem',o)
   }
-  if((t-startsAt)%5000===0&&p.inputSeq)p.score++;
+  if((t-startsAt)%5000===0&&p.until>=t)p.score++;
  }
  function step(){
   if(lake)school();else if(stage!==Math.floor((t-startsAt)/leg))rotate(Math.floor((t-startsAt)/leg));
@@ -184,7 +184,7 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
  }
  function input(slot,r){
   const p=by(slot);
-  if(!p?.online||r?.id!==id||Object.keys(r).length!==5||!Number.isSafeInteger(r.seq)||r.seq<=p.inputSeq||![r.x,r.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=1)||!Number.isInteger(r.keys)||r.keys<0||r.keys>31)return {ok:false,error:'INVALID_INPUT'};
+  if(!p?.online||!r||typeof r!=='object'||Array.isArray(r)||r.id!==id||Object.keys(r).length!==5||!Number.isSafeInteger(r.seq)||r.seq<=p.inputSeq||r.seq-p.inputSeq>10000||![r.x,r.z].every(v=>Number.isFinite(v)&&Math.abs(v)<=1)||!Number.isInteger(r.keys)||r.keys<0||r.keys>31)return {ok:false,error:'INVALID_INPUT'};
   if(phase!=='play'||now()>=endsAt)return {ok:false,error:'PHASE_LOCKED'};
   const d=Math.max(1,Math.hypot(r.x,r.z));p.inputSeq=r.seq;p.cmd={x:r.x/d,z:r.z/d,keys:r.keys};
   p.edge|=r.keys&~(p.until>=now()?p.last:0);p.last=r.keys;p.until=now()+360;return {ok:true}

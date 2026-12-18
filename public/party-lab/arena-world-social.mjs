@@ -6,6 +6,8 @@ const RULES={
  luck:['Şans Butonları','Sıran geldiğinde bir butona yaklaş ve seç. Gizli tuzağı seçersen elenirsin.','?'],
  glass:['Cam Geçit','8 sırayı 150 saniyede geç. Kırılan camlar herkese görünür.','◇'],
  balance:['Denge Savaşı','İniş dalganla rakipleri it. Dalga 3 saniyede dolar. Zıplayarak savuştur.','⚖'],
+ fishing:['Balıkçı Kapışması','Boşluk ile atışı hazırla ve bırak. Balık ısırınca gerginliği ortada tutarak sar. Balığı kırmızı kovaya götür.','≈'],
+ monster:['Dev Canavar','Herkes sırayla dev olur. Devken rakipleri yakala, kaçarken kristalleri topla ve kırmızı alanlardan çık.','◆'],
  ice:['Buz Pistinde İtişme','Rakipleri pistten it. Karşılıklı aynı anda iterseniz ikiniz de sekersiniz.','❄']
 };
 const el=(tag,cls,text)=>{const o=document.createElement(tag);if(cls)o.className=cls;if(text!==undefined)o.textContent=text;return o;};
@@ -38,7 +40,7 @@ export function mountBoardSocial({send,ready}){
  const timer=setInterval(countdown,200);
  return {update(s){
   if(s.chatEvent){const event=s.chatEvent;if(event===last)return;last=event;const row=el('div','kp-chat-message'),name=el('b',null,event.name+' '),message=el('span',null,event.text);row.append(name,message);log.append(row);while(log.children.length>50)log.firstChild.remove();log.scrollTop=log.scrollHeight;if(panel.hidden){unread++;toggle.textContent='Sohbet ('+Math.min(unread,99)+')';}return;}
-  connected=!!s.connected;const inHall=!!(s.reflex||s.color||s.length||s.timing||s.luck||s.glass||s.balance||s.ice);chat.classList.toggle('kp-chat-hall',inHall);chat.hidden=!connected||!!s.intro;if(chat.hidden){panel.hidden=true;toggle.setAttribute('aria-expanded','false');input.blur();}
+  connected=!!s.connected;const inHall=!!(s.reflex||s.color||s.length||s.timing||s.luck||s.glass||s.balance||s.ice||s.fishing||s.monster);chat.classList.toggle('kp-chat-hall',inHall);chat.hidden=!connected||!!s.intro;if(chat.hidden){panel.hidden=true;toggle.setAttribute('aria-expanded','false');input.blur();}
   cover.hidden=!connected||!s.intro;if(cover.hidden){introState=null;renderKey='';roundKey=null;waiting=false;desiredReady=null;errorUntil=0;visual.querySelector('.hall-preview')?.remove();readyTicket++;return;}
   const v=s.intro,rule=RULES[v.kind]||['Mini oyun','Hazırlan!','★'];cover.dataset.kind=v.kind;cover.dataset.launch=String(v.launchAt!==null);const nextRound=s.matchId+':'+v.round+':'+v.kind;if(nextRound!==roundKey){roundKey=nextRound;waiting=false;desiredReady=null;errorUntil=0;visual.querySelector('.hall-preview')?.remove();readyTicket++;}introState={...v,you:s.you,offline:s.players.some(p=>!p.online),received:performance.now()};if(waiting&&v.ready.includes(s.you)===desiredReady){waiting=false;desiredReady=null;readyTicket++;}
   const key=JSON.stringify([s.matchId,s.you,v.round,v.kind,v.ready,v.launchAt,s.economy?.rewards,s.players.map(p=>[p.slot,p.online,p.name,p.appearance?.character])]);if(key!==renderKey){renderKey=key;icon.textContent=rule[2];const readyCount=s.players.filter(q=>q.online&&v.ready.includes(q.slot)).length;
@@ -46,6 +48,7 @@ export function mountBoardSocial({send,ready}){
    roster.style.setProperty('--kp-ready',100*readyCount/Math.max(1,s.players.length)+'%');
    title.textContent=rule[0];prize.textContent=s.economy?.rewards?'♛ Birincilik  ·  '+s.economy.rewards[0]+' KA':'';description.textContent=rule[1];const keys=el('strong','kp-control-keys',({
    reflex:'Dokun, E veya Boşluk',color:'1–9 veya kareye dokun',length:'1–4 veya seçeneğe dokun',timing:'Boşluk veya ekrandaki düğme',luck:'WASD / joystick · sütuna yaklaş · E veya Bas',
+   fishing:'WASD · Boşluk olta · Q yem / iptal · E it',monster:'WASD · Boşluk / Q / E · Devken R sıçra, F araç',
    glass:'1–3 / cama dokun · WASD ve Boşluk',balance:'WASD · Shift koş · Boşluk zıpla',ice:'WASD · Shift koş · Boşluk zıpla · E it'
   })[v.kind]);description.append(keys);roster.replaceChildren();for(const p of s.players){const r=el('div','kp-intro-player'),badge=el('i','kp-intro-seat'),n=el('span',null,p.name||'Oyuncu '+(p.slot+1)),state=el('b',null,!p.online?'Çevrimdışı':v.ready.includes(p.slot)?'✓ Hazır':'Bekliyor');badge.style.setProperty('--portrait','var(--face-'+p.slot+',none)');badge.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][p.slot]);r.classList.toggle('is-ready',v.ready.includes(p.slot)&&p.online);r.classList.toggle('is-self',p.slot===s.you);r.append(badge,n,state);roster.append(r);}button.textContent=v.ready.includes(s.you)?'✓ Hazır · İptal':'Hazırım';button.setAttribute('aria-pressed',String(v.ready.includes(s.you)));}button.disabled=waiting||v.launchAt!==null;if(v.launchAt!==null)button.textContent='Başlıyor…';countdown();
  },dispose(){clearInterval(timer);chat.remove();cover.remove();}};

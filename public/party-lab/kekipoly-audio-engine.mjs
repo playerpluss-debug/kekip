@@ -6,10 +6,14 @@ const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 export function sceneAudio(kind,region=3){
  region=Number.isInteger(region)&&region>=0&&region<6?region:3;
  if(kind===0||kind===9)return {music:kind===9?'music:chaos':'music:region:'+region,air:'amb:region:'+region,bell:[3,5].includes(region)?'amb:bell:'+region:null};
+ if(kind===11)return {music:'music:balance',air:'amb:region:0',bell:null};
+ if(kind===12)return {music:'music:ice',air:'amb:balance',bell:null};
  if(kind===10)return {music:'music:finish',air:null,bell:null};
  const hall=halls[kind];return {music:hall?'music:'+hall:null,air:hall?'amb:'+hall:null,bell:null};
 }
 export function scenePreload(kind,region=3){
+ if(kind===11)return ['glass:fall','luck:safe','glass:finish','glass:land','ice:crack','glass:respawn','ice:push'];
+ if(kind===12)return ['balance:final','ice:hit','balance:wave','ice:kill','glass:break','luck:safe','glass:respawn','ice:push'];
  const hall=halls[kind];
  if(hall)return Object.keys(audioEvents).filter(k=>k.startsWith(hall+':'));
  return [...common,'board:step:'+region,'board:welcome','board:enter','board:crown'];

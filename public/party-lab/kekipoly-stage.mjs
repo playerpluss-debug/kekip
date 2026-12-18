@@ -4,6 +4,7 @@ export const palettes={
  reflex:['#171f30','#c7ab86','#ffe2ad'],color:['#18353e','#9ec7c2','#e2eae3'],
  length:['#16283a','#68cbff','#ffc879'],timing:['#251833','#f8c575','#fff2cf'],
  luck:['#391738','#fc789b','#ffdf7b'],glass:['#091637','#70deff','#ba95ff'],
+ fishing:['#135569','#fff7a1','#9effef'],monster:['#422768','#ffb660','#dbffff'],
  balance:['#261f45','#f5ac65','#fbdaba'],ice:['#102946','#8effdb','#d1eeff']
 };
 // Lighting never conveys an unrevealed answer or an elapsed-time cue.

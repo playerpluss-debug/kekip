@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {isActiveGame} from './kekipoly-active-games.mjs?v=five1';
+import {isActiveGame} from './kekipoly-active-games.mjs?v=field1';
 import {frameBudget,adaptiveScale,qualityPixelCap,frameMonitor} from './crown-frame-budget.mjs?v=perf1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as engines from './kekipoly-practice-engines.mjs?v=midnight1';
@@ -84,7 +84,9 @@ export async function train(kind,view,host){
   const label=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));label.position.y=2.16;label.scale.set(1.6,.4,1);
   pawns[i].userData.label=label;pawns[i].add(label);labels.push(label);
  }
- const game=engines[kind]({slots:[0,1]}),bot=opponent(kind,game);
+ const field=['fishing','monster'].includes(kind)?(await import('./kekipoly-field-hall.mjs')).training(kind):null;
+ if(closed)return;
+ const game=field?.game??engines[kind]({slots:[0,1]}),bot=field?.bot??opponent(kind,game);
  hall=create(T,{host,getPawn:i=>pawns[i],getActor:i=>actors[i],
   move:(id,turn,x,z,done)=>done(game.move(0,{id,turn,x,z})),
   press:(id,n,done)=>done(game.press(0,{id,[kind==='reflex'?'attempt':'question']:n})),
@@ -92,7 +94,7 @@ export async function train(kind,view,host){
    const done=args.pop();
    done(game.choose(0,kind==='luck'?{id,turn:n,button:args[0]}:kind==='length'?{id,choice:n}:{id,question:n,choice:args[0]}));
   },
-  input:(id,seq,x,z,run,jump,...args)=>{
+  input:field?data=>game.input(0,data):(id,seq,x,z,run,jump,...args)=>{
    const push=kind==='ice'?args.shift():undefined,[done,lane]=args;
    done(game.input(0,{id,seq,x,z,run,jump,...(push===undefined?{}:{push}),...(lane==null?{}:{lane})}));
   }
