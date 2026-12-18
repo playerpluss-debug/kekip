@@ -572,6 +572,39 @@ body:has(dialog[open]) #cityQuickbar,body:has(#cityFishingSurface:not([hidden]))
  #cityInventoryDialog .ki-quick{flex:1 1 auto!important;max-width:none!important;gap:5px!important}
  #cityInventoryDialog .ki-quick-slot{max-height:48px!important;aspect-ratio:1.06!important}
 }
+
+/* Header Banner Upgrade: crisp showcase height + lantern glow, fireflies & drifting wisteria petals */
+@media(min-width:761px){
+ #cityInventoryDialog .ki-head,#cityInventoryDialog.ki-atlas-ready .ki-head{min-height:clamp(94px,13vh,124px)!important;background-position:center center!important;box-shadow:inset 0 0 0 2px #f4c887aa,inset 0 -10px 22px #26123a66,0 3px 0 #3f2338!important}
+ #cityInventoryDialog .ki-body{height:clamp(370px,calc(100dvh - 268px),490px)!important}
+}
+#cityInventoryDialog .ki-head{position:relative!important;overflow:hidden!important;isolation:isolate!important}
+#cityInventoryDialog .ki-head-fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;border-radius:inherit}
+#cityInventoryDialog .ki-lantern-halo{position:absolute;top:14%;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#ffdf8680 0%,#ffb94a30 42%,transparent 72%);filter:blur(2px);transform:translate(-50%,-10%);animation:ki-lantern-breathe 4.4s ease-in-out infinite alternate}
+#cityInventoryDialog .ki-lantern-halo.l1{left:34.5%}
+#cityInventoryDialog .ki-lantern-halo.l2{left:65.5%;animation-delay:-2.1s}
+#cityInventoryDialog .ki-firefly{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff3be;box-shadow:0 0 6px 2px #ffd36acc,0 0 12px 3px #f6a6ff55;opacity:0;animation:ki-firefly-float var(--d,7s) ease-in-out var(--delay,0s) infinite}
+#cityInventoryDialog .ki-petal{position:absolute;top:-12px;width:9px;height:5px;border-radius:80% 10% 80% 10%;background:linear-gradient(135deg,#f6c8ff,#c47ef2);box-shadow:0 0 4px #e8a7ff66;opacity:0;animation:ki-petal-drift var(--d,9s) linear var(--delay,0s) infinite}
+@keyframes ki-lantern-breathe{
+ 0%{opacity:.42;transform:translate(-50%,-10%) scale(.92)}
+ 100%{opacity:.88;transform:translate(-50%,-10%) scale(1.12)}
+}
+@keyframes ki-firefly-float{
+ 0%{opacity:0;transform:translate3d(0,0,0) scale(.6)}
+ 22%{opacity:.95}
+ 55%{opacity:.55;transform:translate3d(18px,-14px,0) scale(1.15)}
+ 80%{opacity:.9;transform:translate3d(30px,-4px,0) scale(.85)}
+ 100%{opacity:0;transform:translate3d(42px,-18px,0) scale(.5)}
+}
+@keyframes ki-petal-drift{
+ 0%{opacity:0;transform:translate3d(0,0,0) rotate(0deg)}
+ 12%{opacity:.85}
+ 75%{opacity:.7}
+ 100%{opacity:0;transform:translate3d(72px,138px,0) rotate(210deg)}
+}
+@media(prefers-reduced-motion:reduce){
+ #cityInventoryDialog .ki-head-fx{display:none!important}
+}
 `;
 const node=(tag,cls,text)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(text!==undefined)el.textContent=text;return el;};
 const button=(label,fn)=>{const b=node('button','',label);b.type='button';b.onclick=fn;return b;};
@@ -595,7 +628,11 @@ export function inventoryPageSlots(items,limit=30,offset=null){if(offset===null)
 export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onOpen=()=>{},onClose=()=>{},request=async(url,options={})=>{const r=await fetch(url,{credentials:'same-origin',cache:'no-store',...options});const data=await r.json();if(!r.ok)throw Error(data.error||'Envanter yüklenemedi.');return data;}}={}){
  const style=node('style');style.textContent=css;document.head.append(style);
  const dialog=node('dialog');dialog.id='cityInventoryDialog';dialog.setAttribute('aria-label','Şehir envanteri');
- const wrap=node('div','ki-wrap'),head=node('div','ki-head'),brand=node('div','ki-brand'),crest=node('div','ki-crest','KEKIP');crest.append(node('small','','City'));brand.append(crest,node('h2','ki-title','❧ Envanter ❧'));const close=button('×',()=>dialog.close());close.className='ki-close';close.setAttribute('aria-label','Kapat');close.title='Envanteri kapat (Esc)';head.append(brand,close);
+ const wrap=node('div','ki-wrap'),head=node('div','ki-head'),brand=node('div','ki-brand'),crest=node('div','ki-crest','KEKIP');crest.append(node('small','','City'));brand.append(crest,node('h2','ki-title','❧ Envanter ❧'));const close=button('×',()=>dialog.close());close.className='ki-close';close.setAttribute('aria-label','Kapat');close.title='Envanteri kapat (Esc)';const headFx=node('div','ki-head-fx');headFx.setAttribute('aria-hidden','true');
+for(const cls of ['l1','l2']){const h=node('span','ki-lantern-halo '+cls);headFx.append(h);}
+for(const [x,y,d,delay] of [[14,64,6.4,0],[26,38,7.8,-2.3],[43,72,6.9,-4.1],[54,32,8.4,-1.2],[73,66,7.1,-3.5],[84,42,6.7,-5.0],[91,70,8.2,-0.8]]){const f=node('span','ki-firefly');f.style.cssText=`left:${x}%;top:${y}%;--d:${d}s;--delay:${delay}s`;headFx.append(f);}
+for(const [x,d,delay] of [[6,9.5,0],[19,11.2,-4.2],[31,8.8,-7.1],[68,10.4,-2.6],[80,9.2,-6.0],[92,11.6,-1.4]]){const p=node('span','ki-petal');p.style.cssText=`left:${x}%;--d:${d}s;--delay:${delay}s`;headFx.append(p);}
+head.append(headFx,brand,close);
  const layout=node('div','ki-body'),bagShell=node('aside','ki-wood ki-bag-shell'),bag=node('div','ki-paper ki-bag ki-city-mural');bag.setAttribute('aria-hidden','true');bagShell.append(bag);
  const center=node('section','ki-center'),tabs=node('div','ki-tabs'),mainShell=node('div','ki-wood'),main=node('div','ki-paper ki-main'),grid=node('div','ki-grid'),state=node('div','ki-state'),foot=node('div','ki-footer'),page=node('span','ki-muted'),nav=node('div'),prev=button('‹',()=>changePage(Math.max(0,offset-limit))),next=button('›',()=>changePage(offset+limit)),refresh=button('Yenile',()=>load(offset));prev.setAttribute('aria-label','Önceki sayfa');next.setAttribute('aria-label','Sonraki sayfa');nav.append(prev,next,refresh);foot.append(page,nav);const sortbar=node('div','ki-sortbar'),searchInput=node('input','ki-search');searchInput.type='search';searchInput.placeholder='Eşya ara…';searchInput.setAttribute('aria-label','Eşya ara');tabs.setAttribute('role','tablist');const sortSelect=node('select');sortSelect.setAttribute('aria-label','Sıralama biçimi');for(const [value,label] of [['category','Türüne göre'],['name','Ada göre'],['rarity','Nadirliğe göre'],['newest','En yeni']]){const o=node('option','',label);o.value=value;sortSelect.append(o);}const sortButton=button('Otomatik düzenle',()=>saveLayout({action:'sort',mode:sortSelect.value}));sortbar.append(searchInput,sortSelect,sortButton);main.append(sortbar,grid,state,foot);mainShell.append(main);center.append(mainShell);
  const detailShell=node('aside','ki-wood'),detail=node('div','ki-paper ki-detail');detailShell.append(detail);layout.append(bagShell,center,detailShell);
