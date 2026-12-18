@@ -34,6 +34,8 @@ async function main(){
   await check('admin-registration-approve',{adminKey:key,username:'qa_player'},admin,409);
   const player=(await check('login',{username:'qa_player',password})).cookie;assert.ok(player);
   await check('admin-registration-list',{adminKey:key},player,403);
+  assert.equal((await fetch(base+'/admin.html')).status,401,'Anonymous admin page denied');
+  assert.equal((await fetch(base+'/admin.html',{headers:{Cookie:player}})).status,403,'Non-admin page denied');
   await check('register',{username:'qa_rejected',password},'',202);
   await check('admin-registration-reject',{adminKey:key,username:'qa_rejected'},admin);
   await check('login',{username:'qa_rejected',password},'',403);
@@ -196,6 +198,12 @@ async function main(){
     await page.waitForURL('**/party-lab/city.html',{waitUntil:'domcontentloaded'});
     console.log('PASS City-first redirects and legacy lobby '+viewport.width);
     for(const route of designRoutes){
+      // The protected admin HTML must be tested with an eligible account.
+      if(route==='/admin.html'){
+        const adminSession=(await check('login',{username:'qa_admin',password})).cookie;
+        assert.ok(adminSession,'Fresh authenticated admin session');
+        await context.clearCookies();await context.addCookies([{name:'kekip_session',value:adminSession.split('=')[1],url:base}]);
+      }
       const response=await page.goto(base+route,{waitUntil:'domcontentloaded'});assert.ok(response?.ok(),route+' response');
       await page.waitForFunction(()=>document.body.classList.contains('kd-theme')&&window.KEKIPDesignD===true);
       assert.ok(await page.evaluate(()=>!![...document.styleSheets].find(s=>s.href?.includes('/design-d.css'))),route+' theme sheet');
