@@ -4958,7 +4958,7 @@ function paintPondShoreVisual(o,t){
   const seed=hash(x+':'+y),model=premiumPlantModel(id,seed),candidate=premiumPlantSource(model,assetPriority(sx,sy,width,height));
   const ground=root.CityReferencePond?.shoreGroundSprite(seed%4);if(ground){const z=zoom*scale;g.drawImage(ground,sx-27*z,sy-24*z,54*z,34*z);}
   if(candidate){
-   const r=geometry({width:(id==='water:reeds'?42:52)*scale,anchorX:.5,anchorY:.91},candidate.image,sx,sy,zoom);
+   const r=geometry({width:(id==='water:reeds'?48:52)*scale*(premiumPlantMeta[model]?.widthNorm??1),anchorX:.5,anchorY:premiumPlantAnchorY(model)},candidate.image,sx,sy,zoom);
    if(vegetationScreenVisible(r,width,height,r.h*.05)){
     const image=heritageLitPlant(premiumFlowerGrade(candidate.image,model),sx,sy);
     const shear=integratedVegetationMotion({kind:'flowerbed'},t,seed,weatherFrame,fxReduced)*(id==='water:reeds'?1.18:.68);
@@ -7949,36 +7949,106 @@ function premiumTreeScale(o){
  }
  premiumTreeScaleCache.set(o,{world,key,scale});return scale;
 }
-const premiumPlantModels=Object.freeze({
- 'shrub-pink':'hydrangea-pink','shrub-blue':'hydrangea-blue','shrub-green':'hydrangea-violet',
- 'shrub-azalea':'hydrangea-mixed','plant-daisy':'flower-white','plant-iris':'lavender-violet',
- 'plant-green-hosta':'hosta-violet','plant-purple-hosta':'hosta-violet','plant-lavender':'lavender-violet',
- 'plant-violet':'hydrangea-violet','plant-magenta':'lavender-pink',
- 'flora:shrub-blue':'hydrangea-blue','flora:shrub-pink':'hydrangea-pink','flora:daisies':'flower-white','water:reeds':'lavender-violet'
+// 18 verified cohesive v2 shrub & plant sprites (6 species x 3 distinct silhouettes).
+// widthNorm gently balances aspect ratios (e.g. wide bush 420x238 vs tall reeds 318x414)
+// while keeping natural shape variety across the city.
+const premiumPlantMeta=Object.freeze({
+ 'green-bush-v2-1':{widthNorm:1.02,anchorY:.962,fallback:'hydrangea-violet'},
+ 'green-bush-v2-2':{widthNorm:1.15,anchorY:.962,fallback:'hydrangea-violet'},
+ 'green-bush-v2-3':{widthNorm:.97,anchorY:.962,fallback:'hydrangea-violet'},
+ 'green-hosta-v2-1':{widthNorm:1.02,anchorY:.962,fallback:'hosta-violet'},
+ 'green-hosta-v2-2':{widthNorm:1.05,anchorY:.962,fallback:'hosta-violet'},
+ 'green-hosta-v2-3':{widthNorm:.92,anchorY:.962,fallback:'hosta-violet'},
+ 'azalea-v2-1':{widthNorm:.97,anchorY:.962,fallback:'hydrangea-mixed'},
+ 'azalea-v2-2':{widthNorm:1.11,anchorY:.962,fallback:'hydrangea-mixed'},
+ 'azalea-v2-3':{widthNorm:.91,anchorY:.962,fallback:'hydrangea-mixed'},
+ 'hydrangea-v2-1':{widthNorm:.97,anchorY:.962,fallback:'hydrangea-blue'},
+ 'hydrangea-v2-2':{widthNorm:.99,anchorY:.962,fallback:'hydrangea-pink'},
+ 'hydrangea-v2-3':{widthNorm:.93,anchorY:.962,fallback:'hydrangea-white'},
+ 'daisy-v2-1':{widthNorm:1.02,anchorY:.962,fallback:'flower-white'},
+ 'daisy-v2-2':{widthNorm:1.09,anchorY:.962,fallback:'flower-pink'},
+ 'daisy-v2-3':{widthNorm:.92,anchorY:.962,fallback:'flower-white'},
+ 'reeds-v2-1':{widthNorm:.80,anchorY:.962,fallback:'lavender-violet'},
+ 'reeds-v2-2':{widthNorm:.93,anchorY:.962,fallback:'lavender-violet'},
+ 'reeds-v2-3':{widthNorm:.82,anchorY:.962,fallback:'lavender-violet'}
 });
+const premiumPlantPools=Object.freeze({
+ 'shrub-green':['green-bush-v2-1','green-bush-v2-2','green-bush-v2-3'],
+ 'plant-green-hosta':['green-hosta-v2-1','green-hosta-v2-3'],
+ 'plant-purple-hosta':['green-hosta-v2-2','green-hosta-v2-2','green-hosta-v2-3'],
+ 'shrub-azalea':['azalea-v2-1','azalea-v2-2','azalea-v2-3'],
+ 'shrub-pink':['hydrangea-v2-2','azalea-v2-1','azalea-v2-2','hydrangea-v2-3'],
+ 'flora:shrub-pink':['hydrangea-v2-2','azalea-v2-1','azalea-v2-2','hydrangea-v2-3'],
+ 'shrub-blue':['hydrangea-v2-1','hydrangea-v2-1','hydrangea-v2-3'],
+ 'flora:shrub-blue':['hydrangea-v2-1','hydrangea-v2-1','hydrangea-v2-3'],
+ 'plant-daisy':['daisy-v2-1','daisy-v2-2','daisy-v2-3'],
+ 'flora:daisies':['daisy-v2-1','daisy-v2-2','daisy-v2-3'],
+ 'water:reeds':['reeds-v2-1','reeds-v2-2','reeds-v2-3'],
+ 'plant-iris':['reeds-v2-3']
+});
+const premiumPlantModels=Object.freeze({
+ 'shrub-pink':'hydrangea-v2-2','shrub-blue':'hydrangea-v2-1','shrub-green':'green-bush-v2-1',
+ 'shrub-azalea':'azalea-v2-1','plant-daisy':'daisy-v2-1','plant-iris':'reeds-v2-3',
+ 'plant-green-hosta':'green-hosta-v2-1','plant-purple-hosta':'green-hosta-v2-2','plant-lavender':'lavender-violet',
+ 'plant-violet':'hydrangea-violet','plant-magenta':'lavender-pink',
+ 'flora:shrub-blue':'hydrangea-v2-1','flora:shrub-pink':'hydrangea-v2-2','flora:daisies':'daisy-v2-1','water:reeds':'reeds-v2-1'
+});
+function premiumPlantUrl(model){
+ if(!model)return null;
+ return 'city-art/premium/plants/'+(String(model).includes('-v2-')?model:model+'-v1')+'.webp';
+}
+function premiumPlantAnchorY(model){
+ return premiumPlantMeta[model]?.anchorY??(String(model||'').includes('-v2-')?.962:.91);
+}
 function premiumPlantModel(key,seed=0){
+ const pool=premiumPlantPools[key];
+ if(pool){
+  const picked=pool[Math.abs(seed)%pool.length];
+  if(sources.get(premiumPlantUrl(picked))?.state==='failed'){
+   return premiumPlantMeta[picked]?.fallback||null;
+  }
+  return picked;
+ }
  const model=premiumPlantModels[key];if(!model)return null;
- if(key==='plant-daisy'||key==='flora:daisies')return seed%3===0?'flower-pink':model;
- if(key==='shrub-pink'&&seed%4===0)return 'hydrangea-white';
  return model;
 }
-// Preserve narrow path clearance: keep growth modest and deterministic.
+// Preserve narrow path clearance: keep growth modest, aspect-balanced, and deterministic.
 function premiumPlantScale(model,seed){
- // 20.0.14H.1: modest canopy fullness without increasing the object count.
- const base=model.startsWith('hydrangea')?1.23:model.startsWith('lavender')?1.19:1.12;
- return base+(seed%4)*.018;
+ const s=String(model||'');
+ const meta=premiumPlantMeta[s];
+ const widthNorm=meta?.widthNorm??1;
+ const base=s.startsWith('hydrangea')?1.20:s.startsWith('green-bush')?1.22:s.startsWith('azalea')?1.18:s.startsWith('reeds')?1.16:s.startsWith('lavender')?1.19:1.12;
+ return (base+(Math.abs(seed)%4)*.018)*widthNorm;
 }
 function premiumPlantSource(model,priority){
- if(!model)return null;
- const s=source('city-art/premium/plants/'+model+'-v1.webp',priority);
+ const url=premiumPlantUrl(model);if(!url)return null;
+ const s=source(url,priority);
  return s.state==='ready'&&s.image?.naturalWidth>0?s:null;
 }
-// Shared, bounded raster grade for existing flower assets; no per-frame filters or readback.
+// Shared, bounded raster grade; v2 sprites preserve true emerald, coral, cream & reed colors.
 const premiumFlowerGradeCache=new WeakMap();
 function premiumFlowerGrade(image,model){
  if(premiumFlowerGradeCache.has(image))return premiumFlowerGradeCache.get(image);
  const w=image.naturalWidth,h=image.naturalHeight;
  if(!w||!h||w*h>524288||!root.document?.createElement)return image;
+ if(String(model||'').includes('-v2-')){
+  let result=image;
+  try{
+   const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+   const ctx=cv.getContext('2d');if(!ctx)return image;
+   ctx.drawImage(image,0,0);
+   ctx.globalCompositeOperation='source-atop';
+   const rootShade=ctx.createLinearGradient(0,h*.80,0,h*.99);
+   rootShade.addColorStop(0,'rgba(44,30,48,0)');
+   rootShade.addColorStop(.68,'rgba(44,30,48,.10)');
+   rootShade.addColorStop(1,'rgba(36,24,42,.24)');
+   ctx.fillStyle=rootShade;ctx.fillRect(0,h*.80,w,h*.20);
+   ctx.globalCompositeOperation='source-over';
+   Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
+   result=cv;
+  }catch(_){/* retain original sprite */}
+  premiumFlowerGradeCache.set(image,result);return result;
+ }
  let result=image;
  try{
   const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
@@ -8013,8 +8083,10 @@ function premiumGardenWind(model,base,t,seed,weather={},reduced=false){
  const clamp=v=>Number.isFinite(v)?Math.max(0,Math.min(1,v)):0;
  const wind=clamp(weather.wind),rain=clamp(weather.rain),snow=clamp(weather.snow);
  const time=Number.isFinite(t)?t:0,id=Number.isFinite(seed)?seed:0;
- const lavender=model.startsWith('lavender'),hydrangea=model.startsWith('hydrangea'),hosta=model.startsWith('hosta');
- const flex=lavender?1.22:hydrangea?.64:hosta?.75:1.04,period=lavender?980:hydrangea?1900:hosta?1550:1250;
+ const s=String(model||'');
+ const reeds=s.startsWith('reeds'),lavender=s.startsWith('lavender'),daisy=s.startsWith('daisy'),hydrangea=s.startsWith('hydrangea')||s.startsWith('azalea'),bush=s.startsWith('green-bush'),hosta=s.startsWith('green-hosta')||s.startsWith('hosta');
+ const flex=reeds?1.26:lavender?1.22:daisy?1.08:hosta?.72:hydrangea?.64:bush?.56:1.04;
+ const period=reeds?940:lavender?980:daisy?1180:hydrangea?1900:bush?2100:hosta?1550:1250;
  const pulse=1+.16*Math.sin(time/period+id%31)+.065*wind*Math.sin(time/530+id%19);
  return Math.max(-.065,Math.min(.065,(Number.isFinite(base)?base:0)*flex*pulse*(1-.18*rain)*(1-.24*snow)));
 }
@@ -8022,13 +8094,14 @@ function paintPremiumPlant(o,t){
  if(o.kind!=='flowerbed'||!o.decorAsset)return false;
  const seed=hash(o.id),key=o.decorAsset.replace(/-painted-v1\.webp$/,''),model=premiumPlantModel(key,seed);
  const [x,y]=P(o.x,o.y),candidate=premiumPlantSource(model,assetPriority(x,y,width,height));
- if(!candidate){const pending=model&&sources.get('city-art/premium/plants/'+model+'-v1.webp');return !!pending&&pending.state!=='failed';}
- const r=geometry({width:o.decorWidth*premiumPlantScale(model,seed),anchorX:.5,anchorY:.91},candidate.image,x,y,zoom);
+ if(!candidate){const url=premiumPlantUrl(model),pending=url&&sources.get(url);return !!pending&&pending.state!=='failed';}
+ const plantAnchorY=premiumPlantAnchorY(model);
+ const r=geometry({width:o.decorWidth*premiumPlantScale(model,seed),anchorX:.5,anchorY:plantAnchorY},candidate.image,x,y,zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.05))return true;
  const image=heritageLitPlant(premiumFlowerGrade(candidate.image,model),x,y);
  // Subtle ground contact beneath the existing painted foliage, using shared cached brushes.
  if(quality>0&&r.w>=14){
-  const rx=Math.min(r.w*(model.startsWith('hydrangea')?.42:.34),25*zoom),ry=Math.max(2*zoom,rx*.40);
+  const rx=Math.min(r.w*(model.startsWith('hydrangea')||model.startsWith('green-bush')||model.startsWith('azalea')?.42:.34),25*zoom),ry=Math.max(2*zoom,rx*.40);
   softPool(g,x,y+zoom,rx,ry,'48,29,66',.30+Math.max(0,Math.min(1,fxNight||0))*.12);
  }
  const baseShear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced);
@@ -8037,7 +8110,7 @@ function paintPremiumPlant(o,t){
  if(!fxReduced&&Math.abs(shear)*r.h>.12&&plantFrameBudget>0&&quality>0&&r.h>=24){
   plantFrameBudget--;paintRootedPlant(g,image,r,t,phase,shear,integratedPlantBands(quality,r.h));
  }else if(!fxReduced&&Math.abs(shear)*r.h>.12){
-  const base=r.y+r.h*.91;const tip=shear+Math.abs(shear)*.23*Math.sin(t/480+phase);g.save();try{g.translate(r.x,base);g.transform(1,0,-tip/.91,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
+  const base=r.y+r.h*plantAnchorY;const tip=shear+Math.abs(shear)*.23*Math.sin(t/480+phase);g.save();try{g.translate(r.x,base);g.transform(1,0,-tip/plantAnchorY,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
  }else g.drawImage(image,r.x,r.y,r.w,r.h);
  return true;
 }
