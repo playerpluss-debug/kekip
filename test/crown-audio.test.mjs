@@ -1,86 +1,74 @@
-import {test} from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import {score,soundscapes,arrangement} from '../public/party-lab/kekipoly-score.mjs';
-test('sound events wait for input, cover all regions, obey tab visibility and close cleanly',t=>{
- const handlers=new Map(),empty=()=>{},host={append:empty},element=()=>({append:empty,remove:empty,contains:()=>false,setAttribute:empty,lastChild:host});
- const param={setTargetAtTime:empty,setValueAtTime(n){assert.ok(Number.isFinite(n))},exponentialRampToValueAtTime(n){assert.ok(n>0&&Number.isFinite(n))},linearRampToValueAtTime:empty};
- let starts=0,stops=0,closed=false,step,filters=0;
- const node=()=>({frequency:param,gain:param,Q:{},connect:empty,disconnect:empty,start(){starts++},stop(){stops++}});
- class Context{
-  state='running';currentTime=1;sampleRate=8000;
-  createBuffer(){return {getChannelData:()=>new Float32Array(40000)}}
-  createOscillator=node;createBufferSource=node;createGain=node;
-  createBiquadFilter(){filters++;return node()}
-  close(){closed=true;return Promise.resolve()}
- }
- globalThis.window={AudioContext:Context};
- globalThis.document={createElement:element,addEventListener:(id,fn)=>handlers.set(id,fn),removeEventListener:id=>handlers.delete(id)};
- t.mock.method(globalThis,'setInterval',fn=>{step=fn;return 0});
- const audio=score(host);audio.play('dice');assert.equal(starts,0);
- handlers.get('pointerdown')({});
- assert.equal(soundscapes.length,6);
- for(let i=0;i<6;i++){audio.theme(0,i);for(let j=0;j<4;j++)step()}
- assert.equal(filters,6);
- for(let i=1;i<=10;i++){audio.theme(i);step();audio.play('item'+(i-1))}
- for(const id of ['trap','crown','duel','win','chaos'])audio.play(id);
- const before=starts;assert.ok(before>50);const changed=stops;audio.theme(0,2);assert.ok(stops>changed);audio.theme(999,999);step();const beforeHide=starts;document.hidden=true;const scheduled=stops;handlers.get('visibilitychange')();assert.ok(stops>scheduled);audio.play('dice');step();assert.equal(starts,beforeHide);document.hidden=false;handlers.get('visibilitychange')();audio.play('unknown');assert.equal(starts,beforeHide);
- audio.dispose();assert.ok(closed);assert.equal(handlers.size,0)
+import {readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {audioEvents} from '../public/party-lab/kekipoly-audio/catalog.mjs';
+import {sceneAudio,createAssetMixer} from '../public/party-lab/kekipoly-audio-engine.mjs';
+const root=new URL('../public/party-lab/kekipoly-audio/',import.meta.url);
+test('approved file hashes and all 119 event decisions are preserved',()=>{
+ const manifest=JSON.parse(readFileSync(new URL('manifest.json',root)));
+ assert.equal(Object.keys(audioEvents).length,119);assert.equal(Object.values(audioEvents).filter(Boolean).length,110);assert.equal(Object.keys(manifest.assets).length,87);
+ for(const a of Object.values(manifest.assets))assert.equal(createHash('sha256').update(readFileSync(new URL(a.file,root))).digest('hex'),a.sha256);
+ for(const [id,e] of Object.entries(manifest.events))assert.equal(audioEvents[id]?.file??null,e.assetId?manifest.assets[e.assetId].file:null);
 });
-
-test('Four minigames share mixer, respect mute and leave the context alive until board exit',async t=>{
- const handlers=new Map(),listeners=[],gains=[],buttons=[];
- let contexts=0,closed=0,saved;
- const noop=()=>{},host={append:noop};
- const param=()=>({setTargetAtTime(n){this.value=n},setValueAtTime:noop,exponentialRampToValueAtTime:noop});
- class Context{
-  constructor(){contexts++}
-  state='running';currentTime=0;
-  createGain(){const node={connect:noop,gain:param()};gains.push(node);return node}
-  close(){closed++;return Promise.resolve()}
- }
- globalThis.window={AudioContext:Context};
- globalThis.localStorage={getItem:()=>saved,setItem:(_,v)=>saved=v};
- globalThis.document={createElement(tag){const el={append:noop,remove:noop,contains:()=>true,setAttribute:noop,lastChild:host};if(tag==='button')buttons.push(el);return el},
- addEventListener:(k,fn)=>handlers.set(k,fn),removeEventListener:k=>handlers.delete(k)};
- const target={addEventListener(k,fn){if(k==='pointerdown')listeners.push(fn)},removeEventListener:noop};
- const audio=score(host),games=[];
- t.after(()=>{audio.dispose();delete globalThis.localStorage;delete globalThis.document;delete globalThis.window});
- for(const name of ['ice','glass','luck','balance']){
-  const mod=await import('../public/party-lab/arena-world-'+name+'-audio.mjs');
-  games.push(mod['create'+name[0].toUpperCase()+name.slice(1)+'Audio']({target,Context,storage:{getItem:noop}}))
- }
- handlers.get('pointerdown')({});listeners.forEach(fn=>fn());
- assert.equal(contexts,1);assert.equal(gains.length,4);const [master,...channels]=gains;assert.equal(master.gain.value,.72);
- buttons[0].onclick();assert.ok(channels.every(n=>n.gain.value===0));assert.equal(JSON.parse(saved).muted,true);
- buttons[0].onclick();assert.equal(channels[2].gain.value,.65);
- document.hidden=true;handlers.get('visibilitychange')();assert.ok(channels.every(n=>n.gain.value===0));
- document.hidden=false;handlers.get('visibilitychange')();assert.equal(channels[0].gain.value,.18);
- audio.setQuiet(true);assert.ok(channels.every(n=>n.gain.value===0));audio.setQuiet(false);assert.equal(channels[2].gain.value,.65);
- audio.setPaused(true);assert.ok(channels.every(n=>n.gain.value===0));audio.setPaused(false);assert.equal(channels[0].gain.value,.18);
- games.forEach(g=>g.dispose());assert.equal(closed,0);
+test('six regions and active halls have approved beds, retired halls are silent',()=>{
+ for(let r=0;r<6;r++){assert.ok(audioEvents[sceneAudio(0,r).music]);assert.ok(audioEvents[sceneAudio(0,r).air])}
+ for(const k of [2,5,6,7,8,9,10])assert.ok(audioEvents[sceneAudio(k,2).music]);
+ for(const k of [1,3,4])assert.equal(sceneAudio(k,2).music,null);
+ for(const k of [5,8])assert.equal(audioEvents[sceneAudio(k,2).air],null);
 });
-
-test('Luck winner cue is played once and obeys the master mute',async t=>{
+test('mixer gates gestures, ignores disabled audio, stops stale FX and shares beds',async()=>{
+ let starts=0,stops=0,closed=0,contexts=0;
+ const noop=()=>{},param=()=>({value:0,setTargetAtTime(n){this.value=n}});
+ const node=()=>({gain:param(),playbackRate:param(),connect:noop,disconnect:noop,start(){starts++},stop(){stops++}});
+ class Context{constructor(){contexts++}state='running';currentTime=0;createGain=node;createBufferSource=node;createMediaElementSource=node;decodeAudioData(){return Promise.resolve({duration:1})}close(){closed++;return Promise.resolve()}}
+ const audios=[];
+ class Audio{constructor(){audios.push(this)}paused=true;pause(){this.paused=true}play(){this.paused=false;return Promise.resolve()}removeAttribute(){this.src=''}load(){}}
+ const m=createAssetMixer({Context,AudioClass:Audio,fetcher:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)})});
+ const flush=()=>new Promise(r=>setImmediate(r));
+ assert.equal(m.play('board:turn'),false);m.scene(sceneAudio(0,0));m.unlock();assert.equal(contexts,1);assert.equal(audios.length,2);assert.ok(audios.every(a=>!a.paused));
+ assert.equal(m.play('board:dice'),false);assert.equal(m.play('board:turn'),true);assert.equal(m.play('board:turn'),false);await flush();assert.equal(starts,1);
+ m.setMuted(true);assert.equal(stops,1);assert.ok(audios.every(a=>a.paused));assert.equal(m.play('board:turn'),false);
+ m.setMuted(false);m.scene(sceneAudio(5,0));assert.ok(audios[1].paused);assert.ok(audios[0].src.includes('market'));
+ assert.equal(m.play('glass:fall',{owner:'glass'}),true);m.stop('glass');await flush();assert.equal(starts,1);
+ m.dispose();assert.equal(closed,1);assert.ok(audios.every(a=>a.paused));
+});
+test('luck result is deduplicated and passes through shared master mute',async()=>{
  const {createLuckAudio}=await import('../public/party-lab/arena-world-luck-audio.mjs');
- let starts=0;const noop=()=>{},param={setValueAtTime:noop,exponentialRampToValueAtTime:noop};
- const node=()=>({frequency:param,gain:param,connect:noop,disconnect:noop,start(){starts++},stop:noop});
- class Context{state='running';currentTime=0;createOscillator=node;createGain=node;close(){return Promise.resolve()}}
- const old={window:globalThis.window,document:globalThis.document,fx:globalThis.kekipolyFx};
- globalThis.window={};globalThis.document={hidden:false};globalThis.kekipolyFx=1;
- const listeners=new Map(),target={addEventListener:(k,f)=>listeners.set(k,f),removeEventListener:k=>listeners.delete(k)};
- const a=createLuckAudio({target,Context,storage:{getItem:()=>null}});
- t.after(()=>{a.dispose();globalThis.window=old.window;globalThis.document=old.document;if(old.fx===undefined)delete globalThis.kekipolyFx;else globalThis.kekipolyFx=old.fx});
- listeners.get('pointerdown')();assert.equal(a.event('final','winner'),true);assert.equal(starts,4);assert.equal(a.event('final','winner'),false);
- globalThis.kekipolyFx=0;assert.equal(a.event('next','winner'),false);assert.equal(starts,4);
+ const handlers=new Map(),calls=[];const old=globalThis.kekipolyAssetMixer;
+ globalThis.kekipolyAssetMixer=()=>({play:(id)=>{calls.push(id);return true},stop(){}});
+ const a=createLuckAudio({target:{addEventListener:(k,f)=>handlers.set(k,f),removeEventListener:k=>handlers.delete(k)},Context:class{},storage:{getItem:()=>null}});
+ try{handlers.get('pointerdown')();assert.equal(a.event('one','winner'),true);assert.equal(a.event('one','winner'),false);globalThis.kekipolyFx=0;assert.equal(a.event('two','safe'),false);assert.deepEqual(calls,['luck:winner']);}finally{a.dispose();delete globalThis.kekipolyFx;if(old)globalThis.kekipolyAssetMixer=old;else delete globalThis.kekipolyAssetMixer}
 });
 
-
-test('original music contains four distinct bars, safe frequencies and separate biome and hall arrangements',()=>{
- const keys=new Set();for(let kind=0;kind<=10;kind++)for(let zone=0;zone<(kind===0?6:1);zone++){
-  const bars=Array.from({length:4},(_,b)=>Array.from({length:8},(_,s)=>arrangement(kind,zone,b*8+s)));
-  assert.equal(new Set(bars.map(b=>JSON.stringify(b))).size,4);
-  for(const n of bars.flat(2)){assert.ok(n.f>20&&n.f<3000);assert.ok(n.len>0&&n.len<=4);assert.ok(n.vol>0&&n.vol<=.05);assert.ok(n.delay>=0);}
-  assert.ok(bars.flat(2).some(n=>n.role==='bass'));assert.ok(bars.flat(2).some(n=>n.role==='pad'));assert.ok(bars.flat(2).some(n=>n.role==='melody'));
-  keys.add(JSON.stringify(bars));assert.deepEqual(arrangement(kind,zone,0),arrangement(kind,zone,32));
- }assert.equal(keys.size,16);
+test('measured gains are bounded and repeated samples use a consistent calibration',()=>{
+ const byFile=new Map();
+ for(const a of Object.values(audioEvents).filter(Boolean)){
+  assert.ok(Number.isFinite(a.gain)&&a.gain>=0.125&&a.gain<=8);
+  if(byFile.has(a.file))assert.equal(a.gain,byFile.get(a.file));
+  byFile.set(a.file,a.gain);
+ }
+ assert.ok(audioEvents['board:step:3'].gain>1);
+ assert.ok(audioEvents['music:ice'].gain<1);
+});
+test('preloading never plays a sound; warmed effects reuse decoded data; delayed effects are discarded',async()=>{
+ let now=100,starts=0,fetches=0,release;
+ const noop=()=>{},node=()=>({gain:{value:0,setTargetAtTime:noop},playbackRate:{value:1},connect:noop,disconnect:noop,start(){starts++},stop:noop});
+ class Context{state='running';currentTime=0;createGain=node;createBufferSource=node;decodeAudioData(){return Promise.resolve({duration:1,length:100,numberOfChannels:1})}close(){return Promise.resolve()}}
+ const m=createAssetMixer({Context,clock:()=>now,fetcher:()=>{fetches++;return Promise.resolve({ok:true,arrayBuffer:()=>new Promise(r=>release=r)})}});
+ const flush=()=>new Promise(r=>setImmediate(r));
+ m.unlock();m.preload(['board:dice','board:turn']);await flush();assert.equal(fetches,1);assert.equal(starts,0);
+ assert.equal(m.play('board:turn',{maxDelay:250}),true);now=400;release(new ArrayBuffer(1));await flush();assert.equal(starts,0);
+ assert.equal(m.play('board:turn'),true);await flush();assert.equal(starts,1);assert.equal(fetches,1);
+ m.dispose();
+});
+test('effect volume zero does not stop independent music or ambience, and restores cleanly',async()=>{
+ const noop=()=>{},node=()=>({gain:{value:0,setTargetAtTime:noop},connect:noop,disconnect:noop});
+ const audios=[];
+ class Context{state='running';currentTime=0;createGain=node;createMediaElementSource=node;close(){return Promise.resolve()}}
+ class Audio{constructor(){audios.push(this)}paused=true;pause(){this.paused=true}play(){this.paused=false;return Promise.resolve()}removeAttribute(){this.src=''}load(){}}
+ const m=createAssetMixer({Context,AudioClass:Audio});m.scene(sceneAudio(0,0));m.unlock();
+ m.setLevel('fx',0);assert.equal(m.play('board:turn'),false);assert.ok(audios.every(a=>!a.paused));
+ m.setLevel('air',0);assert.ok(audios[1].paused&&!audios[0].paused);
+ m.setLevel('air',.2);assert.ok(audios.every(a=>!a.paused));m.dispose();
 });

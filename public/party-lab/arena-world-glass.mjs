@@ -4,7 +4,7 @@ import {glassSpectator} from './crown-hall-transitions.mjs?v=1';
 import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=atelier2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createGlassEffects} from './arena-world-glass-effects.mjs?v=75';
-import {createGlassAudio} from './arena-world-glass-audio.mjs?v=56';
+import {createGlassAudio} from './arena-world-glass-audio.mjs?v=assets2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 // Render only public tile state and authoritative player coordinates.
 // Assisted jumps only choose a public lane in the adjacent row. No safe
