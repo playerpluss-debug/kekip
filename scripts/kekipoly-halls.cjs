@@ -95,7 +95,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
   if(['fishing','monster'].includes(kind)){
    clock+=3100;game.tick();
    const {id,boss}=game.snapshot();
-   game.input(boss??0,{id,seq:1,x:0,z:-1,keys:kind==='monster'?2:1});
+   game.input(boss??0,{id,seq:1,x:0,z:1,keys:kind==='monster'?2:1});
    clock+=250;game.tick();
   }
   if(['timing','length','color'].includes(kind)){
@@ -106,7 +106,7 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
    }
    console.log(kind,game.snapshot(0).phase);
   }
-  const s={players:Array.from({length:8},(_,slot)=>({slot,name:'Oyuncu '+slot})),you:0,connected:true,[kind]:game.snapshot(0)};
+  const s={players:Array.from({length:8},(_,slot)=>({slot,name:'Oyuncu '+slot})),you:game.snapshot(0).boss??0,connected:true,[kind]:game.snapshot(0)};
   for(const mobile of [false,true]){
    await page.setViewportSize(mobile?{width:390,height:844}:{width:900,height:600});
    await page.evaluate(async({kind,s})=>{
@@ -190,6 +190,33 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
    window.cleanup=()=>{ui.dispose();panel.remove();podium.dispose()};
   });
   await page.screenshot({path:out+'/final-fixture'+(mobile?'-mobile':'')+'.png'});await page.evaluate(()=>cleanup());
+ }
+ // Boot the actual training page, including bots, the public entry point and sound unlock.
+ for(const kind of ['fishing','monster']){
+  const practice=await b.newPage({viewport:{width:1000,height:640},hasTouch:true});
+  const audio=new Set();
+  practice.on('pageerror',e=>errors.push(String(e)));
+  practice.on('console',m=>{if(m.type()==='error'&&/Shader Error|WebGLProgram/.test(m.text()))errors.push(m.text())});
+  practice.on('response',r=>{if(r.ok()&&r.url().includes('/kekipoly-audio/audio/'))audio.add(r.url())});
+  await practice.route('https://cdn.jsdelivr.net/npm/three@0.170.0/**',route=>{
+   const file=route.request().url().split('0.170.0/')[1].split('?')[0];
+   return route.fulfill({path:'node_modules/three/'+file,headers:{'access-control-allow-origin':'*'},contentType:'application/javascript'})
+  });
+  await practice.goto('http://127.0.0.1:'+server.address().port+'/party-lab/arena-world-preview.html?practice='+kind);
+  await practice.waitForSelector('[data-practice="play"]',{timeout:60000});
+  await practice.keyboard.down('Space');
+  if(kind==='fishing')await practice.waitForSelector('.kf-info meter:not([hidden])');
+  else await practice.waitForSelector('.kf-actions .cool');
+  await practice.keyboard.up('Space');
+  await practice.screenshot({path:out+'/'+kind+'-practice.png'});
+  await practice.setViewportSize({width:390,height:844});
+  await practice.locator('.kf-actions button').nth(1).tap();
+  await practice.waitForFunction(()=>window.kekipolyPracticeAudit?.performance?.calls>0);
+  await practice.screenshot({path:out+'/'+kind+'-practice-mobile.png'});
+  const audit=await practice.evaluate(()=>window.kekipolyPracticeAudit);
+  console.log('Practice QA',kind,JSON.stringify(audit),audio.size,'sample requests');
+  assert.ok(audio.size>0,'No sound assets loaded');
+  await practice.close()
  }
  assert.deepEqual(errors,[]);
  }finally{await b.close();server.close()}

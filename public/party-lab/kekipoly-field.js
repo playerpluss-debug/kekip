@@ -41,7 +41,7 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
    if(p.z>6&&piers.some(x=>Math.abs(p.x-x)<1.1)){
     p.score+=points[p.catch];p.count++;event('bank',p);reset(p);
    }
-  }else if(p.mode==='walk'&&(c.keys&1||k&1)){
+  }else if(p.mode==='walk'&&p.z<=5.4&&(c.keys&1||k&1)){
    p.mode='aim';p.charge=.2;p.aim=0;
   }else if(p.mode==='aim'){
    p.aim=clamp(p.aim+c.x*.055,-.95,.95);p.charge=clamp(p.charge+.022-c.z*.015,.2,1);
@@ -90,7 +90,7 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
    if(p===boss){p.x=p.z=0;p.guard=0}
   });
   hp=towers.map(()=>2);vehicles=cars.map(()=>true);
-  drops=Array.from({length:24},(_,i)=>({x:[-11,-5.5,0,5.5,11][i%5],z:[-11,-5.5,0,5.5,11][Math.floor(i/5)],type:i%7===2?1:i%7===5?2:0,at:t+800})).filter(o=>o.x||o.z);
+  drops=Array.from({length:24},(_,i)=>({x:[-10.2,-5.5,0,5.5,10.2][i%5],z:[-10.2,-5.5,0,5.5,10.2][Math.floor(i/5)],type:i%7===2?1:i%7===5?2:0,at:t+800})).filter(o=>o.x||o.z);
   event('rotate',boss)
  }
  function free(x,z,r=.36){

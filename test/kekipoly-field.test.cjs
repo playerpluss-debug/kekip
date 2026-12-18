@@ -76,3 +76,21 @@ test('a crystal pays once while unavailable and disconnect releases movement',()
  send(1,2,0,1);advance(150);g.setOnline(1,false);
  const p=advance(100).players[1];g.setOnline(1,true);assert.equal(advance(500).players[1].z,p.z)
 });
+test('offline giant keeps playing without taking rewards and hands the role back on reconnect',()=>{
+ const {g,advance,send}=setup('monster');
+ advance(3000);g.setOnline(0,false);
+ const before=advance(100);assert.equal(before.attack.k,3);assert.equal(send(0,1).ok,false);
+ const mid=advance(2650);assert.equal(mid.players[0].score,0);assert.equal(mid.boss,0);
+ g.setOnline(0,true);assert.equal(send(0,0).ok,true);
+ assert.equal(advance(100).swapAt,before.swapAt)
+});
+test('practice opponent completes both objectives with only public information',async()=>{
+ const {training}=await import('../public/party-lab/kekipoly-field-hall.mjs');
+ for(const kind of ['monster','fishing']){
+  let t=0;
+  const {game,bot}=training(kind,{now:()=>t,random:()=>.25});
+  for(;t<=120000;t+=100){game.tick();bot(t)}
+  const p=game.result().find(v=>v.slot===1);
+  assert.ok(p.score>0);assert.ok(kind==='monster'?p.crystals>0:p.count>0)
+ }
+});

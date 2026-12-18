@@ -91,10 +91,11 @@ export function fieldArt(T,lake){
    fragmentShader:`
    uniform float clock;varying vec2 coords;
    void main(){vec2 p=coords;float t=clock;
+   p+=vec2(.44*sin(p.y*1.2+t*.45)+.23*cos(p.x*2.4-t),.12*cos(p.x*2.+p.y+t*.6));
    float v=sin(1.8*p.x+.9*sin(2.*p.y+t)+t)*sin(6.*p.y+.5*sin(p.x*4.+t)+t);
    float rim=smoothstep(9.,13.,length(vec2(p.x*.96,p.y+4.)));
    vec3 col=mix(vec3(.011,.255,.37),vec3(.13,.69,.57),rim+.17*v+.09*sin(p.x+p.y+t*.6));
-   col+=vec3(.48,.55,.46)*smoothstep(.81,.98,v)+.17*smoothstep(.7,1.,rim)*sin(12.*p.y+t);
+   col+=vec3(.34,.42,.4)*smoothstep(.89,.998,v)+.025*rim*sin(12.*p.y+t);
    gl_FragColor=vec4(col,1.);
    #include <tonemapping_fragment>
    #include <colorspace_fragment>
@@ -107,10 +108,12 @@ export function fieldArt(T,lake){
    part(g,'hoop',0xadeade,0,.01,0,1.4,1.4,1.4,PI/2)
   }
   for(let i=0;i<74;i++){
-   const a=i*2.4,x=sin(a)*(15+i%5),z=cos(a)*(17+i%4)-4;
+   const a=i*2.4,z=cos(a)*(19+i%4)-4;
+   const x=sin(a)*(17+i%5);
+   if(z>0&&z<11&&Math.abs(x)<16)continue;
    part(world,'stone',i%2?0x79b958:0x61a966,x,-1.1,z,6,3.7,6);
    tree(x,z,1+i%5*.28);
-   if(i%2)part(world,'stone',0x808e91,x*.84,.04,z*.85,2.7,1.7,2.1)
+   if(i%2&&(z<1||Math.abs(x)>16))part(world,'stone',0x808e91,x*.84,.04,z*.85,2.7,1.7,2.1)
   }
   for(const x of [-8,6]){
    part(world,'plank',0xb5663e,x,1.4,-16,4,3,3);
@@ -158,6 +161,20 @@ export function fieldArt(T,lake){
     part(world,'plank',red,s*12.6,.2,i,.42,.46,4.8)
    }
   }
+  // Striped crossings and pocket parks outside the collision boundary.
+  for(const s of [-1,1]){
+   for(let i=-3;i<=3;i++){
+    part(world,'plank',cream,i*.36,.032,s*2.3,.21,.026,1);
+    part(world,'plank',cream,s*2.3,.032,i*.36,1,.026,.21)
+   }
+   for(const x of [-8,-3,3,8]){
+    part(world,'plank',leaf,x,.04,s*14,4.45,.14,2.65);
+    part(world,'plank',wood,x,.49,s*12.78,2,.17,.51);
+    part(world,'plank',wood,x,.86,s*13,2,.57,.14);
+    for(const dx of [-.8,.8])part(world,'plank',dark,x+dx,.24,s*12.78,.14,.48,.4);
+    for(let j=0;j<6;j++)part(world,'stone',j%2?0xff86ae:cream,x-1.65+j*.65,.38,s*13.5,.39,.48,.39)
+   }
+  }
   for(let i=0;i<44;i++){
    const a=i*2.4,x=sin(a)*(22+i%8),z=cos(a)*(22+i%8),h=4+i%10;
    part(world,'plank',[0x95a2c6,0xfaab8f,0x6d90a7][i%3],x,h/2-1,z,4,h,4);
@@ -178,6 +195,12 @@ export function fieldArt(T,lake){
    part(g,'plank',0xc5d6db,-.52,h+.36,-.44,1.2,.46,.91);
    part(g,'drum',dark,-.52,h+.61,-.44,.65,.09,.65);
    for(let j=0;j<8;j++)part(g,'plank',j%2?cream:red,(j-3.5)*.366,1.41,1.68,.37,.15,.55,.27);
+   if(i%3===0){
+    part(g,'plank',0x49ae88,.63,h+.2,.45,1.32,.17,1.47);
+    for(let j=0;j<3;j++)part(g,'stone',j%2?0x8fc563:leaf,.32+j*.34,h+.42,.48,.58,.72,.7)
+   }else{
+    for(let j=0;j<3;j++)part(g,'plank',0x3e80af,.69,h+.23,j*.63-.67,.94,.08,.55,.17)
+   }
    const m=bake(g);m.material=surface.clone();objects.add(m.material);
    blocks.push({g,m})
   });
@@ -222,15 +245,24 @@ export function fieldArt(T,lake){
   list.forEach((o,i)=>{o.updateMatrix();m.setMatrixAt(i,o.matrix)});scene.add(m);objects.add(m)
  }
  scene.remove(world);batches.clear();world.clear();
+ const ripples=Array.from({length:8},()=>{
+  const o=part(scene,'hoop',lake?0xc7fff8:0xffe559,0,.15,0,1,1,1,PI/2);o.visible=false;return o
+ });
  const pool=Array.from({length:60},()=>{const o=part(scene,lake?'orb':'stone',lake?0xceffff:0xffcc8b,0,0,0,.2);o.visible=false;return o});
  let cursor=0;
  function burst(e){
+  const ring=ripples[e.i%ripples.length];ring.visible=true;ring.userData=e;
+  ring.position.set(e.x,lake?-.04:.19,e.z);
   for(let i=0;i<10;i++){
    const o=pool[cursor++%pool.length];o.visible=true;o.userData={...e,a:i*2.4,v:1+i%4};
   }
  }
  function animate(r,time,focus,reduce){
   const u=reduce?0:time*.001;
+  for(const o of ripples)if(o.visible){
+   const f=Math.max(0,(time-o.userData.t)/570);
+   o.visible=f<1&&!reduce;o.scale.setScalar(.16+f*(lake?2.5:o.userData.type==='wave'?9.8:4))
+  }
   for(const o of pool)if(o.visible){
    const {t,x,z,a,v}=o.userData,f=(time-t)/740;
    if(f>=1||reduce){o.visible=false;continue}
@@ -244,7 +276,7 @@ export function fieldArt(T,lake){
     const f=r.fish[i];g.visible=!!f;if(!f)return;
     if(g.userData.type!==f.type){
      g.userData.type=f.type;if(g.children[1])g.remove(g.children[1]);g.add(fishKinds[f.type].clone());
-     g.position.set(f.x,0,f.z);g.scale.setScalar([.79,1,1.22,1.44,2.1,.86][f.type])
+     g.rotation.y=i*2.4;g.position.set(f.x,0,f.z);g.scale.setScalar([.79,1,1.22,1.44,2.1,.86][f.type])
     }
     const dx=f.x-g.position.x,dz=f.z-g.position.z;
     if(Math.hypot(dx,dz)>.01)g.rotation.y=Math.atan2(dx,dz)+sin(u*7+i)*.19;

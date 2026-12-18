@@ -5,15 +5,16 @@ const {piers,create}=api;
 const sounds={push:'ice:push',cast:'glass:fall',bite:'luck:safe',bank:'glass:finish',land:'glass:land',snap:'ice:crack',rare:'glass:respawn',rotate:'balance:final',hit:'ice:hit',wave:'balance:wave',roar:'ice:kill',blast:'ice:kill',crash:'balance:wave',dust:'glass:break',caught:'ice:hit',gem:'luck:safe',shock:'glass:respawn',return:'glass:respawn',wind:'ice:push'};
 const fishNames=['Küçük balık','Levrek','Somon','Altın balık','Dev balık','Çizme'];
 const near=(p,arr)=>arr.filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
-export function training(kind){
- const game=create(kind,{slots:[0,1]});let seq=0,last=-1;
+export function training(kind,options={}){
+ const game=create(kind,{...options,slots:[0,1]});let seq=0,last=-1;
  function bot(t){
   if(t-last<95)return;last=t;
   const r=game.snapshot(),p=r.players[1],q=r.players[0];
   if(r.phase!=='play')return;
   let x=0,z=0,keys=0;
   if(kind==='fishing'){
-   if(p.mode==='walk'||p.mode==='aim'&&p.charge<.57)keys=1;
+   if(p.mode==='walk'&&p.z>4.8)z=-1;
+   else if(p.mode==='walk'||p.mode==='aim'&&p.charge<.57)keys=1;
    if(p.mode==='fight'){x=p.pull;keys=+(p.tension<.61)}
    if(p.mode==='carry'){
     const dock=near(p,piers.map(x=>({x,z:6.8})));x=dock.x-p.x;z=dock.z-p.z
@@ -22,9 +23,10 @@ export function training(kind){
    const giant=r.boss===1,target=giant?q:near(p,r.drops);
    if(target){
     x=target.x-p.x;z=target.z-p.z;
+    if(!giant&&Math.abs(x)+Math.abs(z)<.05)z=1;
     if(p.speed&&Math.hypot(x,z)>2&&Math.floor(t/1100)%3===0){const a=x;x=-z;z=a}
     if(giant)keys=Math.floor(t/300)%2?0:Math.hypot(x,z)<3?1:Math.hypot(x,z)<5?2:8;
-    else keys=r.attack?5:2
+    else keys=r.attack?5:Math.floor(t/500)%2?2:0
    }
   }
   const d=Math.max(1,Math.hypot(x,z));game.input(1,{id:r.id,seq:++seq,x:x/d,z:z/d,keys})
@@ -40,7 +42,7 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
  const codes=['Space','KeyQ','KeyE','KeyR','KeyF'],labels=['Boşluk','Q','E','R','F'];
  const pad=['KeyA','KeyW','KeyS','KeyD'];
  let state,r,me,seq=0,lastSend=-Infinity,seen=0,previous=0,received=0,shake=0,mode='',initialized=false;
- let trainingAudio;
+ let trainingAudio,lastFoot=0;
  host.hidden=true;host.classList.add('kf-field');
  host.innerHTML=`<div class="kf-info"><strong></strong><div></div><small></small><meter min="0" low=".18" high=".82" optimum=".5" max="1"></meter></div>
  <div class="kf-pad"></div><div class="kf-actions"></div><div class="kf-clock"></div>`;
@@ -71,10 +73,16 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   seq=Math.max(seq,me.inputSeq);
   if(mode!==r.phase){mode=r.phase;clear();if(mode==='play')sound('balance:start');if(mode==='results')sound(r.ranking[0].slot===s.you?'ice:winner':'ice:results')}
   const big=r.boss===me.slot;
+  const giant=r.players.find(p=>p.slot===r.boss);
+  if(giant?.speed&&r.serverTime-lastFoot>390&&!giant.y){
+   sound('balance:wave',Math.min(.62,4/(1+Math.hypot(giant.x-me.x,giant.z-me.z))),.58);lastFoot=r.serverTime
+  }
   for(const e of r.events)if(e.i>seen){
    seen=e.i;art.burst(e);
    const volume=Math.min(1,6/(1+Math.hypot(e.x-me.x,e.z-me.z)));
    sound(sounds[e.type],volume,e.type==='roar'?.51:1);
+   if(e.type==='roar')sound('ice:crack',volume,.55);
+   if(e.type==='cast'||e.type==='land')mixer()?.play('amb:region:0',{owner:kind,volume:volume*.58,limit:.72,rate:1.6});
    if(!reduced&&['wave','crash','blast'].includes(e.type))shake=volume*.21
   }
   const name=p=>s.players.find(v=>v.slot===p.slot)?.name?.slice(0,10)||'#'+(p.slot+1);
@@ -83,8 +91,8 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   title.textContent=(lake?'GÖLET':big?'DEV SENSİN':'KAÇIŞ')+'   ·   '+seconds(r.endsAt)+' sn   ·   '+me.score+' puan';
   ranks.textContent=list.map(p=>(p.slot===s.you?'Sen':name(p))+' '+p.score).join('   /   ');
   meter.hidden=me.mode!=='fight'&&me.mode!=='aim';meter.value=me.mode==='aim'?me.charge:me.tension||0;
-  const copy={aim:'A / D yön ver · bırak ve at',walk:'WASD yürü · Boşluk basılı tut · '+(me.bait?'Parlak yem':'Solucan'),wait:'Şamandırayı izle · Q geri çek',fight:'Gerginlik '+Math.round(me.tension*100)+'% · '+(me.pull>0?'D sağ':'A sol')+' · '+(me.tension>.66?'Bırak':'Sar')+' · %'+Math.round(me.progress*100),carry:fishNames[me.catch]+' · Kırmızı kovaya götür'};
-  const boss=r.players.find(p=>p.slot===r.boss);
+  const copy={aim:'A / D yön ver · bırak ve at',walk:me.z>5.4?'W ile iskeleye dön':'WASD yürü · Boşluk basılı tut · '+(me.bait?'Parlak yem':'Solucan'),wait:'Şamandırayı izle · Q geri çek',fight:'Gerginlik '+Math.round(me.tension*100)+'% · '+(me.pull>0?'D sağ':'A sol')+' · '+(me.tension>.66?'Bırak':'Sar')+' · %'+Math.round(me.progress*100),carry:fishNames[me.catch]+' · Kırmızı kovaya götür'};
+  const boss=giant;
   hint.textContent=lake?copy[me.mode]+' · '+me.count+' av'+(r.fish[23]?' · Dev balık!':r.serverTime-r.startsAt>=30000?' · Altın sürü':''):
    (me.out?'Dönüş '+seconds(me.out):big?'WASD yön ver · araca yaklaş':'Kristal '+(me.crystals||0)+' · Dev '+(boss?name(boss):'…')+(boss?' '+(boss.x>me.x?'sağ':'sol')+(boss.z>me.z?' altta':' üstte'):''))+' · Rol '+seconds(r.swapAt)+' sn';
   const moves=lake?['Olta',me.mode==='walk'?'Yem':'Geri çek','İt']:big?['Yumruk','Vur','Kükre','Sıçra','Araç']:['Zıpla','Sprint','Kalkan'];
@@ -131,12 +139,14 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   pawn.visible=a.root.visible;
   pawn.position.copy(at);pawn.position.y=p.y+.035;
   const win=r.ranking?.[0].slot===p.slot,stun=p.stun>time;
+  const action=r.events.findLast(e=>['push','bank','shock','gem'].includes(e.type)&&Math.hypot(e.x-p.x,e.z-p.z)<1.25);
+  const force=action?Math.max(0,1-(time-action.t)/600):0;
   const heading=lake&&p.mode!=='walk'&&p.mode!=='carry'?Math.PI:p.heading;
   pawn.rotation.set(stun&&!reduced?-.82:0,actor?0:heading,0);
   if(win&&!reduced)pawn.position.y+=.4*Math.abs(Math.sin(time*.006));
   actor?.update({dt,heading,mode:p.speed>4.8?'run':p.speed?'walk':'idle',speed:p.speed,
    air:p.y>0?{kind:'jump',progress:Math.min(1,(time-p.jump)/800)}:null,
-   choreography:{action:stun?'shock':'push',force:stun?.9:p.mode==='fight'?.44:0}});
+   choreography:{action:stun?'shock':win||action?.type==='bank'?'salute':r.ranking?'sad':'push',force:reduced?0:stun||r.ranking?.9:p.mode==='fight'?.44:force}});
   if(!lake)return;
   const casting=['aim','wait','fight'].includes(p.mode);
   for(const o of [a.rod,a.line,a.float,a.ring])o.visible=casting;
@@ -158,8 +168,9 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   const time=r.serverTime+Math.max(0,Math.min(125,t-received));
   renderer.getSize(size);camera.aspect=size.x/size.y;camera.updateProjectionMatrix();
   const big=me.slot===r.boss,wide=mode!=='play'&&!reduced;
-  const distance=(lake?me.mode==='fight'?18:21:big?27:20)*Math.max(1,.79/camera.aspect)+(wide?6:0);
-  goal.set(me.x*(wide?.24:.73),.55,lake?(me.hz!=null&&['aim','wait','fight'].includes(me.mode)?(me.z+me.hz)*.5:me.z-4.4):me.z*.82);
+  const distance=(lake?me.mode==='fight'?18:21:big?28:23)*Math.max(1,.79/camera.aspect)+(wide?6:0);
+  goal.set(me.x*(wide?.24:.73),.55,lake?(me.hz!=null&&['aim','wait','fight'].includes(me.mode)?(me.z+me.hz)*.5:me.z-4.4):me.z*.59);
+  if(lake&&me.mode==='aim')goal.x+=(me.aim||0)*2.9;
   const blend=zoom?1-Math.exp(-dt*5):1;focus.lerp(goal,blend);zoom+=(distance-zoom)*blend;
   camera.position.set(focus.x+shake*Math.sin(t),zoom*.79,focus.z+zoom*.64);camera.lookAt(focus);shake*=.76;
   art.animate(r,time,me,reduced);
