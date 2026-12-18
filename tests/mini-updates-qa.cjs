@@ -177,7 +177,15 @@ async function main(){
       assert.equal(new URL(page.url()).pathname,'/party-lab/city.html',route+' City first');
       assert.ok(response.request().redirectedFrom(),route+' redirect');
       assert.equal(await page.locator('#homeGameLibrary').count(),0);
-      await page.locator('#cityHubDialog').waitFor({state:'attached'});
+      // The old hub dialog has been replaced by the physical Game Center.
+      // Require a rendered world and a usable entrance, not merely static markup.
+      await page.locator('body > canvas').first().waitFor({state:'visible'});
+      await page.waitForFunction(()=>performance.getEntriesByName('kekip-city:world-frame').length>0,null,{timeout:30000});
+      assert.ok(await page.evaluate(()=>{
+        const world=window.KekipCity,center=world?.objects.find(o=>o.id==='games'&&o.action==='games');
+        return !!center?.entry&&world.free(center.entry.x,center.entry.y);
+      }),route+' accessible Game Center entrance');
+      assert.equal(await page.locator('#cityHubDialog').count(),0,'Retired hub stays removed');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),route+' City horizontal overflow');
     }
     await page.goto(base+'/city-tools.html?lobby=battleship',{waitUntil:'domcontentloaded'});
