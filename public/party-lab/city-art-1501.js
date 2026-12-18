@@ -3416,15 +3416,12 @@ function setPremiumTerrainArt(id,url,span=4){
  if(!['grass','paving','cobble','park-path','wood-terrace','plaza','premium-road','premium-sidewalk'].includes(id)||typeof url!=='string'||!/^city-art\/premium\/[a-z0-9/_-]+\.(?:webp|svg)$/.test(url)||!Number.isInteger(span)||span<1||span>8)return false;
  premiumTerrainArt.set(id,{url,span});return true;
 }
-setPremiumTerrainArt('grass','city-art/premium/terrain/lavender-grass-v3.webp',4);
+setPremiumTerrainArt('grass','city-art/premium/terrain/lavender-grass-v2.svg',4);
 setPremiumTerrainArt('premium-road','city-art/premium/terrain/plum-road-v1.webp',4);
 setPremiumTerrainArt('premium-sidewalk','city-art/premium/terrain/lilac-paving-v1.webp',4);
 function premiumTerrainReady(id){
  const spec=premiumTerrainArt.get(id);if(!spec)return null;
- let candidate=source(spec.url,4);
- if(id==='grass'&&spec.url.endsWith('lavender-grass-v3.webp')&&candidate.state==='failed'){
-  candidate=source('city-art/premium/terrain/lavender-grass-v2.svg',4);
- }
+ const candidate=source(spec.url,4);
  if(candidate.state!=='ready'||!candidate.image)return null;
  const im=candidate.image;if(im.naturalWidth<spec.span*64||im.naturalHeight<spec.span*64||im.naturalWidth%spec.span||im.naturalHeight%spec.span)return null;
  return {spec,candidate};
@@ -3499,7 +3496,7 @@ function paintLavenderTurf(ctx,u,v,tone,variant=0){
 function terrainTile(type,x,y,override,tone=0,grassNight=0){const id=override||terrainId(type,x,y),premium=premiumTerrainReady(id),span=premium?.spec.span||(id==='plaza'?4:id==='grass'?3:4);const s=premium?.candidate||source(path('terrain',id),4);if(s.state!=='ready')return null;const u=mod(x,span),v=mod(y,span),variant=id==='grass'&&premium?grassTextureVariant(x,y):0,key=id+':'+(premium?.spec.url||'legacy')+':'+u+':'+v+(id==='grass'?':'+tone+':'+(premium?0:grassNight)+':'+variant:'');const grass=id==='grass',cache=grass?grassTiles:tiles,limit=grass?GRASS_TILE_LIMIT:TERRAIN_TILE_LIMIT;
 if(cache.has(key)){const c=cache.get(key);cache.delete(key);cache.set(key,c);terrainCacheStats.hits++;if(grass)terrainCacheStats.grassHits++;return c;}
 terrainCacheStats.misses++;if(grass)terrainCacheStats.grassMisses++;
-const c=document.createElement('canvas');c.width=98;c.height=50;const h=c.getContext('2d');h.setTransform(48,24,-48,24,49,1);const im=s.image,sw=im.naturalWidth/span,sh=im.naturalHeight/span;if(id==='grass'&&!premium)h.filter='hue-rotate(165deg) saturate('+(0.92-.20*grassNight).toFixed(2)+') brightness('+(0.96+tone*.012-.05*grassNight).toFixed(3)+')';h.drawImage(im,u*sw,v*sh,sw,sh,0,0,1,1);if(grass&&!(premium&&String(premium.spec.url||'').includes('lavender-grass-v3'))){h.filter='none';paintLavenderTurf(h,u,v,tone,variant);}if(id==='grass'&&premium&&tone!==0){h.globalCompositeOperation='source-atop';h.globalAlpha=Math.abs(tone)*.026;h.fillStyle=tone>0?'#e3c8ec':'#514361';h.fillRect(0,0,1,1);h.globalAlpha=1;h.globalCompositeOperation='source-over';}if(id==='grass'&&!premium){h.filter='none';h.globalCompositeOperation='source-atop';h.globalAlpha=.23;h.fillStyle='#8051a5';h.fillRect(0,0,1,1);h.globalAlpha=1;h.globalCompositeOperation='source-over';}cache.set(key,c);if(cache.size>limit){cache.delete(cache.keys().next().value);terrainCacheStats.evictions++;if(grass)terrainCacheStats.grassEvictions++;}return c;}
+const c=document.createElement('canvas');c.width=98;c.height=50;const h=c.getContext('2d');h.setTransform(48,24,-48,24,49,1);const im=s.image,sw=im.naturalWidth/span,sh=im.naturalHeight/span;if(id==='grass'&&!premium)h.filter='hue-rotate(165deg) saturate('+(0.92-.20*grassNight).toFixed(2)+') brightness('+(0.96+tone*.012-.05*grassNight).toFixed(3)+')';h.drawImage(im,u*sw,v*sh,sw,sh,0,0,1,1);if(grass){h.filter='none';paintLavenderTurf(h,u,v,tone,variant);}if(id==='grass'&&premium&&tone!==0){h.globalCompositeOperation='source-atop';h.globalAlpha=Math.abs(tone)*.026;h.fillStyle=tone>0?'#e3c8ec':'#514361';h.fillRect(0,0,1,1);h.globalAlpha=1;h.globalCompositeOperation='source-over';}if(id==='grass'&&!premium){h.filter='none';h.globalCompositeOperation='source-atop';h.globalAlpha=.23;h.fillStyle='#8051a5';h.fillRect(0,0,1,1);h.globalAlpha=1;h.globalCompositeOperation='source-over';}cache.set(key,c);if(cache.size>limit){cache.delete(cache.keys().next().value);terrainCacheStats.evictions++;if(grass)terrainCacheStats.grassEvictions++;}return c;}
 
 
 /* 17.0.2 – connected stone streets. Visual only; the walk grid remains authoritative.
