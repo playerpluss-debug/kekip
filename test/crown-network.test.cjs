@@ -2,7 +2,7 @@ const {Server}=require('socket.io'),{io}=require('socket.io-client'),http=requir
 const test=require('node:test'),assert=require('node:assert/strict');
 const {attachBoardSync}=require('../arena-world-sync'),{createBoardMatch}=require('../arena-world-turns');
 const {ORDER:games}=require('../arena-world-live');
-for(const [size,maxRounds,branching=false] of [[2,5],[4,10],[6,15],[8,10],[8,10,true]])test((branching?"Crown ":"")+size+' clients play '+maxRounds+' rounds over localhost with accelerated server time',{timeout:90000},async()=>{
+for(const [size,maxRounds,branching=false] of [[2,5],[2,10],[3,10],[4,10],[6,15],[8,10],[8,10,true]])test((branching?"Crown ":"")+size+' clients play '+maxRounds+' rounds over localhost with accelerated server time',{timeout:90000},async()=>{
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
  const server=http.createServer(),net=new Server(server),clients=[];
  let time=1000;const now=()=>time,players=Array.from({length:size},(_,slot)=>({slot,id:'p'+slot}));
@@ -41,7 +41,7 @@ for(const [size,maxRounds,branching=false] of [[2,5],[4,10],[6,15],[8,10],[8,10,
    const k=games[(round-1)%games.length];await wait(()=>!!clients[0].state[k],3500);
    if(round===2){clients[1].disconnect();await wait(()=>!clients[0].state.players[1].online);await open(1)}
    // Drive a live input from each eligible seat before advancing the remaining deadlines.
-   const phase=({color:'lit',luck:'choose',glass:'race',balance:'play',ice:'play'})[k];
+   const phase=({color:'lit',luck:'choose',glass:'race',balance:'play',ice:'play',monster:'play',fishing:'play'})[k];
    await wait(()=>clients.every(c=>c.state[k]?.phase===phase),150);
    const {id,attempt,question,turn,activeSlot}=clients[0].state[k];
    time+=200;
@@ -56,11 +56,23 @@ for(const [size,maxRounds,branching=false] of [[2,5],[4,10],[6,15],[8,10],[8,10,
     assert.deepEqual(recovered.luck.position,before.position);assert.equal(recovered.luck.endsAt,before.endsAt);
    }else{
     const [event,body]={
-     reflex:['reflex-press',{id,attempt}],color:['color-choose',{id,question,choice:0}],
+     monster:['monster-input',{id,seq:1,x:0,z:-1,keys:1}],fishing:['fishing-input',{id,seq:1,x:0,z:-1,keys:1}],reflex:['reflex-press',{id,attempt}],color:['color-choose',{id,question,choice:0}],
      length:['length-choose',{id,choice:1}],timing:['timing-press',{id,question}]
     }[k]||[k+'-input',{id,seq:1,x:0,z:-1,run:true,jump:k!=='ice',...(k==='ice'?{push:true}:{})}];
     const responses=await Promise.all(players.map(p=>send(p.slot,event,body)));
     for(const r of responses)assert.ok(r.ok,k+' '+JSON.stringify(r));
+    if(k==='fishing'||k==='monster'){
+     const before=clients[0].state[k],slot=before.boss??1,witness=(slot+1)%size;
+     assert.equal((await send(slot,event,body)).ok,false);
+     clients[slot].disconnect();
+     await wait(()=>clients[witness].state.players.find(p=>p.slot===slot).online===false);
+     time+=450;await open(slot);
+     const after=clients[slot].state[k];
+     assert.equal(after.id,before.id);assert.equal(after.endsAt,before.endsAt);
+     assert.equal(after.boss,before.boss);
+     assert.equal((await send(slot,event,body)).ok,false);
+     assert.ok((await send(slot,event,{...body,seq:2,keys:0})).ok);
+    }
    }
    await wait(()=>clients[0].state.lastMiniGame?.round===round,10000);
    assert.equal(clients[0].state.lastMiniGame.kind,k);

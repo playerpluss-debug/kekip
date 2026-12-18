@@ -1,0 +1,212 @@
+{
+  "geometry": "KEKIPOLY original procedural scenery, props, articulated monster and water shader in kekipoly-field-art.mjs. No external artwork.",
+  "avatars": "Existing loadBoardActor characters and animation bindings, no redistribution of new source assets.",
+  "audioRoot": "./kekipoly-audio/",
+  "attribution": "CC0-1.0. No attribution required. Checksums and download links in kekipoly-audio/manifest.json.",
+  "audio": {
+    "board:click": {
+      "file": "audio/r2-ui-click_1-fx-b5efd18.mp3",
+      "author": "Robin Lamb",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications"
+    },
+    "board:out": {
+      "file": "audio/r3-fsfail-fx-573af4c.mp3",
+      "author": "el_boss",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/el_boss/sounds/677855/"
+    },
+    "board:lose": {
+      "file": "audio/r3-fsfail-fx-573af4c.mp3",
+      "author": "el_boss",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/el_boss/sounds/677855/"
+    },
+    "board:finish": {
+      "file": "audio/r3-good-fx-cfcb16d.mp3",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle"
+    },
+    "board:impactFrost": {
+      "file": "audio/bigsoundbank-ice-33fbcff.mp3",
+      "author": "BigSoundBank",
+      "license": "CC0-1.0",
+      "source": "https://bigsoundbank.com/cracking-ice-1-s2205.html"
+    },
+    "board:shatter": {
+      "file": "audio/r3-fsglass2-fx-473011a.mp3",
+      "author": "BlondPanda",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/BlondPanda/sounds/778608/"
+    },
+    "board:item2": {
+      "file": "audio/bigsoundbank-ice-33fbcff.mp3",
+      "author": "BigSoundBank",
+      "license": "CC0-1.0",
+      "source": "https://bigsoundbank.com/cracking-ice-1-s2205.html"
+    },
+    "luck:safe": {
+      "file": "audio/oga-levelup-powerup_coin01-1cb5288.mp3",
+      "author": "wobbleboxx",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/level-up-power-up-coin-get-13-sounds"
+    },
+    "glass:break": {
+      "file": "audio/r3-fsglass2-fx-473011a.mp3",
+      "author": "BlondPanda",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/BlondPanda/sounds/778608/"
+    },
+    "glass:fall": {
+      "file": "audio/oga-rpg-pack_rpg_sound_pack_battle_swing3-ccade8f.mp3",
+      "author": "artisticdude",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/rpg-sound-pack"
+    },
+    "glass:respawn": {
+      "file": "audio/r5-fs-577965-a987d4b.mp3",
+      "author": "colorsCrimsonTears",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/colorsCrimsonTears/sounds/577965/"
+    },
+    "glass:land": {
+      "file": "audio/r3-jumpland-fx-e448878.mp3",
+      "author": "MentalSanityOff",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/jump-landing-sound"
+    },
+    "glass:finish": {
+      "file": "audio/r3-good-fx-cfcb16d.mp3",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle"
+    },
+    "balance:start": {
+      "file": "audio/r3-fsstart-fx-dc98a0c.mp3",
+      "author": "plasterbrain",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/plasterbrain/sounds/243020/"
+    },
+    "balance:final": {
+      "file": "audio/r3-final-fx-ff81cdd.mp3",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle"
+    },
+    "balance:fall": {
+      "file": "audio/oga-rpg-pack_rpg_sound_pack_battle_swing3-ccade8f.mp3",
+      "author": "artisticdude",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/rpg-sound-pack"
+    },
+    "balance:wave": {
+      "file": "audio/impact-sounds_impactsoft_heavy_003-405bc6e.mp3",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/impact-sounds"
+    },
+    "balance:land": {
+      "file": "audio/r3-jumpland-fx-e448878.mp3",
+      "author": "MentalSanityOff",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/jump-landing-sound"
+    },
+    "balance:winner": {
+      "file": "audio/r3-best-fx-29264fb.mp3",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle"
+    },
+    "balance:results": {
+      "file": "audio/r3-fsfail-fx-573af4c.mp3",
+      "author": "el_boss",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/el_boss/sounds/677855/"
+    },
+    "ice:start": {
+      "file": "audio/r3-fsstart-fx-dc98a0c.mp3",
+      "author": "plasterbrain",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/plasterbrain/sounds/243020/"
+    },
+    "ice:final": {
+      "file": "audio/r3-final-fx-ff81cdd.mp3",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle"
+    },
+    "ice:push": {
+      "file": "audio/oga-rpg-pack_rpg_sound_pack_battle_swing-7d4bf68.mp3",
+      "author": "artisticdude",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/rpg-sound-pack"
+    },
+    "ice:hit": {
+      "file": "audio/r4-fs-369328-2b90e03.mp3",
+      "author": "cryanrautha",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/cryanrautha/sounds/369328/"
+    },
+    "ice:crack": {
+      "file": "audio/bigsoundbank-ice-33fbcff.mp3",
+      "author": "BigSoundBank",
+      "license": "CC0-1.0",
+      "source": "https://bigsoundbank.com/cracking-ice-1-s2205.html"
+    },
+    "ice:kill": {
+      "file": "audio/r3-explode-fx-201eff6.mp3",
+      "author": "yd",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/platformer-sounds-terminal-interaction-door-shots-bang-and-footsteps"
+    },
+    "ice:fall": {
+      "file": "audio/oga-rpg-pack_rpg_sound_pack_battle_swing3-ccade8f.mp3",
+      "author": "artisticdude",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/rpg-sound-pack"
+    },
+    "ice:land": {
+      "file": "audio/r3-jumpland-fx-e448878.mp3",
+      "author": "MentalSanityOff",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/jump-landing-sound"
+    },
+    "ice:winner": {
+      "file": "audio/r3-best-fx-29264fb.mp3",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle"
+    },
+    "ice:results": {
+      "file": "audio/r3-fsfail-fx-573af4c.mp3",
+      "author": "el_boss",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/el_boss/sounds/677855/"
+    },
+    "amb:region:0": {
+      "file": "audio/r3-fssea-amb-d41ad1f.mp3",
+      "author": "SamsterBirdies",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/SamsterBirdies/sounds/578524/"
+    },
+    "amb:balance": {
+      "file": "audio/r5-fs-791046-acde442.mp3",
+      "author": "isacjonsson1996",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/isacjonsson1996/sounds/791046/"
+    },
+    "music:balance": {
+      "file": "audio/music-shaman-faa5ecc.mp3",
+      "author": "Ragnar Random",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/orchestral-and-world-music-pack"
+    },
+    "music:ice": {
+      "file": "audio/r2-field-fight-music-dfe9833.mp3",
+      "author": "Ville Nousiainen / Xythe / mutkanto",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/fast-fight-battle-music"
+    }
+  }
+}

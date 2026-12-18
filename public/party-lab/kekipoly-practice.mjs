@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {isActiveGame} from './kekipoly-active-games.mjs?v=five1';
+import {isActiveGame} from './kekipoly-active-games.mjs?v=field1';
 import {frameBudget,adaptiveScale,qualityPixelCap,frameMonitor} from './crown-frame-budget.mjs?v=perf1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as engines from './kekipoly-practice-engines.mjs?v=midnight1';
@@ -56,7 +56,15 @@ export async function train(kind,view,host){
  let scale={scale:cap(),slow:0,fast:0},hall=null,budget=null,raf=0,closed=false;
  const abort=new AbortController(),monitor=frameMonitor();
  const audit=window.kekipolyPracticeAudit={kind,pixelRatio:scale.scale};
+ // A canvas resize clears its drawing buffer. Commit it together with the next
+ // permitted GPU frame, even if a previous frame is still waiting on a fence.
+ let pendingResize=false;
  function resize(){
+  if(hall&&['fishing','monster'].includes(kind)){pendingResize=true;return}
+  applySize()
+ }
+ function applySize(){
+  pendingResize=false;
   if(scale.scale>cap())scale={scale:cap(),slow:0,fast:0};
   renderer.setPixelRatio(scale.scale);audit.pixelRatio=scale.scale;renderer.setSize(innerWidth,innerHeight);
  }
@@ -84,7 +92,9 @@ export async function train(kind,view,host){
   const label=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));label.position.y=2.16;label.scale.set(1.6,.4,1);
   pawns[i].userData.label=label;pawns[i].add(label);labels.push(label);
  }
- const game=engines[kind]({slots:[0,1]}),bot=opponent(kind,game);
+ const field=['fishing','monster'].includes(kind)?(await import('./kekipoly-field-hall.mjs')).training(kind):null;
+ if(closed)return;
+ const game=field?.game??engines[kind]({slots:[0,1]}),bot=field?.bot??opponent(kind,game);
  hall=create(T,{host,getPawn:i=>pawns[i],getActor:i=>actors[i],
   move:(id,turn,x,z,done)=>done(game.move(0,{id,turn,x,z})),
   press:(id,n,done)=>done(game.press(0,{id,[kind==='reflex'?'attempt':'question']:n})),
@@ -92,7 +102,7 @@ export async function train(kind,view,host){
    const done=args.pop();
    done(game.choose(0,kind==='luck'?{id,turn:n,button:args[0]}:kind==='length'?{id,choice:n}:{id,question:n,choice:args[0]}));
   },
-  input:(id,seq,x,z,run,jump,...args)=>{
+  input:field?data=>game.input(0,data):(id,seq,x,z,run,jump,...args)=>{
    const push=kind==='ice'?args.shift():undefined,[done,lane]=args;
    done(game.input(0,{id,seq,x,z,run,jump,...(push===undefined?{}:{push}),...(lane==null?{}:{lane})}));
   }
@@ -103,6 +113,7 @@ export async function train(kind,view,host){
   if(closed)return;
   if(document.hidden){prev=null;longFrames=0;monitor.reset();raf=requestAnimationFrame(paint);return;}
   if(!budget.ready(t)){monitor.skip();raf=requestAnimationFrame(paint);return}
+  if(pendingResize){applySize();monitor.reset();prev=null}
   const cpuStart=performance.now(),delta=prev===null?0:t-prev;
   longFrames=delta>250?longFrames+1:0;
   if(delta>0){
@@ -118,6 +129,10 @@ export async function train(kind,view,host){
   }
   if(['reflex','timing','length','color'].includes(kind))for(const actor of actors)actor.update({mode:'idle',dt});
   hall.render(renderer,t);budget.submit(t);
+  if(field){
+   audit.viewport=innerWidth+'x'+innerHeight;
+   audit.frames=(audit.frames||0)+1
+  }
   const sample=monitor.record(t,performance.now()-cpuStart,kind);
   if(sample)audit.performance={...sample,pixelRatio:renderer.getPixelRatio(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures};
   raf=requestAnimationFrame(paint);

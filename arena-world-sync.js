@@ -8,7 +8,7 @@ const {createLuckGame}=require('./arena-world-luck');
 const {createGlassGame}=require('./arena-world-glass');
 const {createBalanceGame}=require('./arena-world-balance');
 const {createIceGame}=require('./arena-world-ice');
-function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflexEnabled=false,reflexOptions={},reflexAutoAdvance=false,resultHoldMs=7000,colorEnabled=false,colorOptions={},lengthEnabled=false,lengthOptions={},timingEnabled=false,timingOptions={},luckEnabled=false,luckOptions={},glassEnabled=false,glassOptions={},balanceEnabled=false,balanceOptions={},iceEnabled=false,iceOptions={},miniGameOrder=null,namespace='/arena-world-lab',names={},onCloseSocket=null,openingEnabled=false,requireMiniReady=false,autoStartReadyTimeout=false,gateNow=Date.now,chatEnabled=false,canChat=async()=>true,onFinished=()=>{}}){
+function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflexEnabled=false,reflexOptions={},reflexAutoAdvance=false,resultHoldMs=7000,colorEnabled=false,colorOptions={},lengthEnabled=false,lengthOptions={},timingEnabled=false,timingOptions={},luckEnabled=false,luckOptions={},glassEnabled=false,glassOptions={},balanceEnabled=false,balanceOptions={},iceEnabled=false,iceOptions={},fishingEnabled=false,fishingOptions={},monsterEnabled=false,monsterOptions={},miniGameOrder=null,namespace='/arena-world-lab',names={},onCloseSocket=null,openingEnabled=false,requireMiniReady=false,autoStartReadyTimeout=false,gateNow=Date.now,chatEnabled=false,canChat=async()=>true,onFinished=()=>{}}){
  if(!match||typeof authorize!=='function')throw Error('Trusted match and authorization required');
  const ns=io.of(namespace),connections=new Map(),chatAt=new Map();
  let active=null,reflexRound=0,resultSince=null,intro=null,closed=false;
@@ -22,6 +22,8 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   ['luck',createLuckGame,luckEnabled,luckOptions,['move','choose']],
   ['glass',createGlassGame,glassEnabled,glassOptions,['input']],
   ['balance',createBalanceGame,balanceEnabled,balanceOptions,['input']],
+  ['fishing',require('./arena-world-fishing').createFishingGame,fishingEnabled,fishingOptions,['input'],'stream'],
+  ['monster',require('./arena-world-monster').createMonsterGame,monsterEnabled,monsterOptions,['input'],'stream'],
   ['ice',createIceGame,iceEnabled,iceOptions,['input']]
  ].map(([kind,create,on,options,verbs,policy])=>[kind,{
   kind,create,on,options,verbs,policy,finish:'complete'+kind[0].toUpperCase()+kind.slice(1)
@@ -129,6 +131,8 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
     if(typeof ack!=='function')return;
     if(!current()||active?.kind!==spec.kind||info().phase!=='minigame-pending')return ack({ok:false,error:'PHASE_LOCKED'});
     const {game}=active;
+    // Fixed-step halls broadcast at the simulation cadence, never per input.
+    if(spec.policy==='stream')return ack(game.input(seat.slot,request));
     const before=spec.policy==='accepted'?null:game.snapshot().revision;
     const result=game[verb](seat.slot,request);
     ack(result);

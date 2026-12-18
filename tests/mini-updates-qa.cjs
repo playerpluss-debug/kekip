@@ -34,6 +34,8 @@ async function main(){
   await check('admin-registration-approve',{adminKey:key,username:'qa_player'},admin,409);
   const player=(await check('login',{username:'qa_player',password})).cookie;assert.ok(player);
   await check('admin-registration-list',{adminKey:key},player,403);
+  assert.equal((await fetch(base+'/admin.html')).status,401,'Anonymous admin page denied');
+  assert.equal((await fetch(base+'/admin.html',{headers:{Cookie:player}})).status,403,'Non-admin page denied');
   await check('register',{username:'qa_rejected',password},'',202);
   await check('admin-registration-reject',{adminKey:key,username:'qa_rejected'},admin);
   await check('login',{username:'qa_rejected',password},'',403);
@@ -177,7 +179,15 @@ async function main(){
       assert.equal(new URL(page.url()).pathname,'/party-lab/city.html',route+' City first');
       assert.ok(response.request().redirectedFrom(),route+' redirect');
       assert.equal(await page.locator('#homeGameLibrary').count(),0);
-      await page.locator('#cityHubDialog').waitFor({state:'attached'});
+      // The old hub dialog has been replaced by the physical Game Center.
+      // Require a rendered world and a usable entrance, not merely static markup.
+      await page.locator('body > canvas').first().waitFor({state:'visible'});
+      await page.waitForFunction(()=>performance.getEntriesByName('kekip-city:world-frame').length>0,null,{timeout:30000});
+      assert.ok(await page.evaluate(()=>{
+        const world=window.KekipCity,center=world?.objects.find(o=>o.id==='games'&&o.action==='games');
+        return !!center?.entry&&world.free(center.entry.x,center.entry.y);
+      }),route+' accessible Game Center entrance');
+      assert.equal(await page.locator('#cityHubDialog').count(),0,'Retired hub stays removed');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),route+' City horizontal overflow');
     }
     await page.goto(base+'/city-tools.html?lobby=battleship',{waitUntil:'domcontentloaded'});
@@ -188,6 +198,12 @@ async function main(){
     await page.waitForURL('**/party-lab/city.html',{waitUntil:'domcontentloaded'});
     console.log('PASS City-first redirects and legacy lobby '+viewport.width);
     for(const route of designRoutes){
+      // The protected admin HTML must be tested with an eligible account.
+      if(route==='/admin.html'){
+        const adminSession=(await check('login',{username:'qa_admin',password})).cookie;
+        assert.ok(adminSession,'Fresh authenticated admin session');
+        await context.clearCookies();await context.addCookies([{name:'kekip_session',value:adminSession.split('=')[1],url:base}]);
+      }
       const response=await page.goto(base+route,{waitUntil:'domcontentloaded'});assert.ok(response?.ok(),route+' response');
       await page.waitForFunction(()=>document.body.classList.contains('kd-theme')&&window.KEKIPDesignD===true);
       assert.ok(await page.evaluate(()=>!![...document.styleSheets].find(s=>s.href?.includes('/design-d.css'))),route+' theme sheet');

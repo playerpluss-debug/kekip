@@ -2,7 +2,8 @@
 // Retired engines remain available only to isolated development/QA fixtures.
 export const practiceGames=Object.freeze({
  color:'Renk Farkı',luck:'Şans Butonları',glass:'Cam Geçit',
- balance:'Denge Savaşı',ice:'Buz Pistinde İtişme'
+ balance:'Denge Savaşı',ice:'Buz Pistinde İtişme',
+ fishing:'Balıkçı Kapışması',monster:'Dev Canavar'
 });
 export const activeGames=Object.freeze(Object.keys(practiceGames));
 export const isActiveGame=kind=>Object.hasOwn(practiceGames,kind);
