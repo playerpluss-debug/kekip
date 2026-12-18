@@ -575,19 +575,24 @@ body:has(dialog[open]) #cityQuickbar,body:has(#cityFishingSurface:not([hidden]))
 
 /* Header Banner Upgrade: crisp showcase height + lantern glow, fireflies & drifting wisteria petals */
 @media(min-width:761px){
- #cityInventoryDialog .ki-head,#cityInventoryDialog.ki-atlas-ready .ki-head{min-height:clamp(94px,13vh,124px)!important;background-position:center center!important;box-shadow:inset 0 0 0 2px #f4c887aa,inset 0 -10px 22px #26123a66,0 3px 0 #3f2338!important}
- #cityInventoryDialog .ki-body{height:clamp(370px,calc(100dvh - 268px),490px)!important}
+ #cityInventoryDialog .ki-head,#cityInventoryDialog.ki-atlas-ready .ki-head{min-height:clamp(96px,13vh,122px)!important;background-position:0 0!important;box-shadow:inset 0 0 0 2px #f4c887aa,inset 0 -10px 22px #26123a66,0 3px 0 #3f2338!important}
+ #cityInventoryDialog .ki-body{height:clamp(400px,calc(100dvh - 252px),520px)!important}
+ #cityInventoryDialog{--ki-cell:clamp(38px,calc((100dvh - 385px)/5),72px)!important}
+ #cityInventoryDialog .ki-main{display:flex!important;flex-direction:column!important}
+ #cityInventoryDialog .ki-grid{flex:1 1 auto!important;align-content:center!important}
+ #cityInventoryDialog .ki-footer{flex:0 0 auto!important;padding-top:4px!important}
+ #cityInventoryDialog .ki-preview{max-height:112px!important}
 }
 #cityInventoryDialog .ki-head{position:relative!important;overflow:hidden!important;isolation:isolate!important}
 #cityInventoryDialog .ki-head-fx{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden;border-radius:inherit}
-#cityInventoryDialog .ki-lantern-halo{position:absolute;top:14%;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#ffdf8680 0%,#ffb94a30 42%,transparent 72%);filter:blur(2px);transform:translate(-50%,-10%);animation:ki-lantern-breathe 4.4s ease-in-out infinite alternate}
-#cityInventoryDialog .ki-lantern-halo.l1{left:34.5%}
-#cityInventoryDialog .ki-lantern-halo.l2{left:65.5%;animation-delay:-2.1s}
+#cityInventoryDialog .ki-lantern-halo{position:absolute;top:52%;width:92px;height:92px;border-radius:50%;background:radial-gradient(circle,#ffdf8680 0%,#ffb94a30 42%,transparent 72%);filter:blur(2px);transform:translate(-50%,-50%);animation:ki-lantern-breathe 4.4s ease-in-out infinite alternate}
+#cityInventoryDialog .ki-lantern-halo.l1{left:33.5%}
+#cityInventoryDialog .ki-lantern-halo.l2{left:66.5%;animation-delay:-2.1s}
 #cityInventoryDialog .ki-firefly{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff3be;box-shadow:0 0 6px 2px #ffd36acc,0 0 12px 3px #f6a6ff55;opacity:0;animation:ki-firefly-float var(--d,7s) ease-in-out var(--delay,0s) infinite}
 #cityInventoryDialog .ki-petal{position:absolute;top:-12px;width:9px;height:5px;border-radius:80% 10% 80% 10%;background:linear-gradient(135deg,#f6c8ff,#c47ef2);box-shadow:0 0 4px #e8a7ff66;opacity:0;animation:ki-petal-drift var(--d,9s) linear var(--delay,0s) infinite}
 @keyframes ki-lantern-breathe{
- 0%{opacity:.42;transform:translate(-50%,-10%) scale(.92)}
- 100%{opacity:.88;transform:translate(-50%,-10%) scale(1.12)}
+ 0%{opacity:.42;transform:translate(-50%,-50%) scale(.92)}
+ 100%{opacity:.88;transform:translate(-50%,-50%) scale(1.12)}
 }
 @keyframes ki-firefly-float{
  0%{opacity:0;transform:translate3d(0,0,0) scale(.6)}
