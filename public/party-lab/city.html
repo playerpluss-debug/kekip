@@ -139,7 +139,7 @@ async function loadCityAccountAvatar(initialSelection){
   }
  }catch{/* The city remains playable without an account appearance. */}finally{clearTimeout(deadline);}
 }
-avatarRetry.onclick=()=>{if(cityGeceRequested&&city30Failed){location.reload();return;}if(!loading)selectAvatar(selected);};
+avatarRetry.onclick=()=>{if(cityGeceRequested&&(city30Failed||city30Renderer?.getActorStatus?.()==='error')){location.reload();return;}if(!loading)selectAvatar(selected);};
 function cityAvatarReadbackHint(ch){
  try{
   const look=cityAccountLook?.character===ch?cityAccountLook:CosmeticStandard570.snapshot(ch,{});
