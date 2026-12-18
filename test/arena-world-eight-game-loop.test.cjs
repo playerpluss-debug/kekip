@@ -13,14 +13,14 @@ function mockNetwork(){
 }
 const wait=()=>new Promise(r=>setTimeout(r,7));
 async function until(fn,label,advance=()=>{}){for(let i=0;i<180;i++){if(fn())return;advance();await wait();}throw Error('Blocked: '+label);}
-for(const ORDER of [LEGACY,LIVE])for(const count of [2,4,6,8])test(count+' seats rotate '+ORDER.length+' real engines twice and settle each exactly once',async()=>{
+for(const ORDER of [LEGACY,LIVE])for(const count of [2,3,4,6,8])test(count+' seats rotate '+ORDER.length+' real engines twice and settle each exactly once',async()=>{
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
- const seats=Array.from({length:count},(_,slot)=>({id:'player'+slot,slot}));const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,crownRace:ORDER===LIVE,maxRounds:ORDER.length*2});
+ const seats=Array.from({length:count},(_,slot)=>({id:'player'+slot,slot}));const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,crownRace:ORDER===LIVE,maxRounds:ORDER===LIVE?15:16});
  const net=mockNetwork(),options={now:()=>now};
  const transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,resultHoldMs:7000,reflexAutoAdvance:true,miniGameOrder:ORDER,...Object.fromEntries(ORDER.flatMap(k=>[[k+'Enabled',true],[k+'Options',options]]))});
  try{
   const clients=await Promise.all(seats.map(p=>net.open(p)));const first=clients[0],seen=[];
-  for(let round=1;round<=ORDER.length*2;round++){
+  for(let round=1;round<=(ORDER===LIVE?15:16);round++){
    for(let i=0;i<count;i++){
     const before=match.snapshot(),slot=before.activeSlot;assert.equal(before.round,round);
     assert.equal((await clients[(slot+1)%count].request('board:roll',{matchId:before.id,turn:before.turn})).ok,false);
@@ -42,7 +42,7 @@ for(const ORDER of [LEGACY,LIVE])for(const count of [2,4,6,8])test(count+' seats
    const cash=after.economy.players.map(p=>p.cash);now+=10000;await wait();assert.deepEqual(match.snapshot().economy.players.map(p=>p.cash),cash);
    assert.ok(ORDER.every(k=>!first.state[k]));seen.push(kind);
   }
-  assert.deepEqual(seen,[...ORDER,...ORDER]);assert.equal(match.snapshot().phase,'finished');assert.equal(match.snapshot().standings.length,count);
+  assert.deepEqual(seen,[...ORDER,...ORDER,...(ORDER===LIVE?[ORDER[0]]:[])]);assert.equal(match.snapshot().phase,'finished');assert.equal(match.snapshot().standings.length,count);
  }finally{transport.close()}
 });
 
@@ -121,14 +121,14 @@ test('a disconnected luck seat receives short grace through the live transport, 
  }finally{transport.close();}
 });
 
-test('production branching settlement matches the preview for five real engines and never pays the same round twice',async()=>{
+test('production branching settlement matches the preview for seven real engines and never pays the same round twice',async()=>{
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
  const seats=Array.from({length:4},(_,slot)=>({id:'p'+slot,slot}));
- const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyRandom:lo=>lo,crownRace:true,branching:true,economyEnabled:true,maxRounds:5});
+ const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyRandom:lo=>lo,crownRace:true,branching:true,economyEnabled:true,maxRounds:10});
  const net=mockNetwork(),transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,resultHoldMs:7000,reflexAutoAdvance:true,miniGameOrder:LIVE,...Object.fromEntries(LIVE.flatMap(k=>[[k+'Enabled',true],[k+'Options',{now:()=>now}]]))});
  try{
   const clients=await Promise.all(seats.map(p=>net.open(p))),first=clients[0];
-  for(let round=1;round<=5;round++){
+  for(let round=1;round<=10;round++){
    for(let i=0;i<seats.length;i++){
     const before=match.snapshot(),client=clients[before.activeSlot],req={matchId:before.id,turn:before.turn};
     assert.equal(before.round,round);assert.ok((await client.request('board:roll',req)).ok);
@@ -137,7 +137,7 @@ test('production branching settlement matches the preview for five real engines 
     if(duel)for(const slot of duel.slots)assert.ok((await clients[slot].request('board:property-action',{...req,action:'duel',move:0})).ok);
     assert.ok((await client.request('board:property-action',{...req,action:'finish'})).ok);
    }
-   const kind=LIVE[round-1];
+   const kind=LIVE[(round-1)%LIVE.length];
    await until(()=>!!first.state?.[kind],'hall launch');
    await until(()=>first.state[kind]?.phase==='results','hall results',()=>{now+=10000});
    const awards=first.state[kind].awards;assert.equal(awards.length,seats.length);

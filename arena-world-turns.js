@@ -276,6 +276,15 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
   lastMiniGame={kind:'ice',round:completedRound,ranking:rows};return true;
  }
- return {phaseInfo:()=>({phase,revision,round,players:seats.map(({slot,online})=>({slot,online}))}),beginClock,snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance,completeIce};
+ function completeField(kind,completedRound,ranking){
+  if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
+  const slots=new Set(seats.map(p=>p.slot));
+  if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some((p,i)=>!p||!slots.has(p.slot)||p.rank!==i+1))return false;
+  if(ranking.some((p,i)=>!Number.isSafeInteger(p.score)||p.score<0||p.score>100000||i>0&&ranking[i-1].score<p.score))return false;
+  const rows=ranking.map((p,i)=>({...p,reward:economy?(race?race.reward(i):[60,45,30,15][i]||0):0}));
+  if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
+  lastMiniGame={kind,round:completedRound,ranking:rows};return true;
+ }
+ return {completeFishing:(r,rows)=>completeField('fishing',r,rows),completeMonster:(r,rows)=>completeField('monster',r,rows),phaseInfo:()=>({phase,revision,round,players:seats.map(({slot,online})=>({slot,online}))}),beginClock,snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance,completeIce};
 }
 module.exports={createBoardMatch,VISUAL_TIMING,STOP_PRESENTATION};
