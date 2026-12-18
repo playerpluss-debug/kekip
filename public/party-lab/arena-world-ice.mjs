@@ -4,7 +4,7 @@ import {landingTransition} from './crown-hall-transitions.mjs?v=1';
 import {decorate} from './kekipoly-stage.mjs?v=atelier2';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createIceEffects} from './arena-world-ice-effects.mjs?v=77';
-import {createIceAudio} from './arena-world-ice-audio.mjs?v=midnight1';
+import {createIceAudio} from './arena-world-ice-audio.mjs?v=assets2';
 // Client presentation only. The server owns the radius, movement, hit and cooldown.
 export function iceEdgeDanger(p,radius){
  if(!p||p.status!=='active'||!Number.isFinite(radius)||radius<=0||![p.x,p.z,p.vx,p.vz].every(Number.isFinite))return 0;

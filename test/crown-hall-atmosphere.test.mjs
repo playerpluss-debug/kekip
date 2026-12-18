@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {hallAtmosphereProfile,palettes} from '../public/party-lab/kekipoly-stage.mjs';
-import {arenaSoundscape,soundscapes} from '../public/party-lab/kekipoly-score.mjs';
+import {sceneAudio} from '../public/party-lab/kekipoly-score.mjs';
 
 test('cue-sensitive halls have no moving decor or particle clock',()=>{
  for(const k of ['reflex','color','length','timing']){
@@ -22,14 +22,11 @@ test('movement halls use bounded local atmosphere effects',()=>{
   assert.equal(palettes[k].length,3);
  }
 });
-test('synthesized hall ambience is bounded and timing challenge has no bed',()=>{
- assert.equal(arenaSoundscape(4,3),null);
- assert.deepEqual(arenaSoundscape(0,2),soundscapes[2]);
- assert.deepEqual(arenaSoundscape(9,2),soundscapes[2]);
- for(const kind of [1,2,3,5,6,7,8]){
-  const p=arenaSoundscape(kind,3);
-  assert.equal(p.length,4);
-  assert.ok(p.every(Number.isFinite));
-  assert.ok(p[2]<=5&&p[3]<=.04);
- }
+test('approved hall ambience matches the selected asset bank',()=>{
+ assert.equal(sceneAudio(4,3).air,null);
+ assert.equal(sceneAudio(0,2).air,'amb:region:2');
+ assert.equal(sceneAudio(9,2).air,'amb:region:2');
+ assert.equal(sceneAudio(2,3).air,'amb:color');
+ assert.equal(sceneAudio(6,3).air,'amb:glass');
+ assert.equal(sceneAudio(7,3).air,'amb:balance');
 });

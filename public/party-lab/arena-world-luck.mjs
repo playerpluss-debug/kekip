@@ -4,7 +4,7 @@ import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=atelier2
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {fitPortraitFrame,measuredHallViewport} from './arena-world-hall-camera.mjs?v=atelier2';
 import {createLuckReactions,createLuckVisualClock} from './arena-world-luck-reactions.mjs?v=2';
-import {createLuckAudio} from './arena-world-luck-audio.mjs?v=18';
+import {createLuckAudio} from './arena-world-luck-audio.mjs?v=assets2';
 import {ownerColors} from './arena-world-property-view.mjs?v=2';
 export function luckNearest(r){
  if(!r||!Number.isFinite(r.position?.x)||!Number.isFinite(r.position?.z)||!Array.isArray(r.buttons))return null;

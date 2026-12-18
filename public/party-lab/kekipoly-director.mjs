@@ -1,6 +1,6 @@
 import {openingShot} from './crown-opening-shot.mjs?v=1';
 import {createPodium,createFinalPodium} from './crown-podium.mjs?v=showtime1';
-import {score} from './kekipoly-score.mjs?v=impact2';
+import {score} from './kekipoly-score.mjs?v=assets2';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 import {palettes} from './kekipoly-stage.mjs?v=midnight1';
 
@@ -50,7 +50,7 @@ export function direct(T,scene,camera){
   }
  }
  const bubbles=new Map(),v=new T.Vector3();
- let eventNo=null,timeout,turnKey,phase='',prevCash,upgrades,previousStatus,roundKey,startKey,game=-1,opening=false,lastCount,landing='',lastCast,step=-1,ts=0;
+ let eventNo=null,knownCrowns=null,timeout,turnKey,phase='',prevCash,upgrades,previousStatus,roundKey,startKey,game=-1,opening=false,lastCount,landing='',lastCast,step=-1,ts=0;
  function cue(text,sound){
   clearTimeout(timeout);title.textContent=text;title.hidden=false;
   if(!reduced)title.animate([{opacity:0,transform:'translate(-50%,12px) scale(.9)'},{opacity:1,transform:'translate(-50%,0)'}],{duration:240});
@@ -88,7 +88,7 @@ export function direct(T,scene,camera){
   const hidden=opening||game>=0||!!s.intro||!who;
   if(baseline){
    const eco=s.economy,me=eco?.players.find(p=>p.slot===s.you),hall=game>=0?s[kinds[game]]:null;
-   eventNo=eco?.serial??null;prevCash=me?.cash;upgrades=eco&&!eco.race?eco.properties.reduce((a,p)=>a+(p.ownerSlot===s.you?Number(p.level||1):0),0):0;
+   eventNo=eco?.serial??null;knownCrowns=eco?.race?new Set(eco.crowns??[]):null;prevCash=me?.cash;upgrades=eco&&!eco.race?eco.properties.reduce((a,p)=>a+(p.ownerSlot===s.you?Number(p.level||1):0),0):0;
    missions.clear();balances.clear();for(const p of eco?.players??[]){missions.set(p.slot,p.completed?.length??0);balances.set(p.slot,p.cash);}
    turnKey=s.turn;phase=s.phase;paidRound=s.lastMiniGame?.round??null;roundKey=hall?.id??null;startKey=hall?hall.id+':'+hall.phase:null;previousStatus=hall?.players?.find(p=>p.slot===s.you)?.status;
    lastCount=null;landing='';step=-1;seedFrame=true;
@@ -105,6 +105,11 @@ export function direct(T,scene,camera){
   }
   const eco=s.economy,me=eco?.players.find(p=>p.slot===s.you);
   if(eco?.race&&eventNo===null)eventNo=eco.serial;
+  if(eco?.race){
+   const crowns=new Set(eco.crowns??[]);
+   if(knownCrowns&&[...crowns].some(n=>!knownCrowns.has(n)))audio.play('spawn');
+   knownCrowns=crowns;
+  }else knownCrowns=null;
   if(eco?.race&&eventNo!==eco.serial){
    eventNo=eco.serial;
    if(eco.event.includes('Taç alındı'))cue(eco.event,'crown');
@@ -167,8 +172,8 @@ export function direct(T,scene,camera){
   if(player?.status!==previousStatus){
    previousStatus=player?.status;
    if(previousStatus==='eliminated')cue('Elendin',['luck','balance','ice'].includes(kinds[game])?null:'out');
-   if(['correct','success','hit'].includes(previousStatus))audio.play('ok');
-   if(['wrong','early','miss'].includes(previousStatus))audio.play('miss');
+   if(kinds[game]==='color'&&['correct','success','hit'].includes(previousStatus))audio.play('ok');
+   if(kinds[game]==='color'&&['wrong','early','miss'].includes(previousStatus))audio.play('miss');
   }
  }
  let announced=null,announcedSeats=new Set(),announcedLanding=null;

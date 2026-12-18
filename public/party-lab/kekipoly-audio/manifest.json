@@ -1,0 +1,2462 @@
+{
+  "schema": "kekipoly-audio-bank-v1",
+  "approved": 110,
+  "disabled": 9,
+  "assets": {
+    "r2:field:rejoicing:fx": {
+      "assetId": "r2:field:rejoicing:fx",
+      "category": "effect",
+      "file": "audio/r2-field-rejoicing-fx-e414c03.mp3",
+      "title": "Rejoicing • kısa müzikal giriş",
+      "author": "Random Mind",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-rejoicing",
+      "download": "https://opengameart.org/sites/default/files/Rejoicing.mp3",
+      "original": "Rejoicing.mp3",
+      "duration": 5.042,
+      "bytes": 60951,
+      "sha256": "b5bcac906c3af95b2215ecded3f0fbe5a7a4d2bdaf72f0fab644cc0310edd78a",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:welcome"
+      ]
+    },
+    "r3:intro:fx": {
+      "assetId": "r3:intro:fx",
+      "category": "effect",
+      "file": "audio/r3-intro-fx-8173ab5.mp3",
+      "title": "Parkur açılışı",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle",
+      "download": "https://opengameart.org/sites/default/files/ogg_racing_game_finish_jingle.zip",
+      "original": "Course Intro (Jingle).ogg",
+      "duration": 5.042,
+      "bytes": 60857,
+      "sha256": "5fb4737f24892099a3d3530f2602c8b5abdc84c6a8a6128e70ccf1f31945c1a0",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:enter"
+      ]
+    },
+    "r2:ui:ding_deep:fx": {
+      "assetId": "r2:ui:ding_deep:fx",
+      "category": "effect",
+      "file": "audio/r2-ui-ding_deep-fx-48ef579.mp3",
+      "title": "Tok başlangıç çanı",
+      "author": "Robin Lamb",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications",
+      "download": "https://opengameart.org/sites/default/files/ui_ogg.zip",
+      "original": "ding_deep.ogg",
+      "duration": 1.907,
+      "bytes": 23240,
+      "sha256": "1336d8f7fa7b3ee9282d330b55ddc0b4908512bfb8712ae53d87c911738d0ab1",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:turn",
+        "board:go"
+      ]
+    },
+    "r2:ui:Ding:fx": {
+      "assetId": "r2:ui:Ding:fx",
+      "category": "effect",
+      "file": "audio/r2-ui-ding-fx-e1c330b.mp3",
+      "title": "Olumlu çan",
+      "author": "Robin Lamb",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications",
+      "download": "https://opengameart.org/sites/default/files/ui_ogg.zip",
+      "original": "Ding.ogg",
+      "duration": 1.019,
+      "bytes": 12582,
+      "sha256": "3383b33b266c16a732cf5fa1dfbf5e4f8b6ea762d8189587a21bf5d02f5adf27",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:next",
+        "board:note",
+        "board:ok"
+      ]
+    },
+    "r2:ui:click_1:fx": {
+      "assetId": "r2:ui:click_1:fx",
+      "category": "effect",
+      "file": "audio/r2-ui-click_1-fx-b5efd18.mp3",
+      "title": "Kısa buton",
+      "author": "Robin Lamb",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications",
+      "download": "https://opengameart.org/sites/default/files/ui_ogg.zip",
+      "original": "click_1.ogg",
+      "duration": 0.784,
+      "bytes": 9761,
+      "sha256": "1d61661a2ab3e282c59d323fb001656643d53683dd5124ead352e53b02b2e1d0",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:click"
+      ]
+    },
+    "r2:ui:click_4:fx": {
+      "assetId": "r2:ui:click_4:fx",
+      "category": "effect",
+      "file": "audio/r2-ui-click_4-fx-c4ab4e8.mp3",
+      "title": "Kısa sayım tıkı",
+      "author": "Robin Lamb",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications",
+      "download": "https://opengameart.org/sites/default/files/ui_ogg.zip",
+      "original": "click_4.ogg",
+      "duration": 0.836,
+      "bytes": 10388,
+      "sha256": "afc74d2eff66cea96169579178cdf201da7270b40c9a4c30c4cddcd2e35eaefb",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:count"
+      ]
+    },
+    "r3:fsfail:fx": {
+      "assetId": "r3:fsfail:fx",
+      "category": "effect",
+      "file": "audio/r3-fsfail-fx-573af4c.mp3",
+      "title": "Oyun kayıp melodisi",
+      "author": "el_boss",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/el_boss/sounds/677855/",
+      "download": "https://freesound.org/people/el_boss/sounds/677855/",
+      "original": "Game Fail Fanfare",
+      "duration": 3.161,
+      "bytes": 38287,
+      "sha256": "a0576b26df4c0bf17ef5aeaabc3b0a841bf0719d423c8c0ec6ee6daa92f4f6d2",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:out",
+        "board:lose",
+        "balance:results",
+        "ice:results"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/677/677855_9129912-hq.mp3"
+    },
+    "r3:winb:fx": {
+      "assetId": "r3:winb:fx",
+      "category": "effect",
+      "file": "audio/r3-winb-fx-832ca37.mp3",
+      "title": "Kısa bakır üflemeli zafer",
+      "author": "Fupi",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/win-jingle",
+      "download": "https://opengameart.org/sites/default/files/winjingle.zip",
+      "original": "WinBrass.ogg",
+      "duration": 3.814,
+      "bytes": 46124,
+      "sha256": "47b9a301aa18cdbb0844bdd0035325fbadf41589630f3b0aadde92ae1508b360",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:win"
+      ]
+    },
+    "r2:ui:negative_sound2:fx": {
+      "assetId": "r2:ui:negative_sound2:fx",
+      "category": "effect",
+      "file": "audio/r2-ui-negative_sound2-fx-91cec3f.mp3",
+      "title": "Alçalan uyarı",
+      "author": "Robin Lamb",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications",
+      "download": "https://opengameart.org/sites/default/files/ui_ogg.zip",
+      "original": "negative_sound2.ogg",
+      "duration": 0.81,
+      "bytes": 10075,
+      "sha256": "7530411c9b9cc5fdf0e1fb7cb334841132843748e2fb9db7215824fe5852862c",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:miss"
+      ]
+    },
+    "r3:good:fx": {
+      "assetId": "r3:good:fx",
+      "category": "effect",
+      "file": "audio/r3-good-fx-cfcb16d.mp3",
+      "title": "Yarış tamamlandı",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle",
+      "download": "https://opengameart.org/sites/default/files/ogg_racing_game_finish_jingle.zip",
+      "original": "Race Finish Good (Jingle).ogg",
+      "duration": 3.736,
+      "bytes": 45183,
+      "sha256": "e3f1f1f83dae0076fcc375af79ea2c10101b6c83cb4870d47130d31ed84b9bd6",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:finish",
+        "glass:finish"
+      ]
+    },
+    "r3:fsstone3:fx": {
+      "assetId": "r3:fsstone3:fx",
+      "category": "effect",
+      "file": "audio/r3-fsstone3-fx-082557c.mp3",
+      "title": "Taş zemin adımı 1",
+      "author": "Wdomino",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/Wdomino/sounds/517118/",
+      "download": "https://freesound.org/people/Wdomino/sounds/517118/",
+      "original": "Footsteps Stone (1).wav",
+      "duration": 0.705,
+      "bytes": 8821,
+      "sha256": "ae590e19384f70b2b4091e0dcc6633e5f6b752eb8c494f13c1b78bf52770e228",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:hit",
+        "board:step:5"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/517/517118_5026978-hq.mp3"
+    },
+    "r3:magic1:fx": {
+      "assetId": "r3:magic1:fx",
+      "category": "effect",
+      "file": "audio/r3-magic1-fx-d66aaf0.mp3",
+      "title": "Fantastik büyü efekti 1",
+      "author": "JaggedStone",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/magic-spell-sfx",
+      "download": "https://opengameart.org/sites/default/files/magical_1.ogg",
+      "original": "magical_1.ogg",
+      "duration": 1.646,
+      "bytes": 20106,
+      "sha256": "bfc7f277506ba718ce367300f3f3bec3de0b0d722f13164f320e21055707a981",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:reveal",
+        "board:item9"
+      ]
+    },
+    "r4:fs:270408": {
+      "assetId": "r4:fs:270408",
+      "category": "effect",
+      "file": "audio/r4-fs-270408-3ea82e9.mp3",
+      "title": "Fantastik altın toplama",
+      "author": "LittleRobotSoundFactory",
+      "license": "CC-BY-4.0",
+      "source": "https://freesound.org/people/LittleRobotSoundFactory/sounds/270408/",
+      "download": "https://freesound.org/people/LittleRobotSoundFactory/sounds/270408/",
+      "original": "Pickup_Gold_00.wav",
+      "duration": 0.392,
+      "bytes": 5059,
+      "sha256": "111184636bc1f983cd1ec703fe2159b746944177a80f567b0a0de1a99bd102b9",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:gain"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/270/270408_5123851-hq.mp3"
+    },
+    "r2:rpg:book_01:fx": {
+      "assetId": "r2:rpg:book_01:fx",
+      "category": "effect",
+      "file": "audio/r2-rpg-book_01-fx-facf483.mp3",
+      "title": "Kitap / parşömen",
+      "author": "rubberduck",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "download": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+      "original": "book_01.ogg",
+      "duration": 0.731,
+      "bytes": 9134,
+      "sha256": "f0d75f5a6ab144fca56aaf44c8ea4316458c7c1cfbceec75972c41bc60699c05",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:contract"
+      ]
+    },
+    "r3:magic3:fx": {
+      "assetId": "r3:magic3:fx",
+      "category": "effect",
+      "file": "audio/r3-magic3-fx-aad3409.mp3",
+      "title": "Fantastik büyü efekti 3",
+      "author": "JaggedStone",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/magic-spell-sfx",
+      "download": "https://opengameart.org/sites/default/files/magical_3.ogg",
+      "original": "magical_3.ogg",
+      "duration": 1.855,
+      "bytes": 22613,
+      "sha256": "a8ea37c7e3b9cfba9bdcba210bc664291b13370045e0e4012dcf8bf647724831",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:passage"
+      ]
+    },
+    "rpg-audio_metalLatch": {
+      "assetId": "rpg-audio_metalLatch",
+      "category": "effect",
+      "file": "audio/rpg-audio_metallatch-d3993a7.mp3",
+      "title": "metalLatch",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/rpg-audio",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/rpg-audio/metalLatch.ogg",
+      "original": "audio/rpg-audio/metalLatch.ogg",
+      "duration": 0.313,
+      "bytes": 4119,
+      "sha256": "b676294af5ecdf0e789c628636760f1d78ca5e9c240c90b1a0099e26d9b8d0cc",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:trap"
+      ]
+    },
+    "r3:magic4:fx": {
+      "assetId": "r3:magic4:fx",
+      "category": "effect",
+      "file": "audio/r3-magic4-fx-7ce796d.mp3",
+      "title": "Fantastik büyü efekti 4",
+      "author": "JaggedStone",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/magic-spell-sfx",
+      "download": "https://opengameart.org/sites/default/files/magical_4.ogg",
+      "original": "magical_4.ogg",
+      "duration": 2.456,
+      "bytes": 29823,
+      "sha256": "d0863ce2f441cfbc59d250fa031f60ef58e5688c741b957a31fbff0849f2c6dd",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:spawn"
+      ]
+    },
+    "r2:ui:chimes:fx": {
+      "assetId": "r2:ui:chimes:fx",
+      "category": "effect",
+      "file": "audio/r2-ui-chimes-fx-9d1a61d.mp3",
+      "title": "Ödül melodisi",
+      "author": "Robin Lamb",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications",
+      "download": "https://opengameart.org/sites/default/files/ui_ogg.zip",
+      "original": "chimes.ogg",
+      "duration": 2.038,
+      "bytes": 24808,
+      "sha256": "46554f064543b8631a9aae2756e5a2112b5879541ef2e1f75a75dcb118a52d51",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:crown"
+      ]
+    },
+    "oga-rpg-pack_RPG_Sound_Pack_battle_sword-unsheathe": {
+      "assetId": "oga-rpg-pack_RPG_Sound_Pack_battle_sword-unsheathe",
+      "category": "effect",
+      "file": "audio/oga-rpg-pack_rpg_sound_pack_battle_sword-unsheathe-c490dfd.mp3",
+      "title": "sword unsheathe",
+      "author": "artisticdude",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/rpg-sound-pack",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/oga-rpg-pack/RPG%20Sound%20Pack/battle/sword-unsheathe.wav",
+      "original": "audio/oga-rpg-pack/RPG Sound Pack/battle/sword-unsheathe.wav",
+      "duration": 0.575,
+      "bytes": 7584,
+      "sha256": "ce63e03ce5b713cf70c64120ff5e0caaecfe37562dfb279e209b2d1cc03386c8",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:duel"
+      ]
+    },
+    "r2:combat-part:Earth Spell Impact 1_s07:fx": {
+      "assetId": "r2:combat-part:Earth Spell Impact 1_s07:fx",
+      "category": "effect",
+      "file": "audio/r2-combat-part-earth-spell-impact-1_s07-fx-c8d021f.mp3",
+      "title": "Toprak patlaması",
+      "author": "lentikula",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/150-combat-sound-effects",
+      "download": "https://opengameart.org/sites/default/files/150gameeffectsounds.zip",
+      "original": "Earth Spell Impact 1_s07.wav",
+      "duration": 3.004,
+      "bytes": 36406,
+      "sha256": "c6bc22773e841549b21ee6b44ac18f84e3fa7d90e7cf2f42c7fcf8e70f2a6a1d",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:impactBlast"
+      ]
+    },
+    "r2:combat-part:Earth Spell Impact 3_s07:fx": {
+      "assetId": "r2:combat-part:Earth Spell Impact 3_s07:fx",
+      "category": "effect",
+      "file": "audio/r2-combat-part-earth-spell-impact-3_s07-fx-fa5bb43.mp3",
+      "title": "Toprak şoku",
+      "author": "lentikula",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/150-combat-sound-effects",
+      "download": "https://opengameart.org/sites/default/files/150gameeffectsounds.zip",
+      "original": "Earth Spell Impact 3_s07.wav",
+      "duration": 2.403,
+      "bytes": 29196,
+      "sha256": "2ef0cc11aefed5f4d297783d1b6e1f246955dcbec2fcaf25557bbb290eca6191",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:impactPulse"
+      ]
+    },
+    "r3:melee:fx": {
+      "assetId": "r3:melee:fx",
+      "category": "effect",
+      "file": "audio/r3-melee-fx-1184159.mp3",
+      "title": "Yakın dövüş darbesi",
+      "author": "remaxim",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/3-melee-sounds",
+      "download": "https://opengameart.org/sites/default/files/melee%20sounds.zip",
+      "original": "melee sound.wav",
+      "duration": 0.653,
+      "bytes": 8330,
+      "sha256": "079a1701a4f338f370a21e56cd8117eab4905bcf7c45f2f9c0f6a1afd45bf5dd",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:impactKick"
+      ]
+    },
+    "r2:rpg:lock_03:fx": {
+      "assetId": "r2:rpg:lock_03:fx",
+      "category": "effect",
+      "file": "audio/r2-rpg-lock_03-fx-945181f.mp3",
+      "title": "Kilit kapanma",
+      "author": "rubberduck",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "download": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+      "original": "lock_03.ogg",
+      "duration": 0.34,
+      "bytes": 4432,
+      "sha256": "f7a38cf899806b5a00bf33a0fc93342a51e50962d5e64bfd9801a008421f48cc",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:impactTrap"
+      ]
+    },
+    "bigsoundbank:ice": {
+      "assetId": "bigsoundbank:ice",
+      "category": "effect",
+      "file": "audio/bigsoundbank-ice-33fbcff.mp3",
+      "title": "Buz çatlaması",
+      "author": "BigSoundBank",
+      "license": "CC0-1.0",
+      "source": "https://bigsoundbank.com/cracking-ice-1-s2205.html",
+      "download": null,
+      "original": "ice.mp3",
+      "duration": 1.593,
+      "bytes": 19479,
+      "sha256": "d5b251759c3f681fa48bf41d5a8bf82f0c98103e8b07097db92274d95963edb2",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:impactFrost",
+        "board:item2",
+        "ice:crack"
+      ]
+    },
+    "r3:magic2:fx": {
+      "assetId": "r3:magic2:fx",
+      "category": "effect",
+      "file": "audio/r3-magic2-fx-aa32abe.mp3",
+      "title": "Fantastik büyü efekti 2",
+      "author": "JaggedStone",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/magic-spell-sfx",
+      "download": "https://opengameart.org/sites/default/files/magical_2.ogg",
+      "original": "magical_2.ogg",
+      "duration": 1.411,
+      "bytes": 17284,
+      "sha256": "2a93aa729ddcb5980a171b07530d423660daf400aa1357e9d2bf6f37dc7ccb75",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:deflect"
+      ]
+    },
+    "r3:fsheal:fx": {
+      "assetId": "r3:fsheal:fx",
+      "category": "effect",
+      "file": "audio/r3-fsheal-fx-74af612.mp3",
+      "title": "RPG iyileşme",
+      "author": "colorsCrimsonTears",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/colorsCrimsonTears/sounds/562292/",
+      "download": "https://freesound.org/people/colorsCrimsonTears/sounds/562292/",
+      "original": "Heal - Rpg",
+      "duration": 1.28,
+      "bytes": 15717,
+      "sha256": "226fad6f2cef7379e4b311f953b8c672ae503773f97acc4cba6dfbaef964741e",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:recover"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/562/562292_11785387-hq.mp3"
+    },
+    "r3:fsglass2:fx": {
+      "assetId": "r3:fsglass2:fx",
+      "category": "effect",
+      "file": "audio/r3-fsglass2-fx-473011a.mp3",
+      "title": "Cam parçaları çarpışması",
+      "author": "BlondPanda",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/BlondPanda/sounds/778608/",
+      "download": "https://freesound.org/people/BlondPanda/sounds/778608/",
+      "original": "Glass_Shards_Impact_05",
+      "duration": 1.75,
+      "bytes": 21359,
+      "sha256": "126379f7c60c07fc21bd66d547d8a637ed2b3295153404a94b849689b33931d8",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:shatter",
+        "glass:break"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/778/778608_8927049-hq.mp3"
+    },
+    "r3:fsbounce:fx": {
+      "assetId": "r3:fsbounce:fx",
+      "category": "effect",
+      "file": "audio/r3-fsbounce-fx-9d8def6.mp3",
+      "title": "Sevimli zıplama",
+      "author": "Hemplock",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/Hemplock/sounds/618961/",
+      "download": "https://freesound.org/people/Hemplock/sounds/618961/",
+      "original": "Cute Bounce Jump.wav",
+      "duration": 0.392,
+      "bytes": 5059,
+      "sha256": "e2f860e180111b0f61ee051883054f4a2d73a80d616eda60151d837b438ee267",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:ricochet"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/618/618961_6135165-hq.mp3"
+    },
+    "oga-footsteps_wood01": {
+      "assetId": "oga-footsteps_wood01",
+      "category": "effect",
+      "file": "audio/oga-footsteps_wood01-1128dc4.mp3",
+      "title": "wood01",
+      "author": "TinyWorlds",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/oga-footsteps/wood01.ogg",
+      "original": "audio/oga-footsteps/wood01.ogg",
+      "duration": 0.287,
+      "bytes": 3805,
+      "sha256": "2dd55b2c293ed34dd5b95689bcc64634700f334a751d06a47c29e9429eb7c3c4",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:step:0"
+      ]
+    },
+    "r2:field:gravel:fx": {
+      "assetId": "r2:field:gravel:fx",
+      "category": "effect",
+      "file": "audio/r2-field-gravel-fx-0f3cea1.mp3",
+      "title": "Çakıl adımı",
+      "author": "BigSoundBank",
+      "license": "CC0-1.0",
+      "source": "https://bigsoundbank.com/steps-on-gravels-s0510.html",
+      "download": "https://bigsoundbank.com/UPLOAD/mp3/0510.mp3",
+      "original": "0510.mp3",
+      "duration": 5.042,
+      "bytes": 60874,
+      "sha256": "a9ae0d0e830dad9319f9dd685e6f0b66835729a9eb374d28856e655e55941569",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:step:1"
+      ]
+    },
+    "r2:field:snow1:fx": {
+      "assetId": "r2:field:snow1:fx",
+      "category": "effect",
+      "file": "audio/r2-field-snow1-fx-4a98948.mp3",
+      "title": "Kar adımı 1",
+      "author": "BigSoundBank",
+      "license": "CC0-1.0",
+      "source": "https://bigsoundbank.com/on-snow-s0208.html",
+      "download": "https://bigsoundbank.com/UPLOAD/mp3/0208.mp3",
+      "original": "0208.mp3",
+      "duration": 5.042,
+      "bytes": 61168,
+      "sha256": "64b1c616f7a98c751966ab8277d93d2e6d8d641666450f7ac4e68792a8136036",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:step:2"
+      ]
+    },
+    "r3:fsstone2:fx": {
+      "assetId": "r3:fsstone2:fx",
+      "category": "effect",
+      "file": "audio/r3-fsstone2-fx-9f0e7ae.mp3",
+      "title": "Taş zemin adımı 7",
+      "author": "Wdomino",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/Wdomino/sounds/517136/",
+      "download": "https://freesound.org/people/Wdomino/sounds/517136/",
+      "original": "Footsteps Stone (7).wav",
+      "duration": 0.575,
+      "bytes": 7253,
+      "sha256": "968b707e206b67b72eb9c586004acb7d3d8df7aadc1dc30d39279c8366e61760",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:step:3"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/517/517136_5026978-hq.mp3"
+    },
+    "bigsoundbank:step-gravel-b": {
+      "assetId": "bigsoundbank:step-gravel-b",
+      "category": "effect",
+      "file": "audio/bigsoundbank-step-gravel-b-c52b030.mp3",
+      "title": "Çakıl kaydı",
+      "author": "BigSoundBank",
+      "license": "CC0-1.0",
+      "source": "https://bigsoundbank.com/step-on-gravel-s0085.html",
+      "download": null,
+      "original": "step-gravel-b.mp3",
+      "duration": 0.47,
+      "bytes": 5999,
+      "sha256": "771313c9ed29039d13fcc764cabde78592edcede14ca3e29202d36e22b8137d5",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:step:4"
+      ]
+    },
+    "r3:air:fx": {
+      "assetId": "r3:air:fx",
+      "category": "effect",
+      "file": "audio/r3-air-fx-305334b.mp3",
+      "title": "Rüzgâr büyüsü",
+      "author": "leohpaz",
+      "license": "CC-BY-4.0",
+      "source": "https://opengameart.org/content/8-magic-attacks",
+      "download": "https://opengameart.org/sites/default/files/25_wind_01.ogg",
+      "original": "25_wind_01.ogg",
+      "duration": 2.038,
+      "bytes": 24808,
+      "sha256": "cd73e41098f70eae36f07919c892d6f083f3c71ab7a46e2071475ce64335c72e",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item1"
+      ]
+    },
+    "r3:tele:fx": {
+      "assetId": "r3:tele:fx",
+      "category": "effect",
+      "file": "audio/r3-tele-fx-870dbd6.mp3",
+      "title": "Portal ışınlanması",
+      "author": "Ogrebane",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/teleport-spell",
+      "download": "https://opengameart.org/sites/default/files/teleport.wav",
+      "original": "teleport.wav",
+      "duration": 1.672,
+      "bytes": 20419,
+      "sha256": "408a1eec2a098935b76054415b5c17a03f7efdadbf194e11559fd51d6fca700c",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item3"
+      ]
+    },
+    "r2:combat-part:EMP_02_s01:fx": {
+      "assetId": "r2:combat-part:EMP_02_s01:fx",
+      "category": "effect",
+      "file": "audio/r2-combat-part-emp_02_s01-fx-d18e9e6.mp3",
+      "title": "Enerji kalkanı",
+      "author": "Cosmo Myzrail Gorynych",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/150-combat-sound-effects",
+      "download": "https://opengameart.org/sites/default/files/150gameeffectsounds.zip",
+      "original": "EMP_02_s01.wav",
+      "duration": 1.593,
+      "bytes": 19479,
+      "sha256": "4fa7afbfbaccaf7b9c8f42910adbefa433f121c55c4b42a8bf3438bbf5d360c7",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item4"
+      ]
+    },
+    "r3:purchase:fx": {
+      "assetId": "r3:purchase:fx",
+      "category": "effect",
+      "file": "audio/r3-purchase-fx-bbcbec8.mp3",
+      "title": "JRPG alışveriş / ödeme",
+      "author": "KillaMaaki",
+      "license": "CC-BY-3.0",
+      "source": "https://opengameart.org/content/jrpg-style-ui-sounds",
+      "download": "https://opengameart.org/sites/default/files/JRPG_UI.zip",
+      "original": "Purchase.wav",
+      "duration": 1.045,
+      "bytes": 13061,
+      "sha256": "c94fda002716e41f18ceadc7e33e2c47ec3b14a70d6f57af41c7325d3091a232",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item5"
+      ]
+    },
+    "oga-levelup-powerup_Rise04": {
+      "assetId": "oga-levelup-powerup_Rise04",
+      "category": "effect",
+      "file": "audio/oga-levelup-powerup_rise04-732aece.mp3",
+      "title": "Rise04",
+      "author": "wobbleboxx",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/level-up-power-up-coin-get-13-sounds",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/oga-levelup-powerup/Rise04.wav",
+      "original": "audio/oga-levelup-powerup/Rise04.wav",
+      "duration": 3.448,
+      "bytes": 41735,
+      "sha256": "604e95d73a28bec0811fbb2395253f3fd9aa6d73ccf148e347bbcc2ff309daa6",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item6"
+      ]
+    },
+    "r2:rpg:lock_01:fx": {
+      "assetId": "r2:rpg:lock_01:fx",
+      "category": "effect",
+      "file": "audio/r2-rpg-lock_01-fx-009ccaa.mp3",
+      "title": "Tuzak kilidi",
+      "author": "rubberduck",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/80-cc0-rpg-sfx",
+      "download": "https://opengameart.org/sites/default/files/80-CC0-RPG-SFX_0.zip",
+      "original": "lock_01.ogg",
+      "duration": 0.418,
+      "bytes": 5373,
+      "sha256": "1d6a7c145da64986055db436caa7380bdb8a638554de4bea68024688c89dfb91",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item8"
+      ]
+    },
+    "r2:general2:sfx100v2_air_01:fx": {
+      "assetId": "r2:general2:sfx100v2_air_01:fx",
+      "category": "effect",
+      "file": "audio/r2-general2-sfx100v2_air_01-fx-9f5d604.mp3",
+      "title": "Hızlı hava geçişi",
+      "author": "rubberduck",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/100-cc0-sfx-2",
+      "download": "https://opengameart.org/sites/default/files/sfx_100_v2.zip",
+      "original": "sfx100v2_air_01.ogg",
+      "duration": 2.664,
+      "bytes": 32331,
+      "sha256": "916fc58f282fab3dfdec281318007205c5fbff12b6bdc786cfbafcd7ee4ee6a3",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item10"
+      ]
+    },
+    "r2:combat-part:GravityBomb_03_s01:fx": {
+      "assetId": "r2:combat-part:GravityBomb_03_s01:fx",
+      "category": "effect",
+      "file": "audio/r2-combat-part-gravitybomb_03_s01-fx-1a87351.mp3",
+      "title": "Enerji mayını",
+      "author": "Cosmo Myzrail Gorynych",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/150-combat-sound-effects",
+      "download": "https://opengameart.org/sites/default/files/150gameeffectsounds.zip",
+      "original": "GravityBomb_03_s01.wav",
+      "duration": 0.993,
+      "bytes": 12269,
+      "sha256": "81fd1ae201813a15f70cb6ad15f61ae03f4a633120c46925ac2050017114e386",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item11"
+      ]
+    },
+    "oga-rpg-pack_RPG_Sound_Pack_inventory_bubble2": {
+      "assetId": "oga-rpg-pack_RPG_Sound_Pack_inventory_bubble2",
+      "category": "effect",
+      "file": "audio/oga-rpg-pack_rpg_sound_pack_inventory_bubble2-0f4207a.mp3",
+      "title": "bubble2",
+      "author": "artisticdude",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/rpg-sound-pack",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/oga-rpg-pack/RPG%20Sound%20Pack/inventory/bubble2.wav",
+      "original": "audio/oga-rpg-pack/RPG Sound Pack/inventory/bubble2.wav",
+      "duration": 0.47,
+      "bytes": 6330,
+      "sha256": "0c80f493e429c2b3de1cffae885d95bedbb3322cf2be18d98022aa9f6df8a8bc",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item12"
+      ]
+    },
+    "r3:ice:fx": {
+      "assetId": "r3:ice:fx",
+      "category": "effect",
+      "file": "audio/r3-ice-fx-8f4cf4b.mp3",
+      "title": "Buz büyüsü patlaması",
+      "author": "leohpaz",
+      "license": "CC-BY-4.0",
+      "source": "https://opengameart.org/content/8-magic-attacks",
+      "download": "https://opengameart.org/sites/default/files/13_ice_explosion_01.ogg",
+      "original": "13_ice_explosion_01.ogg",
+      "duration": 2.717,
+      "bytes": 32958,
+      "sha256": "b76f0164351c78869f2f252e482c42228c3c5b68257e64065103fa1a578287a2",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item13"
+      ]
+    },
+    "r3:thunder:fx": {
+      "assetId": "r3:thunder:fx",
+      "category": "effect",
+      "file": "audio/r3-thunder-fx-8c88787.mp3",
+      "title": "Gök gürültüsü büyüsü",
+      "author": "leohpaz",
+      "license": "CC-BY-4.0",
+      "source": "https://opengameart.org/content/8-magic-attacks",
+      "download": "https://opengameart.org/sites/default/files/18_thunder_02.ogg",
+      "original": "18_thunder_02.ogg",
+      "duration": 2.717,
+      "bytes": 32958,
+      "sha256": "bb767612f9a0aee920cad5ffea81b701993a812c6b40ff48e70093545aae89b5",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item14"
+      ]
+    },
+    "oga-levelup-powerup_Rise05": {
+      "assetId": "oga-levelup-powerup_Rise05",
+      "category": "effect",
+      "file": "audio/oga-levelup-powerup_rise05-a5b0bec.mp3",
+      "title": "Rise05",
+      "author": "wobbleboxx",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/level-up-power-up-coin-get-13-sounds",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/oga-levelup-powerup/Rise05.wav",
+      "original": "audio/oga-levelup-powerup/Rise05.wav",
+      "duration": 3.579,
+      "bytes": 43302,
+      "sha256": "a6f854a8b8d003f92e995575191f2801133ae146d02e1e2a85462fac27d87c0b",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item15"
+      ]
+    },
+    "r3:fsspring:fx": {
+      "assetId": "r3:fsspring:fx",
+      "category": "effect",
+      "file": "audio/r3-fsspring-fx-eaed613.mp3",
+      "title": "Oyun için yaylı zıplama",
+      "author": "Breviceps",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/Breviceps/sounds/493161/",
+      "download": "https://freesound.org/people/Breviceps/sounds/493161/",
+      "original": "Video Game SFX - Springboard / Trampoline / Jump",
+      "duration": 1.698,
+      "bytes": 20733,
+      "sha256": "8e5a8413a88c679cc003e6793d57affc5e4f76ec90921d76af3c015972adceaf",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item16"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/493/493161_9159316-hq.mp3"
+    },
+    "r3:magic5:fx": {
+      "assetId": "r3:magic5:fx",
+      "category": "effect",
+      "file": "audio/r3-magic5-fx-4ce1b36.mp3",
+      "title": "Fantastik büyü efekti 5",
+      "author": "JaggedStone",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/magic-spell-sfx",
+      "download": "https://opengameart.org/sites/default/files/magical_5.ogg",
+      "original": "magical_5.ogg",
+      "duration": 1.489,
+      "bytes": 18225,
+      "sha256": "ae0455d4bd3cb995770649f4e2710c8c2d70c6681d406c2eed803494081366d9",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "board:item17"
+      ]
+    },
+    "r3:grid:fx": {
+      "assetId": "r3:grid:fx",
+      "category": "effect",
+      "file": "audio/r3-grid-fx-5d7b200.mp3",
+      "title": "Yarış start melodisi",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle",
+      "download": "https://opengameart.org/sites/default/files/ogg_racing_game_finish_jingle.zip",
+      "original": "Start Grid (Jingle).ogg",
+      "duration": 3.683,
+      "bytes": 44556,
+      "sha256": "2eb442835e3f944bab9831bbc9e8799a00fd5dafc6897860b0bdad3e2276ae18",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "color:go"
+      ]
+    },
+    "r3:confirm:fx": {
+      "assetId": "r3:confirm:fx",
+      "category": "effect",
+      "file": "audio/r3-confirm-fx-6d159b2.mp3",
+      "title": "JRPG olumlu onay",
+      "author": "KillaMaaki",
+      "license": "CC-BY-3.0",
+      "source": "https://opengameart.org/content/jrpg-style-ui-sounds",
+      "download": "https://opengameart.org/sites/default/files/JRPG_UI.zip",
+      "original": "Confirm.wav",
+      "duration": 0.34,
+      "bytes": 4465,
+      "sha256": "0697196af0aad6a8276528469bb78e9a572bd0361663842725375f5f5dd4910b",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "color:ok"
+      ]
+    },
+    "interface-sounds_error_003": {
+      "assetId": "interface-sounds_error_003",
+      "category": "effect",
+      "file": "audio/interface-sounds_error_003-1c66071.mp3",
+      "title": "error 003",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/interface-sounds",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/interface-sounds/error_003.ogg",
+      "original": "audio/interface-sounds/error_003.ogg",
+      "duration": 0.575,
+      "bytes": 7253,
+      "sha256": "c09867fc9971320ed546b5108d82227db294c762adc9df74fa2bd69732cf493b",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "color:miss"
+      ]
+    },
+    "oga-levelup-powerup_Coin01": {
+      "assetId": "oga-levelup-powerup_Coin01",
+      "category": "effect",
+      "file": "audio/oga-levelup-powerup_coin01-1cb5288.mp3",
+      "title": "Coin01",
+      "author": "wobbleboxx",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/level-up-power-up-coin-get-13-sounds",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/oga-levelup-powerup/Coin01.wav",
+      "original": "audio/oga-levelup-powerup/Coin01.wav",
+      "duration": 2.586,
+      "bytes": 31390,
+      "sha256": "b913543bd4a6506b6a6aa637eab27b2bb48e43c2f13739e3a03f92428b079687",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "luck:safe"
+      ]
+    },
+    "r3:cancel:fx": {
+      "assetId": "r3:cancel:fx",
+      "category": "effect",
+      "file": "audio/r3-cancel-fx-cacfb24.mp3",
+      "title": "Oyun içi iptal",
+      "author": "Delta12 Studio",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/rpg-sound-effect-pack",
+      "download": "https://opengameart.org/sites/default/files/cancel_1.ogg",
+      "original": "cancel_1.ogg",
+      "duration": 0.313,
+      "bytes": 4119,
+      "sha256": "b25db379352272992b340129caa63112ae0f3339b407432ddc0737df0cb29d72",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "luck:red"
+      ]
+    },
+    "r3:winban:fx": {
+      "assetId": "r3:winban:fx",
+      "category": "effect",
+      "file": "audio/r3-winban-fx-cc863ca.mp3",
+      "title": "Şen banjo zaferi",
+      "author": "Fupi",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/win-jingle",
+      "download": "https://opengameart.org/sites/default/files/winjingle.zip",
+      "original": "WinBanjo.ogg",
+      "duration": 3.814,
+      "bytes": 46124,
+      "sha256": "0c7dd1db3b53fbf2a3c2c4716f3a0dc2a99516ca9de2a3e534d80b92ebaf1bdf",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "luck:winner"
+      ]
+    },
+    "r4:fs:335909": {
+      "assetId": "r4:fs:335909",
+      "category": "effect",
+      "file": "audio/r4-fs-335909-6a0afda.mp3",
+      "title": "Süre doldu efekti",
+      "author": "LittleRainySeasons",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/LittleRainySeasons/sounds/335909/",
+      "download": "https://freesound.org/people/LittleRainySeasons/sounds/335909/",
+      "original": "Time's Up.wav",
+      "duration": 2.664,
+      "bytes": 32331,
+      "sha256": "1d0b66b348549953c2102345b82352c3b72bf2833aedb9360e90d6535ce40041",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "luck:timeout"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/335/335909_5865517-hq.mp3"
+    },
+    "oga-rpg-pack_RPG_Sound_Pack_battle_swing3": {
+      "assetId": "oga-rpg-pack_RPG_Sound_Pack_battle_swing3",
+      "category": "effect",
+      "file": "audio/oga-rpg-pack_rpg_sound_pack_battle_swing3-ccade8f.mp3",
+      "title": "swing3",
+      "author": "artisticdude",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/rpg-sound-pack",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/oga-rpg-pack/RPG%20Sound%20Pack/battle/swing3.wav",
+      "original": "audio/oga-rpg-pack/RPG Sound Pack/battle/swing3.wav",
+      "duration": 0.183,
+      "bytes": 2882,
+      "sha256": "29d79085fe5c97f8fbea304bbea13aca95ec19622ebe28b4904b398b5945bb60",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "glass:fall",
+        "balance:fall",
+        "ice:fall"
+      ]
+    },
+    "r5:fs:577965": {
+      "assetId": "r5:fs:577965",
+      "category": "effect",
+      "file": "audio/r5-fs-577965-a987d4b.mp3",
+      "title": "RPG güç kazanma",
+      "author": "colorsCrimsonTears",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/colorsCrimsonTears/sounds/577965/",
+      "download": "https://freesound.org/people/colorsCrimsonTears/sounds/577965/",
+      "original": "rpgPowerup.wav",
+      "duration": 0.94,
+      "bytes": 11642,
+      "sha256": "f69c2537c45105c0d9096bf7b7acf144d2cfa2f3c304fd2840a63b48284adc89",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "glass:respawn"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/577/577965_11785387-hq.mp3"
+    },
+    "r3:jumpland:fx": {
+      "assetId": "r3:jumpland:fx",
+      "category": "effect",
+      "file": "audio/r3-jumpland-fx-e448878.mp3",
+      "title": "Karakter sıçrama ve iniş",
+      "author": "MentalSanityOff",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/jump-landing-sound",
+      "download": "https://opengameart.org/sites/default/files/jumpland44100.mp3",
+      "original": "jumpland44100.mp3",
+      "duration": 0.496,
+      "bytes": 6313,
+      "sha256": "62d22c78eeb773b369a59b709b9d2e5bec26d5397b063d0e5984b572b7d68278",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "glass:land",
+        "balance:land",
+        "ice:land"
+      ]
+    },
+    "r3:fscount:fx": {
+      "assetId": "r3:fscount:fx",
+      "category": "effect",
+      "file": "audio/r3-fscount-fx-cf62603.mp3",
+      "title": "Yarış oyunu geri sayımı",
+      "author": "Pastew",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/Pastew/sounds/813525/",
+      "download": "https://freesound.org/people/Pastew/sounds/813525/",
+      "original": "Countdown for race, game start",
+      "duration": 4.049,
+      "bytes": 48945,
+      "sha256": "0f8dc460a5e676bec1e947e88b1ffa3e26642ade0362d7d124676d569854cca8",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "balance:count",
+        "ice:count"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/813/813525_5957464-hq.mp3"
+    },
+    "r3:fsstart:fx": {
+      "assetId": "r3:fsstart:fx",
+      "category": "effect",
+      "file": "audio/r3-fsstart-fx-dc98a0c.mp3",
+      "title": "Oyun başlama işareti",
+      "author": "plasterbrain",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/plasterbrain/sounds/243020/",
+      "download": "https://freesound.org/people/plasterbrain/sounds/243020/",
+      "original": "Game Start",
+      "duration": 2.873,
+      "bytes": 34839,
+      "sha256": "f6b5efb4a51588e3a2d1643b2c6c8349d56ba55c5bfb5b5308f9f2ff516bd5e5",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "balance:start",
+        "ice:start"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/243/243020_4284968-hq.mp3"
+    },
+    "r3:final:fx": {
+      "assetId": "r3:final:fx",
+      "category": "effect",
+      "file": "audio/r3-final-fx-ff81cdd.mp3",
+      "title": "Son etap ikazı",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle",
+      "download": "https://opengameart.org/sites/default/files/ogg_racing_game_finish_jingle.zip",
+      "original": "Final Lap (Jingle).ogg",
+      "duration": 4.989,
+      "bytes": 60230,
+      "sha256": "388ddc584b2f24a81da1108d7b0a58bb195a9dd0399eb0b866d402b93dac6d64",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "balance:final",
+        "ice:final"
+      ]
+    },
+    "impact-sounds_impactSoft_heavy_003": {
+      "assetId": "impact-sounds_impactSoft_heavy_003",
+      "category": "effect",
+      "file": "audio/impact-sounds_impactsoft_heavy_003-405bc6e.mp3",
+      "title": "impactSoft heavy 003",
+      "author": "Kenney",
+      "license": "CC0-1.0",
+      "source": "https://kenney.nl/assets/impact-sounds",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/impact-sounds/impactSoft_heavy_003.ogg",
+      "original": "audio/impact-sounds/impactSoft_heavy_003.ogg",
+      "duration": 0.575,
+      "bytes": 7253,
+      "sha256": "e0156b92cbb2b9e331067b3fe9eaa4c9033c8f41109b4b9e206f860ba288d183",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "balance:wave"
+      ]
+    },
+    "r3:best:fx": {
+      "assetId": "r3:best:fx",
+      "category": "effect",
+      "file": "audio/r3-best-fx-29264fb.mp3",
+      "title": "Birincilik melodisi",
+      "author": "MintoDog",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/racing-game-finish-jingle",
+      "download": "https://opengameart.org/sites/default/files/ogg_racing_game_finish_jingle.zip",
+      "original": "Race Finish Best (Jingle).ogg",
+      "duration": 5.042,
+      "bytes": 60857,
+      "sha256": "29e8a456f12101bf9c6781f545e0d85596a008baae3bd5bb608dc9da01e58bcb",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "balance:winner",
+        "ice:winner"
+      ]
+    },
+    "r4:fs:446126": {
+      "assetId": "r4:fs:446126",
+      "category": "effect",
+      "file": "audio/r4-fs-446126-6f5c19e.mp3",
+      "title": "Tok çarpışma",
+      "author": "JustInvoke",
+      "license": "CC-BY-4.0",
+      "source": "https://freesound.org/people/JustInvoke/sounds/446126/",
+      "download": "https://freesound.org/people/JustInvoke/sounds/446126/",
+      "original": "Collision 1",
+      "duration": 1.123,
+      "bytes": 13836,
+      "sha256": "5b3aa590ed9c539a62366e3b61cbb95caa64717b30525a0f8a1c62c2e95d43b9",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "ice:clash"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/446/446126_758593-hq.mp3"
+    },
+    "oga-rpg-pack_RPG_Sound_Pack_battle_swing": {
+      "assetId": "oga-rpg-pack_RPG_Sound_Pack_battle_swing",
+      "category": "effect",
+      "file": "audio/oga-rpg-pack_rpg_sound_pack_battle_swing-7d4bf68.mp3",
+      "title": "swing",
+      "author": "artisticdude",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/rpg-sound-pack",
+      "download": "https://raw.githubusercontent.com/Mcamento8/open-game-sfx-index/main/audio/oga-rpg-pack/RPG%20Sound%20Pack/battle/swing.wav",
+      "original": "audio/oga-rpg-pack/RPG Sound Pack/battle/swing.wav",
+      "duration": 0.261,
+      "bytes": 3823,
+      "sha256": "07a71563a9d93afefb35d3c60075b14e1e26a22cb28ec29eac5326b686a53498",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "ice:push"
+      ]
+    },
+    "r4:fs:369328": {
+      "assetId": "r4:fs:369328",
+      "category": "effect",
+      "file": "audio/r4-fs-369328-2b90e03.mp3",
+      "title": "Hafif dövüş darbesi",
+      "author": "cryanrautha",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/cryanrautha/sounds/369328/",
+      "download": "https://freesound.org/people/cryanrautha/sounds/369328/",
+      "original": "CLARKS Punches Hits Lighter",
+      "duration": 4.049,
+      "bytes": 48945,
+      "sha256": "21eaed72eec97c57c7bb14f63897094f6f2360a51d104379460276f97dec5b86",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "ice:hit"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/369/369328_3622859-hq.mp3"
+    },
+    "r3:explode:fx": {
+      "assetId": "r3:explode:fx",
+      "category": "effect",
+      "file": "audio/r3-explode-fx-201eff6.mp3",
+      "title": "Platform oyunu patlaması",
+      "author": "yd",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/platformer-sounds-terminal-interaction-door-shots-bang-and-footsteps",
+      "download": "https://opengameart.org/sites/default/files/yd-Sounds.zip",
+      "original": "explode.ogg",
+      "duration": 0.627,
+      "bytes": 7880,
+      "sha256": "578774ce9cf3905744185c8a84cc94d6f25b05dbb78292e2e3eaf7bc50ff06d7",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "ice:kill"
+      ]
+    },
+    "r3:fssea:amb": {
+      "assetId": "r3:fssea:amb",
+      "category": "ambience",
+      "file": "audio/r3-fssea-amb-d41ad1f.mp3",
+      "title": "Sakin deniz dalgaları",
+      "author": "SamsterBirdies",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/SamsterBirdies/sounds/578524/",
+      "download": "https://freesound.org/people/SamsterBirdies/sounds/578524/",
+      "original": "Calm ocean waves",
+      "duration": 179.749,
+      "bytes": 2157340,
+      "sha256": "e789e40a5eb79b3a0e0b2d6ff21dacde339a4785b62db6bc37ba018a30ea22e1",
+      "basis": "public-source-stream",
+      "usedBy": [
+        "amb:region:0"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/578/578524_5487341-hq.mp3"
+    },
+    "field:forest3": {
+      "assetId": "field:forest3",
+      "category": "ambience",
+      "file": "audio/field-forest3-c1e502d.mp3",
+      "title": "Ormanda kuşlar",
+      "author": "BigSoundBank",
+      "license": "CC0-1.0",
+      "source": "https://bigsoundbank.com/forest-3-s2715.html",
+      "download": "https://bigsoundbank.com/UPLOAD/mp3/2715.mp3",
+      "original": "2715.mp3",
+      "duration": 160.705,
+      "bytes": 1928876,
+      "sha256": "d9929047494a48de8ce7084082222dec5c2f95ccee227ba6a2bdff7a31026c71",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "amb:region:1"
+      ]
+    },
+    "r3:fsicecave:amb": {
+      "assetId": "r3:fsicecave:amb",
+      "category": "ambience",
+      "file": "audio/r3-fsicecave-amb-345aff5.mp3",
+      "title": "Buz mağarası döngüsü",
+      "author": "igroglaz",
+      "license": "CC-BY-4.0",
+      "source": "https://freesound.org/people/igroglaz/sounds/633223/",
+      "download": "https://freesound.org/people/igroglaz/sounds/633223/",
+      "original": "Ice Cavern (looped)",
+      "duration": 20.14,
+      "bytes": 242042,
+      "sha256": "56df2e4b56830642915d51056b9f91f6c9aa492e09f4770a9a70463646e8ffb3",
+      "basis": "public-source-stream",
+      "usedBy": [
+        "amb:region:2",
+        "amb:glass"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/633/633223_3381595-hq.mp3"
+    },
+    "r3:dungeon:amb": {
+      "assetId": "r3:dungeon:amb",
+      "category": "ambience",
+      "file": "audio/r3-dungeon-amb-0d8c9fb.mp3",
+      "title": "Zindan ortamı",
+      "author": "yd",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/dungeon-ambience",
+      "download": "https://opengameart.org/sites/default/files/dungeon002.ogg",
+      "original": "dungeon002.ogg",
+      "duration": 206.028,
+      "bytes": 2472690,
+      "sha256": "486297293b413c019693bec11463bfcbf406b9f94ef3eab32551609b1544a4c8",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "amb:region:3",
+        "amb:region:5"
+      ]
+    },
+    "r3:cave2:amb": {
+      "assetId": "r3:cave2:amb",
+      "category": "ambience",
+      "file": "audio/r3-cave2-amb-0d1b9dc.mp3",
+      "title": "Döngülü mağara atmosferi",
+      "author": "Paul Wortmann",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/dark-cavern-ambient",
+      "download": "https://opengameart.org/sites/default/files/dark_cavern_ambient_002.ogg",
+      "original": "dark_cavern_ambient_002.ogg",
+      "duration": 120.033,
+      "bytes": 1440749,
+      "sha256": "f348a1611628e12992a767590fcf965b9b71af64e3bef8b1b631e9ff137a561f",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "amb:region:4"
+      ]
+    },
+    "bigsoundbank:bell": {
+      "assetId": "bigsoundbank:bell",
+      "category": "effect",
+      "file": "audio/bigsoundbank-bell-9995dcb.mp3",
+      "title": "Uzaktan çan",
+      "author": "BigSoundBank",
+      "license": "CC0-1.0",
+      "source": "https://bigsoundbank.com/bell-1-o-clock-s3446.html",
+      "download": null,
+      "original": "bell.mp3",
+      "duration": 5.042,
+      "bytes": 60857,
+      "sha256": "1afd09c4413724a8fd1d4e837eace84c6f6a779a5c67a28fc49db034b1344ca5",
+      "basis": "approved-audition-excerpt",
+      "usedBy": [
+        "amb:bell:3",
+        "amb:bell:5"
+      ]
+    },
+    "r5:fs:739142": {
+      "assetId": "r5:fs:739142",
+      "category": "ambience",
+      "file": "audio/r5-fs-739142-86b365e.mp3",
+      "title": "Bambu çanları",
+      "author": "GoatsheadCastle",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/GoatsheadCastle/sounds/739142/",
+      "download": "https://freesound.org/people/GoatsheadCastle/sounds/739142/",
+      "original": "Wooden Wind Chimes outside",
+      "duration": 32.784,
+      "bytes": 393761,
+      "sha256": "f8a33a200f33b8695253f24449230e5ead99b9cdf5dd77b40ad33521314bf88d",
+      "basis": "public-source-stream",
+      "usedBy": [
+        "amb:color"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/739/739142_14605753-hq.mp3"
+    },
+    "r5:fs:791046": {
+      "assetId": "r5:fs:791046",
+      "category": "ambience",
+      "file": "audio/r5-fs-791046-acde442.mp3",
+      "title": "Ortam uğultusu",
+      "author": "isacjonsson1996",
+      "license": "CC0-1.0",
+      "source": "https://freesound.org/people/isacjonsson1996/sounds/791046/",
+      "download": "https://freesound.org/people/isacjonsson1996/sounds/791046/",
+      "original": "Ambient Rumble Loop",
+      "duration": 8.542,
+      "bytes": 102862,
+      "sha256": "f918c4cedb641927d0d7cc89a8995b080851d1778ae3d1c71eae6d16d41a3864",
+      "basis": "public-source-stream",
+      "usedBy": [
+        "amb:balance"
+      ],
+      "publicPreviewUrl": "https://cdn.freesound.org/previews/791/791046_2278605-hq.mp3"
+    },
+    "music:town": {
+      "assetId": "music:town",
+      "category": "music",
+      "file": "audio/music-town-05459be.mp3",
+      "title": "The Town Where I Got the Magic Bottle",
+      "author": "Ragnar Random",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/orchestral-and-world-music-pack",
+      "download": "https://opengameart.org/sites/default/files/02_-_the_town_where_i_got_the_magic_bottle.ogg",
+      "original": "02_-_the_town_where_i_got_the_magic_bottle.ogg",
+      "duration": 104.777,
+      "bytes": 1676895,
+      "sha256": "49cb705232df62a7a9397604a05b7321f630dcae1d7fddd86d1189f1394dff91",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:region:0"
+      ]
+    },
+    "music:elf": {
+      "assetId": "music:elf",
+      "category": "music",
+      "file": "audio/music-elf-f8594e0.mp3",
+      "title": "Youthful Elf Seeking Adventure",
+      "author": "Ragnar Random",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/orchestral-and-world-music-pack",
+      "download": "https://opengameart.org/sites/default/files/04_-_youthful_elf_seeking_adventure.ogg",
+      "original": "04_-_youthful_elf_seeking_adventure.ogg",
+      "duration": 109.74,
+      "bytes": 1756307,
+      "sha256": "f79e04014a92c2db1071c3fd279eb4a01ac80c4ac38797f6a86ee84ceb8fbbc2",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:region:1"
+      ]
+    },
+    "music:darkelf": {
+      "assetId": "music:darkelf",
+      "category": "music",
+      "file": "audio/music-darkelf-11150fd.mp3",
+      "title": "Youthful Elf in the Dark World",
+      "author": "Ragnar Random",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/orchestral-and-world-music-pack",
+      "download": "https://opengameart.org/sites/default/files/07_-_youthful_elf_in_the_dark_world.ogg",
+      "original": "07_-_youthful_elf_in_the_dark_world.ogg",
+      "duration": 72.046,
+      "bytes": 1153192,
+      "sha256": "52089c98663d701f2093f0e5396ba5e2b26b302a94eb09903fcabd48179dad03",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:region:2"
+      ]
+    },
+    "r2:field:feast:music": {
+      "assetId": "r2:field:feast:music",
+      "category": "music",
+      "file": "audio/r2-field-feast-music-a3118f1.mp3",
+      "title": "King’s Feast",
+      "author": "Random Mind",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-kings-feast",
+      "download": "https://opengameart.org/sites/default/files/Kings_Feast.mp3",
+      "original": "Kings_Feast.mp3",
+      "duration": 130.194,
+      "bytes": 2083699,
+      "sha256": "7d88b188cb8fcf39991a8c0c30c8c1f44c1e619b4b8f1a7c836ecae5cf2bf065",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:region:3"
+      ]
+    },
+    "r2:field:samurai:music": {
+      "assetId": "r2:field:samurai:music",
+      "category": "music",
+      "file": "audio/r2-field-samurai-music-b87b36f.mp3",
+      "title": "Samurai Eats Ninja for Breakfast",
+      "author": "Ragnar Random",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/orchestral-and-world-music-pack",
+      "download": "https://opengameart.org/sites/default/files/06_-_samurai_eats_ninja_for_breakfast.ogg",
+      "original": "06_-_samurai_eats_ninja_for_breakfast.ogg",
+      "duration": 48.039,
+      "bytes": 769087,
+      "sha256": "53749b9b60f93eb175e80d64c180b17e355956cea18536e231b4e7f1032d93a5",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:region:4"
+      ]
+    },
+    "music:tribe": {
+      "assetId": "music:tribe",
+      "category": "music",
+      "file": "audio/music-tribe-765b3c0.mp3",
+      "title": "The Tribe Is Mellow",
+      "author": "Ragnar Random",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/orchestral-and-world-music-pack",
+      "download": "https://opengameart.org/sites/default/files/09_-_the_tribe_is_mellow.ogg",
+      "original": "09_-_the_tribe_is_mellow.ogg",
+      "duration": 130.952,
+      "bytes": 2095690,
+      "sha256": "9a580cf5daad3e3aaa38bb9b3a26537e2296b1cff56fedef19be204b2ef898e4",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:region:5"
+      ]
+    },
+    "music:dance": {
+      "assetId": "music:dance",
+      "category": "music",
+      "file": "audio/music-dance-15d70f5.mp3",
+      "title": "Medieval: Minstrel Dance",
+      "author": "Random Mind",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-minstrel-dance",
+      "download": "https://opengameart.org/sites/default/files/Minstrel_Dance.mp3",
+      "original": "Minstrel_Dance.mp3",
+      "duration": 138.632,
+      "bytes": 2218743,
+      "sha256": "273d16a4d4f56b539adf57bcba937ebc3952aea3968deb02369eb00ca74b379c",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:color"
+      ]
+    },
+    "r2:field:market:music": {
+      "assetId": "r2:field:market:music",
+      "category": "music",
+      "file": "audio/r2-field-market-music-4233ad6.mp3",
+      "title": "Market Day",
+      "author": "Random Mind",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-market-day",
+      "download": "https://opengameart.org/sites/default/files/Market_Day.mp3",
+      "original": "Market_Day.mp3",
+      "duration": 139.598,
+      "bytes": 2234096,
+      "sha256": "d5f1affda14cc47bef2fe1728983146248d2c0351b07ba935dcc34b6b0c8fc20",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:luck"
+      ]
+    },
+    "r2:field:danger:music": {
+      "assetId": "r2:field:danger:music",
+      "category": "music",
+      "file": "audio/r2-field-danger-music-9538b89.mp3",
+      "title": "Dangerous Without a Sword",
+      "author": "Ragnar Random",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/orchestral-and-world-music-pack",
+      "download": "https://opengameart.org/sites/default/files/01_-_it_is_dangerous_to_be_lonely_without_a_sword.ogg",
+      "original": "01_-_it_is_dangerous_to_be_lonely_without_a_sword.ogg",
+      "duration": 89.626,
+      "bytes": 1434478,
+      "sha256": "3642be9db0689d21270ef6736b55fe5f1a2886f8c4140feb5ac735edf205ca9e",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:glass"
+      ]
+    },
+    "music:shaman": {
+      "assetId": "music:shaman",
+      "category": "music",
+      "file": "audio/music-shaman-faa5ecc.mp3",
+      "title": "The Shaman Is Dancing",
+      "author": "Ragnar Random",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/orchestral-and-world-music-pack",
+      "download": "https://opengameart.org/sites/default/files/10_-_the_shaman_is_dancing.ogg",
+      "original": "10_-_the_shaman_is_dancing.ogg",
+      "duration": 66.508,
+      "bytes": 1064585,
+      "sha256": "7664e0d763c0f6e16c3ec7bf55c4183da1050e33a4ab6015df7ad770795e1b9c",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:balance"
+      ]
+    },
+    "r2:field:fight:music": {
+      "assetId": "r2:field:fight:music",
+      "category": "music",
+      "file": "audio/r2-field-fight-music-dfe9833.mp3",
+      "title": "Fast Fight / Battle",
+      "author": "Ville Nousiainen / Xythe / mutkanto",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/fast-fight-battle-music",
+      "download": "https://opengameart.org/sites/default/files/fight.ogg",
+      "original": "fight.ogg",
+      "duration": 26.593,
+      "bytes": 425943,
+      "sha256": "2e88bf419215043da128c65174eee592ef20183456ca69c9f3c35ee02e9c95fa",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:ice"
+      ]
+    },
+    "music:battle": {
+      "assetId": "music:battle",
+      "category": "music",
+      "file": "audio/music-battle-85190a6.mp3",
+      "title": "Medieval: Battle",
+      "author": "Random Mind",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-battle",
+      "download": "https://opengameart.org/sites/default/files/battle_7.mp3",
+      "original": "battle_7.mp3",
+      "duration": 78.942,
+      "bytes": 1263712,
+      "sha256": "62f00e0cae131a06db7b16573f23d56ac18c8e26d48d3923e5c1354abd45279b",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:chaos"
+      ]
+    },
+    "music:victory": {
+      "assetId": "music:victory",
+      "category": "music",
+      "file": "audio/music-victory-b36189d.mp3",
+      "title": "Medieval: Victory Theme",
+      "author": "Random Mind",
+      "license": "CC0-1.0",
+      "source": "https://opengameart.org/content/medieval-victory-theme",
+      "download": "https://opengameart.org/sites/default/files/victory.mp3",
+      "original": "victory.mp3",
+      "duration": 32.47,
+      "bytes": 519984,
+      "sha256": "543826ee5e7ed4b86b84c77c19ecdcacd93a6c192437b3c6d5f6bffbb640f027",
+      "basis": "direct-source-download",
+      "usedBy": [
+        "music:finish"
+      ]
+    }
+  },
+  "events": {
+    "board:welcome": {
+      "title": "Karşılama / lobi",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r2:field:rejoicing:fx",
+      "round": 2
+    },
+    "board:enter": {
+      "title": "Sahneye giriş",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r3:intro:fx",
+      "round": 3
+    },
+    "board:turn": {
+      "title": "Tur başlangıcı",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r2:ui:ding_deep:fx",
+      "round": 2
+    },
+    "board:next": {
+      "title": "Sıradaki oyuncu",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r2:ui:Ding:fx",
+      "round": 2
+    },
+    "board:click": {
+      "title": "Buton tıklaması",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r2:ui:click_1:fx",
+      "round": 2
+    },
+    "board:note": {
+      "title": "Bildirim",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r2:ui:Ding:fx",
+      "round": 2
+    },
+    "board:count": {
+      "title": "Geri sayım",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r2:ui:click_4:fx",
+      "round": 2
+    },
+    "board:go": {
+      "title": "Başla",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r2:ui:ding_deep:fx",
+      "round": 2
+    },
+    "board:out": {
+      "title": "Elenme",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r3:fsfail:fx",
+      "round": 3
+    },
+    "board:win": {
+      "title": "Galibiyet",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r3:winb:fx",
+      "round": 3
+    },
+    "board:lose": {
+      "title": "Mağlubiyet",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r3:fsfail:fx",
+      "round": 3
+    },
+    "board:ok": {
+      "title": "Başarılı işlem",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r2:ui:Ding:fx",
+      "round": 2
+    },
+    "board:miss": {
+      "title": "Başarısız işlem",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r2:ui:negative_sound2:fx",
+      "round": 2
+    },
+    "board:finish": {
+      "title": "Oyun bitişi",
+      "group": "Arayüz ve tur",
+      "enabled": true,
+      "assetId": "r3:good:fx",
+      "round": 3
+    },
+    "board:dice": {
+      "title": "Zar atışı",
+      "group": "Harita ve ekonomi",
+      "enabled": false,
+      "assetId": null,
+      "round": 2
+    },
+    "board:hit": {
+      "title": "Tahtaya temas",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r3:fsstone3:fx",
+      "round": 3
+    },
+    "board:reveal": {
+      "title": "Sonuç açılma",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r3:magic1:fx",
+      "round": 3
+    },
+    "board:buy": {
+      "title": "Mülk satın alma",
+      "group": "Harita ve ekonomi",
+      "enabled": false,
+      "assetId": null,
+      "round": 2
+    },
+    "board:rent": {
+      "title": "Kira ödeme",
+      "group": "Harita ve ekonomi",
+      "enabled": false,
+      "assetId": null,
+      "round": 2
+    },
+    "board:gain": {
+      "title": "Para kazanma",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r4:fs:270408",
+      "round": 4
+    },
+    "board:upgrade": {
+      "title": "Mülk geliştirme",
+      "group": "Harita ve ekonomi",
+      "enabled": false,
+      "assetId": null,
+      "round": 2
+    },
+    "board:contract": {
+      "title": "Sözleşme",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r2:rpg:book_01:fx",
+      "round": 2
+    },
+    "board:passage": {
+      "title": "Geçit",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r3:magic3:fx",
+      "round": 3
+    },
+    "board:trap": {
+      "title": "Tuzak tetiklenmesi",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "rpg-audio_metalLatch",
+      "round": 1
+    },
+    "board:spawn": {
+      "title": "Yıldız belirmesi",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r3:magic4:fx",
+      "round": 3
+    },
+    "board:crown": {
+      "title": "Taç / yıldız ödülü",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r2:ui:chimes:fx",
+      "round": 2
+    },
+    "board:chaos": {
+      "title": "Kaos turu",
+      "group": "Harita ve ekonomi",
+      "enabled": false,
+      "assetId": null,
+      "round": 3
+    },
+    "board:duel": {
+      "title": "Düello",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "oga-rpg-pack_RPG_Sound_Pack_battle_sword-unsheathe",
+      "round": 1
+    },
+    "board:impactBlast": {
+      "title": "Patlama",
+      "group": "Çatışma ve temas",
+      "enabled": true,
+      "assetId": "r2:combat-part:Earth Spell Impact 1_s07:fx",
+      "round": 2
+    },
+    "board:impactPulse": {
+      "title": "Şok dalgası",
+      "group": "Çatışma ve temas",
+      "enabled": true,
+      "assetId": "r2:combat-part:Earth Spell Impact 3_s07:fx",
+      "round": 2
+    },
+    "board:impactKick": {
+      "title": "İtiş / tekme",
+      "group": "Çatışma ve temas",
+      "enabled": true,
+      "assetId": "r3:melee:fx",
+      "round": 3
+    },
+    "board:impactTrap": {
+      "title": "Tuzak darbesi",
+      "group": "Çatışma ve temas",
+      "enabled": true,
+      "assetId": "r2:rpg:lock_03:fx",
+      "round": 2
+    },
+    "board:impactFrost": {
+      "title": "Donma darbesi",
+      "group": "Çatışma ve temas",
+      "enabled": true,
+      "assetId": "bigsoundbank:ice",
+      "round": 1
+    },
+    "board:deflect": {
+      "title": "Kalkanla engelleme",
+      "group": "Çatışma ve temas",
+      "enabled": true,
+      "assetId": "r3:magic2:fx",
+      "round": 3
+    },
+    "board:recover": {
+      "title": "Toparlanma",
+      "group": "Çatışma ve temas",
+      "enabled": true,
+      "assetId": "r3:fsheal:fx",
+      "round": 3
+    },
+    "board:shatter": {
+      "title": "Kırılma",
+      "group": "Çatışma ve temas",
+      "enabled": true,
+      "assetId": "r3:fsglass2:fx",
+      "round": 3
+    },
+    "board:ricochet": {
+      "title": "Sekme",
+      "group": "Çatışma ve temas",
+      "enabled": true,
+      "assetId": "r3:fsbounce:fx",
+      "round": 3
+    },
+    "board:step:0": {
+      "title": "Adım • Liman",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "oga-footsteps_wood01",
+      "round": 1
+    },
+    "board:step:1": {
+      "title": "Adım • Büyülü Orman",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r2:field:gravel:fx",
+      "round": 2
+    },
+    "board:step:2": {
+      "title": "Adım • Buzul",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r2:field:snow1:fx",
+      "round": 2
+    },
+    "board:step:3": {
+      "title": "Adım • Kraliyet Gözlemevi",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r3:fsstone2:fx",
+      "round": 3
+    },
+    "board:step:4": {
+      "title": "Adım • Volkan",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "bigsoundbank:step-gravel-b",
+      "round": 1
+    },
+    "board:step:5": {
+      "title": "Adım • Tapınak",
+      "group": "Harita ve ekonomi",
+      "enabled": true,
+      "assetId": "r3:fsstone3:fx",
+      "round": 3
+    },
+    "board:item0": {
+      "title": "Çift Zar",
+      "group": "18 eşya",
+      "enabled": false,
+      "assetId": null,
+      "round": 2
+    },
+    "board:item1": {
+      "title": "Roket",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r3:air:fx",
+      "round": 3
+    },
+    "board:item2": {
+      "title": "Buz Kristali",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "bigsoundbank:ice",
+      "round": 1
+    },
+    "board:item3": {
+      "title": "Yer Değiştirme",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r3:tele:fx",
+      "round": 3
+    },
+    "board:item4": {
+      "title": "Koruma Kalkanı",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r2:combat-part:EMP_02_s01:fx",
+      "round": 2
+    },
+    "board:item5": {
+      "title": "Para Hırsızı",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r3:purchase:fx",
+      "round": 3
+    },
+    "board:item6": {
+      "title": "Şans Tılsımı",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "oga-levelup-powerup_Rise04",
+      "round": 1
+    },
+    "board:item7": {
+      "title": "Kontrollü Zar",
+      "group": "18 eşya",
+      "enabled": false,
+      "assetId": null,
+      "round": 2
+    },
+    "board:item8": {
+      "title": "Tuzak",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r2:rpg:lock_01:fx",
+      "round": 2
+    },
+    "board:item9": {
+      "title": "Gizemli Kutu",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r3:magic1:fx",
+      "round": 3
+    },
+    "board:item10": {
+      "title": "Yıldız Oku",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r2:general2:sfx100v2_air_01:fx",
+      "round": 2
+    },
+    "board:item11": {
+      "title": "Ay Mayını",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r2:combat-part:GravityBomb_03_s01:fx",
+      "round": 2
+    },
+    "board:item12": {
+      "title": "Şifa İksiri",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "oga-rpg-pack_RPG_Sound_Pack_inventory_bubble2",
+      "round": 1
+    },
+    "board:item13": {
+      "title": "Prizma Kıran",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r3:ice:fx",
+      "round": 3
+    },
+    "board:item14": {
+      "title": "Gök Gürültüsü",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r3:thunder:fx",
+      "round": 3
+    },
+    "board:item15": {
+      "title": "Zaman İzi",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "oga-levelup-powerup_Rise05",
+      "round": 1
+    },
+    "board:item16": {
+      "title": "Yaylı Çizme",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r3:fsspring:fx",
+      "round": 3
+    },
+    "board:item17": {
+      "title": "Kutup Pelerini",
+      "group": "18 eşya",
+      "enabled": true,
+      "assetId": "r3:magic5:fx",
+      "round": 3
+    },
+    "color:go": {
+      "title": "Başlangıç / renk duyurusu",
+      "group": "Renk Farkı",
+      "enabled": true,
+      "assetId": "r3:grid:fx",
+      "round": 3
+    },
+    "color:ok": {
+      "title": "Doğru renk",
+      "group": "Renk Farkı",
+      "enabled": true,
+      "assetId": "r3:confirm:fx",
+      "round": 3
+    },
+    "color:miss": {
+      "title": "Yanlış renk / hata",
+      "group": "Renk Farkı",
+      "enabled": true,
+      "assetId": "interface-sounds_error_003",
+      "round": 1
+    },
+    "luck:safe": {
+      "title": "Güvenli buton",
+      "group": "Şans Butonları",
+      "enabled": true,
+      "assetId": "oga-levelup-powerup_Coin01",
+      "round": 1
+    },
+    "luck:red": {
+      "title": "Kırmızı buton",
+      "group": "Şans Butonları",
+      "enabled": true,
+      "assetId": "r3:cancel:fx",
+      "round": 3
+    },
+    "luck:winner": {
+      "title": "Kazanan",
+      "group": "Şans Butonları",
+      "enabled": true,
+      "assetId": "r3:winban:fx",
+      "round": 3
+    },
+    "luck:timeout": {
+      "title": "Süre doldu",
+      "group": "Şans Butonları",
+      "enabled": true,
+      "assetId": "r4:fs:335909",
+      "round": 4
+    },
+    "glass:break": {
+      "title": "Camın kırılması",
+      "group": "Cam Geçit",
+      "enabled": true,
+      "assetId": "r3:fsglass2:fx",
+      "round": 3
+    },
+    "glass:fall": {
+      "title": "Düşme",
+      "group": "Cam Geçit",
+      "enabled": true,
+      "assetId": "oga-rpg-pack_RPG_Sound_Pack_battle_swing3",
+      "round": 1
+    },
+    "glass:respawn": {
+      "title": "Yeniden doğma",
+      "group": "Cam Geçit",
+      "enabled": true,
+      "assetId": "r5:fs:577965",
+      "round": 5
+    },
+    "glass:land": {
+      "title": "İniş",
+      "group": "Cam Geçit",
+      "enabled": true,
+      "assetId": "r3:jumpland:fx",
+      "round": 3
+    },
+    "glass:finish": {
+      "title": "Hedefe ulaşma",
+      "group": "Cam Geçit",
+      "enabled": true,
+      "assetId": "r3:good:fx",
+      "round": 3
+    },
+    "balance:count": {
+      "title": "Geri sayım",
+      "group": "Denge Savaşı",
+      "enabled": true,
+      "assetId": "r3:fscount:fx",
+      "round": 3
+    },
+    "balance:start": {
+      "title": "Başlangıç",
+      "group": "Denge Savaşı",
+      "enabled": true,
+      "assetId": "r3:fsstart:fx",
+      "round": 3
+    },
+    "balance:final": {
+      "title": "Final aşaması",
+      "group": "Denge Savaşı",
+      "enabled": true,
+      "assetId": "r3:final:fx",
+      "round": 3
+    },
+    "balance:fall": {
+      "title": "Düşme",
+      "group": "Denge Savaşı",
+      "enabled": true,
+      "assetId": "oga-rpg-pack_RPG_Sound_Pack_battle_swing3",
+      "round": 1
+    },
+    "balance:wave": {
+      "title": "Dalga / sarsılma",
+      "group": "Denge Savaşı",
+      "enabled": true,
+      "assetId": "impact-sounds_impactSoft_heavy_003",
+      "round": 1
+    },
+    "balance:land": {
+      "title": "İniş",
+      "group": "Denge Savaşı",
+      "enabled": true,
+      "assetId": "r3:jumpland:fx",
+      "round": 3
+    },
+    "balance:winner": {
+      "title": "Kazanan",
+      "group": "Denge Savaşı",
+      "enabled": true,
+      "assetId": "r3:best:fx",
+      "round": 3
+    },
+    "balance:results": {
+      "title": "Sonuç / kayıp",
+      "group": "Denge Savaşı",
+      "enabled": true,
+      "assetId": "r3:fsfail:fx",
+      "round": 3
+    },
+    "ice:count": {
+      "title": "Geri sayım",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "r3:fscount:fx",
+      "round": 3
+    },
+    "ice:start": {
+      "title": "Başlangıç",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "r3:fsstart:fx",
+      "round": 3
+    },
+    "ice:final": {
+      "title": "Pistin daralması",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "r3:final:fx",
+      "round": 3
+    },
+    "ice:clash": {
+      "title": "Çarpışma",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "r4:fs:446126",
+      "round": 4
+    },
+    "ice:push": {
+      "title": "Boşluğa itiş",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "oga-rpg-pack_RPG_Sound_Pack_battle_swing",
+      "round": 1
+    },
+    "ice:hit": {
+      "title": "Rakibe darbe",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "r4:fs:369328",
+      "round": 4
+    },
+    "ice:crack": {
+      "title": "Buz çatlaması",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "bigsoundbank:ice",
+      "round": 1
+    },
+    "ice:kill": {
+      "title": "Rakibi eleme",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "r3:explode:fx",
+      "round": 3
+    },
+    "ice:fall": {
+      "title": "Düşme",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "oga-rpg-pack_RPG_Sound_Pack_battle_swing3",
+      "round": 1
+    },
+    "ice:land": {
+      "title": "İniş",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "r3:jumpland:fx",
+      "round": 3
+    },
+    "ice:winner": {
+      "title": "Kazanan",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "r3:best:fx",
+      "round": 3
+    },
+    "ice:results": {
+      "title": "Sonuç / kayıp",
+      "group": "Buz Pistinde İtişme",
+      "enabled": true,
+      "assetId": "r3:fsfail:fx",
+      "round": 3
+    },
+    "amb:region:0": {
+      "title": "Liman atmosferi",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "r3:fssea:amb",
+      "round": 3
+    },
+    "amb:region:1": {
+      "title": "Büyülü Orman atmosferi",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "field:forest3",
+      "round": 1
+    },
+    "amb:region:2": {
+      "title": "Buzul atmosferi",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "r3:fsicecave:amb",
+      "round": 3
+    },
+    "amb:region:3": {
+      "title": "Kraliyet Gözlemevi atmosferi",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "r3:dungeon:amb",
+      "round": 3
+    },
+    "amb:region:4": {
+      "title": "Volkan atmosferi",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "r3:cave2:amb",
+      "round": 3
+    },
+    "amb:region:5": {
+      "title": "Tapınak atmosferi",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "r3:dungeon:amb",
+      "round": 3
+    },
+    "amb:bell:3": {
+      "title": "Gözlemevi uzak çan",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "bigsoundbank:bell",
+      "round": 1
+    },
+    "amb:bell:5": {
+      "title": "Tapınak uzak çan",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "bigsoundbank:bell",
+      "round": 1
+    },
+    "amb:color": {
+      "title": "Renk Farkı ortamı",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "r5:fs:739142",
+      "round": 5
+    },
+    "amb:luck": {
+      "title": "Şans Butonları ortamı",
+      "group": "Ortam",
+      "enabled": false,
+      "assetId": null,
+      "round": 5
+    },
+    "amb:glass": {
+      "title": "Cam Geçit ortamı",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "r3:fsicecave:amb",
+      "round": 3
+    },
+    "amb:balance": {
+      "title": "Denge Savaşı ortamı",
+      "group": "Ortam",
+      "enabled": true,
+      "assetId": "r5:fs:791046",
+      "round": 5
+    },
+    "amb:ice": {
+      "title": "Buz Pistinde İtişme ortamı",
+      "group": "Ortam",
+      "enabled": false,
+      "assetId": null,
+      "round": 5
+    },
+    "music:region:0": {
+      "title": "Liman teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "music:town",
+      "round": 1
+    },
+    "music:region:1": {
+      "title": "Büyülü Orman teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "music:elf",
+      "round": 1
+    },
+    "music:region:2": {
+      "title": "Buzul teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "music:darkelf",
+      "round": 1
+    },
+    "music:region:3": {
+      "title": "Kraliyet Gözlemevi teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "r2:field:feast:music",
+      "round": 2
+    },
+    "music:region:4": {
+      "title": "Volkan teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "r2:field:samurai:music",
+      "round": 2
+    },
+    "music:region:5": {
+      "title": "Tapınak teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "music:tribe",
+      "round": 1
+    },
+    "music:color": {
+      "title": "Renk Farkı teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "music:dance",
+      "round": 1
+    },
+    "music:luck": {
+      "title": "Şans Butonları teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "r2:field:market:music",
+      "round": 2
+    },
+    "music:glass": {
+      "title": "Cam Geçit teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "r2:field:danger:music",
+      "round": 2
+    },
+    "music:balance": {
+      "title": "Denge Savaşı teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "music:shaman",
+      "round": 1
+    },
+    "music:ice": {
+      "title": "Buz Pistinde İtişme teması",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "r2:field:fight:music",
+      "round": 2
+    },
+    "music:chaos": {
+      "title": "Kaos turu",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "music:battle",
+      "round": 1
+    },
+    "music:finish": {
+      "title": "Maç sonu / podyum",
+      "group": "Müzik",
+      "enabled": true,
+      "assetId": "music:victory",
+      "round": 1
+    }
+  },
+  "mixDefaultsSuggested": {
+    "music": 0.18,
+    "ambience": 0.2,
+    "effects": 0.65
+  },
+  "notes": [
+    "Volumes are starting recommendations, not measured in gameplay.",
+    "Effects are the exact approved audition excerpts, re-encoded; music uses source downloads, ambience uses source downloads or public full-length MP3 streams when available.",
+    "Freesound source master files are not included; publicly supplied HQ previews are used where indicated and attribution is retained.",
+    "No procedural sound generation.",
+    "Integrated via local, gesture-gated asset playback; disabled events remain silent.",
+    "Per-recording gain calibration: source files unchanged; measured sample mean/peak, max +/-18 dB gain, peak ceiling -3 dBFS. Actual in-game mix still requires listening QA."
+  ]
+}
