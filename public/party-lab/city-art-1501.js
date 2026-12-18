@@ -3182,7 +3182,7 @@ function ambientTreeProfile(o,registered){
  if(o.kind!=='tree')return null;
  if(o.decorAsset){
   const model=premiumTreeModel(o),url=model?'city-art/premium/trees/'+model+'.webp':null;
-  if(url&&sources.get(url)?.state==='ready')return {species:model.includes('wisteria')?'tree-wisteria':'tree-cherry',src:url,width:o.decorWidth*premiumTreeScale(o),anchorX:.5,anchorY:.90,premiumModel:model};
+  if(url&&sources.get(url)?.state==='ready')return {species:premiumTreeSpeciesOf(model),src:url,width:o.decorWidth*premiumTreeScale(o),anchorX:.5,anchorY:premiumTreeAnchorY(model),premiumModel:model};
   const key=o.decorAsset.replace(/-painted-v1\.webp$/,'');
   return {species:integratedNatureProfiles[key]||o.species||'tree-green',
    src:'city-art/furniture/'+o.decorAsset,width:o.decorWidth,anchorX:.5,anchorY:.96};
@@ -3235,7 +3235,7 @@ for(const o of visible){if(used>=limit)break;const a=ambientTreeProfile(o,record
   if(!lightVisible([x,y],width,height,0)||n.alpha<=0)continue;
   used++;
   g.save();g.translate(x,y);g.rotate(n.rotation);g.globalAlpha=.76*n.alpha*motion.density;
-  g.scale(zoom,zoom);g.fillStyle=a.premiumModel?(a.premiumModel==='pink-bloom-v1'?'#f6a6db':a.premiumModel==='lilac-wisteria-v1'?'#dfb9f4':'#bd85ed'):motion.color;g.beginPath();
+  g.scale(zoom,zoom);g.fillStyle=a.premiumModel?(a.premiumModel.includes('green-canopy')?'#84b86b':a.premiumModel.includes('gold-maple')?'#e8a84a':a.premiumModel.includes('pink')?'#f6a6db':a.premiumModel.includes('lilac')?'#dfb9f4':'#bd85ed'):motion.color;g.beginPath();
   if(motion.particle==='leaf'){
    g.moveTo(-3.9,0);g.quadraticCurveTo(0,-3.2,4,0);
    g.quadraticCurveTo(0,2.1,-3.9,0);g.closePath();
@@ -7767,6 +7767,27 @@ function premiumCanopyImage(image,model=''){
  if(premiumCanopyCache.has(image))return premiumCanopyCache.get(image);
  const w=image.naturalWidth,h=image.naturalHeight;
  if(!w||!h||w*h>1048576||!root.document?.createElement)return image;
+ // Cohesive v2 studio sprites already carry warm upper-left rim light and cool twilight bounce.
+ // Keep their natural species colors (emerald green, golden maple, sakura pink, wisteria violet) intact;
+ // apply only a subtle root-contact vignette so trunks seat cleanly into the painted stone soil ring.
+ if(String(model||'').includes('-v2-')){
+  let result=image;
+  try{
+   const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
+   const ctx=cv.getContext('2d');if(!ctx)return image;
+   ctx.drawImage(image,0,0);
+   ctx.globalCompositeOperation='source-atop';
+   const rootShade=ctx.createLinearGradient(0,h*.84,0,h*.99);
+   rootShade.addColorStop(0,'rgba(44,30,48,0)');
+   rootShade.addColorStop(.68,'rgba(44,30,48,.10)');
+   rootShade.addColorStop(1,'rgba(36,24,42,.22)');
+   ctx.fillStyle=rootShade;ctx.fillRect(0,h*.84,w,h*.16);
+   ctx.globalCompositeOperation='source-over';
+   Object.defineProperties(cv,{naturalWidth:{value:w},naturalHeight:{value:h}});
+   result=cv;
+  }catch(_){/* retain original sprite */}
+  premiumCanopyCache.set(image,result);return result;
+ }
  let result=image;
  try{
   const cv=root.document.createElement('canvas');cv.width=w;cv.height=h;
@@ -7830,30 +7851,103 @@ function premiumCanopyImage(image,model=''){
 }
 // Stable canopy scale shared by sprite, culling, uplights and contact shadow.
 const premiumTreeScaleCache=new WeakMap();
+// 12 verified cohesive v2 tree sprites (4 species x 3 distinct silhouettes).
+// widthNorm gently balances extreme aspect ratios (e.g. narrow 475x720 vs wide 843x689)
+// so tall trees stay gracefully tall and umbrella canopies stay lush without mismatched scale.
+const premiumTreeMeta=Object.freeze({
+ 'violet-wisteria-v2-1':{species:'tree-wisteria',w:663,h:720,widthNorm:.98,anchorY:.968,fallback:'violet-wisteria-v1'},
+ 'violet-wisteria-v2-2':{species:'tree-wisteria',w:843,h:689,widthNorm:1.16,anchorY:.968,fallback:'violet-wisteria-v1'},
+ 'violet-wisteria-v2-3':{species:'tree-wisteria',w:475,h:720,widthNorm:.81,anchorY:.968,fallback:'violet-wisteria-v1'},
+ 'pink-bloom-v2-1':{species:'tree-cherry',w:792,h:720,widthNorm:1.09,anchorY:.968,fallback:'pink-bloom-v1'},
+ 'pink-bloom-v2-2':{species:'tree-cherry',w:511,h:720,widthNorm:.84,anchorY:.968,fallback:'pink-bloom-v1'},
+ 'pink-bloom-v2-3':{species:'tree-cherry',w:797,h:720,widthNorm:1.09,anchorY:.968,fallback:'pink-bloom-v1'},
+ 'green-canopy-v2-1':{species:'tree-green',w:656,h:720,widthNorm:.97,anchorY:.968,fallback:'violet-bloom-v1'},
+ 'green-canopy-v2-2':{species:'tree-green',w:544,h:720,widthNorm:.87,anchorY:.968,fallback:'violet-bloom-v1'},
+ 'green-canopy-v2-3':{species:'tree-green',w:521,h:720,widthNorm:.85,anchorY:.968,fallback:'violet-bloom-v1'},
+ 'gold-maple-v2-1':{species:'tree-gold',w:555,h:720,widthNorm:.88,anchorY:.968,fallback:'lilac-wisteria-v1'},
+ 'gold-maple-v2-2':{species:'tree-gold',w:650,h:720,widthNorm:.97,anchorY:.968,fallback:'lilac-wisteria-v1'},
+ 'gold-maple-v2-3':{species:'tree-gold',w:615,h:720,widthNorm:.94,anchorY:.968,fallback:'lilac-wisteria-v1'}
+});
+const premiumTreeVariants=Object.freeze({
+ 'tree-wisteria':{
+  narrow:['violet-wisteria-v2-3','violet-wisteria-v2-1'],
+  full:['violet-wisteria-v2-1','violet-wisteria-v2-2','violet-wisteria-v2-3']
+ },
+ 'tree-cherry':{
+  narrow:['pink-bloom-v2-2','pink-bloom-v2-1'],
+  full:['pink-bloom-v2-1','pink-bloom-v2-2','pink-bloom-v2-3']
+ },
+ 'tree-green':{
+  narrow:['green-canopy-v2-2','green-canopy-v2-1'],
+  full:['green-canopy-v2-1','green-canopy-v2-2','green-canopy-v2-3']
+ },
+ 'tree-gold':{
+  narrow:['gold-maple-v2-1','gold-maple-v2-3'],
+  full:['gold-maple-v2-1','gold-maple-v2-2','gold-maple-v2-3']
+ },
+ 'tree-maple':{
+  narrow:['gold-maple-v2-1','gold-maple-v2-3'],
+  full:['gold-maple-v2-1','gold-maple-v2-2','gold-maple-v2-3']
+ }
+});
+const premiumTreeModels=Object.freeze({
+ 'tree-green':'green-canopy-v2-1','tree-gold':'gold-maple-v2-1','tree-cherry':'pink-bloom-v2-1','tree-wisteria':'violet-wisteria-v2-1','tree-maple':'gold-maple-v2-1'
+});
+function premiumTreeSpeciesKey(o){
+ if(!o||o.kind!=='tree')return null;
+ if(premiumTreeVariants[o.species])return o.species;
+ const fromAsset=String(o.decorAsset||'').replace(/-painted-v1\.webp$/,'');
+ return premiumTreeVariants[fromAsset]?fromAsset:null;
+}
+function premiumTreePairSeed(o){
+ const id=String(o?.id||'');
+ if(id.startsWith('aligned-tree-avenue-')){
+  // Match facing left/right or numbered avenue pairs so both sides share silhouette & scale.
+  const pairKey=id.replace(/-(left|right|north|south|east|west|a|b|0|1)$/i,'');
+  return hash(pairKey);
+ }
+ return hash(id);
+}
+function premiumTreeModel(o){
+ const key=premiumTreeSpeciesKey(o);if(!key)return null;
+ const spec=premiumTreeVariants[key],role=o.visualRole||'street';
+ const isCompact=role==='small'||role==='street'||(Number.isFinite(o.decorWidth)&&o.decorWidth<112);
+ const pool=isCompact?spec.narrow:spec.full;
+ const seed=premiumTreePairSeed(o);
+ const picked=pool[Math.abs(seed)%pool.length];
+ // Graceful fallback to legacy v1 if a v2 asset failed to load.
+ if(sources.get('city-art/premium/trees/'+picked+'.webp')?.state==='failed'){
+  return premiumTreeMeta[picked]?.fallback||premiumTreeModels[key]||null;
+ }
+ return picked;
+}
+function premiumTreeAnchorY(model){
+ return premiumTreeMeta[model]?.anchorY??(String(model||'').includes('-v2-')?.968:.90);
+}
+function premiumTreeSpeciesOf(model){
+ return premiumTreeMeta[model]?.species||(String(model||'').includes('wisteria')?'tree-wisteria':String(model||'').includes('green-canopy')?'tree-green':String(model||'').includes('gold-maple')?'tree-gold':'tree-cherry');
+}
 function premiumTreeScale(o){
- const model=premiumTreeModel(o),seed=hash(o.id);
+ const model=premiumTreeModel(o),seed=premiumTreePairSeed(o);
  const world=typeof W==='undefined'?null:W,revision=world?.spatialRevision??0;
  const key=[revision,o.x,o.y,o.decorWidth,o.visualRole,o.species,model].join('|');
  const cached=premiumTreeScaleCache.get(o);if(cached?.world===world&&cached.key===key)return cached.scale;
- // 20.0.14I.4: preserve paired avenue symmetry and avoid obscuring doors.
+ // Preserve paired avenue symmetry, respect role-based sizing, and normalize variant aspect ratio.
  const hanging=!!model?.includes('wisteria'),role=o.visualRole||'street';
  const paired=String(o.id).startsWith('aligned-tree-avenue-');
- const base=hanging?1.28:1.34;
- const variation=paired?0:(seed%5)*.012;
- const caps={small:1.16,street:1.24,park:1.32,large:1.36,landmark:1.40};
- let scale=Math.min(caps[role]||1.24,base+variation);
- // Shared scale is used by drawing, culling, lighting and ground contact.
+ const meta=premiumTreeMeta[model];
+ const widthNorm=meta?.widthNorm??1;
+ const base=hanging?1.24:1.30;
+ const variation=paired?0:(Math.abs(seed)%5)*.014;
+ const caps={small:1.12,street:1.22,park:1.32,large:1.38,landmark:1.44};
+ const rawCap=caps[role]||1.22;
+ let scale=Math.min(rawCap*Math.max(1,widthNorm),Math.max(.82,(Math.min(rawCap,base+variation))*widthNorm));
+ // Shared scale is used by drawing, culling, lighting, ground contact and doorway safety.
  if(typeof W!=='undefined'&&typeof W.treeClearsDoorways==='function'&&Number.isFinite(o.decorWidth)){
-  while(scale>1&& !W.treeClearsDoorways({...o,visualScale:o.decorWidth*scale/(o.species==='tree-pine'?90:142)}))scale=Math.max(1,scale-.04);
+  const minScale=Math.min(scale,.84);
+  while(scale>minScale&&!W.treeClearsDoorways({...o,visualScale:o.decorWidth*scale/(o.species==='tree-pine'?90:142)}))scale=Math.max(minScale,scale-.04);
  }
  premiumTreeScaleCache.set(o,{world,key,scale});return scale;
-}
-const premiumTreeModels=Object.freeze({
- 'tree-green':'violet-bloom-v1','tree-gold':'lilac-wisteria-v1','tree-cherry':'pink-bloom-v1','tree-wisteria':'violet-wisteria-v1','tree-maple':'pink-bloom-v1'
-});
-function premiumTreeModel(o){
- if(o.kind!=='tree')return null;
- return premiumTreeModels[o.species]||premiumTreeModels[String(o.decorAsset||'').replace(/-painted-v1\.webp$/,'')]||null;
 }
 const premiumPlantModels=Object.freeze({
  'shrub-pink':'hydrangea-pink','shrub-blue':'hydrangea-blue','shrub-green':'hydrangea-violet',
@@ -7953,7 +8047,7 @@ let premiumPetalFrame=-1,premiumPetalCount=0;
 // 20.0.14I.5: continuous canopy bands with a fixed trunk and shared edge offsets.
 function paintPremiumCanopyWind(ctx,image,r,model,shear,t,seed){
  const w=image.naturalWidth,h=image.naturalHeight,hanging=model.includes('wisteria');
- const rows=Math.floor(h*(treeCrownDepth[hanging?'tree-wisteria':'tree-cherry']??.56));
+ const rows=Math.floor(h*(treeCrownDepth[premiumTreeSpeciesOf(model)]??.56));
  if(rows<6||!shear){ctx.drawImage(image,r.x,r.y,r.w,r.h);return;}
  const scale=r.h/h,depth=rows*scale;
  const offset=u=>depth*shear*(u+(hanging?.28:.16)*Math.sin(Math.PI*u)*Math.sin(t/(hanging?1100:820)+seed%31+u*1.5));
@@ -8008,7 +8102,7 @@ function paintPremiumTreePetals(o,r,t,model,shear=0){
    if(v.alpha<.025||!lightVisible([x,y],width,height,4*zoom))continue;
    g.save();try{
     g.translate(x,y);g.rotate(v.roll);g.scale(zoom,zoom*v.fold);
-    g.globalAlpha=v.alpha;g.fillStyle=model.includes('pink')?(i%2?'#e9a7ce':'#f4c2dd'):model.includes('lilac')?'#e5d2ff':(i%2?'#bda0ed':'#d8b9f3');
+    g.globalAlpha=v.alpha*(model.includes('green-canopy')?.62:1);g.fillStyle=model.includes('green-canopy')?(i%2?'#84b86b':'#a6d18a'):model.includes('gold-maple')?(i%2?'#e8a84a':'#f5cb6e'):model.includes('pink')?(i%2?'#e9a7ce':'#f4c2dd'):model.includes('lilac')?'#e5d2ff':(i%2?'#bda0ed':'#d8b9f3');
     g.beginPath();g.moveTo(-2.4,0);g.quadraticCurveTo(-.8,-2.1,1.9,-1.15);g.quadraticCurveTo(3,1.5,.3,1.6);g.quadraticCurveTo(-1.1,1.4,-2.4,0);g.fill();
    }finally{g.restore();}
    premiumPetalCount++;
@@ -8024,7 +8118,8 @@ function paintIntegratedVegetation(o,t){
  if(premium&&(premium.state==='loading'||premium.state==='queued'))return true;
  const candidate=ready?premium:source('city-art/furniture/'+o.decorAsset,priority);
  if(candidate.state!=='ready')return candidate.state!=='failed';
- const r=geometry({width:o.decorWidth*(ready?premiumTreeScale(o):1),anchorX:.5,anchorY:ready?.90:.96},candidate.image,q[0],q[1],zoom);
+ const treeAnchorY=ready?premiumTreeAnchorY(model):.96;
+ const r=geometry({width:o.decorWidth*(ready?premiumTreeScale(o):1),anchorX:.5,anchorY:treeAnchorY},candidate.image,q[0],q[1],zoom);
  if(!vegetationScreenVisible(r,width,height,r.h*.045))return true;
  const image=heritageLitPlant(ready?premiumCanopyImage(candidate.image,model):violetVegetation(candidate.image),q[0],q[1],!!ready);
  // 20.0.16.3: exterior woodland uses a cheap rooted sway, never consumes
@@ -8032,7 +8127,7 @@ function paintIntegratedVegetation(o,t){
  if(o.backgroundVisual){
   if(fxReduced||quality===0||r.h<36){g.drawImage(image,r.x,r.y,r.w,r.h);return true;}
   const seed=hash(o.id),shear=integratedVegetationMotion(o,t,seed,weatherFrame,fxReduced)*.55;
-  const base=r.y+r.h*(ready?.90:.96);
+  const base=r.y+r.h*treeAnchorY;
   if(Math.abs(shear)*r.h<.12)g.drawImage(image,r.x,r.y,r.w,r.h);
   else{g.save();try{g.translate(r.x,base);g.transform(1,0,-shear,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}}
   return true;
@@ -8044,11 +8139,11 @@ function paintIntegratedVegetation(o,t){
   // 19.8.12.10B: honor the shared animation budget for premium trees too.
   if(fxReduced||Math.abs(shear)*r.h<.12)g.drawImage(image,r.x,r.y,r.w,r.h);
   else if(plantFrameBudget>0&&quality>0&&r.h>=30){
-   plantFrameBudget--;if(quality>1)paintPremiumCanopyWind(g,image,r,model,shear,t,seed);else paintTreeWind(g,image,r,model.includes('wisteria')?'tree-wisteria':'tree-cherry',-shear);
+   plantFrameBudget--;if(quality>1)paintPremiumCanopyWind(g,image,r,model,shear,t,seed);else paintTreeWind(g,image,r,premiumTreeSpeciesOf(model),-shear);
   }else{
    // Match the detailed crown-tip displacement while keeping the root anchor fixed.
-   const base=r.y+r.h*.90,depth=treeCrownDepth[model.includes('wisteria')?'tree-wisteria':'tree-cherry']??.56;
-   g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*depth/.90,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
+   const base=r.y+r.h*treeAnchorY,depth=treeCrownDepth[premiumTreeSpeciesOf(model)]??.56;
+   g.save();try{g.translate(r.x,base);g.transform(1,0,-shear*depth/treeAnchorY,1,0,0);g.drawImage(image,0,r.y-base,r.w,r.h);}finally{g.restore();}
   }
   paintPremiumTreePetals(o,r,t,model,shear);
   return true;
