@@ -67,7 +67,14 @@ export function fieldArt(T,lake){
  const fishColors=[0x9ff1e4,0x3989b1,0xff765a,0xffcf31,0xd881ff,wood];
  function fishModel(g,i){
   const c=fishColors[i];
-  if(i===5){
+  if(i===6){
+   part(g,'orb',0x291f39,0,0,0,.91);
+   part(g,'drum',red,0,.44,0,.29,.24,.29);
+   part(g,'gem',yellow,.08,.68,0,.31,.43,.31)
+  }else if(i===7){
+   part(g,'drum',0x98b7ae,0,0,0,.42,.69,.42,0,0,1.15);
+   part(g,'drum',red,0,0,0,.44,.34,.44,0,0,1.15)
+  }else if(i===5){
    part(g,'drum',wood,0,.13,0,.33,.57,.33);part(g,'orb',dark,.12,-.12,0,.67,.22,.36)
   }else{
    part(g,'orb',c,0,0,0,.48,.42,.97);
@@ -102,10 +109,10 @@ export function fieldArt(T,lake){
    }`});
   const plane=new T.PlaneGeometry(58,52,96,80);plane.rotateX(-PI/2);
   water=new T.Mesh(plane,material);water.position.y=-.28;scene.add(water);objects.add(plane);objects.add(material);
-  for(let i=0;i<6;i++){const g=new T.Group();fishModel(g,i);fishKinds.push(g)}
+  for(let i=0;i<8;i++){const g=new T.Group();fishModel(g,i);fishKinds.push(g)}
   for(let i=0;i<24;i++){
    const g=group();g.visible=false;schools.push(g);
-   part(g,'hoop',0xadeade,0,.01,0,1.4,1.4,1.4,PI/2)
+   const ring=part(g,'hoop',0xadeade,0,.01,0,1.4,1.4,1.4,PI/2);ring.material=ring.material.clone();objects.add(ring.material)
   }
   for(let i=0;i<74;i++){
    const a=i*2.4,z=cos(a)*(19+i%4)-4;
@@ -274,14 +281,24 @@ export function fieldArt(T,lake){
    water.material.uniforms.clock.value=u;
    boats.forEach((g,i)=>{g.rotation.z=.07*sin(u+i);g.position.y=.09*cos(u+i)});
    schools.forEach((g,i)=>{
-    const f=r.fish[i];g.visible=!!f;if(!f)return;
+    const f=r.fish[i];const fresh=!g.visible;g.visible=!!f;if(!f)return;
     if(g.userData.type!==f.type){
-     g.userData.type=f.type;if(g.children[1])g.remove(g.children[1]);g.add(fishKinds[f.type].clone());
-     g.rotation.y=i*2.4;g.position.set(f.x,0,f.z);g.scale.setScalar([.79,1,1.22,1.44,2.1,.86][f.type])
+     g.children[0].material.color.setHex(f.type===6?0xff3929:f.type===3?0xffcf20:0xadeade);g.userData.type=f.type;if(g.children[1])g.remove(g.children[1]);g.add(fishKinds[f.type].clone());
+     g.rotation.y=i*2.4;g.position.set(f.x,0,f.z);g.scale.setScalar([.79,1,1.22,1.44,2.1,.86,1,.86][f.type])
     }
+    if(fresh)g.position.set(f.x,0,f.z);
     const dx=f.x-g.position.x,dz=f.z-g.position.z;
     if(Math.hypot(dx,dz)>.01)g.rotation.y=Math.atan2(dx,dz)+sin(u*7+i)*.19;
-    g.position.x+=dx*.36;g.position.z+=dz*.36;g.position.y=-.105+sin(u*4+i)*.055;
+    const hooked=f.owner!==null,k=hooked?.76:.43;
+    g.position.x+=dx*k;g.position.z+=dz*k;
+    g.position.y=f.fuse?.52:hooked?.49+.21*sin(u*19):f.type===6?.15:-.105+sin(u*4+i)*.055;
+    g.children[1].rotation.z=hooked?(f.type>=5?u*13:sin(u*24)*.58):0;
+    if(f.type===3||f.type===4){
+     if(!g.userData.star)g.userData.star=part(g,'gem',0xffed75,0,.67,0,.18,.45,.18);
+     g.userData.star.rotation.y=u*6;g.userData.star.position.y=.59+.17*sin(u*6)
+    }
+    if(g.userData.star)g.userData.star.visible=f.type===3||f.type===4;
+    if(f.fuse){g.children[0].scale.setScalar(4.9+sin(u*32));g.children[0].visible=true;return}
     g.children[0].scale.setScalar(1.36+.3*sin(u*3+i));g.children[0].visible=f.type>=3||sin(u*2+i)>.66
    })
   }else{

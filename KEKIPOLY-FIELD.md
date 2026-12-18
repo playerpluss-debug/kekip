@@ -3,7 +3,7 @@ Taban a33edceb9599fabacba3aae412babc5f7fc061aa. Dal kekipoly-fishing-monster-v1.
 Ortak sabit adımlı simülasyon, mevcut arena-world-sync kayıt sistemi ve lazyHall yaşam döngüsü. Canlıya çıkmadan önce ağ, görsel ve ekonomi kontrollerini doğrula.
 
 ## Dalın kapsamı
-- 105 sn Balıkçı Kapışması. WASD, Boşluk ile atış ve sarma, Q ile yem veya iptal, E ile itme. Puan yalnızca kovada kaydedilir.
+- 90 sn Balıkçı Kapışması. WASD ile hareket et, fareyle nişan al ve sol tıkla at. Mobilde joystick, dokunarak nişan ve OLTA AT. Otomatik çekiş, rakipler, bomba ve son 10 saniyede dev balık.
 - Dev Canavar. Her oyuncuya aynı süre, toplam 110–116 sn. Dev sırasıyla Boşluk, Q, E, R, F kullanır. Kaçanlar Boşluk, Q, E kullanır. Kopan devin rolünü geçici olarak sunucu yönetir.
 - arena-world-preview.html?practice=fishing ve ?practice=monster aynı motoru yerel botla çalıştırır. Ödül yolu completeField üzerinden nextRound ve race.settle kullanır.
 - Sahne ve ses kayıtları public/party-lab/kekipoly-field-assets.json içinde.
