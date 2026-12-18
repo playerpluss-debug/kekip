@@ -53,6 +53,10 @@ function apiGuard(req,res,next){
 app.disable('x-powered-by');
 app.use((_req,res,next)=>{res.set('X-Content-Type-Options','nosniff');res.set('X-Frame-Options','SAMEORIGIN');res.set('Referrer-Policy','same-origin');next();});
 app.use('/api',apiGuard);
+// City 3D modules are pinned and served locally, independent of browser CDN access.
+const cityThreeRoot=path.join(__dirname,'node_modules','three');
+app.get('/vendor/three/0.170.0/build/three.module.js',(_req,res)=>res.sendFile(path.join(cityThreeRoot,'build','three.module.js'),{maxAge:'7d',immutable:true}));
+app.use('/vendor/three/0.170.0/examples/jsm',express.static(path.join(cityThreeRoot,'examples','jsm'),{index:false,redirect:false,maxAge:'7d',immutable:true}));
 
 // Same-origin browser connections only; non-browser clients still need a valid account.
 function sameOriginSocket(req, done) {

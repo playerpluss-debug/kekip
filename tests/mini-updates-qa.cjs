@@ -231,6 +231,39 @@ async function main(){
       console.log('PASS Design D '+viewport.width+' '+route);
     }
   }
+  // Two real accounts must be able to meet in City even if CDN access is blocked
+  // and one browser cannot load the local WebGL engine.
+  const cityContexts=[];
+  try{
+    const players=[];
+    for(const username of ['qa_player','qa_admin']){
+      const session=(await check('login',{username,password})).cookie;
+      const ctx=await browser.newContext({viewport:{width:1280,height:800}});
+      cityContexts.push(ctx);
+      await ctx.addCookies([{name:'kekip_session',value:session.split('=')[1],url:base}]);
+      const p=await ctx.newPage();
+      await p.route(/https:\/\/(?:esm\.sh|cdn\.jsdelivr\.net)\/.*three/,r=>r.abort());
+      if(username==='qa_player')await p.route('**/vendor/three/0.170.0/**',r=>r.abort());
+      await p.goto(base+'/party-lab/city.html',{waitUntil:'domcontentloaded'});
+      if(username==='qa_player'){
+        await p.waitForFunction(()=>window.KEKIPCity30Pilot?.stats.failed===true);
+        await p.waitForFunction(()=>performance.getEntriesByName('kekip-city:avatar-fallback-visible').length>0);
+        assert.equal(await p.locator('#character').isEnabled(),true,'Fallback character switch remains usable');
+      }else{
+        assert.deepEqual(await p.evaluate(async()=>{
+          const three=await import('three');
+          const loaders=await import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0');
+          return [three.REVISION,typeof loaders.GLTFLoader];
+        }),['170','function'],'Pinned same-origin Three and GLTFLoader resolve without CDNs');
+      }
+      await p.waitForFunction(()=>window.CityOnline?.online===true,null,{timeout:45000});
+      players.push(p);
+    }
+    for(let n=0;n<players.length;n++){
+      await players[n].waitForFunction(name=>window.CityOnline?.remotes(0).some(a=>a.state?.name===name),n===0?'qa_admin':'qa_player',{timeout:30000});
+    }
+    console.log('PASS two authenticated City players with blocked Three CDNs and graceful WebGL fallback');
+  }finally{for(const ctx of cityContexts)await ctx.close();}
   // WebKit uses the same browser engine family as the iPhone Safari screenshot.
   const ios=await webkit.launch({headless:true});
   try{
