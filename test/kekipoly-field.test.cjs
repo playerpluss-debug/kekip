@@ -7,7 +7,7 @@ function setup(kind,n=2){
  const send=(slot,keys,x=0,z=0)=>g.input(slot,{id:'test',seq:++seq,x,z,keys});
  return {g,advance,send}
 }
-for(const n of [2,3,4,8])for(const kind of ['monster','fishing'])test(kind+' '+n+' seats: role, reconnect, validation and settlement',()=>{
+for(const n of [2,3,4,6,8])for(const kind of ['monster','fishing'])test(kind+' '+n+' seats: role, reconnect, validation and settlement',()=>{
  const {g,send,advance}=setup(kind,n);
  assert.equal(send(0,1).ok,false);
  let s=advance(3000);const i=s.boss??0;
@@ -25,27 +25,73 @@ for(const n of [2,3,4,8])for(const kind of ['monster','fishing'])test(kind+' '+n
  assert.equal(send(0,1).ok,false);advance(1000);assert.deepEqual(g.result(),result);
  assert.ok(result.every((r,j)=>r.rank===j+1&&(!j||result[j-1].score>=r.score)))
 });
-test('cast, slack and excessive tension release a fish, controlled reeling only pays at a bucket',()=>{
- for(const mode of ['slack','snap','bank']){
-  const {advance,send}=setup('fishing');let s=advance(3000),fight=false,carry=false;
-  for(let i=0;i<400;i++){
-   const p=s.players[0];
-   if(p.mode==='walk'&&fight)break;
-   if(p.mode==='fight')fight=true;
-   if(p.mode==='carry')carry=true;
-   assert.equal(p.score,0);
-   const keys=p.mode==='walk'||p.mode==='aim'&&p.charge<.55||p.mode==='fight'&&(mode==='snap'||mode==='bank'&&p.tension<.63)?1:0;
-   send(0,keys,p.mode==='fight'?(mode==='snap'?-p.pull:p.pull):p.mode==='carry'&&p.x>-2.7?-1:0,p.mode==='carry'?1:0);
-   s=advance(100)
+function castAt(g,s,slot,f,seq=1){
+ const p=s.players[slot];
+ assert.ok(g.input(slot,{id:s.id,seq,x:0,z:0,keys:1,aim:Math.atan2(f.x-p.x,f.z-p.z)}).ok)
+}
+// Fixed seed and public positions only. Advance through the entire cast, including the fuse.
+for(const [type,elapsed,slot,value,effect] of [
+ [0,0,0,10,'bank'],[1,150,1,20,'bank'],[2,0,0,35,'bank'],[3,30000,0,50,'rare'],
+ [4,81500,0,80,'surge'],[5,60450,0,0,'junk'],[6,30000,0,0,'blast'],[7,60000,0,0,'junk']
+])test('automatic hook and payout for type '+type,()=>{
+ const {g,advance}=setup('fishing');
+ let s=advance(3000+elapsed);
+ assert.equal(s.endsAt-s.startsAt,90000);
+ castAt(g,s,slot,s.fish.find(f=>f?.type===type));
+ const events=new Set();let attached=false,drag=0;
+ for(let i=0;i<53;i++){
+  if(type===4&&i>5&&i<22)g.input(slot,{id:s.id,seq:i,keys:0,x:0,z:.36});
+  s=advance(50);s.events.forEach(e=>events.add(e.type));
+  const p=s.players[slot];
+  if(p.fish>=0){
+   assert.equal(s.fish[p.fish].owner,slot);assert.equal(s.fish[p.fish].type,type);attached=true;
+   drag=Math.max(drag,Math.abs(p.x+1.4))
   }
-  assert.ok(fight);assert.equal(carry,mode==='bank');assert.equal(s.players[0].count,Number(carry));
-  if(carry)assert.ok(s.players[0].score>0)
+ }
+ assert.ok(attached&&events.has(effect));assert.equal(s.players[slot].score,value);
+ assert.equal(s.players[slot].count,+!!value);
+ if(type===4)assert.ok(drag>.5);
+ if(type===6){
+  assert.ok(events.has('alarm')&&events.has('splash')&&events.has('return'));
+  assert.ok(!s.players[slot].out&&s.players[slot].guard>s.serverTime)
  }
 });
-test('shove has immunity and cooldown; stale movement expires',()=>{
- const {advance,send}=setup('fishing');advance(3000);send(0,0,1);advance(200);send(0,4);let s=advance(50);
- assert.ok(s.players[1].stun>s.serverTime);const cd=s.players[0].cd[2];send(0,0);advance(50);send(0,4);
- assert.equal(advance(2000).players[0].cd[2],cd);assert.equal(advance(100).players[0].speed,0)
+test('two casts at one fish award once; a miss returns fast',()=>{
+ const {g,advance}=setup('fishing');const s=advance(3000),f=s.fish.find(f=>f?.type===0);
+ for(const slot of [0,1])castAt(g,s,slot,f);
+ const r=advance(850);
+ assert.equal(r.events.filter(e=>e.type==='bite').length,1);
+ assert.ok(r.events.some(e=>e.type==='miss'));
+ assert.equal(r.players.reduce((sum,p)=>sum+p.score,0),10);
+ assert.ok(r.players.every(p=>p.mode==='walk'))
+});
+test('tug interrupts a reel, releases ownership and protects against repeated hits',()=>{
+ const {g,advance}=setup('fishing');let s=advance(3000);
+ castAt(g,s,0,s.fish.find(f=>f?.type===2));s=advance(200);
+ assert.equal(s.players[0].mode,'reel');
+ castAt(g,s,1,s.players[0]);s=advance(100);
+ const guard=s.players[0].guard;
+ assert.ok(guard>s.serverTime&&s.players[0].stun>s.serverTime);
+ assert.ok(!s.fish.some(f=>f?.owner===0));
+ s=advance(600);assert.ok(s.players[0].x>0);
+ castAt(g,s,1,s.players[0],2);s=advance(250);
+ assert.equal(s.players[0].guard,guard);assert.ok(s.players.every(p=>!p.score))
+});
+test('invalid angles, obsolete actions and forged ownership are rejected; unplug releases fish',()=>{
+ const {g,advance}=setup('fishing');let s=advance(3000);
+ for(const fields of [{aim:NaN},{aim:4},{keys:2},{owner:0},{score:50,aim:0}]){
+  assert.equal(g.input(0,{id:s.id,seq:1,x:0,z:0,keys:1,...fields}).ok,false)
+ }
+ castAt(g,s,0,s.fish.find(f=>f?.type===2));s=advance(200);
+ assert.ok(s.fish.some(f=>f?.owner===0));g.setOnline(0,false);
+ assert.ok(!g.snapshot().fish.some(f=>f?.owner===0));
+ g.setOnline(0,true);assert.equal(advance(500).players[0].score,0)
+});
+test('unopposed giant drag can cause a fall and a protected return',()=>{
+ const {g,advance}=setup('fishing');let s=advance(84500);
+ castAt(g,s,0,s.fish.find(f=>f?.type===4));
+ s=advance(1200);assert.ok(s.players[0].out);
+ s=advance(1000);assert.ok(!s.players[0].out&&s.players[0].guard>s.serverTime)
 });
 test('jump telegraph, damage, collapse, capture and guarded respawn',()=>{
  const {advance,send}=setup('monster');advance(3000);

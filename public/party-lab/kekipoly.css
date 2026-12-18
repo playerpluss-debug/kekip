@@ -40,7 +40,6 @@
 .kf-info,.kf-clock:not(:empty){position:absolute;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);text-align:center;background:#201936e8;padding:9px 17px;border:1px solid #fff3c856;border-radius:20px;box-shadow:0 4px 14px #21163635;max-width:86vw;width:max-content}
 .kf-info strong{font-size:1.18em;color:#ffdc80;letter-spacing:.04em}
 .kf-info small{display:block;color:#95edee;max-width:min(80vw,630px)}
-.kf-info meter{width:85%;height:18px}
 .kf-info details{position:absolute;left:100%;top:0;pointer-events:auto}
 .kf-clock:not(:empty){top:38%;font-size:clamp(23px,5vw,56px)}
 .kf-actions,.kf-pad{position:absolute;display:flex;gap:6px;bottom:max(18px,env(safe-area-inset-bottom));right:16px;flex-wrap:wrap;justify-content:flex-end;max-width:62vw}
@@ -52,3 +51,11 @@
 .kf-actions button.cool{background:#46445ad9;color:#ddd}
 @media(max-width:650px){.kf-info{top:44px;width:78vw;padding:6px 9px}.kf-info details{left:auto;right:0;top:-38px}.kf-actions{max-width:calc(100vw - 164px);right:6px}.kf-pad{left:6px;grid-template-columns:repeat(3,43px)}.kf-field button{padding:5px 7px}.kf-pad,.kf-actions{gap:4px}}
 body.kp-rehearsal:has(.kf-field:not([hidden])) nav.kp-exit{top:4px;bottom:auto;left:5px;transform:none}
+.kf-lake .kf-pad.glass-stick{position:absolute;display:grid;place-items:center;grid-template-columns:1fr;width:94px;height:94px;background:#142c4399;border:2px solid #a7f8ed;border-radius:50%;pointer-events:auto;touch-action:none}
+.kf-lake .glass-stick i{position:static;width:40px;height:40px;border-radius:50%;background:#aff7e4;box-shadow:0 2px 9px #071f42aa}
+.kf-lake .kf-actions button{width:88px;height:72px;border-radius:36px;letter-spacing:.04em}
+.kf-note{position:absolute;left:50%;top:54%;color:#ffe173;text-shadow:0 2px 4px #10243e;font-size:22px;animation:kf-score .78s ease-out forwards}
+@keyframes kf-score{from{transform:translate(-50%,0)}to{transform:translate(-50%,-48px);opacity:0}}
+@media(pointer:fine) and (min-width:651px){.kf-lake .kf-pad.glass-stick,.kf-lake .kf-actions{display:none}}
+@media(prefers-reduced-motion:reduce){.kf-note{animation-name:kf-fade}}
+@keyframes kf-fade{to{opacity:0}}

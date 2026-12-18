@@ -56,11 +56,16 @@ for(const [size,maxRounds,branching=false] of [[2,5],[2,10],[3,10],[4,10],[6,15]
     assert.deepEqual(recovered.luck.position,before.position);assert.equal(recovered.luck.endsAt,before.endsAt);
    }else{
     const [event,body]={
-     monster:['monster-input',{id,seq:1,x:0,z:-1,keys:1}],fishing:['fishing-input',{id,seq:1,x:0,z:-1,keys:1}],reflex:['reflex-press',{id,attempt}],color:['color-choose',{id,question,choice:0}],
+     monster:['monster-input',{id,seq:1,x:0,z:-1,keys:1}],fishing:['fishing-input',{id,aim:Math.PI,seq:1,x:0,z:-1,keys:1}],reflex:['reflex-press',{id,attempt}],color:['color-choose',{id,question,choice:0}],
      length:['length-choose',{id,choice:1}],timing:['timing-press',{id,question}]
     }[k]||[k+'-input',{id,seq:1,x:0,z:-1,run:true,jump:k!=='ice',...(k==='ice'?{push:true}:{})}];
     const responses=await Promise.all(players.map(p=>send(p.slot,event,body)));
     for(const r of responses)assert.ok(r.ok,k+' '+JSON.stringify(r));
+    if(k==='fishing'){
+     time+=100;
+     await wait(()=>clients.every(c=>c.state.fishing?.events.some(e=>e.type==='cast')));
+     assert.equal((await send(0,event,{...body,seq:2,score:999})).ok,false);
+    }
     if(k==='fishing'||k==='monster'){
      const before=clients[0].state[k],slot=before.boss??1,witness=(slot+1)%size;
      assert.equal((await send(slot,event,body)).ok,false);
@@ -76,6 +81,14 @@ for(const [size,maxRounds,branching=false] of [[2,5],[2,10],[3,10],[4,10],[6,15]
    }
    await wait(()=>clients[0].state.lastMiniGame?.round===round,10000);
    assert.equal(clients[0].state.lastMiniGame.kind,k);
+   if(k==='fishing'){
+    const rows=clients[0].state.lastMiniGame.ranking;
+    assert.equal(rows.length,size);
+    rows.forEach((row,i)=>{
+     assert.equal(row.rank,i+1);
+     assert.equal(row.reward,require('../arena-world-crown').raceReward(i,size,round>maxRounds-(maxRounds===10?2:3)));
+    });
+   }
   }
   await wait(()=>clients.every(c=>c.state.phase==='finished')&&finished===1);for(const c of clients)assert.deepEqual(c.state.standings,match.snapshot().standings);
   await new Promise(r=>setTimeout(r,30));assert.equal(finished,1);

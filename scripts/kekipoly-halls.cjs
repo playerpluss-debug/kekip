@@ -204,14 +204,26 @@ const {chromium}=require('playwright'),express=require('express'),fs=require('fs
   });
   await practice.goto('http://127.0.0.1:'+server.address().port+'/party-lab/arena-world-preview.html?practice='+kind);
   await practice.waitForSelector('[data-practice="play"]',{timeout:60000});
-  await practice.keyboard.down('Space');
-  if(kind==='fishing')await practice.waitForSelector('.kf-info meter:not([hidden])');
-  else await practice.waitForSelector('.kf-actions .cool');
-  await practice.keyboard.up('Space');
+  if(kind==='fishing'){
+   await practice.keyboard.down('KeyD');
+   await practice.mouse.click(510,250);
+   await practice.waitForSelector('.kf-lake[data-hook]:not([data-hook="walk"])');
+   await practice.keyboard.up('KeyD');
+  }else{
+   await practice.keyboard.down('Space');
+   await practice.waitForSelector('.kf-actions .cool');
+   await practice.keyboard.up('Space');
+  }
   await practice.screenshot({path:out+'/'+kind+'-practice.png'});
   const beforeResize=await practice.evaluate(()=>window.kekipolyPracticeAudit.frames);
   await practice.setViewportSize({width:390,height:844});
-  await practice.locator('.kf-actions button').nth(1).tap();
+  if(kind==='fishing'){
+   await practice.waitForSelector('.kf-lake[data-hook="walk"]');
+   await practice.locator('.kf-lake .glass-stick').tap();
+   await practice.touchscreen.tap(195,290);
+   await practice.locator('.kf-actions button').tap();
+   await practice.waitForSelector('.kf-lake[data-hook]:not([data-hook="walk"])');
+  }else await practice.locator('.kf-actions button').nth(1).tap();
   await practice.waitForFunction(before=>{
    const a=window.kekipolyPracticeAudit;
    return a.viewport==='390x844'&&a.frames>=before+4&&a.performance?.calls>0
