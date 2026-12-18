@@ -2210,11 +2210,11 @@ function paintUnifiedAtmosphere(t,s,lamps,facades,view,objects){
  if(s.night>.02)for(const pond of view.ponds){
   const [x,y]=P(pond.x,pond.y),rx=(pond.w+pond.h)*W.TILE*.34*zoom;
   if(lightVisible([x,y],width,height,rx))lights.unshift({x,y,rx,ry:rx*.48,
-   power:s.night*.92*(1-.45*(weatherFrame.fog||0))*env.pond,kind:'pondAmbient',cool:true});
+   power:s.night*1.04*(1-.40*(weatherFrame.fog||0))*env.pond,kind:'pondAmbient',cool:true});
  }
  if(s.night>.02)for(const table of view.cafeTables){
   const [x,y]=P(table.x,table.y,24);
-  if(lightVisible([x,y],width,height,83*zoom))lights.push({x,y,rx:88*zoom,ry:52*zoom,power:cafeLampPower(s)*.78*env.cafe,kind:'ground',warm:true});
+  if(lightVisible([x,y],width,height,108*zoom))lights.push({x,y,rx:104*zoom,ry:62*zoom,power:cafeLampPower(s)*1.02*env.cafe,kind:'ground',warm:true});
  }
  if(s.night>.02){
   lights.push(...foliageLightSources(objects,lights,P,zoom,quality).map(q=>({...q,power:q.power*env.foliage})));
@@ -3416,12 +3416,15 @@ function setPremiumTerrainArt(id,url,span=4){
  if(!['grass','paving','cobble','park-path','wood-terrace','plaza','premium-road','premium-sidewalk'].includes(id)||typeof url!=='string'||!/^city-art\/premium\/[a-z0-9/_-]+\.(?:webp|svg)$/.test(url)||!Number.isInteger(span)||span<1||span>8)return false;
  premiumTerrainArt.set(id,{url,span});return true;
 }
-setPremiumTerrainArt('grass','city-art/premium/terrain/lavender-grass-v2.svg',4);
+setPremiumTerrainArt('grass','city-art/premium/terrain/lavender-grass-v3.webp',4);
 setPremiumTerrainArt('premium-road','city-art/premium/terrain/plum-road-v1.webp',4);
 setPremiumTerrainArt('premium-sidewalk','city-art/premium/terrain/lilac-paving-v1.webp',4);
 function premiumTerrainReady(id){
  const spec=premiumTerrainArt.get(id);if(!spec)return null;
- const candidate=source(spec.url,4);
+ let candidate=source(spec.url,4);
+ if(id==='grass'&&spec.url.endsWith('lavender-grass-v3.webp')&&candidate.state==='failed'){
+  candidate=source('city-art/premium/terrain/lavender-grass-v2.svg',4);
+ }
  if(candidate.state!=='ready'||!candidate.image)return null;
  const im=candidate.image;if(im.naturalWidth<spec.span*64||im.naturalHeight<spec.span*64||im.naturalWidth%spec.span||im.naturalHeight%spec.span)return null;
  return {spec,candidate};
