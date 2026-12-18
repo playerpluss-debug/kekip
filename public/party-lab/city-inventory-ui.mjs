@@ -516,6 +516,15 @@ body:has(dialog[open]) #cityQuickbar,body:has(#cityFishingSurface:not([hidden]))
 #cityInventoryDialog .ki-preview-empty{display:grid;place-items:center;color:#f3d7ff;opacity:.92}
 #cityInventoryDialog .ki-preview-empty svg{width:54px;height:54px;filter:drop-shadow(0 3px 6px #23133166)}
 #cityInventoryDialog .ki-state-tip{font-size:11px;line-height:1.45;color:#7a5143;max-width:340px;margin:2px auto 0}
+/* Final 10/10 visual polish: crisp primary text, balanced action row, fuller desktop grid */
+#cityInventoryDialog .ki-actions .ki-primary{text-shadow:0 1px 1px #3b0e4c80!important;letter-spacing:.01em;font-weight:700!important}
+#cityInventoryDialog .ki-actions .ki-primary:disabled{opacity:.78!important;background:linear-gradient(#c7b8cf,#a696b3)!important;border-color:#d8cce0!important;color:#fff9f5!important;text-shadow:none!important;box-shadow:inset 0 1px 0 #fff5!important}
+#cityInventoryDialog .ki-actions .ki-full-row{grid-column:1/-1!important}
+@media(min-width:761px){
+ #cityInventoryDialog{--ki-cell:clamp(38px,calc((100dvh - 262px)/5),80px)!important}
+ #cityInventoryDialog .ki-grid{max-width:calc(var(--ki-cell)*6 + 24px)!important;margin:auto!important;gap:5px!important}
+}
+
 @media(max-width:760px){
  #cityInventoryDialog .ki-search{max-width:none;flex:1 1 100%;font-size:12px;min-height:32px}
  #cityQuickbar .ki-world-top{gap:5px;margin-bottom:4px}
@@ -590,7 +599,7 @@ export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onO
   const nav=node('div','ki-member-nav'),prev=button('‹',()=>loadMembers(Math.max(0,memberOffset-5))),next=button('›',()=>loadMembers(memberOffset+5));prev.disabled=!memberOffset;next.disabled=memberOffset+5>=data.total;nav.append(prev,node('span','',tr(data.total)+' balık'),next);list.append(nav);
  }catch(e){if(list.isConnected)list.replaceChildren(node('div','ki-state',e.message||'Balıklar yüklenemedi.'));}}
  actions.append(show,list);
- }const gearSlot=inventoryEquipmentSlot(item);if(gearSlot){const active=equipment?.loadout?.[gearSlot]===item.itemKey;if(active)actions.append(node('div','ki-equipped','✓ '+(gearSlot==='rod'?'Kuşanılmış olta':'Seçili yem')));const use=button(active&&gearSlot==='bait'?'Yemi çıkar':gearSlot==='rod'?'Oltayı kuşan':'Yemi seç',()=>useEquipment(item,active&&gearSlot==='bait'));use.className='ki-primary';use.disabled=saving||loading||equipment?.enabled!==true||(active&&gearSlot==='rod');actions.append(use);}const more=button('Eşya işlemleri ⋯',()=>showMenu(item,more));more.disabled=saving||loading;actions.append(more);const assign=button(assigning?'Yuva seçimini iptal et':'Hızlı erişime ekle',()=>{assigning=!assigning;moving=null;splitting=null;renderItems();hint.textContent=assigning?'Aşağıdaki 10 yuvadan birine tıkla.':'Eşyayı seç, ardından hızlı erişim yuvasına yerleştir.';renderDetail();renderQuick();});assign.className='ki-primary';assign.disabled=saving||loading;actions.append(assign);if(moving&&moving.mode!=='merge'&&!items.some(x=>x.id===moving.id)){actions.append(button('Taşımayı iptal et',()=>{moving=null;renderItems();renderDetail();hint.textContent='Taşıma iptal edildi.';}));}if(category===null&&Number.isInteger(item.position)&&items.some(x=>x.id===item.id)){const move=button(moving?.id===item.id?'Taşımayı iptal et':'Yuva değiştir',()=>{moving=moving?.id===item.id?null:{id:item.id,position:item.position,item};assigning=false;splitting=null;hint.textContent=moving?'Hedef yuvaya dokun veya tıkla.':'Taşıma iptal edildi.';renderItems();renderQuick();renderDetail();});move.disabled=saving||loading;actions.append(move);
+ }const gearSlot=inventoryEquipmentSlot(item);if(gearSlot){const active=equipment?.loadout?.[gearSlot]===item.itemKey;if(active)actions.append(node('div','ki-equipped','✓ '+(gearSlot==='rod'?'Kuşanılmış olta':'Seçili yem')));const use=button(active&&gearSlot==='bait'?'Yemi çıkar':active&&gearSlot==='rod'?'Kuşanılmış':gearSlot==='rod'?'Oltayı kuşan':'Yemi seç',()=>useEquipment(item,active&&gearSlot==='bait'));use.className='ki-primary';use.disabled=saving||loading||equipment?.enabled!==true||(active&&gearSlot==='rod');actions.append(use);}const more=button('Eşya işlemleri ⋯',()=>showMenu(item,more));more.disabled=saving||loading;actions.append(more);const assign=button(assigning?'Yuva seçimini iptal et':'Hızlı erişime ekle',()=>{assigning=!assigning;moving=null;splitting=null;renderItems();hint.textContent=assigning?'Aşağıdaki 10 yuvadan birine tıkla.':'Eşyayı seç, ardından hızlı erişim yuvasına yerleştir.';renderDetail();renderQuick();});assign.className='ki-primary';assign.disabled=saving||loading;actions.append(assign);if(moving&&moving.mode!=='merge'&&!items.some(x=>x.id===moving.id)){actions.append(button('Taşımayı iptal et',()=>{moving=null;renderItems();renderDetail();hint.textContent='Taşıma iptal edildi.';}));}if(category===null&&Number.isInteger(item.position)&&items.some(x=>x.id===item.id)){const move=button(moving?.id===item.id?'Taşımayı iptal et':'Yuva değiştir',()=>{moving=moving?.id===item.id?null:{id:item.id,position:item.position,item};assigning=false;splitting=null;hint.textContent=moving?'Hedef yuvaya dokun veya tıkla.':'Taşıma iptal edildi.';renderItems();renderQuick();renderDetail();});move.disabled=saving||loading;actions.append(move);
  if(item.stackable){
   if(item.quantity>1){
    const split=button(splitting===item.id?'Bölmeyi iptal et':'Yığını böl',()=>{splitting=splitting===item.id?null:item.id;moving=null;assigning=false;renderItems();renderQuick();renderDetail();});split.disabled=saving||loading;actions.append(split);
@@ -598,7 +607,7 @@ export function createCityInventoryUI({getPortrait=()=>null,canOpen=()=>true,onO
   }
   if(items.some(x=>compatibleInventoryStacks(item,x))){const merge=button(moving?.mode==='merge'&&moving.id===item.id?'Birleştirmeyi iptal et':'Yığın birleştir',()=>{moving=moving?.mode==='merge'&&moving.id===item.id?null:{id:item.id,position:item.position,mode:'merge'};splitting=null;assigning=false;hint.textContent=moving?'Birleştirmek için aynı türdeki hedef yığını seç.':'Birleştirme iptal edildi.';renderItems();renderQuick();renderDetail();});merge.disabled=saving||loading;actions.append(merge);}
  }
- }const existing=hotbar.find(x=>x.id===item.id);if(existing){const remove=button('Hızlı erişimden kaldır',()=>saveSlot(existing.index,null));remove.disabled=saving||loading;actions.append(remove);}detail.append(actions);}
+ }const existing=hotbar.find(x=>x.id===item.id);if(existing){const remove=button('Hızlı erişimden kaldır',()=>saveSlot(existing.index,null));remove.className='ki-full-row';remove.disabled=saving||loading;actions.append(remove);}detail.append(actions);}
  function hideMenu(){menu.hidden=true;}
  function hideTip(){tooltip.hidden=true;}
  function placePopup(popup,anchor,x,y){
