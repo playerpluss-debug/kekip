@@ -21,13 +21,14 @@
 <section id="card">
 <div id="scene" hidden><canvas aria-label="Karakteri döndürmek için sürükle veya yön tuşlarını kullan" tabindex="0"></canvas><span id="stageInfo" role="status"></span></div>
 <div id="controls">
-<div id="intro"><small>✦ &nbsp; KEKIP CITY &nbsp; ✦</small><h1>Hoş geldin</h1></div>
+<!-- City font lacks the four-point star glyph; use inline SVG instead. -->
+<div id="intro"><small><svg viewBox="0 0 16 16" aria-hidden="true" width="1em" height="1em" fill="currentColor"><path d="M8 0L10 6L16 8L10 10L8 16L6 10L0 8L6 6Z"/></svg> &nbsp; KEKIP CITY &nbsp; <svg viewBox="0 0 16 16" aria-hidden="true" width="1em" height="1em" fill="currentColor"><path d="M8 0L10 6L16 8L10 10L8 16L6 10L0 8L6 6Z"/></svg></small><h1>Hoş geldin</h1></div>
 <nav hidden><button data-go="login">Giriş yap</button><button data-go="register">Kayıt ol</button></nav>
 <form novalidate></form>
 <div id="notice" role="status" aria-live="polite">Şehrin kapıları açılıyor…</div>
 </div>
 </section>
-<div id="arrival" hidden><span>✦</span><h2>Şehre hoş geldin</h2><b></b></div>
+<div id="arrival" hidden><span><svg viewBox="0 0 16 16" aria-hidden="true" width="1em" height="1em" fill="currentColor"><path d="M8 0L10 6L16 8L10 10L8 16L6 10L0 8L6 6Z"/></svg></span><h2>Şehre hoş geldin</h2><b></b></div>
 </main>
 <script type="application/json" id="routes">["/avatar-motion-lab.html","/avatar-gece-rig-lab.html","/avatar-gece-motion-lab.html","/party-lab/city.html","/party-lab/city.html?avatar22=1","/party-lab/city.html?avatar30=1","/party-lab/avatar-core-22-lab.html","/party-lab/arcade-geometry-preview.html","/party-lab/city-benchmark.html","/party-lab/city-bench-old.html","/party-lab/city-bench-new.html","/party-lab/city-bench-old.html?night=1","/party-lab/city-bench-new.html?night=1","/party-lab/gece-inspection.html","/party-lab/gece-mixamo-walk.html","/party-lab/city.html?gece3d=1&mixamowalk=1","/party-lab/city.html?avatar30=1&mixamowalk=1","/party-lab/avatar30.html","/party-lab/cosmetic-audit.html","/party-lab/fishing-preview.html","/party-lab/city.html?fishpilot=1","/party-lab/city.html?fishrewards=1","/party-lab/city.html?facecore=1","/party-lab/cosmetic-studio.html","/party-lab/cosmetic-approval.html","/party-lab/home-studio.html","/party-lab/home-studio.html?account=1","/party-lab/arena-world-preview.html","/party-lab/arena-world-lobby.html","/party-lab/sound-studio.html"]</script>
 </body>
