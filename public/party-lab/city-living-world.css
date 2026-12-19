@@ -56,3 +56,11 @@
   bottom:calc(116px + env(safe-area-inset-bottom,0px));
  }
 }
+/* Short desktop windows use the same dock as wide screens. */
+@media(min-width:761px) and (max-width:1000px) and (min-height:451px) and (pointer:fine){
+ .living-city body.city-hud-08 #cityQuickbar{bottom:var(--hud-bottom,12px)!important}
+ .living-city body.city-hud-08:has(#cityQuickbar:not([hidden])) #msg{bottom:calc(var(--hud-bottom,12px) + 103px)}
+}
+@media(max-width:600px) and (min-height:690px){
+ .living-city body.city-hud-08:not(.city-building-interior) #zoomControls{flex-direction:column}
+}

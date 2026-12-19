@@ -31,3 +31,55 @@ test('world gardens stay outside interiors and forest, and the comparison flag d
  }
  assert.equal(load('city','?living=0'),undefined);
 });
+
+const architecture=fs.readFileSync(require.resolve('../public/party-lab/city-living-architecture.js'),'utf8');
+function facadeScene(){
+ const world=load(),angles=[],sprites=[],paths=[];
+ let allocated=0;
+ function drawing(surface){
+  const state=[];
+  return new Proxy({globalAlpha:1,
+   save(){state.push(this.globalAlpha);},restore(){this.globalAlpha=state.pop();},
+   rotate(a){if(surface)angles.push(a);},
+   drawImage(b){if(surface)sprites.push(b);},
+   createLinearGradient(){return {addColorStop(){}};},
+   createRadialGradient(){return {addColorStop(){}};},
+   get depth(){return state.length;}
+  },{get:(o,k)=>k in o?o[k]:()=>{}});
+ }
+ const ctx=drawing(true);
+ const env={width:1000,height:900,CityLivingWorld:world,Path2D:class{constructor(d){paths.push(d);}},
+  document:{createElement(){allocated++;return {getContext:()=>drawing(false)};}}};
+ vm.runInNewContext(architecture,env);
+ const parts=[{from:0,to:300,sx:1,sy:1,shear:.12,tx:0,ty:0},{from:300,to:880,sx:1,sy:1,shear:-.15,tx:0,ty:30}];
+ function paint(id,hour=12,t=0,facing='south',still=true){
+  world.lit.length=angles.length=sprites.length=paths.length=0;
+  const a=Object.freeze({facadeBuilding:id,facing,expectedWidth:880});
+  world.architecture(ctx,a,{parts},220,220,.75,t,{hour,lamps:1},{wind:.8},still);
+  assert.equal(ctx.depth,0);
+  return {angles:[...angles],count:sprites.length,allocated,paths:[...paths],lights:world.lit.length};
+ }
+ return {ctx,paint};
+}
+test('city hall follows world time and reduced motion freezes the flag',()=>{
+ const {paint}=facadeScene();
+ const morning=paint('townhall',3.5),later=paint('townhall',3.5,800);
+ assert.ok(Math.abs(morning.angles[0]-3.5*Math.PI/6)<1e-8);
+ assert.ok(Math.abs(Math.sin(morning.angles[1]))<1e-8&&Math.cos(morning.angles[1])<0);
+ const still=paint('townhall',3.5,1400);
+ assert.deepEqual(later.paths,still.paths);
+ assert.notDeepEqual(still.paths,paint('townhall',3.5,1400,'south',false).paths);
+});
+test('architecture caches finite designs, respects fading and leaves unsupported frontages alone',()=>{
+ const {paint,ctx}=facadeScene();
+ for(const id of ['townhall','shop','games','atelier','library','house-red','house-blue']){
+  const first=paint(id),next=paint(id,17,320);
+  assert.ok(first.count>0);
+  assert.equal(first.allocated,next.allocated);
+ }
+ for(const side of ['east','west','north','south'])assert.ok(paint('house-red',12,0,side).count>0);
+ assert.equal(paint('cafe').count,0);
+ ctx.globalAlpha=.025;
+ const hidden=paint('library');
+ assert.equal(hidden.count+hidden.lights,0);
+});

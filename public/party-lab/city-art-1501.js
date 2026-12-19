@@ -1489,6 +1489,7 @@ function paintRectifiedShop(ctx,a,image,x,y,z,id=''){
  // Reject off-screen buildings before allocating their projected pixels (12px raster padding).
  if(x+(b.r+12)*z<0||x+(b.l-12)*z>vw||y+(b.b+12)*z<0||y+(b.t-12)*z>vh)return true;
  if(model.textureArcade){const q=arcadeTextureSprite(model,image);if(q){const r={x:x+q.l*z,y:y+q.t*z,w:q.w*z,h:q.h*z};ctx.drawImage(q.canvas,r.x,r.y,r.w,r.h);paintPaintedFabric(ctx,a,image,x,y,z);paintPaintedFoliage(ctx,a,image,x,y,z);if(paintedLightProfile(a,image).length)paintPaintedLights(ctx,a,image,x,y,z,id);else paintFacadeEmission(ctx,a,r,q.canvas);paintPaintedCurtains(ctx,a,image,x,y,z,id);paintPaintedSmoke(ctx,a,image,x,y,z,id);paintAwningRunoff(ctx,a,image,x,y,z,id);
+ if(root.CityLivingWorld?.architecture&&ctx===g)root.CityLivingWorld.architecture(ctx,a,model,x,y,z,fxTime,cityLight(fxTime),weatherFrame,fxReduced);
  if(root.CityLivingWorld&&a.facadeBuilding==='cafe'&&a.facing==='east'&&ctx===g)root.CityLivingWorld?.cafeFront(ctx,model,x,y,z,fxTime,weatherFrame,cityLight(fxTime),fxReduced);
  return true;}}
  // Render source halves under continuous affine transforms. Keep verticals straight,
@@ -1507,6 +1508,7 @@ function paintRectifiedShop(ctx,a,image,x,y,z,id=''){
  paintPaintedCurtains(ctx,a,image,x,y,z,id);
  paintPaintedSmoke(ctx,a,image,x,y,z,id);
  paintAwningRunoff(ctx,a,image,x,y,z,id);
+ if(root.CityLivingWorld?.architecture&&ctx===g)root.CityLivingWorld.architecture(ctx,a,model,x,y,z,fxTime,cityLight(fxTime),weatherFrame,fxReduced);
  return true;
 }
 function facadeSpec(o,building,width,world){const facing=world?.parcelForBuilding?.(o.id)?.front?.facing;if(!facadeManifest||!facadeDirections.includes(facing))return null;const key=building+'-'+facing,m=facadeManifest[key];if(!m)return null;const fit=architectureFit(o,key,m);const classic={src:path('buildings/facades',key)+'?v='+m.sha256,...(fit||{width,ratio:m.height/m.width,anchorX:m.anchorX,groundDepth:width*m.groundRatio}),expectedWidth:m.width,expectedHeight:m.height,facing,facadeBuilding:building,...(facing==='south'&&building==='shop'?{rectified:shopPerspective(o,m)}:facing==='south'&&building==='games'?{rectified:gamesPerspective(o,m)}:facing==='north'&&building==='cafe'?{rectified:cafePerspective(o,m)}:facing==='south'&&building==='library'?{rectified:libraryPerspective(o,m)}:facing==='east'&&building==='atelier'?{rectified:atelierPerspective(o,m)}:facing==='south'&&building==='atelier'?{rectified:atelierSouthPerspective(o,m)}:facing==='south'&&building==='townhall'?{rectified:townhallSouthPerspective(o,m)}:((facing==='north'&&building==='atelier')||(facing==='east'&&building==='cafe'))?{rectified:swappedBusinessPerspective(o,m,facing)}:residentialCalibration[key]?{rectified:residentialPerspective(o,m,key)}:{})};if(arcadeV2Available&&o.id==='games'&&facing==='south')return {...classic,src:ARCADE_V2_PATH,expectedWidth:880,expectedHeight:814,ratio:814/880,rectified:arcadeClassicEnabled()?arcadeV2Perspective(o):arcadeTexturePerspective(o),classic};return classic;}
