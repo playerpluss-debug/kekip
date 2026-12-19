@@ -384,18 +384,45 @@
   g.restore();
  }
  const steps=[];
- let previous=null;
- function footfall(t,level,still,w){
-  const scene=W.sceneId;
-  if(still||!level||activity||scene!=='city'){previous=null;steps.length=0;return;}
-  if(!previous)previous={x:p.x,y:p.y,side:1};
-  const d=Math.hypot(p.x-previous.x,p.y-previous.y);
-  if(d>.37){
-   if(d<1.2){
-    const side=previous.side*.085/d;
-    steps.push({x:p.x+(p.y-previous.y)*side,y:p.y-(p.x-previous.x)*side,t});
+ let previous=null,sampled=false,contact=null;
+ // The terrain pass precedes actors. Queue a contact at the sampled position
+ // for the next ground pass, keeping dust and rings below feet and furniture.
+ function sampleGait(frame,character){
+  sampled=true;
+  const {mode,action}=frame.animation;
+  if(action||activity||W.sceneId!=='city'||(mode!=='walk'&&mode!=='run')){
+   contact=null;return;
+  }
+  const clip=mode==='run'?frame.mixamoRunning:frame.mixamoWalking;
+  const phase=clip?.active?clip.phase:frame.animation.gaitPhase;
+  const half=phase<.5?0:1;
+  if(contact&&contact.character===character&&half!==contact.half){
+   const dx=p.x-contact.x,dy=p.y-contact.y,d=Math.hypot(dx,dy);
+   if(d>.001&&d<.6){
+    const side=(half?-.09:.09)/d;
+    steps.push({x:p.x+dy*side,y:p.y-dx*side,t:contactTime});
    }
-   previous={x:p.x,y:p.y,side:-previous.side};
+  }
+  if(!contact)contact={};
+  contact.character=character;contact.x=p.x;contact.y=p.y;contact.half=half;
+ }
+ let contactTime=0;
+ function footfall(t,level,still,w){
+  const scene=W.sceneId,animated=sampled;
+  sampled=false;contactTime=t;
+  if(still||!level||activity||scene!=='city'){previous=contact=null;steps.length=0;return;}
+  if(animated)previous=null;
+  else{
+   contact=null;
+   if(!previous)previous={x:p.x,y:p.y,side:1};
+   const d=Math.hypot(p.x-previous.x,p.y-previous.y);
+   if(d>.37){
+    if(d<1.2){
+     const side=previous.side*.085/d;
+     steps.push({x:p.x+(p.y-previous.y)*side,y:p.y-(p.x-previous.x)*side,t});
+    }
+    previous={x:p.x,y:p.y,side:-previous.side};
+   }
   }
   while(steps.length&&(t-steps[0].t>470||steps.length>5))steps.shift();
   g.save();
@@ -530,5 +557,5 @@
   }
   g.restore();
  }
- root.CityLivingWorld={lamp,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,footfall,finish};
+ root.CityLivingWorld={lamp,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,sampleGait,footfall,finish};
 })(globalThis);

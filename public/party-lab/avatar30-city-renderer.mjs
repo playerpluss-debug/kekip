@@ -1,4 +1,5 @@
 // One transparent offscreen WebGL surface, reused for sequential city canvas draws.
+import {renderPose} from './city-living-motion.mjs';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createAvatar30Rig} from './avatar30-rig.mjs';
 import {cityFrameToGece} from './gece-city-clock.mjs';
@@ -192,7 +193,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   return true;
  }
  const speechAnchors=new WeakMap();
- function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,seatGround=null,animationFrame=null,dt=0,fishingState=null}={}){
+ function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,seatGround=null,animationFrame=null,dt=0,fishingState=null,living=null}={}){
+  if(living)({lighting,weather,ambient,wetGround}=living);
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
   character=character==='gece'?'gece':'golge';
   let rig=actors.get(id);if(rig&&rig.character!==character){if(id==='local'){switchLocalCharacter(character);rig=actors.get(id);}else{remove(id);rig=null;}}
@@ -266,7 +268,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const idleKey=rig.idleTurn&&animationFrame?.animation?.mode==='idle'&&!animationFrame.animation.action?(animationFrame.mixamoTurn?.kind??'breathing'):null;
   const seatKey=rig.seater&&animationFrame?.mixamoSeat&&['sitting','seated','standing'].includes(animationFrame?.animation?.action)?animationFrame.animation.action:null;
   const mixamoKey=seatKey??(jumpActive?'jump':runActive?'run':idleKey??((rig.golgeGLB||walkingClips.has(id)||geceWalks.has(id))&&animationFrame?.animation?.mode==='walk'&&!animationFrame.animation.action&&animationFrame?.mixamoWalking?.active?'mixamo':'standard'));
-  const key=fishActive||cacheKey==null?null:(rig.geceGLB?'glb:':rig.golgeGLB?'golge-glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance+':'+mixamoKey+':'+(animationFrame?.animation?.mode??'legacy')+':'+(animationFrame?.animation?.action??'none');
+  const key=fishActive||cacheKey==null?null:(rig.geceGLB?'glb:':rig.golgeGLB?'golge-glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance+':'+!!living?.motion+':'+mixamoKey+':'+(animationFrame?.animation?.mode??'legacy')+':'+(animationFrame?.animation?.action??'none');
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
@@ -289,7 +291,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    // Explicitly clear color and depth before sequential transparent actor draws.
    renderer.setRenderTarget(null);renderer.clear(true,true,true);
    const rasterStarted=performance.now();
-   renderer.render(scene,camera);stats.renders++;
+   renderPose(T,rig,fishActive||seatAnchor?null:living,yaw,animationFrame,()=>renderer.render(scene,camera));
+   stats.renders++;
    if(id==='local'&&stats.localFirstRenderMs===undefined)stats.localFirstRenderMs=performance.now()-rasterStarted;
    // Synchronize the WebGL readback before copying the first frame after a resize.
    {
