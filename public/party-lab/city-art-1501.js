@@ -6308,6 +6308,10 @@ function renderFrame(t){if(t===frameStamp)return;frameStamp=t;const start=perfor
   ty=centerY+Math.max(-my,Math.min(my,q.y-centerY));
   if(mobileShop){tx=q.x;ty=q.y+height*.065/zoom;}
   if(gameRoom&&width<600){tx=q.x;ty=q.y-35/zoom;}
+  if(root.CityLivingRooms&&fishRoom&&!gameRoom&&width<600&&height>width*1.25){
+   // Keep the player above the quick bar while approaching the exit.
+   ty=Math.max(ty,q.y-Math.max(0,height*.13-32)/zoom);
+  }
   if(change){cam.x=tx;cam.y=ty;}
  }
  cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);if(W.sceneId==='game-center-interior'){const bg=g.createRadialGradient(width*.52,height*.43,0,width*.52,height*.48,Math.max(width,height)*.72);bg.addColorStop(0,'#67438b');bg.addColorStop(.58,'#42265d');bg.addColorStop(1,'#251936');g.fillStyle=bg;}else g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='game-center-interior'&&root.CityGameCenterInterior){

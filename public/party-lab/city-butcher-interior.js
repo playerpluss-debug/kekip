@@ -26,6 +26,7 @@
    top(0,0,16,14,0,'#bd9db9');for(let i=0;i<16;i++)for(let j=0;j<14;j++)if((i+j)%2)top(i+.02,j+.02,.96,.96,0,'#cbb1c6');
    solid(0,0,16,.24,3.46*tile,['#58356b','#a97eae','#825a96']);solid(0,0,.24,14,3.46*tile,['#58356b','#a97eae','#825a96']);top(5.45,8.4,5.1,3.6,1,'#744185');
   }
+  root.CityLivingRooms?.floor(t);
   const entries=[...W.objects,...actors,{...p,id:'local',kind:'localActor'}],bounds=entries.map(o=>({x0:o.x-(o.w||0)/2,x1:o.x+(o.w||0)/2,y0:o.y-(o.h||0)/2,y1:o.y+(o.h||0)/2}));
   const edges=entries.map(()=>[]),incoming=entries.map(()=>0);
   for(let i=0;i<entries.length;i++)for(let j=i+1;j<entries.length;j++){const a=bounds[i],b=bounds[j];if(a.x1-a.y0+.45<b.x0-b.y1||b.x1-b.y0+.45<a.x0-a.y1)continue;const ab=a.x1<=b.x0+.001||a.y1<=b.y0+.001,ba=b.x1<=a.x0+.001||b.y1<=a.y0+.001;if(ab===ba)continue;const from=ab?i:j,to=ab?j:i;edges[from].push(to);incoming[to]++;}
