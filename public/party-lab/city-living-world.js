@@ -4,7 +4,7 @@
  if(typeof location==='undefined'||new URLSearchParams(location.search).get('living')==='0')return;
  const tau=2*Math.PI, {sin,cos}=Math;
  const cache=new Map();
- // Only fixed keys: one inlay, four meadow stamps, three panels, one vignette and six glows.
+ // Fixed sprite keys only. No per-coordinate or per-frame textures.
  function stamp(key,w,h,paint){
   if(cache.has(key))return cache.get(key);
   const c=document.createElement('canvas');c.width=w;c.height=h;
@@ -73,12 +73,274 @@
   const v=(k>>3)&3,scale=zoom*(.65+v*.08);
   draw(stamp('grass'+v,112,64,c=>meadow(c,v)),q[0],q[1]+24*zoom,112*scale,64*scale);
  }
+ // Architectural paving is authored in plan view, then baked in the city's
+ // 2:1 projection. Only the brass fillets need a separate night pass.
+ function path(c,d,fill,stroke,width=1){
+  const shape=new Path2D(d);
+  if(fill){c.fillStyle=fill;c.fill(shape);}
+  if(stroke){c.lineWidth=width;c.strokeStyle=stroke;c.stroke(shape);}
+ }
+ function ring(c,r0,r1,blocks,colors,half=false){
+  const step=(half?Math.PI:tau)/blocks;
+  for(let j=0;j<blocks;j++){
+   const a=-Math.PI/2+j*step;
+   c.beginPath();c.arc(0,0,r1,a,a+step);c.arc(0,0,r0,a+step,a,true);c.closePath();
+   c.fillStyle=colors[(j*13+Math.floor(j/3))%colors.length];c.fill();
+   c.strokeStyle='#36243785';c.lineWidth=1.2;c.stroke();
+   c.beginPath();c.arc(0,0,r1-1.6,a+.008,a+step-.008);c.strokeStyle='#fff3d65c';c.stroke();
+  }
+ }
+ function court(c,cafe){
+  c.scale(1,.5);if(cafe)c.rotate(Math.PI/4);
+  const stone=cafe?['#dda675','#d69975','#cc896a','#e3b087','#d8a079']:['#89758f','#79627f','#947c90','#695571','#735e7d'];
+  const trim=cafe?['#285054','#396568','#386064']:['#46304e','#51375f','#664978'];
+  if(cafe){
+   ring(c,0,62,12,trim,true);
+   for(let i=0;i<5;i++)ring(c,62+24*i,86+24*i,14+4*i,stone,true);
+  }else ring(c,144,181,40,stone);
+  ring(c,181,186,24,['#e9bc7b'],cafe);
+  ring(c,186,211,cafe?24:48,trim,cafe);
+  ring(c,211,227,cafe?22:44,stone,cafe);
+  for(let i=0;i<(cafe?12:24);i++){
+   c.save();c.rotate(-Math.PI/2+(i+.5)*tau/24);c.translate(198,0);
+   path(c,'M0 -9 L5 0 0 9 -5 0Z','#fbd693');
+   for(const side of [-1,1]){
+    c.save();c.scale(1,side);path(c,'M0 12 Q-9 17 0 24 Q8 18 0 12Z','#a6baa0');c.restore();
+   }
+   c.restore();
+  }
+ }
+ function curb(c){
+  // Tenons, inset enamel and a central brass clasp.
+  c.scale(2,2);
+  c.fillStyle='#382947';c.fillRect(-34,-5,68,10);
+  c.fillStyle='#8e678b';c.fillRect(-34,-3,68,6);
+  c.fillStyle='#ebbf89';c.fillRect(-34,-4,68,1.8);c.fillRect(-34,2.2,68,1.8);
+  path(c,'M-11 0L0 -6 11 0 0 6Z','#432e50','#edbe88');
+  path(c,'M-5 0L0 -3 5 0 0 3Z','#ffe3a4');
+ }
+ function edging(q,mask){
+  const img=stamp('curb',136,28,curb);
+  for(let i=0;i<4;i++)if(mask&(1<<i)){
+   const east=i===0||i===1,south=i===1||i===2;
+   g.save();g.translate(q[0]+(east?20:-20)*zoom,q[1]+(south?34:14)*zoom);
+   g.scale(zoom,zoom*.5);g.rotate(i%2?-Math.PI/4:Math.PI/4);
+   draw(img,0,0,68.4,16);g.restore();
+  }
+ }
+ function plantingBed(c){
+  // Irregular leaf litter softens the junction between violet soil and shrubs.
+  for(let i=0;i<210;i++){
+   const a=i*2.39996,r=Math.sqrt(i/210);
+   const x=88*r*cos(a),y=38*r*sin(a);
+   oval(c,x,y,17-10*r,8-5*r,i%3?'#25394444':'#566c5144');
+   oval(c,x,y,3,1.65,i%5?'#76936a99':'#ffe4ad88');
+  }
+ }
+ const gardens=[];
+ const species=['shrub-blue','shrub-azalea','shrub-green','plant-daisy','plant-lavender','plant-green-hosta','plant-violet'];
+ function border(x,y,dx,dy,sequence){
+  const plants=[];
+  for(let j=0;j<sequence.length;j++){
+   const n=Number(sequence[j]),a=x+dx*j+.09*sin(j*5),b=y+dy*j+.1*cos(j*3);
+   plants.push({kind:'flowerbed',id:'@living-garden-'+gardens.length+'-'+j,x:a,y:b,
+    w:.32,h:.32,decorWidth:[69,64,74,43,53,51,61][n],decorAsset:species[n]+'-painted-v1.webp'});
+  }
+  gardens.push({plants,x:(x+plants.at(-1).x)/2,y:(y+plants.at(-1).y)/2});
+ }
+ // Separate visual beds leave approach lanes, door targets and seating unchanged.
+ border(6.2,29.87,.53,.035,'20146352');
+ border(4.4,30.42,.12,.5,'624305');
+ border(5.3,33.95,.52,.16,'461352');
+ border(5.6,28.3,-.32,-.51,'524034');
+ border(11,24.3,.5,.19,'164253');
+
+ border(9.7,32.25,.51,.01,'426034');
+ border(11,10.6,.48,-.1,'6134');
+ border(13.53,16.1,-.05,.48,'6245');
+ border(13.5,18.42,-.08,.46,'1354');
+ border(19.75,16.44,.46,.014,'4612354');
+ border(19.56,10.44,.45,.08,'314062');
+ border(20.1,27.54,.41,.23,'452306');
+ border(27,24.34,.48,.06,'1634251');
+ border(31.3,26.18,.45,.23,'40351');
+ border(20.04,32.35,.39,.34,'12534');
+ function gardensInView(list,level){
+  if(W.sceneId!=='city')return;
+  for(const bed of gardens){
+   const [x,y]=P(bed.x,bed.y);
+   if(x<-230*zoom||x>width+230*zoom||y<-165*zoom||y>height+165*zoom)continue;
+   for(let i=0;i<bed.plants.length;i++){
+    if(!level&&i%2)continue;
+    const o=bed.plants[i],[u,v]=P(o.x,o.y);
+    if(u>=-70*zoom&&u<=width+70*zoom&&v>=-30*zoom&&v<=height+90*zoom)list.push(o);
+   }
+  }
+ }
+ function paving(w,level){
+  const [x,y]=P(10.45,27);
+  if(x>-230*zoom&&x<width+230*zoom&&y>-120*zoom&&y<height+120*zoom){
+   g.globalAlpha=.98-.53*w.snow-.14*w.wet;
+   draw(stamp('terrace',464,236,c=>court(c,true)),x,y,420*zoom,214*zoom);
+   g.globalAlpha=1;
+  }
+  if(!level)return;
+  const bed=stamp('loam',212,96,plantingBed);
+  for(const q of gardens){
+   const [u,v]=P(q.x,q.y);
+   if(u<-210*zoom||u>width+210*zoom||v<-130*zoom||v>height+130*zoom)continue;
+   const a=q.plants[0],b=q.plants.at(-1),[ax,ay]=P(a.x,a.y),[bx,by]=P(b.x,b.y);
+   g.save();g.translate(u,v);g.scale(1,.5);g.rotate(Math.atan2(2*(by-ay),bx-ax));g.globalAlpha=.76-.5*w.snow;
+   draw(bed,0,0,Math.hypot(bx-ax,2*(by-ay))+86*zoom,99*zoom);g.restore();
+  }
+ }
+ // Brass cafe sign hanging from a scroll bracket. Drawn in the facade's
+ // calibrated coordinate space, including its inherited occlusion alpha.
+ function coffeeSign(c){
+  c.scale(2,2);
+  const ink='#412839',gold='#efbc70';
+  path(c,'M-17 -35V-24 M17 -35V-24',null,ink,3);
+  path(c,'M-17 -35V-24 M17 -35V-24',null,gold,1);
+  for(const [r,color] of [[30,ink],[28,'#ab6b41'],[26,gold],[24,'#234649'],[21,'#50807a'],[20,'#24454b']])oval(c,0,3,r,r,color);
+  path(c,'M-13 1H10Q10 13 -2 13Q-12 13 -13 1Z','#fff1ce',gold);
+  path(c,'M10 2 C19 -1 17 10 8 9 M-14 15Q-1 18 13 15',null,gold,2.3);
+  for(const x of [-5,1,7]){
+   c.save();c.translate(x,-1);
+   path(c,'M0 0 Q-4 -3 0 -7 Q3 -10 0 -13 Q6 -10 2 -5 Q-1 -2 0 0','#ffde99');
+   c.restore();
+  }
+ }
+ function eaves(c){
+  c.translate(-140,-80);
+  const greens=['#2e4334','#526238','#899640','#acac58'];
+  for(let i=0;i<96;i++){
+   const x=11+i*2.24,y=13+x*.46+6*sin(i*.26);
+   for(let k=0;k<4;k++){
+    const a=i*77+k*2;
+    c.save();c.translate(x+6*cos(a),y+9*sin(a));c.rotate(a);
+    oval(c,0,0,7.3,3.4,greens[k]);c.restore();
+   }
+   if(i%7)continue;
+   for(let j=0;j<14;j++){
+    const v=(j/14)**.85,r=5-3*v;
+    const u=x+sin(j*5)*r,b=y+7+v*(19+13*cos(i*15));
+    oval(c,u,b+2,r,r*1.2,'#513255');
+    oval(c,u,b,r,r*1.2,['#785592','#a277c2','#d8aadf'][j%3]);
+    oval(c,u-1,b-1,r*.55,r*.5,'#f6d8ef80');
+   }
+  }
+ }
+ function cap(ctx){
+  ctx.scale(2.46,2.10);
+  path(ctx,'M-35 -7L0 4 36 -9 34 21 0 35 -34 22Z','#224449','#62413d',2);
+  path(ctx,'M-34 -6 L0 5 0 34 -34 21Z','#457472');
+  for(let i=0;i<4;i++){
+   const dy=10+5*i;
+   path(ctx,'M-28 '+(dy-10)+'L-6 '+dy+'M6 '+dy+'L28 '+(dy-10),null,'#142e36',3.4);
+   path(ctx,'M-28 '+(dy-9)+'L-6 '+(dy+1)+'M6 '+(dy+1)+'L28 '+(dy-9),null,'#d79956',1);
+  }
+  path(ctx,'M-42 -7 Q-12 -12 0 -37 Q12 -15 42 -10 L0 7Z','#245355','#542f36',2);
+  path(ctx,'M-41 -7 Q-12 -12 0 -37 L0 7Z','#508e86');
+  path(ctx,'M-42 -7L0 7 42 -10 M0 7V-39',null,'#ffcb74',2.6);
+  oval(ctx,0,-39,5,5,'#ac642d');oval(ctx,-1,-40,3,3,'#ffdf89');
+ }
+ function cafeFront(ctx,model,x,y,z,t,w,s,still){
+  const left=model.parts[0],right=model.parts[1];
+  const point=(p,u,v)=>[p.sx*u+p.tx,p.shear*u+p.sy*v+p.ty];
+  const [ax,ay]=point(left,28,228);
+  const power=ctx.globalAlpha*s.lamps;
+  light(x+90*z,y-48*z,177,152,power);
+  light(x-122*z,y-54*z,135,126,power*.84);
+  light(x+116*z,y+91*z,182,78,power*.84);
+  ctx.save();ctx.translate(x,y);ctx.scale(z,z);
+  // Replace the grey vent housing with a verdigris ridge cap and brass louvers.
+  const [cx,cy]=point(right,228,47);
+  ctx.drawImage(stamp('vent',216,192,cap),cx-64,cy-48,108,96);
+
+  const [u,v]=point(left,18,210);
+  ctx.drawImage(stamp('vine',280,160,eaves),u-12,v-12,210,123);
+  ctx.save();ctx.translate(ax,ay);
+  path(ctx,'M1 42 Q-7 12 -56 20 Q-30 1 -21 18 Q-17 30 -28 30 Q-37 29 -32 23 M2 -2V48 M2 0L-74 24',null,'#452a32',6);
+  path(ctx,'M1 42 Q-7 12 -56 20 Q-30 1 -21 18 Q-17 30 -28 30 Q-37 29 -32 23 M2 0L-74 24',null,'#df9f57',2);
+  ctx.translate(-46,15);ctx.transform(.92,-.29,0,1,0,0);
+  if(!still)ctx.rotate(.04*w.wind*sin(t*.0023));
+  ctx.drawImage(stamp('coffee',144,160,coffeeSign),-36,-4,72,80);
+  ctx.restore();
+  for(const [p,a,b,d,e] of [[left,12,335,162,380],[right,310,367,511,326]]){
+   const [x0,y0]=point(p,a,b),[x1,y1]=point(p,d,e);
+   const mid=(x0+x1)/2,h=(y0+y1)/2+25;
+   ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo(mid,h,x1,y1);
+   ctx.strokeStyle='#613f33';ctx.lineWidth=1.6;ctx.stroke();
+   for(let i=1;i<9;i++){
+    const f=i/9,bx=x0+f*(x1-x0),by=y0+f*(y1-y0)+50*f*(1-f);
+    oval(ctx,bx,by+2,2.8,3,'#815233');
+    oval(ctx,bx,by+4,2.6,3.4,'#fff0ac');
+    if(s.lamps>.03)glow(bx,by+4,32,32,'#ffb458',s.lamps*.85);
+   }
+  }
+  ctx.restore();
+ }
+ // Pool the lamps with the existing low-resolution night light map. Only
+ // fixtures drawn this frame can emit, so loading and fading stay in sync.
+ const lit=[];
+ function light(x,y,rx,ry,power){
+  if(power>.02)lit.push({x,y,rx:rx*zoom,ry:ry*zoom,kind:'wall',power,warm:true});
+ }
+ function lanternGarden(c,blue){
+  c.scale(2,2);c.translate(0,7);
+  oval(c,0,8,30,9,'#321a3560');
+  path(c,'M-24 -7L-20 7Q0 16 20 7L24 -7Z','#324452','#3a263e',1.5);
+  path(c,'M-24 -6Q0 3 24 -6 M-20 6Q0 14 20 6',null,'#e7b574',1.7);
+  path(c,'M-5 4L0 0 5 4 0 9Z','#f5c67a');
+  for(let i=0;i<32;i++){
+   const a=i*2.4,x=22*cos(a),y=-10+4*sin(a);
+   c.save();c.translate(x,y);c.rotate(a);oval(c,0,0,8,3,i%2?'#374f40':'#698646');c.restore();
+  }
+  for(let j=0;j<26;j++){
+   const a=j*2.4,x=22*cos(a),y=-11+5*sin(a)+3*cos(a*4);
+   const tone=j%4===0?'#ffe9ca':blue?'#b4a1ff':'#ff9eb1';
+   oval(c,x,y+1,4.6,4,blue?'#43385f':'#872e51');
+   for(let k=0;k<5;k++)oval(c,x+2.5*sin(k*tau/5),y+2.5*cos(k*tau/5),1.9,1.9,tone);
+   oval(c,x,y,1.5,1.5,'#ffd46a');
+  }
+ }
+ function lamp(o){
+  if(!o.id.startsWith('paired-lamp-')&&!o.id.startsWith('premium-pond-lamp-'))return;
+  const [x,y]=P(o.x,o.y),blue=o.y<21||o.id.startsWith('premium-pond-');
+  if(x<-38*zoom||x>width+38*zoom||y<-20*zoom||y>height+42*zoom)return;
+  draw(stamp(blue?'bluePot':'rosePot',144,92,c=>lanternGarden(c,blue)),x,y-8*zoom,72*zoom,46*zoom);
+ }
+ function lantern(c){
+  c.scale(3,3);c.translate(0,2);
+  const outline='#39243c',gold='#e4ad60';
+  path(c,'M-10 -10 L10 -10 7 11 0 15 -7 11Z','#b8733f',outline,2);
+  path(c,'M-8 -8 L-1 -6 -1 11 -6 9Z','#ffca63');
+  path(c,'M1 -6 L8 -8 6 9 1 11Z','#fff3b2');
+  path(c,'M-13 -10 Q-4 -13 0 -21 Q5 -13 13 -10 L0 -6Z','#4a3656',outline,1.4);
+  path(c,'M-13 -10 L0 -6 13 -10 M0 -19 L0 -7 M-8 10L0 13 8 10',null,gold,1.3);
+  oval(c,0,-21,2.6,2.6,gold);
+  path(c,'M-6 13L6 13 8 17 -8 17Z','#633f47',outline);
+  c.fillStyle=gold;c.fillRect(-7,15,14,1.3);
+ }
+ function pier(o,t,s,still){
+  if(!o.id.startsWith('pier@post-')||!(o.id.endsWith('-0')||o.id.endsWith('-3')))return;
+  const [x,y]=P(o.x,o.y,43);
+  light(x,y,78,98,s.lamps*.88);
+  g.save();
+  draw(stamp('beacon',96,144,lantern),x,y,29*zoom,43.5*zoom);
+  g.globalCompositeOperation='screen';
+  glow(x,y,106*zoom,115*zoom,'#ffb458',s.lamps*(still?.74:.74+.04*cos(t*.004+o.x)));
+  g.restore();
+ }
  function streets(items,s,w,t,level,still){
+  lit.length=0;
   if(W.sceneId!=='city')return;
   g.save();
+  paving(w,level);
   const [u,v]=P(16.5,13.5);
-  if(u>-175*zoom&&u<width+175*zoom&&v>-90*zoom&&v<height+90*zoom){
+  if(u>-210*zoom&&u<width+210*zoom&&v>-110*zoom&&v<height+110*zoom){
    g.globalAlpha=.87-.35*w.snow;
+   draw(stamp('court',464,236,c=>court(c,false)),u,v,420*zoom,214*zoom);
    draw(stamp('dial',424,424,compass),u,v,270*zoom,135*zoom);
    g.globalAlpha=1;
   }
@@ -268,5 +530,5 @@
   }
   g.restore();
  }
- root.CityLivingWorld={cafe,ground,streets,water,footfall,finish};
+ root.CityLivingWorld={lamp,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,footfall,finish};
 })(globalThis);

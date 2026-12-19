@@ -45,3 +45,14 @@
  linear-gradient(currentColor,currentColor) left bottom,linear-gradient(currentColor,currentColor) right bottom;
  background-size:7px 2px,7px 2px,7px 2px,7px 2px,2px 7px,2px 7px,2px 7px,2px 7px;background-repeat:no-repeat;
 }
+/* Match the city's fixed 182px quickbar clearance on compact screens. */
+@media(max-width:1000px) and (min-height:640px){
+ .living-city body.city-hud-08:has(#cityQuickbar:not([hidden])) #msg{
+  bottom:calc(282px + env(safe-area-inset-bottom,0px));
+ }
+}
+@media(min-width:1001px) and (min-height:451px){
+ .living-city body.city-hud-08:has(#cityQuickbar:not([hidden])) #msg{
+  bottom:calc(116px + env(safe-area-inset-bottom,0px));
+ }
+}
