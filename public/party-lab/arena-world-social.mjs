@@ -1,4 +1,6 @@
+import {games,festival,current,actions} from './festival-index.mjs';
 const RULES={
+ ...Object.fromEntries(festival.map((k,i)=>[k,[games[k][0],games[k][2],['➤','✸','▤','⚒','♬','⚑','±','◫','➶','◆','⇄','☾'][i]]])),
  reflex:['Refleks','Gong yeşile dönünce vur. Erken vuruş ceza getirir.','⚡'],
  color:['Renk Farkı','Farklı renkteki kareyi bul ve süre dolmadan seç. Doğru cevap ve hız önemlidir.','◈'],
  length:['Hedef Boyu','Uzunluğu aklında tut ve aynı boydaki çubuğu bul.','↔'],
@@ -40,13 +42,13 @@ export function mountBoardSocial({send,ready}){
  const timer=setInterval(countdown,200);
  return {update(s){
   if(s.chatEvent){const event=s.chatEvent;if(event===last)return;last=event;const row=el('div','kp-chat-message'),name=el('b',null,event.name+' '),message=el('span',null,event.text);row.append(name,message);log.append(row);while(log.children.length>50)log.firstChild.remove();log.scrollTop=log.scrollHeight;if(panel.hidden){unread++;toggle.textContent='Sohbet ('+Math.min(unread,99)+')';}return;}
-  connected=!!s.connected;const inHall=!!(s.reflex||s.color||s.length||s.timing||s.luck||s.glass||s.balance||s.ice||s.fishing||s.monster);chat.classList.toggle('kp-chat-hall',inHall);chat.hidden=!connected||!!s.intro;if(chat.hidden){panel.hidden=true;toggle.setAttribute('aria-expanded','false');input.blur();}
+  connected=!!s.connected;const inHall=!!(s.reflex||s.color||s.length||s.timing||s.luck||s.glass||s.balance||s.ice||s.fishing||s.monster||current(s));chat.classList.toggle('kp-chat-hall',inHall);chat.hidden=!connected||!!s.intro;if(chat.hidden){panel.hidden=true;toggle.setAttribute('aria-expanded','false');input.blur();}
   cover.hidden=!connected||!s.intro;if(cover.hidden){introState=null;renderKey='';roundKey=null;waiting=false;desiredReady=null;errorUntil=0;visual.querySelector('.hall-preview')?.remove();readyTicket++;return;}
   const v=s.intro,rule=RULES[v.kind]||['Mini oyun','Hazırlan!','★'];cover.dataset.kind=v.kind;cover.dataset.launch=String(v.launchAt!==null);const nextRound=s.matchId+':'+v.round+':'+v.kind;if(nextRound!==roundKey){roundKey=nextRound;waiting=false;desiredReady=null;errorUntil=0;visual.querySelector('.hall-preview')?.remove();readyTicket++;}introState={...v,you:s.you,offline:s.players.some(p=>!p.online),received:performance.now()};if(waiting&&v.ready.includes(s.you)===desiredReady){waiting=false;desiredReady=null;readyTicket++;}
   const key=JSON.stringify([s.matchId,s.you,v.round,v.kind,v.ready,v.launchAt,s.economy?.rewards,s.players.map(p=>[p.slot,p.online,p.name,p.appearance?.character])]);if(key!==renderKey){renderKey=key;icon.textContent=rule[2];const readyCount=s.players.filter(q=>q.online&&v.ready.includes(q.slot)).length;
    eyebrow.textContent='TUR '+v.round+' · '+readyCount+' / '+s.players.length+' HAZIR';
    roster.style.setProperty('--kp-ready',100*readyCount/Math.max(1,s.players.length)+'%');
-   title.textContent=rule[0];prize.textContent=s.economy?.rewards?'♛ Birincilik  ·  '+s.economy.rewards[0]+' KA':'';description.textContent=rule[1];const keys=el('strong','kp-control-keys',({
+   title.textContent=rule[0];prize.textContent=s.economy?.rewards?'♛ Birincilik  ·  '+s.economy.rewards[0]+' KA':'';description.textContent=rule[1];const keys=el('strong','kp-control-keys',games[v.kind]?'WASD · '+actions(v.kind).map((a,i)=>['Boşluk','Q','E'][i]+' '+a).join(' · '):({
    reflex:'Dokun, E veya Boşluk',color:'1–9 veya kareye dokun',length:'1–4 veya seçeneğe dokun',timing:'Boşluk veya ekrandaki düğme',luck:'WASD / joystick · sütuna yaklaş · E veya Bas',
    fishing:'WASD · Fareyle nişan al · Sol tık · Mobilde gölete dokun ve OLTA AT',monster:'WASD · Boşluk / Q / E · Devken R sıçra, F araç',
    glass:'1–3 / cama dokun · WASD ve Boşluk',balance:'WASD · Shift koş · Boşluk zıpla',ice:'WASD · Shift koş · Boşluk zıpla · E it'

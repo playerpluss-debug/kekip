@@ -1,7 +1,8 @@
+import {games,festival,current,actions} from './festival-index.mjs';
 import {openingShot} from './crown-opening-shot.mjs?v=1';
 import {createPodium,createFinalPodium} from './crown-podium.mjs?v=showtime1';
 import {score} from './kekipoly-score.mjs?v=field1';
-const kinds=['reflex','color','length','timing','luck','glass','balance','ice','fishing','monster'];
+const kinds=['reflex','color','length','timing','luck','glass','balance','ice','fishing','monster',...festival];
 import {palettes} from './kekipoly-stage.mjs?v=field1';
 
 import {contactTime,hitKind} from './crown-contact-fx.mjs?v=impact2';
@@ -32,7 +33,7 @@ export function direct(T,scene,camera){
    ka.textContent='+'+a.ka+' KA';ka.className='kp-purse';
    const card=s.economy?.catalog?.find(c=>c.name===a.bonus);
    if(card){decorateItem(bonus,card);bonus.title=card.name;bonus.setAttribute('aria-label',card.name);bonus.className='kp-prize'}
-   else bonus.textContent=a.bonus||'';const stat=document.createElement('small');stat.textContent=awardStat(a.score);
+   else bonus.textContent=a.bonus||'';const stat=document.createElement('small');stat.textContent=a.score.stat??awardStat(a.score);
    name.append(stat);row.append(face,name,ka,bonus);awards.append(row);
   }
  }
@@ -81,13 +82,13 @@ export function direct(T,scene,camera){
   const final=s.phase==='finished'&&s.economy?.race&&Array.isArray(s.standings)&&s.standings.length>0;
   document.body.classList.toggle('kp-final',!!final);
   if(final)finalResult={id:s.matchId,ranking:s.standings};
-  if(s.intro && palettes[s.intro.kind]){
-   const [shade,light]=palettes[s.intro.kind];
+  if(s.intro && (games[s.intro.kind]||palettes[s.intro.kind])){
+   const [shade,light]=palettes[s.intro.kind]??['#211338',games[s.intro.kind].at(-2)];
    document.body.style.setProperty('--kp-light',light);
    document.body.style.setProperty('--kp-shade',shade);
   }
   const who=s.players.find(p=>p.slot===s.activeSlot),mine=s.activeSlot===s.you;
-  game=kinds.findIndex(k=>s[k]);audio.setHall(game>=0);audio.setQuiet(s.timing?.phase==='active');audio.theme(s.phase==='finished'?10:game<0&&s.economy?.chaos?9:game>=8?game+3:game+1,Math.floor(((who?.node||1)-1)*6/44));
+  game=kinds.findIndex(k=>s[k]);audio.setHall(game>=0);audio.setQuiet(s.timing?.phase==='active');audio.theme(s.phase==='finished'?10:game<0&&s.economy?.chaos?9:game>=10?games[kinds[game]].at(-1):game>=8?game+3:game+1,Math.floor(((who?.node||1)-1)*6/44));
   const hidden=opening||game>=0||!!s.intro||!who;
   if(baseline){
    const eco=s.economy,me=eco?.players.find(p=>p.slot===s.you),hall=game>=0?s[kinds[game]]:null;

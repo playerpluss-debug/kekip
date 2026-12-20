@@ -1,6 +1,6 @@
 'use strict';
 const {createArenaLobby}=require('./arena-world-lobby'),{createBoardMatch}=require('./arena-world-turns'),{attachBoardSync}=require('./arena-world-sync');
-const ORDER=Object.freeze(['color','luck','glass','balance','ice','fishing','monster']);
+const ORDER=Object.freeze(['color','luck','glass','balance','ice','fishing','monster',...Object.keys(require('./public/party-lab/festival').games)]);
 function schedule(rounds,rng=require('node:crypto').randomInt){
  const list=[];
  while(list.length<rounds){
@@ -31,7 +31,7 @@ function attachArenaWorldLive(io,accounts,{isDraining=()=>false,loadNodes=()=>im
    const a=await accounts.socketAccount(s);
    if(!a||a.onboarded===false||closed||isDraining()||matches.get(code)?.match!==match)return null;
    return lobby.authorize(a.id,code);
-  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,p.appearance||{character:p.character,saved:false}])),openingEnabled:true,requireMiniReady:true,autoStartReadyTimeout:true,gateNow:now,chatEnabled:true,canChat,onFinished:()=>{lobby.sweep();broadcast();},reflexAutoAdvance:true,luckOptions:{turnMs:30000,offlineTurnMs:4500},miniGameOrder:schedule(maxRounds),...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
+  },names:Object.fromEntries(seats.map(p=>[p.slot,p.name])),appearances:Object.fromEntries(seats.map(p=>[p.slot,p.appearance||{character:p.character,saved:false}])),openingEnabled:true,requireMiniReady:true,autoStartReadyTimeout:true,gateNow:now,chatEnabled:true,canChat,onFinished:()=>{lobby.sweep();broadcast();},reflexAutoAdvance:true,luckOptions:{turnMs:30000,offlineTurnMs:4500},festivalEnabled:true,miniGameOrder:schedule(maxRounds),...Object.fromEntries(ORDER.map(k=>[k+'Enabled',true]))});
   matches.set(code,{match,transport,started:now(),namespace});return match;
  },onClose:code=>{const m=matches.get(code);if(m){matches.delete(code);m.transport.close();/* Socket.IO retains explicit namespaces. Bound their lifetime as well. */io._nsps?.delete(m.namespace);}}});
  const broadcast=()=>{for(const [id,s] of connections)if(s.connected)s.emit('arena:state',lobby.state(id));};
