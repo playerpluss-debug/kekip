@@ -152,3 +152,31 @@ test('pond wildlife honours scene, daylight, reduced motion and quality gates',(
  assert.equal(city.swallows(100,noon,dry,0),0);
  assert.equal(city.swallows(100,noon,{rain:1,snow:0},3),0);
 });
+
+test('stone edges track adjacent paving without closing intersections',()=>{
+ const {streetKey}=load();
+ const paving=(x,y)=>x===4||y===7?'paving':'cobble';
+ assert.equal(streetKey(4,7,paving).edges,0);
+ assert.equal(streetKey(4,6,paving).edges,10);
+ assert.equal(streetKey(3,7,paving).edges,5);
+ const variants=new Set();
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  const cell=streetKey(x,y,paving);
+  variants.add(cell.variant);
+  assert.ok(cell.edges>=0&&cell.edges<=15);
+ }
+ assert.equal(variants.size,8);
+});
+test('sight opening is local to overlapping city trees and houses',()=>{
+ const {overlap,opening}=load();
+ const actor=Object.freeze({x:17,y:16});
+ assert.equal(overlap(0,60,180,200),1);
+ assert.equal(overlap(140,60,180,200),0);
+ assert.equal(overlap(0,305,180,200),0);
+ assert.ok(overlap(86,60,180,200)>0&&overlap(86,60,180,200)<1);
+ const tree=Object.freeze({x:17,y:17,kind:'tree',decorWidth:190});
+ assert.equal(opening({...tree,backgroundVisual:true},actor),undefined);
+ assert.equal(opening({...tree,x:74},actor),undefined);
+ assert.equal(opening({...tree,kind:'building',id:'cafe'},actor),undefined);
+ assert.equal(load('forest').opening(tree,actor),undefined);
+});

@@ -63,14 +63,129 @@
    }
   }
  }
+ // One plan-space tile, projected once at 2x. The same strip follows either
+ // edge of a street and ends where the adjacent tile is also walkable paving.
+ const stoneCells=new WeakMap();
+ function streetKey(x,y,surface){
+  const side=(u,v)=>surface(u,v)==='paving'?0:1;
+  const edges=side(x,y-1)|side(x+1,y)<<1|side(x,y+1)<<2|side(x-1,y)<<3;
+  const variant=((x*31+y*13+x*y*5)^((x*7+y*37)>>>2))&7;
+  return {edges,variant};
+ }
+ function plan(c){
+  c.transform(2,1,-2,1,0,-48);
+ }
+ function slabs(c,v){
+  plan(c);
+  const stone=['#75617d','#735b72','#796781','#836e83','#6b607b','#756482','#71647d','#806c87'];
+  let seed=123+v*419;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  c.fillStyle='#473c56';c.fillRect(0,0,48,48);
+  for(let row=0;row<4;row++){
+   const y=row*12;
+   for(let x=row%2?-12:0;x<48;x+=24){
+    const a=Math.max(0,x),b=Math.min(48,x+24);
+    c.fillStyle=stone[Math.floor(rand()*8)];
+    c.beginPath();c.roundRect(a+.4,y+.42,b-a-.78,11.2,1.25);c.fill();
+    c.fillStyle='#f6cab04a';c.fillRect(a+1,y+.65,b-a-2,.83);
+    c.fillStyle='#241b3948';c.fillRect(a+1,y+10.7,b-a-2,.84);
+    for(let k=0;k<20;k++){
+     c.fillStyle=k%2?'#fff2d31f':'#24172b22';
+     c.fillRect(a+1+rand()*(b-a-3),y+1+rand()*9,rand()*2,.65);
+    }
+   }
+  }
+ }
+ function fillet(c,edges){
+  plan(c);c.translate(24,24);
+  for(let i=0;i<4;i++){
+   if(edges&(1<<i)){
+    c.fillStyle='#35283e';c.fillRect(-24,-24,48,9);
+    c.fillStyle='#493454';c.fillRect(-24,-22,48,5);
+    c.fillStyle='#cf955e';c.fillRect(-24,-23.5,48,1.2);c.fillRect(-24,-17.3,48,.9);
+    c.fillStyle='#ffe1aa';c.fillRect(-24,-23.5,48,.38);
+    path(c,'M-5 -20L0 -23 5 -20 0 -17Z','#d6a778');
+    path(c,'M-2 -20L0 -21.5 2 -20 0 -18.5Z','#694e83');
+    for(const x of [-16,16])oval(c,x,-20,.88,.88,'#deba8c');
+   }
+   c.rotate(Math.PI/2);
+  }
+ }
+ function avenue(x,y,q,profile,w){
+  if(W.sceneId!=='city'||profile.id!=='paving'||profile.garden||profile.coast||profile.plaza)return;
+  let cell=stoneCells.get(profile);
+  if(!cell){
+   cell=streetKey(x,y,W.surface);
+   stoneCells.set(profile,cell);
+  }
+  const {edges,variant}=cell;
+  const alpha=g.globalAlpha,z=zoom;
+  g.globalAlpha=alpha*(.65-.25*w.wet)*(1-.92*w.cover);
+  draw(stamp('slab'+variant,196,100,c=>slabs(c,variant)),q[0],q[1]+24*z,98*z,50*z);
+  if(edges){
+   g.globalAlpha=alpha*.91*(1-.89*w.cover);
+   draw(stamp('fillet'+edges,196,100,c=>fillet(c,edges)),q[0],q[1]+24*z,98*z,50*z);
+  }
+  g.globalAlpha=alpha;
+ }
+ // Broken, scalloped edges keep the flowering ground cover off the paving.
+ function carpet(c,v){
+  const tint=['#586f70','#6c937d','#687a86','#99799e'][v];
+  const gradient=c.createRadialGradient(0,0,2,0,0,82);
+  gradient.addColorStop(0,tint+'ce');gradient.addColorStop(.62,tint+'88');gradient.addColorStop(1,tint+'00');
+  c.fillStyle=gradient;c.fillRect(-84,-84,168,168);
+  for(let i=0;i<190;i++){
+   const r=78*Math.sqrt(i/190),a=i*2.4+v;
+   const x=r*cos(a),y=r*sin(a);
+   oval(c,x,y,12-r*.1,9-r*.085,i%3?tint+'50':'#38264342');
+   if(i%4===0){
+    oval(c,x-2,y,3,1.55,'#cbc88099');oval(c,x+1,y-2,2,2.6,'#92b494ad');
+    if(i%12===0)oval(c,x+1,y,1.65,1.7,v%2?'#ffdf9e':'#f9c8e9');
+   }
+  }
+ }
+ function emblem(c,kind){
+  const [enamel,mark]={
+   shop:['#683f65','M-21 -11 H21 L26 21 H-26Z M-11 -9 V-15 A11 11 0 0 1 11 -15 V-9 M-6 4 L0 -2 6 4 0 10Z'],
+   games:['#49316f','M-24 -12 Q-18 -21 -10 -16 L10 -16 Q23 -22 26 -4 L30 12 Q29 25 16 13 L11 8 H-11 L-18 15 Q-33 24 -28 4Z M-19 -4H-7 M-13 -10V2 M12 -2H13 M18 -8H19'],
+   cafe:['#27575b','M-23 -7H16V3Q16 18 -3 18Q-23 18 -23 3Z M17 -5 Q35 -4 16 9 M-25 22H21 M-9 -13Q-16 -19 -8 -24 M3 -13Q-4 -19 4 -24'],
+   pond:['#305969','M-25 0 Q-10 -22 14 -3 L27 -14 V14 L14 3 Q-10 22 -25 0Z M-14 -2H-13 M-6 -11 Q1 0 -6 11']
+  }[kind];
+  c.scale(2,2);
+  for(const [r,color] of [[49,'#3a2947'],[47,'#b6835c'],[45,enamel],[36,'#edbd83'],[34,enamel]])oval(c,0,0,r,r,color);
+  for(let i=0;i<16;i++){
+   path(c,'M0 -44L3 -40 0 -37 -3 -40Z',i%2?'#c0977d':'#ffe1a1');
+   c.rotate(tau/16);
+  }
+  c.lineJoin='round';c.lineCap='round';path(c,mark,null,'#ffda98',3.6);
+ }
+ function landmarks(w,s){
+  const alpha=g.globalAlpha;
+  for(const [x,y,id] of [[8,13.5,'shop'],[26,13.5,'games'],[16.5,27,'cafe'],[16.5,31,'pond']]){
+   const [u,v]=P(x,y);
+   if(u<-75*zoom||u>width+75*zoom||v<-45*zoom||v>height+45*zoom)continue;
+   g.globalAlpha=alpha*(1-.78*w.cover)*(.91-.12*w.wet);
+   draw(stamp('seal'+id,204,204,c=>emblem(c,id)),u,v,117*zoom,58.5*zoom);
+   glow(u,v,152*zoom,76*zoom,'#ffba62',s.lamps*.21);
+  }
+  g.globalAlpha=alpha;
+ }
  const meadowCells=new WeakMap();
  function ground(x,y,q,profile,level){
   if(W.sceneId!=='city'||!level||profile.id!=='grass'||profile.garden||profile.plaza||profile.coast)return;
   const k=(x*317+y*113+x*y*43)>>>0;
-  if(k%11>level)return;
+  const patch=sin(x*.88+y*.35)+cos(y*.91-x*.33);
+  if(patch<-.1&&k%11>level)return;
   if(!meadowCells.has(profile))meadowCells.set(profile,W.free(x+.5,y+.5));
   if(!meadowCells.get(profile))return;
   const v=(k>>3)&3,scale=zoom*(.65+v*.08);
+  if(patch>=-.1){
+   const alpha=g.globalAlpha;
+   g.globalAlpha=alpha*(.45+.19*patch);
+   draw(stamp('turf'+v,168,168,c=>carpet(c,v)),q[0]+sin(k)*12*zoom,q[1]+(24+cos(k)*6)*zoom,137*zoom,79*zoom);
+   g.globalAlpha=alpha;
+  }
+  if(k%11>level)return;
   draw(stamp('grass'+v,112,64,c=>meadow(c,v)),q[0],q[1]+24*zoom,112*scale,64*scale);
  }
  // Architectural paving is authored in plan view, then baked in the city's
@@ -348,7 +463,7 @@
   lit.length=0;
   if(W.sceneId!=='city')return;
   g.save();
-  paving(w,level);
+  paving(w,level);landmarks(w,s);
   const [u,v]=P(16.5,13.5);
   if(u>-210*zoom&&u<width+210*zoom&&v>-110*zoom&&v<height+110*zoom){
    g.globalAlpha=.87-.35*w.snow;
@@ -380,6 +495,11 @@
    }else if(o.kind==='building'){
     glow(x,y+o.h*21*zoom,(o.w+o.h)*54*zoom,130*zoom,'#261639',.34);
    }else if(level&&count++<(width<600?5:12)){
+    if(!o.backgroundVisual){
+     const r=zoom*(o.decorWidth||130);
+     draw(stamp('turf0',168,168,c=>carpet(c,0)),x,y,r*1.24,r*.61);
+     glow(x,y,111*zoom,47*zoom,'#33233c',.6);
+    }
     const drift=still?0:sin(t*.0014+o.x)*5*w.wind;
     glow(x+(s.shadowX*100+drift)*zoom,y+s.shadowY*54*zoom,286*zoom,117*zoom,'#261639',s.shadowStrength*1.45);
    }
@@ -467,7 +587,7 @@
   }
   // A small pool around the player preserves the silhouette under night grading.
   const [px,py]=P(p.x,p.y,43);
-  glow(px,py,134*zoom,185*zoom,'#ffd2a0',s.lamps*(.15+.08*rain));
+  glow(px,py,134*zoom,185*zoom,'#ffd2a0',s.lamps*(.20+.08*rain));
   if(level&&!still&&clear>.2){
    const count=level===2&&width>=600?22:9;
    for(let i=0;i<count;i++){
@@ -671,6 +791,10 @@
   contact.character=character;contact.x=p.x;contact.y=p.y;contact.half=half;
  }
  let contactTime=0;
+ function contactShade(x,y){
+  glow(x,y+zoom,48*zoom,19*zoom,'#20172e',.66);
+  glow(x,y,25*zoom,8*zoom,'#1e1427',.81);
+ }
  function footfall(t,level,still,w){
   const scene=W.sceneId,animated=sampled;
   sampled=false;contactTime=t;
@@ -698,6 +822,40 @@
    }else for(let i=-1;i<=1;i++)oval(g,x+i*f*11*zoom,y-9*f*zoom,2*zoom,1.2*zoom,w.snow>.1?'#fffaff':'#efd5ad');
   }
   g.restore();
+ }
+ // Preserve just the already-drawn area around the player when a canopy or
+ // house crosses it. Never redraw the actor or read back individual pixels.
+ function overlap(dx,dy,w,h){
+  const nx=Math.abs(dx)/w,ny=(dy+35)/h;
+  const depth=Math.min(.56-nx,ny+.19,1.10-ny);
+  return unit(depth*6);
+ }
+ function opening(o,actor){
+  const tree=o.kind==='tree';
+  if(W.sceneId!=='city'||o.backgroundVisual||(!tree&&!(o.kind==='building'&&o.id?.startsWith('house'))))return;
+  const dx=48*(o.x-actor.x-o.y+actor.y),dy=24*(o.x-actor.x+o.y-actor.y);
+  const size=tree?(o.decorWidth||142)*1.28:(o.w+o.h)*48;
+  const strength=overlap(dx,dy,size,tree?size*1.34:size*.5+75);
+  if(!strength)return;
+  const [x,y]=P(actor.x,actor.y,39);
+  const m=g.getTransform(),rw=(tree?56:96)*zoom,rh=(tree?87:125)*zoom;
+  const brush=stamp('aperture',144,216,c=>{
+   c.scale(1,1.5);
+   const r=c.createRadialGradient(0,0,0,0,0,72);
+   r.addColorStop(0,'#fff');r.addColorStop(.5,'#fffffff9');
+   r.addColorStop(.75,'#ffffff64');r.addColorStop(1,'#ffffff00');
+   c.fillStyle=r;c.fillRect(-72,-72,144,144);
+  });
+  const patch=stamp('behind',144,216,()=>{});
+  const c=patch.getContext('2d');
+  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='copy';
+  c.drawImage(g.canvas,(x-rw)*m.a+m.e,(y-rh)*m.d+m.f,2*rw*m.a,2*rh*m.d,0,0,144,216);
+  c.globalCompositeOperation='destination-in';c.drawImage(brush,0,0);
+  return {patch,x,y,rw,rh,strength,opacity:tree?1:1-.24*strength};
+ }
+ function reveal(q){
+  g.save();g.globalAlpha=q.strength;
+  draw(q.patch,q.x,q.y,q.rw*2,q.rh*2);g.restore();
  }
  function field(c){
   const shade=c.createRadialGradient(0,0,48,0,0,181);
@@ -810,5 +968,5 @@
   }
   g.restore();
  }
- root.CityLivingWorld={swim,ducks,breeze,swallows,sky,lamp,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,sampleGait,footfall,finish};
+ root.CityLivingWorld={contactShade,overlap,opening,reveal,avenue,streetKey,swim,ducks,breeze,swallows,sky,lamp,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,sampleGait,footfall,finish};
 })(globalThis);
