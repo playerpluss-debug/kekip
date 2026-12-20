@@ -24,7 +24,7 @@ for(const k of kinds)for(const n of [2,4,8])test(k+' '+n+' seats, sequence, reco
  assert(!g.input(0,data).ok);t=3000;g.tick()
  for(const bad of [{score:1},{x:NaN},{keys:8},{id:'bad'},{seq:0}])assert(!g.input(0,{...data,...bad}).ok)
  assert(g.input(0,data).ok);assert(!g.input(0,data).ok)
- g.setOnline(0,false);assert(!g.input(0,data).ok);g.setOnline(0,true);assert(g.input(0,data).ok)
+ g.setOnline(0,false);assert(!g.input(0,data).ok);g.setOnline(0,true);assert(!g.input(0,data).ok)
  for(let j=2;j<=520&&!g.result();j++){
  for(let i=0;i<n;i++)g.input(i,{...data,seq:j,x:Math.sin(i+j*.1),z:Math.cos(j*.12-i),keys:j%2?7:0})
  t+=200;g.tick()
@@ -35,4 +35,40 @@ for(const k of kinds)for(const n of [2,4,8])test(k+' '+n+' seats, sequence, reco
  assert(finish(1,rows));const after=m.snapshot().economy
  assert(!finish(1,rows));assert.deepEqual(m.snapshot().economy,after)
  assert.equal(m.snapshot().lastMiniGame.kind,k);assert.deepEqual(g.result(),rows)
+})
+const {Server}=require('socket.io'),{io}=require('socket.io-client')
+const {attachBoardSync}=require('../arena-world-sync')
+test('websocket loop: ready, seats, reconnect, input, results and settlement for each hall',{timeout:35000},async()=>{
+ const server=new Server(0)
+ try{
+ for(const [i,k] of kinds.entries()){
+ let time=0
+ const n=[2,4,8][i%3],match=board(n),namespace='/test-'+k
+ const sync=attachBoardSync(server,{match,namespace,intervalMs:8,festivalEnabled:true,festivalOptions:{now:()=>time},gateNow:()=>time,miniGameOrder:[k],reflexAutoAdvance:true,requireMiniReady:true,resultHoldMs:100,authorize:s=>({slot:s.handshake.auth.i,id:'p'+s.handshake.auth.i})})
+ const connect=i=>io('http://127.0.0.1:'+server.httpServer.address().port+namespace,{transports:['websocket'],auth:{i},forceNew:true,reconnection:false})
+ const sockets=Array.from({length:n},(_,i)=>connect(i))
+ const wait=(s,pred)=>new Promise((resolve,reject)=>{const tm=setTimeout(()=>reject(Error(k+' '+String(pred))),2000);function on(st){if(pred(st)){clearTimeout(tm);s.off('board:state',on);resolve(st)}}s.on('board:state',on)})
+ try{
+ await Promise.all(sockets.map(s=>wait(s,v=>v.intro?.kind===k)))
+ const launch=wait(sockets[0],v=>v.intro?.launchAt===3000)
+ for(const s of sockets)assert((await s.timeout(1000).emitWithAck('board:mini-ready',{round:1,ready:true})).ok)
+ await launch;time=3000
+ const snap=await wait(sockets[0],v=>v[k]?.phase==='countdown');time=6100
+ const rounds=await Promise.all(sockets.map(s=>wait(s,v=>v[k]?.phase==='play')))
+ for(const [idx,v] of rounds.entries()){
+ assert.equal(v.you,idx);assert.equal(v[k].id,snap[k].id)
+ const data={id:v[k].id,x:.3,z:-.7,keys:1,seq:1},emit=d=>sockets[idx].timeout(1000).emitWithAck('board:'+k+'-input',d)
+ assert(!(await emit({...data,score:999})).ok);assert((await emit(data)).ok)
+ }
+ sockets[1].disconnect();await wait(sockets[0],v=>v[k]?.players[1].online===false)
+ sockets[1]=connect(1);const resumed=await wait(sockets[1],v=>v[k]?.players[1].online)
+ assert.equal(resumed[k].id,snap[k].id)
+ time=110000
+ const results=await Promise.all(sockets.map(s=>wait(s,v=>v[k]?.phase==='results')))
+ for(const v of results){assert.deepEqual(v[k].ranking,results[0][k].ranking);assert.equal(v[k].awards.length,n)}
+ time+=150;const settled=await wait(sockets[0],v=>v.round===2)
+ assert.equal(settled.lastMiniGame.kind,k);assert.equal(settled[k],null)
+ }finally{sockets.forEach(s=>s.disconnect());sync.close()}
+ }
+ }finally{await server.close()}
 })

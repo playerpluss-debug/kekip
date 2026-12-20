@@ -43,7 +43,7 @@ function create(k,{slots,id=crypto.randomUUID(),now=Date.now,random=Math.random}
  const tileSize=3,side=n>4?7:5;
  function crack(o,delay){if(o&&!o.breakAt){o.breakAt=t+delay;fx('crack',o)}}
  function cabins(){
- const a=live();round++;meta.alarm=t+3000+floor(random()*1800);next=meta.alarm+6800;
+ const a=live();round++;meta.alarm=t+3000+50*floor(random()*36);next=meta.alarm+6800;
  for(const o of all('door'))o.dead=true;
  const start=random(),fake=floor(random()*a.length);
  a.forEach((p,i)=>{p.lock=0;Object.assign(p,ring(i,a.length,2.4));add('door',ring(i+start,a.length,R-2),{fake:i===fake})})
@@ -58,7 +58,7 @@ function create(k,{slots,id=crypto.randomUUID(),now=Date.now,random=Math.random}
  switch(k){
  case 'convoy':
  for(let i=0;i<3;i++)add('truck',{x:truckX(i,0),z:0},{lane:i,w:2.25,b:8});
- P.forEach((p,i)=>{p.x=truckX(i%3,0);p.z=3-3*floor(i/3)});next=2300;break;
+ P.forEach((p,i)=>{p.x=truckX(i%3,0);p.z=2-2*floor(i/3)});next=2300;break;
  case 'fuse':grid();for(let i=0;i<4;i++)add(i%2?'boost':'gate',ring(i,4,R-1.5));bomb();break;
  case 'market':
  meta.list=[0,1,2,3].filter(i=>i!==floorSeed);
@@ -215,7 +215,7 @@ function create(k,{slots,id=crypto.randomUUID(),now=Date.now,random=Math.random}
  if(use(2,3300)&&target&&hit(target,p,-7,470))p.hold=target.slot;
  const b=all('truck').find(o=>inside(p,o,.08));
  if(!b&&!p.y)kill(p);
- if(b&&!p.y){p.vx+=.17*b.dx;p.vz+=.15*(b.speed-10)}
+ if(b&&!p.y){p.vx+=.055*b.dx;p.vz+=.045*(b.speed-10)}
  for(const o of O)if((o.type==='crate'||o.type==='arch')&&inside(p,o,.26)&&p.y<1.1)hit(p,{x:p.x,z:p.z-1},16)
  }else if(k==='polarity'){if(use(0,1700)){p.sign*=-1;fx('pulse',p)}if(hypot(p.x,p.z)>meta.radius)kill(p)}
  else if(k==='rubble'){
@@ -332,7 +332,7 @@ function create(k,{slots,id=crypto.randomUUID(),now=Date.now,random=Math.random}
  ranking=P.slice().sort(compare).map((p,i)=>({slot:p.slot,rank:i+1,score:p.score,stat:survival?(p.out?(p.out/1000).toFixed(1)+' sn':'Hayatta'):race?(p.score/100).toFixed(1)+' m':k==='jets'?p.score+' isabet':k==='den'&&!p.done?'Çıkamadı':p.score+' puan'}))
  }
  function tick(){
- if(ranking||now()<startsAt)return false;
+ if(ranking)return false;if(now()<startsAt){const changed=!cache||Math.ceil((startsAt-cache.serverTime)/1000)!==Math.ceil((startsAt-now())/1000);if(changed)cache=null;return changed;}
  const until=min(duration,now()-startsAt);phase='play';
  while(!ranking&&t+50<=until)step();
  rev++;cache=null;return true
@@ -342,13 +342,13 @@ function create(k,{slots,id=crypto.randomUUID(),now=Date.now,random=Math.random}
  if(!c||phase!=='play'||!by(slot).online||!r||r.id!==id||!Number.isSafeInteger(r.seq)||r.seq<=(c.seq||0)||!Number.isInteger(r.keys)||r.keys<0||r.keys>7||![r.x,r.z].every(x=>Number.isFinite(x)&&abs(x)<=1)||Object.keys(r).some(key=>!['id','seq','keys','x','z'].includes(key)))return {ok:false};
  const m=max(1,hypot(r.x,r.z));Object.assign(c,{seq:r.seq,x:r.x/m,z:r.z/m,edge:(c.edge||0)|(r.keys&~(c.keys||0)),keys:r.keys,until:t+350});return {ok:true}
  }
- const clearInput=slot=>{if(inputs.has(slot))inputs.set(slot,{})};
+ const clearInput=slot=>{if(inputs.has(slot))inputs.set(slot,{seq:inputs.get(slot).seq})};
  function setOnline(slot,value){const p=by(slot);if(p){p.online=value;if(!value)clearInput(slot);cache=null}}
  const result=()=>ranking?.map(o=>({...o}))??null;
  let cache;
  function snapshot(){
  if(cache)return cache;
- const players=P.map(({tie,effort,vx,vz,vy,mx,mz,alive,checkpoint,grace,fuse,...p})=>({...p,bomb:fuse?t+3000>=fuse?-1:Math.ceil((fuse-t)/1000):0}));
+ const players=P.map(({tie,effort,vx,vz,vy,mx,mz,alive,checkpoint,grace,fuse,...p})=>({...p,inputSeq:inputs.get(p.slot).seq||0,bomb:fuse?t+3000>=fuse?-1:Math.ceil((fuse-t)/1000):0}));
  cache=JSON.parse(JSON.stringify({id,kind:k,phase,startsAt,endsAt,serverTime:now(),revision:rev,t,players,objects:O,meta,events,ranking:result()},(_,v)=>typeof v==='number'&&!Number.isInteger(v)?Math.round(v*100)/100:v));return cache
  }
  return {tick,input,clearInput,setOnline,snapshot,result}

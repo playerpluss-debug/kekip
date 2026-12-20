@@ -98,7 +98,7 @@ export function createFestivalHall(T,k,{host,input,getPawn,getActor}){
  s=state;if(!s.connected||!s[k]){r=null;clear();host.hidden=true;return}
  const old=r;r=s[k];received=performance.now();host.hidden=false;
  if(!mix()){music=score(host);music.theme(info.at(-1))}
- own=r.players.find(p=>p.slot===s.you);me=r.players.find(p=>p.driver===s.you&&!p.out&&!p.done)||r.players.find(p=>!p.out&&!p.done)||own;
+ own=r.players.find(p=>p.slot===s.you);seq=max(seq,own.inputSeq);me=r.players.find(p=>p.driver===s.you&&!p.out&&!p.done)||r.players.find(p=>!p.out&&!p.done)||own;
  if(old?.phase!==r.phase){clear();if(r.phase==='play')sound('ice:push');if(r.phase==='results'&&music)sound(r.ranking[0].slot===own.slot?'board:gain':'color:miss')}
  for(const e of r.events)if(e.id>seen){seen=e.id;if(sounds[e.type])sound(sounds[e.type],k==='coop'?1.33:k==='den'?.74:1);if(['blast','hit'].includes(e.type)&&distance(me,e)<5)shake=.24}
  hud()
