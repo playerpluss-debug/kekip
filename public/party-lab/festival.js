@@ -373,6 +373,7 @@
           next = 2300;
           break;
         case 'fuse':
+          if (n > 2) P.forEach((p, i) => Object.assign(p, ring(i + 0.22, n, R * 0.32)));
           P.forEach((p) => (p.lives = n <= 3 ? 3 : n <= 5 ? 2 : 1));
           grid();
           for (let i = 0; i < 4; i++) add(i % 2 ? 'boost' : 'gate', ring(i, 4, R - 1.5));
@@ -476,7 +477,7 @@
           }
           break;
         case 'vault':
-          P.forEach((p) => (p.safe = 4500));
+          P.forEach((p, i) => Object.assign(p, ring(i + 0.22, n, R * 0.74), { safe: 4500 }));
           grid();
           for (let i = 0; i < 2; i++) add('cop', ring(i + 0.5, 2, R - 1));
           add('van', ring(0, 4, R - 1));
@@ -493,6 +494,7 @@
             );
           break;
         case 'den':
+          P.forEach((p, i) => Object.assign(p, ring(i + 0.22, n, R * 0.75)));
           grid();
           meta.wake = 0;
           add('beast', { x: 0, z: 0 }, { mode: 'sleep', h: 0 });
@@ -678,6 +680,11 @@
               progress = o.x * side;
             // Stop traffic at the approach, not on top of the crossing.
             const target = stop && progress < -R + o.w + 1.5 ? 0 : speed;
+            if (!target && abs(o.speed) > 1 && !o.braking) {
+              fx('brake', o);
+              o.braking = true;
+            }
+            if (target) o.braking = false;
             o.speed += clamp(target - o.speed, -0.5, 0.5);
             o.x += o.speed * 0.05;
             if (o.model === 4) o.z = -o.lane * 3 + 0.52 * sin(2 * s + o.id);
@@ -753,19 +760,23 @@
           break;
         }
         case 'stalls': {
+          if (t === meta.alarm - 1750 && round >= 3)
+            for (let j = 0; j < round - 2; j++)
+              add('soap', ring(j + round * 0.33, round - 2, R * 0.54), { expiry: meta.wave + 350 });
           if (t === meta.alarm) fx('alarm', P[0]);
           if (t === meta.wave - 450)
             for (const o of all('door'))
               if (o.slot != null) {
                 o.closed = true;
                 const p = by(o.slot);
+                if (!p.online) continue;
                 p.lock = true;
                 p.x = o.x;
                 p.z = o.z;
               }
           if (t === meta.wave) {
             for (const p of P) {
-              if (p.lock) {
+              if (p.lock && p.online) {
                 p.score += p.cell ? 4 : 2;
                 fx('bank', p);
               } else hit(p, { x: 0, z: 0 }, 8, 500);
@@ -778,7 +789,11 @@
         case 'jets': {
           const hoop = all('hoop')[0];
           if (t >= next) {
-            Object.assign(hoop, ring(random(), 1, R * 0.53));
+            for (let i = 0; i < 16; i++) {
+              Object.assign(hoop, ring(random(), 1, R * 0.53));
+              if (!near(hoop, all('tower'), 3.25) && !near(hoop, a, 2.8)) break;
+            }
+
             next = t + 11000;
             fx('alarm', hoop);
           }
@@ -798,6 +813,11 @@
           }
           meta.route = next - t <= 3000 && next < duration ? ring(round + 1, 4, R - 1) : null;
           if (next - t === 3000 && next < duration) fx('horn', v);
+          if (t >= next - 1800 && next < duration) {
+            const a = ((round + (t - next + 1800) / 1800) * PI) / 2;
+            v.x = sin(a) * (R - 1);
+            v.z = cos(a) * (R - 1);
+          }
           if (t >= next) {
             Object.assign(v, ring(++round, 4, R - 1));
             next = t + 15000;
@@ -822,7 +842,7 @@
           const cycle = floor(t / 10000),
             u = t % 10000;
           controls(cycle, t < 80000 && u >= 6200);
-          meta.link = [];
+
           if (t < 80000 && (u === 6200 || !u)) fx('alarm', P[0]);
           for (const o of all('bar')) o.x = sin(s * 1.7 + o.id) * (R - o.w);
           break;
@@ -831,7 +851,7 @@
           const o = all('beast')[0],
             q = near(o, a);
           if (!q) break;
-          meta.wake = clamp(meta.wake - (o.awake ? 0 : 0.055), 0, 100);
+          meta.wake = clamp(meta.wake - (o.awake || meta.wake >= 100 ? 0 : 0.055), 0, 100);
           if (!o.awake && t >= 10000 && (meta.wake >= 100 || t >= 76000)) {
             o.awake = t;
             meta.wake = 100;
@@ -867,6 +887,7 @@
             }
           } else {
             o.mode = meta.wake < 25 ? 'sleep' : meta.wake < 60 ? 'alert' : 'search';
+            if (o.mode !== 'sleep' && t % 5000 === 0) fx('growl', o);
             if (o.mode === 'search' && o.target) walk(o, o.target, 1.4);
           }
           o.h = Math.atan2(q.x - o.x, q.z - o.z);
@@ -916,13 +937,6 @@
         valid = c.until >= t && p.stun <= t && !p.lock;
       let x = valid ? c.x : 0,
         z = valid ? c.z : 0;
-      if (meta.link?.includes(p.slot) && valid) {
-        const b = inputs.get(meta.link.find((s) => s !== p.slot));
-        if (b.until >= t) {
-          x = 0.6 * x + 0.4 * b.x;
-          z = 0.6 * z + 0.4 * b.z;
-        }
-      }
       const use = (i, ms, held = false) => {
         if (!valid || !((held ? c.keys : c.edge) & (1 << i)) || p.cd[i] > t) return false;
         p.cd[i] = t + ms;
@@ -933,6 +947,10 @@
       if (k === 'convoy' && p.dropAt) {
         const truck = all('truck')[p.hook],
           age = t - p.dropAt;
+        if (age < 580) {
+          p.x = clamp(p.x, truck.x - truck.w - 0.33, truck.x + truck.w + 0.33);
+          p.z = clamp(p.z, truck.z - truck.b - 0.33, truck.z + truck.b + 0.33);
+        }
         if (age < 580 && valid && c.edge & 1) {
           recover(p, { x: truck.x, z: clamp(p.z, truck.z - truck.b + 0.6, truck.z + truck.b - 0.6) }, 1450);
           p.dropAt = 0;
@@ -963,6 +981,9 @@
         else if (hypot(x, z) > 0.4) noise(p, 0.41);
       }
       if (k === 'swap') speed = 4.85;
+      if (k === 'polarity' && p.anchor > t) {
+        x = z = p.mx = p.mz = 0;
+      }
       if (k === 'market' || k === 'fuse') {
         if (use(0, 3200)) p.boost = t + (k === 'market' ? 880 : 260);
         if (p.boost > t) speed = 12;
@@ -1056,7 +1077,9 @@
         const b = all('truck').find((o) => inside(p, o, 0.08));
         if (!b && !p.y && !p.dropAt) {
           p.dropAt = t;
-          p.hook = near(p, all('truck')).lane;
+          const edge = near(p, all('truck'));
+          p.hook = edge.lane;
+          p.h = Math.atan2(edge.x - p.x, edge.z - p.z);
           p.vx = p.vz = 0;
           fx('fall', p);
         }
@@ -1075,6 +1098,7 @@
         if (p.action === t + 330 && p.skill === 0) p.pulse = t + 800;
         if (use(1, 5500)) {
           p.anchor = t + 1550;
+          p.mx = p.mz = 0;
           p.vx = p.vz = 0;
           fx('pulse', p);
         }
@@ -1333,7 +1357,7 @@
               for (const door of all('door')) if (door.slot === q.slot) door.slot = null;
             }
           }
-          if (o && o.slot == null) o.slot = p.slot;
+          if (o && o.slot == null && p.online && p.lastMotion > t - 8000) o.slot = p.slot;
           break;
         }
         case 'jets': {
@@ -1364,7 +1388,18 @@
               else p.boost = t + 2200;
               pickup();
             }
-            if (take('tower', 1.48)) crash(p, p.hitUntil > t ? by(p.lastHit) : null);
+            const tower = take('tower', 1.72);
+            if (tower) {
+              const h = Math.atan2(p.x - tower.x, p.z - tower.z);
+              p.x = tower.x + sin(h) * 1.78;
+              p.z = tower.z + cos(h) * 1.78;
+              crash(p, p.hitUntil > t ? by(p.lastHit) : null);
+              if (!p.stun || p.stun <= t) {
+                p.h = h;
+                p.mx = sin(h) * 3;
+                p.mz = cos(h) * 3;
+              }
+            }
           }
           break;
         }
@@ -1504,11 +1539,9 @@
               : 'Hayatta'
             : race
               ? (p.score / 100).toFixed(1) + ' m'
-              : k === 'jets'
-                ? p.score + ' isabet'
-                : k === 'den' && !p.score
-                  ? 'Teslim yok'
-                  : p.score + ' puan',
+              : k === 'den' && !p.score
+                ? 'Teslim yok'
+                : p.score + ' puan',
         }));
     }
     function tick() {

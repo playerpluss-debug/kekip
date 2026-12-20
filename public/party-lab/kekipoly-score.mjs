@@ -1,5 +1,5 @@
-import {createAssetMixer,sceneAudio,scenePreload} from './kekipoly-audio-engine.mjs?v=festival19';
-export {sceneAudio} from './kekipoly-audio-engine.mjs?v=festival19';
+import {createAssetMixer,sceneAudio,scenePreload} from './kekipoly-audio-engine.mjs?v=studio2';
+export {sceneAudio} from './kekipoly-audio-engine.mjs?v=studio2';
 export function score(host=document.querySelector('.tools')){
  let kind=-1,region=3,quiet=false,paused=false,muted=false;const silent=()=>muted||quiet||paused||document.hidden;
  const values={music:.18,air:.20,fx:.65},key='kekipoly.mix.1';

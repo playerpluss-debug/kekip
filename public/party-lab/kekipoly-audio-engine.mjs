@@ -145,7 +145,24 @@ export function createAssetMixer({Context=globalThis.AudioContext||globalThis.we
   for(const job of queue.splice(0))job.resolve(null);
   cache.clear();ctx?.close().catch(()=>{});
  }
- return {unlock,play,preload,scene,stop,sync,dispose,
+ // Short procedural warnings use the same FX bus, owner stop and voice limit as assets.
+ function cue(owner,kind){
+  if(!ctx?.createOscillator||silent()||!levels.fx||ctx.state!=='running'||voices.size>=15)return false;
+  const at=ctx.currentTime,key=owner+'-'+kind;
+  if(at-(last.get(key)??-2)<.45)return false;
+  last.set(key,at);
+  const tones={horn:[[350,345,.26],[440,435,.27]],brake:[[970,240,.35],[1090,285,.31]],growl:[[108,44,.65],[90,52,.58]],roar:[[144,41,.84],[121,54,.76]]};
+  for(const [start,end,length] of tones[kind]||[]){
+   const node=ctx.createOscillator(),gain=ctx.createGain();
+   node.type=kind==='horn'?'triangle':'sawtooth';
+   node.frequency.setValueAtTime(start,at);node.frequency.exponentialRampToValueAtTime(end,at+length);
+   gain.gain.setValueAtTime(0,at);gain.gain.linearRampToValueAtTime(kind==='brake'?.018:.069,at+.035);gain.gain.exponentialRampToValueAtTime(.0001,at+length);
+   node.connect(gain);gain.connect(buses.fx);voices.set(node,{owner,channel:'fx'});node.onended=()=>voices.delete(node);
+   node.start(at);node.stop(at+length);
+  }
+  return true;
+ }
+ return {unlock,play,cue,preload,scene,stop,sync,dispose,
   setMuted(v){if(muted!==!!v){muted=!!v;sync()}},
   setLevel(k,v){if(k in levels&&Number.isFinite(v)&&levels[k]!==v){levels[k]=clamp(v,0,1);sync()}},levels};
 }
