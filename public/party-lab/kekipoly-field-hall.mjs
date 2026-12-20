@@ -1,4 +1,4 @@
-import {fieldArt,api} from './kekipoly-field-art.mjs';
+import {fieldArt,api} from './kekipoly-field-art.mjs?v=arc3';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {score} from './kekipoly-score.mjs?v=field1';
 const {piers,create}=api;

@@ -1,8 +1,9 @@
+import {inlay} from './arcade-art.mjs?v=arc3';
 import {arenaProps} from './crown-arena-props.mjs';
 import {hallAction} from './crown-hall-action.mjs?v=tide2';
 import {seatName} from './crown-names.mjs';
 import {landingTransition} from './crown-hall-transitions.mjs?v=1';
-import {decorate} from './kekipoly-stage.mjs?v=atelier2';
+import {decorate} from './kekipoly-stage.mjs?v=arc3';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createIceEffects} from './arena-world-ice-effects.mjs?v=77';
 import {createIceAudio} from './arena-world-ice-audio.mjs?v=assets2';
@@ -22,7 +23,7 @@ export function icePushCooldown(readyAt,serverTime){
 }
 export function createIceHall(T,{host,input,getPawn,getActor}){
  let animateSet;const scene=new T.Scene();scene.background=new T.Color('#102946');scene.fog=new T.FogExp2('#102946',.021);
- const camera=new T.PerspectiveCamera(43,1,.1,130),size=new T.Vector2(),rink=new T.Group();scene.add(rink);
+ const camera=new T.PerspectiveCamera(43,1,.1,130),size=new T.Vector2(),rink=new T.Group();scene.add(rink);const engraving=inlay(T,rink,'ice',16.7,16.7,0,.007,0);
  scene.add(new T.HemisphereLight(0xe5f7ff,0x28445c,2.15));const sun=new T.DirectionalLight(0xd9eeff,2.8);sun.position.set(-8,18,9);scene.add(sun);
  const geo=[],mats=[],R=8.4;
  const make=(g,c,opt={})=>{geo.push(g);const mat=new T.MeshStandardMaterial({color:c,roughness:.54,metalness:.10,...opt});mats.push(mat);return new T.Mesh(g,mat)};
@@ -147,5 +148,5 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'ice'))(performance.now());return scene
- },dispose(){props.dispose();restore();impactFx.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();effects.dispose();for(const b of architecture){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ },dispose(){engraving.dispose();props.dispose();restore();impactFx.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();effects.dispose();for(const b of architecture){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

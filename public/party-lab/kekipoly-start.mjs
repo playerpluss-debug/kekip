@@ -1,8 +1,8 @@
-import {games,festival} from './festival-index.mjs?v=studio2';
+import {games,festival} from './festival-index.mjs?v=arc3';
 for(const k of festival){
  const host=document.createElement('section');host.id=k+'-panel';host.hidden=true;host.setAttribute('aria-label',games[k][0]);document.body.append(host)
 }
-import {practiceGames} from './kekipoly-active-games.mjs?v=studio2';
+import {practiceGames} from './kekipoly-active-games.mjs?v=arc3';
 // A practice URL cannot join or mutate a multiplayer match.
 const query=new URLSearchParams(location.search);
 if(query.has('practice')&&!query.has('room')&&!query.has('sync')){
@@ -21,11 +21,11 @@ if(query.has('practice')&&!query.has('room')&&!query.has('sync')){
  }else{
   menu.className='kp-exit';link('‹ Antrenman','?practice');link('Tekrar','?practice='+kind);
   document.body.append(view,panel,message);message.className='kp-boot';message.textContent=names[kind]+' hazırlanıyor…';
-  try{const {train}=await import('./kekipoly-practice.mjs?v=studio2');await train(kind,view,panel);message.remove()}
+  try{const {train}=await import('./kekipoly-practice.mjs?v=arc3');await train(kind,view,panel);message.remove()}
   catch(e){console.error(e);message.textContent=/webgl/i.test(String(e))?'3D salon açılamadı. WebGL desteğini ve donanım hızlandırmasını kontrol et.':'Salon açılamadı. Tekrar dene.'}
  }
 }else{
- try{await import('./arena-world-preview.mjs?v=studio2');}
+ try{await import('./arena-world-preview.mjs?v=arc3');}
  catch(error){
   console.error(error);
   const status=document.getElementById('status')??document.body.appendChild(document.createElement('div'));

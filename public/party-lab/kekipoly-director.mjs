@@ -1,7 +1,7 @@
-import {games,festival} from './festival-index.mjs?v=studio2';
+import {games,festival} from './festival-index.mjs?v=arc3';
 import {openingShot} from './crown-opening-shot.mjs?v=1';
 import {createPodium,createFinalPodium} from './crown-podium.mjs?v=showtime1';
-import {score} from './kekipoly-score.mjs?v=studio2';
+import {score} from './kekipoly-score.mjs?v=arc3';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice','fishing','monster',...festival];
 import {palettes} from './kekipoly-stage.mjs?v=field1';
 

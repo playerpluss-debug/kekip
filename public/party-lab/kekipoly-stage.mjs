@@ -1,5 +1,6 @@
+import {auditorium} from './arcade-art.mjs?v=arc3';
 import {buildHallSet} from './crown-hall-sets.mjs';
-// All geometry is authored here. Hardware instancing keeps the scenery in a few draws.
+// The base set is procedural. Hardware instancing keeps the scenery in a few draws.
 export const palettes={
  reflex:['#171f30','#c7ab86','#ffe2ad'],color:['#18353e','#9ec7c2','#e2eae3'],
  length:['#16283a','#68cbff','#ffc879'],timing:['#251833','#f8c575','#fff2cf'],
@@ -247,13 +248,14 @@ export function decorate(T,scene,kind){
  if(marks.length)systems.push(batch(T,scene,new T.OctahedronGeometry(),marks,true));
  if(rings.length)systems.push(batch(T,scene,new T.TorusGeometry(1,.019,6,64),rings,true));
  const particles=profile.particles?sparks(T,scene,profile.particles,kind==='ice'?'#d1eeff':c):null;let last=null;
- const props=scene.children.slice(offset);
- animate.dispose=()=>{
+ const props=scene.children.slice(offset),details=auditorium(T,scene,kind);
+ animate.dispose=()=>{details.dispose();
   for(const o of props){o.removeFromParent();o.geometry?.dispose();o.material?.dispose();o.dispose?.()}
   props.length=0;scene.background=originalBackground;backdrop.dispose();
  };
  return animate;
  function animate(ms){
+  details.update(still||profile.staticCue?0:ms*.001);
   if(last!==null&&(still||profile.staticCue||ms-last<profile.interval))return;last=ms;
   // A still sample is identical regardless of the timestamp at first render.
   const t=still||profile.staticCue?0:ms*.001;light.intensity=profile.intensity*.72;

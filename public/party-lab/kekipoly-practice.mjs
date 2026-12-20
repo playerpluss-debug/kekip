@@ -1,6 +1,6 @@
-import {games} from './festival-index.mjs?v=studio2';
+import {games} from './festival-index.mjs?v=arc3';
 import * as T from 'three';
-import {isActiveGame} from './kekipoly-active-games.mjs?v=studio2';
+import {isActiveGame} from './kekipoly-active-games.mjs?v=arc3';
 import {frameBudget,adaptiveScale,qualityPixelCap,frameMonitor} from './crown-frame-budget.mjs?v=perf1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as engines from './kekipoly-practice-engines.mjs?v=midnight1';
@@ -49,7 +49,7 @@ function opponent(kind,game){
 }
 export async function train(kind,view,host){
  if(!isActiveGame(kind))throw Error('Mini oyun aktif değil');
- const module=games[kind]?await import("./festival-hall.mjs?v=studio2"):await import('./arena-world-'+kind+'.mjs?v=atelier2');
+ const module=games[kind]?await import("./festival-hall.mjs?v=arc3"):await import('./arena-world-'+kind+'.mjs?v=arc3');
  const create=games[kind]?(T,o)=>module.createFestivalHall(T,kind,o):module['create'+kind[0].toUpperCase()+kind.slice(1)+'Hall'];
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
  view.append(renderer.domElement);
@@ -94,7 +94,7 @@ export async function train(kind,view,host){
   const label=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));label.position.y=2.16;label.scale.set(1.6,.4,1);
   pawns[i].userData.label=label;pawns[i].add(label);labels.push(label);
  }
- const field=games[kind]?module.training(kind):['fishing','monster'].includes(kind)?(await import('./kekipoly-field-hall.mjs')).training(kind):null;
+ const field=games[kind]?module.training(kind):['fishing','monster'].includes(kind)?(await import('./kekipoly-field-hall.mjs?v=arc3')).training(kind):null;
  if(closed)return;
  const game=field?.game??engines[kind]({slots:[0,1]}),bot=field?.bot??opponent(kind,game);
  hall=create(T,{host,getPawn:i=>pawns[i],getActor:i=>actors[i],

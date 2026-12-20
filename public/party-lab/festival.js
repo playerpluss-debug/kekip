@@ -49,38 +49,34 @@
     highway: [
       'Trafik Terörü',
       100,
-      'Dört mahalleyi geç. Yaya düğmesi önündeki iki şeridi boşaltır. Kamyona atlayabilirsin.',
+      'Bitişe ilk ulaş. Lambanın yanında E ile öndeki iki şeride yeni araç girişini durdur.',
       'Atla',
       'İt',
-      'Yaya geçidi',
+      'Trafiği durdur',
       '#54e6a4',
       8,
     ],
     polarity: [
       'Manyetik Felaket',
-      85,
-      'Aynı kutup iter. Zıt kutup çeker. Enerji hücrelerini ortadaki reaktöre çek. Kenarda çapa kullan.',
-      'Kutup',
-      'Çapa',
+      80,
+      'Mıknatısa karşı koş. Zil çaldığında yıldızlı alandaysan +1. En çok puan kazanır.',
+      'Atıl',
       '#75dbff',
       7,
     ],
     stalls: [
       'Son Kabin',
-      84,
-      'Altı dalga. Pil al, alarmda kabine sığın. Kapı kapanana dek rakibi itebilirsin. Pil kurtarırsan puan iki kat.',
+      91,
+      'Yeşil kapıya en yakın oyuncu yeri kapar. Rakibini it. Son kalan kazanır.',
       'İt',
-      'Atıl',
-      '#f2a7ff',
+      '#46ffac',
       5,
     ],
     jets: [
       'Kontrolsüz Roketler',
-      90,
-      'Altın kapıdan geç, turbo ile çarp. Frenle dar dön. Rakip düşürmek +3.',
-      'Fren',
+      70,
+      'Yön ver, turbo ile rakibe çarp. Her turbo vuruşu +1. En çok puan kazanır.',
       'Turbo',
-      'Paraşüt',
       '#ff8564',
       8,
     ],
@@ -102,11 +98,10 @@
     ],
     den: [
       'Canavarı Uyandırma',
-      100,
-      'Mücevherleri girişteki arabaya taşı. Gürültü devi uyandırır. Kükrediğinde saldırıdan kaç!',
-      'Sessiz',
+      72,
+      'Kristalleri arabaya taşı. Bronz zeminde ve ejderhanın yanında sessiz yürü. En çok teslimat kazanır.',
+      'Sessiz yürü',
       'Taş at',
-      'Atla',
       '#8fffd2',
       12,
     ],
@@ -141,7 +136,7 @@
       survival = ['convoy', 'fuse', 'rubble'].includes(k),
       L = k === 'swap' ? 156 : 252;
     const startsAt = now() + 3000,
-      duration = games[k][1] * 1000,
+      duration = k === 'stalls' ? (n - 1) * 13000 : games[k][1] * 1000,
       endsAt = startsAt + duration,
       rand = (a) => a[floor(random() * a.length)],
       spot = (r = R - 2) => ring(random(), 1, r * Math.sqrt(random()));
@@ -275,23 +270,50 @@
       p.list = [0, 1, 2].map((j) => 2 * j + ((mask >> j) & 1));
     }
     function cabins() {
-      round++;
-      meta.round = round;
-      meta.alarm = t + 7600;
-      meta.wave = t + 12500;
-      next = t + 14000;
-      for (const o of O) if (['door', 'cell'].includes(o.type)) o.dead = true;
-      const start = random(),
-        count = max(3, n + 1),
-        open = shuffle(Array.from({ length: count }, (_, i) => i)).slice(0, n - 1);
-      for (let i = 0; i < count; i++)
-        add('door', ring(i + start, count, R - 2), { fake: !open.includes(i), close: meta.wave - 450 });
-      for (let i = 0; i < Math.ceil(n / 2); i++) add('cell', ring(i + start, Math.ceil(n / 2), 3.6));
-      for (const p of P) {
-        p.lock = false;
-        p.cell = false;
-        p.banked = false;
+      const a = live(),
+        count = a.length + 1;
+      meta.round = ++round;
+      meta.capacity = a.length - 1;
+      meta.alarm = t + 5400;
+      meta.wave = t + 11400;
+      next = t + 13000;
+      for (const o of all('door')) o.dead = true;
+      const angle = random();
+      for (let i = 0; i < count; i++) add('door', ring(i + angle, count, 6.6), { close: meta.wave });
+      shuffle(a).forEach((p, i) => {
+        Object.assign(p, ring(i + angle, a.length, 2.1), {
+          lock: false,
+          stun: t + 450,
+          vx: 0,
+          vz: 0,
+          mx: 0,
+          mz: 0,
+          safe: t + 1100,
+        });
+        p.cd[0] = 0;
+      });
+    }
+    function closeDoors(a) {
+      // Each occupied entrance has priority. Spare seats rescue the closest runner, so only one drops.
+      const doors = all('door').filter((o) => o.green),
+        waiting = new Set(a);
+      const pool = shuffle(a.slice()).flatMap((p) =>
+        doors.map((o) => ({ p, o, gap: d(p, o), available: p.online && p.lastMotion >= meta.alarm - 5400 })),
+      );
+      pool.sort((u, v) => Number(v.available) - Number(u.available) || u.gap - v.gap);
+      for (const { o, p } of pool) {
+        if (o.closed || !waiting.has(p)) continue;
+        waiting.delete(p);
+        o.closed = true;
+        o.slot = p.slot;
+        p.lock = true;
+        p.vx = p.vz = p.mx = p.mz = 0;
+        p.score++;
+        fx('bank', o);
       }
+      for (const p of waiting) kill(p);
+      fx('wave', { x: 0, z: 0 });
+      if (a.length === 2) meta.endAt = t + 1450;
     }
     function recover(p, pos, grace = 1800) {
       Object.assign(p, pos, { vx: 0, vz: 0, mx: 0, mz: 0, vy: 0, y: 0, safe: t + grace, stun: t + 200 });
@@ -453,28 +475,21 @@
           break;
         case 'polarity':
           meta.radius = R;
-          P.forEach((p, i) => Object.assign(p, ring(i + 0.5, n, R * 0.42)));
-          for (let i = 0; i < 4; i++) {
-            add('magnet', ring(i, 4, R + 1), { sign: i % 2 ? 1 : -1 });
-            add('iron', ring(i + 0.5, 4, R * 0.78), { vx: 0, vz: 0, sign: i % 2 ? -1 : 1 });
-          }
+          meta.pad = 3.7;
+          meta.zone = { x: 0, z: 0 };
+          P.forEach((p, i) => Object.assign(p, ring(i + 0.5, n, R * 0.46)));
+          for (let i = 0; i < 4; i++) add('magnet', ring(i, 4, R + 0.7), { sign: i % 2 ? 1 : -1 });
           break;
         case 'stalls':
           cabins();
-          for (let i = 0; i < 4; i++) add('soap', ring(i, 4, 5));
           break;
         case 'jets':
-          add('hoop', ring(random(), 1, R * 0.44));
           P.forEach((p, i) => {
-            Object.assign(p, ring(i + 0.21, n, R * 0.46));
+            Object.assign(p, ring(i + 0.21, n, R * 0.52));
             p.h = Math.atan2(-p.x, -p.z);
-            p.safe = 5200;
+            p.safe = 1250;
+            p.cd[0] = 1250;
           });
-          for (let i = 0; i < 5; i++) {
-            add('tower', ring(i, 5, R * 0.74));
-            add(i % 2 ? 'boost' : 'repair', ring(i + 0.4, 5, 5));
-            add('jet', ring(i + 0.6, 5, R * 0.85));
-          }
           break;
         case 'vault':
           P.forEach((p, i) => Object.assign(p, ring(i + 0.22, n, R * 0.74), { safe: 4500 }));
@@ -497,6 +512,9 @@
           P.forEach((p, i) => Object.assign(p, ring(i + 0.22, n, R * 0.75)));
           grid();
           meta.wake = 0;
+          for (let i = 0; i < 4; i++) add('chime', ring(i + 0.5, 4, 4.6), { w: 1.85, b: 1.85 });
+          for (let i = 0; i < n + 4; i++) add('loot', ring(i + 0.25, n + 4, 2.9), { at: 0 });
+
           add('beast', { x: 0, z: 0 }, { mode: 'sleep', h: 0 });
           add('exit', { x: 0, z: R - 1 });
           break;
@@ -679,7 +697,7 @@
             const side = Math.sign(o.v),
               progress = o.x * side;
             // Stop traffic at the approach, not on top of the crossing.
-            const target = stop && progress < -R + o.w + 1.5 ? 0 : speed;
+            const target = stop && (o.braking || progress < -R + o.w + 1.5) ? 0 : speed;
             if (!target && abs(o.speed) > 1 && !o.braking) {
               fx('brake', o);
               o.braking = true;
@@ -696,112 +714,51 @@
           break;
         }
         case 'polarity': {
-          const wave = 8500,
-            phase = t % wave,
-            active = floor(t / wave) % 4;
-          const iron = all('iron'),
+          const phase = t % 8000,
+            cycle = floor(t / 8000),
             magnets = all('magnet');
-          if (t % wave === 5500) fx('alarm', magnets[active]);
-          magnets.forEach((o, i) => {
-            o.warn = i === active && phase >= 5500;
-            o.active = o.warn && phase >= 7200;
-          });
-          const strength = clamp((t - 4500) / 18000, 0, 1) * (0.6 + (0.4 * t) / duration);
-          for (const p of [...a, ...iron]) {
-            if (p.at > t || p.anchor > t || p.safe > t) continue;
-            let x = 0,
-              z = 0;
-            for (const o of [...a, ...iron, ...magnets])
-              if (o !== p && !(o.at > t) && !(o.type === 'magnet' && !o.active)) {
-                const r = max(0.85, d(p, o));
-                if (r > 9) continue;
-                const power =
-                  ((o.active ? 1.85 : o.pulse > t ? 2.1 : 0.62) * p.sign * o.sign) / (1 + r * r * 0.07) / r;
-                x += power * (p.x - o.x);
-                z += power * (p.z - o.z);
-                if (
-                  p.type &&
-                  o.slot != null &&
-                  o.online &&
-                  r < 5 &&
-                  o.lastMotion > t - 2500 &&
-                  (!p.closest || r < p.closest)
-                ) {
-                  p.closest = r;
-                  p.touched = o.slot;
-                  p.touch = t;
-                }
-              }
-            const speed = max(1, hypot(x, z) / 1.4);
-            p.vx = clamp(p.vx + (strength * x) / speed, -4.4, 4.4);
-            p.vz = clamp(p.vz + (strength * z) / speed, -4.4, 4.4);
-            if (p.type) {
-              p.closest = 0;
-              p.x += 0.05 * p.vx;
-              p.z += 0.05 * p.vz;
-              p.vx *= 0.88;
-              p.vz *= 0.88;
-              const radius = hypot(p.x, p.z);
-              if (radius < 2.05 || radius > R) {
-                if (radius < 2.05 && p.touch > t - 3200) {
-                  by(p.touched).score += 3;
-                  fx('bank', p);
-                }
-                Object.assign(p, ring(random(), 1, R * 0.69), {
-                  vx: 0,
-                  vz: 0,
-                  at: t + 1400,
-                  touched: null,
-                  touch: -9999,
-                });
-              }
+          if (phase === 50) {
+            meta.pole = meta.pole == null ? floor(random() * 4) : (meta.pole + 1 + floor(random() * 3)) % 4;
+            meta.zone = ring(meta.pole + 2, 4, cycle ? R * 0.31 : 0);
+            meta.pad = 3.8 - 0.11 * cycle;
+            meta.bell = t + 7150;
+            meta.pull = t + (cycle ? 3150 : 4500);
+          }
+          const pole = magnets[meta.pole];
+          pole.warn = phase >= 1350 && phase < 7200;
+          pole.active = t >= meta.pull && phase < 7200;
+          if (phase === 1350) fx('alarm', pole);
+          if (pole.active)
+            for (const p of a) {
+              const f = (0.6 + 0.048 * cycle) / max(1, d(p, pole));
+              p.vx += (pole.x - p.x) * f;
+              p.vz += (pole.z - p.z) * f;
             }
+          if (phase === 7200) {
+            fx('wave', meta.zone);
+            for (const p of a)
+              if (p.online && p.lastMotion > t - 7500 && d(p, meta.zone) <= meta.pad) {
+                p.score++;
+                fx('bank', p);
+              }
           }
           break;
         }
         case 'stalls': {
-          if (t === meta.alarm - 1750 && round >= 3)
-            for (let j = 0; j < round - 2; j++)
-              add('soap', ring(j + round * 0.33, round - 2, R * 0.54), { expiry: meta.wave + 350 });
-          if (t === meta.alarm) fx('alarm', P[0]);
-          if (t === meta.wave - 450)
-            for (const o of all('door'))
-              if (o.slot != null) {
-                o.closed = true;
-                const p = by(o.slot);
-                if (!p.online) continue;
-                p.lock = true;
-                p.x = o.x;
-                p.z = o.z;
-              }
-          if (t === meta.wave) {
-            for (const p of P) {
-              if (p.lock && p.online) {
-                p.score += p.cell ? 4 : 2;
-                fx('bank', p);
-              } else hit(p, { x: 0, z: 0 }, 8, 500);
-            }
-            fx('wave', { x: 0, z: 0 });
+          if (t >= next && a.length > 1) cabins();
+          if (t === meta.alarm) {
+            const doors = shuffle(all('door'));
+            doors.forEach((o, i) => {
+              o.green = i < meta.capacity;
+              o.fake = !o.green;
+            });
+            fx('alarm', doors[0]);
           }
-          if (t >= next && t < duration) cabins();
+          if (t === meta.wave) closeDoors(a);
           break;
         }
-        case 'jets': {
-          const hoop = all('hoop')[0];
-          if (t >= next) {
-            for (let i = 0; i < 16; i++) {
-              Object.assign(hoop, ring(random(), 1, R * 0.53));
-              if (!near(hoop, all('tower'), 3.25) && !near(hoop, a, 2.8)) break;
-            }
-
-            next = t + 11000;
-            fx('alarm', hoop);
-          }
-          all('tower').forEach((o, i) => {
-            if (i % 2) o.x = sin(0.4 * s + i) * R * 0.57;
-          });
+        case 'jets':
           break;
-        }
         case 'vault': {
           const v = all('van')[0],
             beam = all('laser')[0];
@@ -851,15 +808,17 @@
           const o = all('beast')[0],
             q = near(o, a);
           if (!q) break;
-          meta.wake = clamp(meta.wake - (o.awake || meta.wake >= 100 ? 0 : 0.055), 0, 100);
-          if (!o.awake && t >= 10000 && (meta.wake >= 100 || t >= 76000)) {
+          meta.wake = clamp(meta.wake - (o.awake || meta.wake >= 100 ? 0 : 0.045), 0, 100);
+          if (!o.awake && t >= 43500 && meta.wake >= 100) {
             o.awake = t;
+            meta.endAt = min(duration, t + 16500);
             meta.wake = 100;
             fx('roar', o);
             o.next = t + 3500;
           }
           if (o.awake) {
-            const target = o.priority > t ? o.target : q;
+            const target =
+              o.priority > t ? o.target : by(o.culprit)?.online && o.awake + 3500 > t ? by(o.culprit) : q;
             o.mode = t < o.awake + 1550 ? 'rise' : 'rage';
             if (t >= o.next) {
               o.impact = t + 1500;
@@ -899,38 +858,28 @@
         }
       }
       if (['den', 'vault'].includes(k) && all('loot').length < n * 2 + 6 && t % 350 === 0) {
-        const pos = spot(k === 'den' ? R - 1 : 4);
+        const pos = k === 'den' ? ring(random(), 1, 2 + random() * 2) : spot(4);
         if (!(k === 'den' && d(pos, all('exit')[0]) < 3) && !O.some((o) => o.w && inside(pos, o, 0.55)))
           add('loot', pos, { at: t });
       }
     }
     function noise(p, v) {
       const o = all('beast')[0];
-      p.noise = min(100, (p.noise || 0) + v);
-      if (o.awake) return;
-      meta.wake = min(100, meta.wake + (v * (1 + p.bag * 0.12) * (d(p, o) < 4 ? 1.3 : 0.78)) / n);
-      if (o.priority > t || p.noise < 38) return;
-      o.target = { x: p.x, z: p.z };
-      o.priority = t + 1100;
-      p.noise = 0;
-      fx('rustle', p);
-    }
-    function crash(p, q) {
-      if (p.safe > t) return;
-      if (--p.hp > 0) {
-        p.safe = t + 1200;
-        p.h += PI;
-        fx('hit', p);
-        return;
+      if (o.awake || p.quiet || !p.online) return;
+      const actual = min(v, p.allowance ?? 12);
+      if (actual <= 0) return;
+      p.allowance = (p.allowance ?? 12) - actual;
+      meta.wake = min(100, meta.wake + actual / n);
+      p.noise = min(100, (p.noise || 0) + actual * 3);
+      if (p.noise > 25 && !(p.rustle > t)) {
+        p.rustle = t + 1800;
+        fx('rustle', p);
+        o.culprit = p.slot;
+        if (!(o.priority > t)) {
+          o.target = { x: p.x, z: p.z };
+          o.priority = t + 900;
+        }
       }
-      if (q) q.score += 3;
-      p.hitUntil = 0;
-      fx('blast', p);
-      p.safe = t + 3200;
-      p.stun = t + 1200;
-      p.hp = 3;
-      p.chute = 0;
-      Object.assign(p, spot(3));
     }
     function move(p, a) {
       const c = inputs.get(p.driver),
@@ -960,6 +909,15 @@
         }
         return;
       }
+      if (k === 'stalls' && p.lock) {
+        const door = all('door').find((o) => o.slot === p.slot);
+        if (door) {
+          p.x += (door.x - p.x) * 0.26;
+          p.z += (door.z - p.z) * 0.26;
+          p.speed = 0;
+        }
+        return;
+      }
       const rivals = a.filter((q) => p !== q && !q.dropAt && !q.lock && q.level === p.level),
         target = near(p, rivals, 2.65);
       let speed =
@@ -976,56 +934,46 @@
                   : 5.45;
       if (k === 'vault') speed -= p.bag * 0.21;
       if (k === 'den') {
-        p.noise = max(0, (p.noise || 0) - 0.28);
-        if (valid && c.keys & 1) speed = 2.55;
-        else if (hypot(x, z) > 0.4) noise(p, 0.41);
+        p.noise = max(0, (p.noise || 0) - 0.22);
+        p.allowance = min(12, (p.allowance ?? 12) + 0.15);
+        p.quiet = !!(valid && c.keys & 1);
+        p.risk = !!all('chime').find((o) => inside(p, o)) || d(p, all('beast')[0]) < 4.25;
+        speed = (p.quiet ? 2.65 : 5.65) - p.bag * 0.15;
+        if (hypot(x, z) > 0.2 && p.risk) noise(p, 0.7 + 0.13 * p.bag);
       }
       if (k === 'swap') speed = 4.85;
-      if (k === 'polarity' && p.anchor > t) {
-        x = z = p.mx = p.mz = 0;
-      }
       if (k === 'market' || k === 'fuse') {
         if (use(0, 3200)) p.boost = t + (k === 'market' ? 880 : 260);
         if (p.boost > t) speed = 12;
       }
       if (valid && (x || z || c.keys)) p.lastMotion = t;
       if (k === 'jets') {
-        if (!p.chute && use(2, 6500)) {
-          p.chute = t + 2900;
-          add('jet', p, { expiry: t + 4500, at: t + 700 });
-        }
-        p.brake = !!(valid && c.keys & 1 && !p.chute);
-        if (!p.chute && use(1, 5400)) {
-          p.boost = t + 1180;
-          fx('jet', p);
-        }
-        if (x || z) {
+        if (valid && (x || z)) {
           const delta = Math.atan2(x, z) - p.h;
-          const cap = p.brake ? 0.27 : p.boost > t ? 0.11 : 0.165;
-          p.turn = (p.turn || 0) * 0.61 + clamp(Math.atan2(sin(delta), cos(delta)), -cap, cap) * 0.39;
+          p.turn = clamp(Math.atan2(sin(delta), cos(delta)), -0.48, 0.48);
           p.h += p.turn;
+        } else p.turn = 0;
+        if (use(0, 2950)) {
+          p.boost = t + 650;
+          fx('pulse', p);
         }
-        speed = p.stun > t ? 0 : p.chute ? 4 : p.brake ? 2.7 : p.boost > t ? 10 : 4.8 + (t / duration) * 1.6;
+        speed = p.stun > t ? 0 : p.boost > t ? 14 : valid && (x || z) ? 6 : 0;
         x = sin(p.h);
         z = cos(p.h);
       } else if (x || z) p.h = Math.atan2(x, z);
       const jump = k === 'den' ? 2 : 0;
-      if (['convoy', 'rubble', 'highway', 'swap', 'den'].includes(k) && !p.y && use(jump, 900)) {
+      if (['convoy', 'rubble', 'highway', 'swap'].includes(k) && !p.y && use(jump, 900)) {
         p.vy = 8;
-        if (k === 'den') noise(p, 52);
       }
       p.y = max(0, p.y + 0.05 * p.vy);
       p.vy = p.y ? p.vy - 1 : 0;
-      if (k === 'stalls' && use(1, 4100)) p.dash = t + 400;
-      if (p.dash > t) speed = 10;
-      const slide =
-        k === 'jets'
-          ? 0.72
-          : k === 'market'
-            ? 0.84
-            : k === 'stalls' && near(p, all('soap'), 1.9)
-              ? 0.96
-              : 0.32;
+      if (k === 'polarity' && use(0, 3100)) {
+        const h = x || z ? p.h : Math.atan2(meta.zone.x - p.x, meta.zone.z - p.z);
+        p.vx = sin(h) * 12;
+        p.vz = cos(h) * 12;
+        fx('pulse', p);
+      }
+      const slide = k === 'jets' ? 0.35 : k === 'market' ? 0.84 : 0.32;
       p.mx = (p.mx || 0) * slide + (1 - slide) * x * speed;
       p.mz = (p.mz || 0) * slide + (1 - slide) * z * speed;
       p.x += 0.05 * (p.mx + p.vx);
@@ -1090,38 +1038,24 @@
         for (const o of O)
           if ((o.type === 'crate' || o.type === 'arch') && inside(p, o, 0.26) && p.y < 1.1)
             hit(p, { x: p.x, z: p.z - 1 }, 16);
-      } else if (k === 'polarity') {
-        if (use(0, 1700)) {
-          p.sign *= -1;
-          fx('pulse', p);
-        }
-        if (p.action === t + 330 && p.skill === 0) p.pulse = t + 800;
-        if (use(1, 5500)) {
-          p.anchor = t + 1550;
-          p.mx = p.mz = 0;
-          p.vx = p.vz = 0;
-          fx('pulse', p);
-        }
-        if (p.anchor > t) {
-          p.vx = p.vz = 0;
-        }
-        const radius = hypot(p.x, p.z);
-        if (radius > R - 0.52) {
-          p.x *= (R - 0.52) / radius;
-          p.z *= (R - 0.52) / radius;
-          if (!p.edgeAt) {
-            p.edgeAt = t;
-            fx('alarm', p);
-          }
-          if (p.anchor > t || t - p.edgeAt > 1850) {
-            if (!(p.anchor > t)) {
-              p.score = max(0, p.score - 1);
+      } else if (k === 'polarity' || k === 'jets' || k === 'stalls') {
+        const limit = k === 'stalls' ? 7.35 : R - 0.65,
+          radius = hypot(p.x, p.z);
+        if (radius > limit) {
+          const h = Math.atan2(p.x, p.z);
+          p.x = limit * sin(h);
+          p.z = limit * cos(h);
+          if (k === 'jets') {
+            if (p.boost > t) {
+              p.boost = 0;
+              p.stun = t + 250;
               fx('hit', p);
             }
-            recover(p, { x: p.x * 0.58, z: p.z * 0.58 });
-            p.edgeAt = 0;
+            p.vx = -sin(h) * 5;
+            p.vz = -cos(h) * 5;
+            p.h = h + PI;
           }
-        } else if (radius < R - 1.3) p.edgeAt = 0;
+        }
       } else if (k === 'rubble') {
         if (use(1, 1750)) {
           p.swing = t;
@@ -1220,17 +1154,9 @@
           if (-p.z >= L) goal = true;
         }
       } else {
-        if (k === 'jets' && (abs(p.x) > R || abs(p.z) > R)) {
-          if (abs(p.x) > R) p.h = -p.h;
-          if (abs(p.z) > R) p.h = PI - p.h;
-        }
         p.x = clamp(p.x, -R, R);
         p.z = clamp(p.z, -R, R);
       }
-    }
-    function validQuiet(p) {
-      const c = inputs.get(p.slot);
-      return c.until >= t && c.keys & 1;
     }
     function interact(p, a) {
       const c = inputs.get(p.driver),
@@ -1330,77 +1256,13 @@
           break;
         }
         case 'stalls': {
-          if (t >= meta.wave - 450 || p.stun > t) break;
-          const cell = take('cell', 1.15);
-          if (cell && !p.cell) {
-            p.cell = true;
-            cell.dead = true;
-            pickup();
-          }
-          if (t < meta.alarm) break;
-          const o = near(
+          if (t >= meta.wave || p.lock) break;
+          const q = near(
             p,
-            all('door').filter((o) => !o.fake && !o.closed),
-            1.65,
+            a.filter((q) => q !== p && !q.lock),
+            2.48,
           );
-          if (use(0, 2600)) {
-            const q = near(
-              p,
-              a.filter((q) => p !== q),
-              2.3,
-            );
-            if (q && hit(q, p, 12, 340)) {
-              if (q.cell) {
-                q.cell = false;
-                add('cell', q);
-              }
-              for (const door of all('door')) if (door.slot === q.slot) door.slot = null;
-            }
-          }
-          if (o && o.slot == null && p.online && p.lastMotion > t - 8000) o.slot = p.slot;
-          break;
-        }
-        case 'jets': {
-          const hoop = take('hoop', 1.75);
-          if (hoop && !p.chute && p.stun <= t && p.online) {
-            p.score++;
-            hoop.at = t + 1100;
-            next = t;
-            fx('bank', p);
-          }
-          if (p.chute) {
-            const jet = take('jet', 1.55);
-            if (jet) {
-              jet.at = t + 3500;
-              p.chute = 0;
-              p.hp = 3;
-              pickup();
-            } else if (t >= p.chute) {
-              p.chute = 0;
-              p.hp = 1;
-              crash(p, p.hitUntil > t ? by(p.lastHit) : null);
-            }
-          } else {
-            const o = take('repair', 1.2) || take('boost', 1.2);
-            if (o) {
-              o.at = t + 5500;
-              if (o.type === 'repair') p.hp = min(3, p.hp + 1);
-              else p.boost = t + 2200;
-              pickup();
-            }
-            const tower = take('tower', 1.72);
-            if (tower) {
-              const h = Math.atan2(p.x - tower.x, p.z - tower.z);
-              p.x = tower.x + sin(h) * 1.78;
-              p.z = tower.z + cos(h) * 1.78;
-              crash(p, p.hitUntil > t ? by(p.lastHit) : null);
-              if (!p.stun || p.stun <= t) {
-                p.h = h;
-                p.mx = sin(h) * 3;
-                p.mz = cos(h) * 3;
-              }
-            }
-          }
+          if (q && use(0, 2450) && hit(q, p, 13, 340)) fx('pulse', p);
           break;
         }
         case 'den':
@@ -1411,15 +1273,15 @@
             o.dead = true;
             p.bag++;
             pickup();
-            if (den) noise(p, validQuiet(p) ? 4 : 12);
+            if (den) noise(p, 8);
           }
           if (den) {
-            if (use(1, 4000)) {
+            if (!(all('beast')[0].priority > t) && use(1, 6500)) {
               const b = all('beast')[0];
               b.target = { x: clamp(p.x + 8 * sin(p.h), -R, R), z: clamp(p.z + 8 * cos(p.h), -R, R) };
               b.priority = t + 2100;
               b.until = t + 3600;
-              fx('crack', b.target);
+              fx('crack', b.target, { fromX: p.x, fromZ: p.z });
             }
             if (p.bag && take('exit', 2)) {
               p.score += p.bag;
@@ -1455,8 +1317,31 @@
             q = a[j],
             r = d(p, q);
           if (p.dropAt || q.dropAt) continue;
+          if (k === 'jets' && r < 1.9) {
+            const hot = (u) => u.boost > t && u.online && u.stun <= t;
+            const strike = (u, v) =>
+              hot(u) && v.online && v.safe <= t && sin(u.h) * (v.x - u.x) + cos(u.h) * (v.z - u.z) > r * 0.27;
+            const left = strike(p, q),
+              right = strike(q, p);
+            if (left && right) {
+              p.boost = q.boost = 0;
+              hit(p, q, 10, 260);
+              hit(q, p, 10, 260);
+              fx('blast', p);
+            } else if (left || right) {
+              const u = left ? p : q,
+                v = left ? q : p;
+              if (hit(v, u, 19, 370)) {
+                u.score++;
+                u.boost = 0;
+                u.safe = t + 420;
+                fx('blast', v);
+                fx('bank', u);
+              }
+            }
+          }
           if (r > 1.38 || p.level !== q.level || p.lock || q.lock || abs(p.y - q.y) > 1) continue;
-          if (k === 'market' || k === 'jets') {
+          if (k === 'market') {
             const impact = (u, v) => (u.mx * (v.x - u.x) + u.mz * (v.z - u.z)) / max(0.01, r);
             const [u, v] = impact(p, q) > impact(q, p) ? [p, q] : [q, p];
             if (impact(u, v) > 3.2) {
@@ -1471,19 +1356,6 @@
                 );
                 for (const shelf of all('shelf')) repel(food, shelf);
               }
-              if (
-                k === 'jets' &&
-                !u.chute &&
-                !v.chute &&
-                u.stun <= t &&
-                v.safe <= t &&
-                u.online &&
-                u.lastMotion > t - 1800
-              ) {
-                v.lastHit = u.slot;
-                v.hitUntil = t + 2400;
-                crash(v, u);
-              }
             }
           }
           if (r < 0.88) {
@@ -1495,7 +1367,17 @@
             q.z -= cos(h) * m;
           }
         }
-      for (const o of all('door')) if (!o.closed && o.slot != null && d(by(o.slot), o) > 1.65) o.slot = null;
+      // A crowd can push the outer runner past the rim after movement is resolved.
+      if (['polarity', 'jets', 'stalls'].includes(k)) {
+        const limit = k === 'stalls' ? 7.35 : R - 0.65;
+        for (const p of a) {
+          const radius = hypot(p.x, p.z);
+          if (radius > limit) {
+            p.x *= limit / radius;
+            p.z *= limit / radius;
+          }
+        }
+      }
       for (const p of live()) interact(p, live());
       if (k === 'coop')
         for (const p of P) {
@@ -1520,7 +1402,7 @@
       const compare = (a, b) =>
         b.score - a.score ||
         (k === 'den' ? (a.done || Infinity) - (b.done || Infinity) : 0) ||
-        (k === 'jets' ? b.alive - a.alive : 0) ||
+        (k === 'stalls' ? (b.out || Infinity) - (a.out || Infinity) : 0) ||
         (k === 'rubble' ? a.level - b.level : 0) ||
         (k === 'coop' ? b.personal - a.personal : 0) ||
         (a.falls || a.burns || 0) - (b.falls || b.burns || 0) ||
@@ -1533,15 +1415,20 @@
           slot: p.slot,
           rank: i + 1,
           score: p.score,
-          stat: survival
-            ? p.out
-              ? (p.out / 1000).toFixed(1) + ' sn'
-              : 'Hayatta'
-            : race
-              ? (p.score / 100).toFixed(1) + ' m'
-              : k === 'den' && !p.score
-                ? 'Teslim yok'
-                : p.score + ' puan',
+          stat:
+            k === 'stalls'
+              ? p.out
+                ? p.score + ' tur'
+                : 'Son kalan'
+              : survival
+                ? p.out
+                  ? (p.out / 1000).toFixed(1) + ' sn'
+                  : 'Hayatta'
+                : race
+                  ? (p.score / 100).toFixed(1) + ' m'
+                  : k === 'den' && !p.score
+                    ? 'Teslim yok'
+                    : p.score + ' puan',
         }));
     }
     function tick() {
@@ -1615,7 +1502,7 @@
             kind: k,
             phase,
             startsAt,
-            endsAt,
+            endsAt: meta.endAt ? min(endsAt, startsAt + meta.endAt) : endsAt,
             serverTime: now(),
             revision: rev,
             t,

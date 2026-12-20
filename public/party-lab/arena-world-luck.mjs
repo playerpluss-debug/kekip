@@ -1,6 +1,6 @@
 import {hallAction} from './crown-hall-action.mjs?v=tide2';
 import {seatName} from './crown-names.mjs';
-import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=atelier2';
+import {decorate,sharpCanvas,sharpTexture} from './kekipoly-stage.mjs?v=arc3';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {fitPortraitFrame,measuredHallViewport} from './arena-world-hall-camera.mjs?v=atelier2';
 import {createLuckReactions,createLuckVisualClock} from './arena-world-luck-reactions.mjs?v=2';

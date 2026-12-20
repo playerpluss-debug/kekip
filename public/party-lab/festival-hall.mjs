@@ -1,7 +1,7 @@
-import { games, create, actions } from './festival-index.mjs?v=studio2';
-import { studio } from './festival-art.mjs?v=studio2';
+import { games, create, actions } from './festival-index.mjs?v=arc3';
+import { studio } from './festival-art.mjs?v=arc3';
 import { createHallAvatarFitting } from './arena-world-hall-avatar.mjs?v=starlight1';
-import { score } from './kekipoly-score.mjs?v=studio2';
+import { score } from './kekipoly-score.mjs?v=arc3';
 const { sin, cos, atan2, hypot, max, min, ceil, abs } = Math;
 const distance = (a, b) => hypot(a.x - b.x, a.z - b.z);
 export function training(k) {
@@ -43,10 +43,12 @@ export function training(k) {
           goal = find(p.bag > 4 ? 'van' : 'loot');
           break;
         case 'den':
-          goal = find(p.bag >= 3 ? 'exit' : 'loot');
+          goal = find(p.bag >= 2 ? 'exit' : 'loot');
+          keys = p.risk && r.meta.wake < 100 ? 1 : 0;
           break;
         case 'stalls':
-          goal = (!p.cell && t < r.meta.alarm && find('cell')) || find('door', (o) => !o.fake);
+          goal = find('door', (o) => o.green) || { x: 0, z: 0 };
+          keys = t > r.meta.alarm && distance(p, q) < 2.36 && seq % 2 ? 1 : 0;
           break;
         case 'fuse':
           if (!p.bomb) goal = { x: 7 * sin(t * 0.001), z: 7 * cos(t * 0.001) };
@@ -70,24 +72,16 @@ export function training(k) {
           break;
         }
 
-        case 'polarity': {
-          const core = find('iron');
-          keys = 0;
-          if (core) {
-            goal = { x: core.x * 0.58, z: core.z * 0.58 };
-            if (core.sign === p.sign) keys = 1;
-          }
+        case 'polarity':
+          goal = r.meta.zone;
+          keys = distance(goal, p) > 3 && seq % 2 ? 1 : 0;
           break;
-        }
-
         case 'rubble':
           goal = distance(p, q) < 3 ? { x: 0, z: 0 } : q;
           break;
         case 'jets':
-          if (!p.chute) {
-            goal = find('hoop');
-            keys = seq % 17 === 0 ? 2 : 0;
-          } else goal = find('jet');
+          goal = q;
+          keys = distance(p, q) < 7 && seq % 2 ? 1 : 0;
           break;
       }
       goal ??= q;
@@ -319,6 +313,21 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
   function hud() {
     const { t, meta } = r,
       sec = ceil((r.endsAt - r.startsAt - t) / 1000);
+    const signal = r.objects.find((o) => o.type === 'light' && distance(o, own) < 2.4),
+      stopped = meta.until > t;
+    const lightHint = stopped
+      ? 'İki şeritte giriş durdu · ' + ceil((meta.until - t) / 1000) + ' sn'
+      : own.cd[2] > t
+        ? 'Bekle ' + ceil((own.cd[2] - t) / 1000) + ' sn'
+        : signal
+          ? 'E · Trafiği durdur'
+          : 'Lambaya yaklaş';
+    if (k === 'highway') {
+      const b = buttons[2];
+      b.style.opacity = signal && !stopped && own.cd[2] <= t ? '1' : '.68';
+      b.style.borderColor = stopped ? '#ff665b' : signal ? '#56ffbf' : '';
+      b.title = lightHint;
+    }
     const hints = {
       convoy: own.dropAt
         ? t - own.dropAt < 580
@@ -345,28 +354,28 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
       coop:
         (meta.teams ? (own.side ? 'Mercan · ' : 'Mavi · ') : '') +
         (own.carry < 0 ? 'Patlayacak!' : own.carry ? 'Yıldızlı kümese dön' : 'Altın +3'),
-      highway: Math.round(-own.z) + ' / ' + meta.L + ' m' + (meta.until > t ? ' · Geçit açık' : ''),
-      polarity:
-        (own.sign > 0 ? '🔴 +' : '🔵 −') +
-        (own.edgeAt ? ' ÇAPA!' : own.anchor > t ? ' Sabit' : ' · Hücre → Merkez'),
+      highway: Math.round(-own.z) + ' m · ' + lightHint,
+      polarity: meta.zone
+        ? t >= meta.bell
+          ? 'Yeni dalga'
+          : (distance(own, meta.zone) <= meta.pad ? 'Yıldızdasın' : 'Yıldıza koş') +
+            ' · ' +
+            ceil((meta.bell - t) / 1000) +
+            ' sn'
+        : 'Yıldıza koş',
       stalls:
+        'Tur ' +
         meta.round +
-        '/6 · ' +
-        (own.lock
-          ? 'Güvendesin'
-          : t >= meta.wave
-            ? 'Dalga!'
-            : t < meta.alarm
-              ? own.cell
-                ? 'Pil ×2'
-                : 'Pil topla'
-              : r.objects.some((o) => o.type === 'door' && o.slot === own.slot)
-                ? 'Yerini koru'
-                : 'Yeşile gir') +
         ' · ' +
-        max(0, ceil(((t < meta.alarm ? meta.alarm : meta.wave) - t) / 1000)) +
-        ' sn',
-      jets: '♥'.repeat(own.hp) + (own.chute ? ' · Mavi roket bul' : own.brake ? ' · Fren' : ' · Altın kapı'),
+        (own.lock
+          ? 'Kurtuldun'
+          : t < meta.alarm
+            ? 'Kapılar ' + ceil((meta.alarm - t) / 1000) + ' sn sonra'
+            : r.objects.some((o) => o.green && distance(o, own) < 1.65)
+              ? 'Yerini koru!'
+              : 'Yeşile koş!') +
+        (t >= meta.alarm && t < meta.wave ? ' ' + ((meta.wave - t) / 1000).toFixed(1) : ''),
+      jets: own.boost > t ? 'TURBO!' : own.cd[0] > t ? 'Yön ver' : 'Turbo ile vur',
       vault:
         sec <= 17 && sec > 15
           ? 'Kasa patlıyor!'
@@ -381,7 +390,13 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
         Math.round(-own.z) +
         ' m',
       den:
-        own.bag + '/5 ◆ → Araba · ' + (meta.wake >= 100 ? 'Kaç!' : 'Uyanış %' + Math.round(meta.wake || 0)),
+        own.bag +
+        '/5 💎 → Araba · ' +
+        (meta.wake >= 100
+          ? 'Kovalamaca!'
+          : (own.risk ? (own.quiet ? 'Sessiz · ' : 'Gürültü! · ') : '') +
+            'Uyanış %' +
+            Math.round(meta.wake || 0)),
     };
     header.firstChild.textContent = info[0] + ' · ' + sec + ' sn';
     header.lastChild.textContent = own.out
@@ -391,10 +406,10 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
       : own.done
         ? 'Kaçtın!'
         : hints[k];
-    stats.textContent = ['market', 'coop', 'jets', 'vault', 'den', 'stalls', 'polarity'].includes(k)
+    stats.textContent = ['market', 'coop', 'jets', 'vault', 'den', 'polarity'].includes(k)
       ? 'Sen ' + own.score + ' · Lider ' + max(...r.players.map((p) => p.score))
       : 'Kalan ' + r.players.filter((p) => !p.out && !p.done).length;
-    if (['market', 'coop', 'jets', 'vault', 'den', 'stalls', 'polarity'].includes(k))
+    if (['market', 'coop', 'jets', 'vault', 'den', 'polarity'].includes(k))
       header.lastChild.textContent += ' · ' + own.score + ' ★';
     buttons.forEach((b, i) => {
       b.firstChild.textContent = me.cd[i] > t ? ((me.cd[i] - t) / 1000).toFixed(1) : ['Boşluk', 'Q', 'E'][i];
@@ -425,33 +440,25 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
     }
     for (const o of r.objects)
       if (
-        [
-          'nest',
-          'exit',
-          'van',
-          'till',
-          'beast',
-          'door',
-          'magnet',
-          'gate',
-          'light',
-          'jet',
-          'hoop',
-          'cell',
-          'iron',
-        ].includes(o.type) &&
+        ['nest', 'exit', 'van', 'till', 'beast', 'door', 'magnet', 'gate', 'light', 'loot'].includes(
+          o.type,
+        ) &&
         !(o.at > t) &&
+        (o.type !== 'loot' || k === 'den') &&
         (o.type !== 'door' || t >= meta.alarm)
       )
         dot(
           o,
-          o.type === 'beast'
-            ? '#ff465d'
-            : !o.fake && (o.slot == null || o.slot === (o.type === 'nest' ? own.side : own.slot))
-              ? '#ffc436'
-              : '#a086ad',
+          o.type === 'loot'
+            ? '#53fffd'
+            : o.type === 'beast'
+              ? '#ff465d'
+              : !o.fake && (o.slot == null || o.slot === (o.type === 'nest' ? own.side : own.slot))
+                ? '#ffc436'
+                : '#a086ad',
           7,
         );
+    if (k === 'polarity' && meta.zone) dot(meta.zone, '#ffda43', 14);
     for (const p of r.players)
       if (!p.out && !p.done)
         dot(
@@ -500,6 +507,7 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
       if (carrier && Math.floor(old.t / period) !== Math.floor(r.t / period))
         sound('board:click', period === 250 ? 1.4 : 0.9);
     }
+    if (k === 'highway' && buttons[2]) buttons[2].setAttribute('aria-label', 'E · Trafiği durdur');
     for (const e of r.events)
       if (e.id > seen) {
         seen = e.id;
@@ -533,8 +541,7 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
         art.scene.add(pawn);
       }
       if (actor) fit.fit(p.slot, pawn, actor);
-      const alt =
-        p.y - (p.level || 0) * 4 + (p.ride ? 0.97 : 0) + (k === 'jets' ? (p.chute ? 1.6 : 0.65) : 0);
+      const alt = p.y - (p.level || 0) * 4 + (p.ride ? 0.97 : 0) + (k === 'jets' ? 0.83 : 0);
       let v = poses.get(p.slot);
       if (!v || distance(v, p) > 5) v = { ...p, alt };
       const q = {
@@ -631,7 +638,7 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
         if (actor?.reach?.(point, 1)) actor.root.getObjectByName('wrist_R')?.getWorldPosition(point);
         q.hand = point;
       }
-      if (k === 'jets' && actor?.root && !p.chute && !stun) {
+      if (k === 'jets' && actor?.root && !stun) {
         if (!seat) seats.set(actor, seatPose(actor));
         seats.get(actor).apply();
       } else seats.delete(actor);
@@ -648,7 +655,16 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
     camera.updateProjectionMatrix();
     const { R } = r.meta,
       wide = camera.aspect > 1.15,
-      framing = k === 'jets' ? 0.83 : k === 'fuse' ? 0.45 : r.players.length > 4 ? 0.62 : 0.7;
+      framing =
+        k === 'stalls' && wide
+          ? 0.13
+          : k === 'jets'
+            ? 0.83
+            : k === 'fuse'
+              ? 0.45
+              : r.players.length > 4
+                ? 0.62
+                : 0.7;
     const v = poses.get(me.slot) || me,
       base = -(me.level || 0) * 4;
     const portrait = camera.aspect < 0.78;
@@ -659,21 +675,24 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
     );
     look.lerp(target, first || reduced || look.distanceTo(target) > 9 ? 1 : 1 - Math.exp(-dt * 7));
     first = false;
-    const reach = portrait
-      ? 25
-      : race
-        ? 20
-        : k === 'convoy'
-          ? 20
-          : k === 'jets'
-            ? 25
-            : k === 'rubble' && wide
-              ? r.players.length > 4
-                ? 32
-                : 24
-              : wide
-                ? min(23, R * (k === 'polarity' ? 2.12 : 1.85))
-                : 24;
+    const reach =
+      k === 'stalls' && !portrait
+        ? 24
+        : portrait
+          ? 25
+          : race
+            ? 20
+            : k === 'convoy'
+              ? 20
+              : k === 'jets'
+                ? 25
+                : k === 'rubble' && wide
+                  ? r.players.length > 4
+                    ? 32
+                    : 24
+                  : wide
+                    ? min(23, R * (k === 'polarity' ? 2.12 : 1.85))
+                    : 24;
     const tilt =
       k === 'convoy'
         ? 0.7

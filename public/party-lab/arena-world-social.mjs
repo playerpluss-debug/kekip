@@ -1,4 +1,4 @@
-import {games,festival,current,actions} from './festival-index.mjs?v=studio2';
+import {games,festival,current,actions} from './festival-index.mjs?v=arc3';
 const RULES={
  ...Object.fromEntries(festival.map((k,i)=>[k,[games[k][0],games[k][2],['🚛','💣','🛒','⚒','🐓','🚦','🧲','🛟','🚀','💰','🎮','🐲'][i]]])),
  reflex:['Refleks','Gong yeşile dönünce vur. Erken vuruş ceza getirir.','⚡'],
