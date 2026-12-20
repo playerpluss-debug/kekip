@@ -72,7 +72,7 @@ export const FACE_SHOP_CATALOG = Object.freeze(
 );
 export function shopProducts(category, character) {
   if (category === 'new-collections') {
-    const ids = new Set([...Object.keys(season), 'meadow', 'harbor']);
+    const ids = new Set([...Object.keys(season), ...Object.keys(mantles), 'meadow', 'harbor']);
     return [
       ...COLLECTION_PREVIEWS.filter((p) => p.character === character && ids.has(p.collection)),
       ...SHOP_CATALOG.filter((p) => p.character === character && ids.has(p.collection)),
@@ -103,7 +103,8 @@ const art = {
   close: '<path d="m6 6 12 12M18 6 6 18"/>',
   coin: '<circle cx="12" cy="12" r="9"/><path d="m9 7 0 10m6-10-6 5 6 5"/>',
 };
-import { season } from './atelier-cuts.mjs';
+import { createCards,liveCard,cardDetail } from './nocturne-cards.mjs';
+import { season, mantles } from './atelier-cuts.mjs';
 import { neutral, trial } from './market-look.mjs';
 import { WARDROBE_SLOTS } from './avatar-premium-wardrobe.mjs?v=atelier2';
 import { canPreviewHeadwear } from './avatar-headwear-compatibility.mjs?v=9';
@@ -236,6 +237,7 @@ export function createKekipShopUI({
       ({ original, base, tries } = sessions.get(ch));
       version++;
       controller.abort();
+    cards.reset();
       controller = new AbortController();
       table?.dispose();
       table = null;
@@ -257,6 +259,7 @@ export function createKekipShopUI({
     };
     return b;
   }
+  const cards=createCards();
   function picture(p) {
     if (p.speech) {
       const c = node('canvas');
@@ -272,6 +275,11 @@ export function createKekipShopUI({
       wrap.replaceChildren();
       wrap.classList.add('loading');
       try {
+        if(liveCard(p)){
+          const src=await cards.get(p,wrap,controller.signal);
+          if(src){img.src=src;await img.decode();wrap.replaceChildren(img)}
+          return;
+        }
         const pack = await images(p.home ? 'home' : p.character);
         if (!pack[p.id]) throw Error();
         img.src = 'data:image/webp;base64,' + pack[p.id];
@@ -469,7 +477,7 @@ export function createKekipShopUI({
       return cat === 'all' ? home.catalog : home.catalog.filter((p) => p.category === cat || p.collection === cat);
     if(collection){
       const set=shopProducts('sets',ch).find(v=>v.collection===collection);
-      if(set)return [set,...fullSet(set)];
+      if(set)return [set,...fullSet(set),...SHOP_CATALOG.filter(p=>mantles[p.collection]?.parent===collection)];
     }
     return shopProducts(cat, ch);
   }
@@ -645,7 +653,7 @@ export function createKekipShopUI({
     for (const item of products.slice(page * per, (page + 1) * per)) {
       const wrap = node('article'),
         card = button('', () => choose(item), 'product', item === p);
-      const theme = season[item.collection];
+      const theme = season[item.collection] || mantles[item.collection];
       if(item.set){
         wrap.className='ensemble';
         wrap.style.setProperty('--accent','#'+(theme?.palette.split(' ')[1]||'edcda1'));
@@ -713,12 +721,12 @@ export function createKekipShopUI({
         'small',
         '',
         p?.home
-          ? roomLabels[p.collection]
+          ? cardDetail(p) || roomLabels[p.collection] + ' · ' + p.category
           : p?.speech
             ? p.description
             : p?.set
               ? 'Parçaları Kombin bölümünde düzenle'
-              : (labels[p?.slot] || '360°') + ' · Sürükleyerek döndür',
+              : (p && cardDetail(p)) || (labels[p?.slot] || '360°') + ' · Sürükleyerek döndür',
       ),
     );
     const actions = $('.checkout');
@@ -776,6 +784,7 @@ export function createKekipShopUI({
     preview();
   }
   const roomLabels = {
+    ...Object.fromEntries(Object.entries(globalThis.AtelierHome.districts).map(([key,[label]])=>[key,label])),
     dune:'Kum Avlusu',fjord:'Fiyort',shell:'Sedef',lunar:'Ay Üssü',jazz:'Plak Odası',
     'lavender-life': 'Lavanta Yaşam',
     midnight: 'Gece Atlası',
@@ -857,6 +866,7 @@ export function createKekipShopUI({
     session++;
     version++;
     controller.abort();
+    cards.reset();
     table?.dispose();
     table = null;
     cancelAnimationFrame(frame);

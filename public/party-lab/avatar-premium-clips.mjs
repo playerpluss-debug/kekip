@@ -30,7 +30,24 @@ export function mountPremiumClip(T,model,ch,id){
   if(spec.pin){
    const enamel=mat(spec.color,.25,.24),gold=mat(0xffde9a,.72,.28);
    add(new T.CylinderGeometry(.005,.004,.012,10),gold,0,0,-.003).rotation.x=Math.PI/2;
-   switch(spec.shape){
+   if(spec.design!=null){
+     const n=spec.design, count=2+Math.floor(n/6), type=n%6;
+     const bead=(x,y,z,w,h,angle,material)=>{
+       const o=add(new T.SphereGeometry(1,10,7),material,x,y,z);
+       o.scale.set(w,h,.003);o.rotation.z=angle;
+     };
+     const rail=add(new T.TorusGeometry(.017,.0019,6,24,type<3?Math.PI:Math.PI*2),gold);
+     rail.rotation.z=type<3?-.28:0;
+     for(let i=0;i<count;i++){
+       const t=type<3?-.28+Math.PI*i/(count-1):2*Math.PI*i/count;
+       const x=.017*Math.cos(t),y=.017*Math.sin(t);
+       if(type===0||type===4) crystal(x,y,.004,type===4?.008:.006,enamel).rotation.z=t;
+       else bead(x,y,.005,type===2?.003:.005,type===5?.013:.009,t+(type===1?0:1.57),i%2?bright:enamel);
+     }
+     if(type<3)add(new T.BoxGeometry(.038,.004,.004),gold).rotation.z=-.28;
+     if(type===3||type===0)crystal(0,0,.006,.009,enamel);
+     else bead(0,0,.005,.007,.006,0,enamel);
+   }else switch(spec.shape){
     case 0:
      for(let i=0;i<6;i++){
       const a=i*Math.PI/3,o=add(new T.SphereGeometry(.01,12,8),enamel,.012*Math.sin(a),.012*Math.cos(a),.003);

@@ -1,3 +1,4 @@
+import {liveCard} from '../public/party-lab/nocturne-cards.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ const { createCityRooms } = require('../city-motion-core');
 const { CATALOG } = require('../home-furniture');
 const speech = require('../public/party-lab/city-speech');
 test('every collection survives wardrobe and remote room serialization without mutating trial inputs', () => {
-  assert.equal(Object.keys(season).length, 20);
+  assert.equal(Object.keys(season).length, 50);
   for (const [id, { character: ch }] of Object.entries(season)) {
     const room = createCityRooms({ roomFor: () => 1 });
     room.join('one', 'first', 'One', ch);
@@ -21,7 +22,7 @@ test('every collection survives wardrobe and remote room serialization without m
     const base = neutral(),
       look = trial(base, products);
     assert.deepEqual(base, neutral());
-    assert.equal(products.length, 5);
+    assert.equal(products.length, season[id].slots.length+1);
     assert.throws(() => wardrobe.cleanLook(ch, look, []));
     assert.deepEqual(
       wardrobe.cleanLook(
@@ -50,14 +51,14 @@ test('retired styles remain readable and all nineteen offers have distinct IDs',
   }
   for (const id of ids) assert.equal(speech.normalizeStyle(id), id);
 });
-test('each card has a generated WebP and no obsolete entries', () => {
+test('each static card has a generated WebP and no obsolete entries', () => {
   for (const key of ['home', 'gece', 'golge']) {
     const pack = JSON.parse(readFileSync(new URL('../public/party-lab/atelier-' + key + '.json', import.meta.url)));
     const catalog =
       key === 'home'
         ? CATALOG
         : [...SHOP_CATALOG, ...FACE_SHOP_CATALOG, ...COLLECTION_PREVIEWS].filter((p) => p.character === key);
-    assert.deepEqual(Object.keys(pack).sort(), catalog.map((p) => p.id).sort());
+    assert.deepEqual(Object.keys(pack).sort(), catalog.filter(p=>!liveCard(p)).map((p) => p.id).sort());
     for (const encoded of Object.values(pack)) {
       const data = Buffer.from(encoded, 'base64');
       assert.equal(data.toString('ascii', 8, 12), 'WEBP');
@@ -67,7 +68,7 @@ test('each card has a generated WebP and no obsolete entries', () => {
 });
 
 test('every shop set supplies hair and an accessory, and can be saved by its owner',()=>{
-  assert.equal(COLLECTION_PREVIEWS.length,28);
+  assert.equal(COLLECTION_PREVIEWS.length,58);
   for(const set of COLLECTION_PREVIEWS){
     const pieces=set.pieces.map(id=>SHOP_CATALOG.find(p=>p.id===id));
     const look=trial(neutral(),pieces);

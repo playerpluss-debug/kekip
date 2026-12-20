@@ -193,7 +193,12 @@ item('chair','Sandalye',-2.55,2.65,g=>{legs(g,.58,.58,.46,wood);box(g,.60,.14,.6
 item('rug','Başlangıç halısı',.35,.65,g=>{box(g,2.25,.025,1.62,0,.01,0,plum,.012);box(g,2.13,.027,1.5,0,.018,0,0xe8c7f4,.013);box(g,1.99,.03,1.36,0,.025,0,lavender,.014);for(const z of [-.59,.59])box(g,1.78,.008,.025,0,.046,z,0xf1d5f8,.004);for(const x of [-.88,.88])box(g,.025,.008,1.18,x,.046,0,0xf1d5f8,.004);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(g,.18,Math.cos(a)*.19,.046,Math.sin(a)*.19,cream,1,.045,1)}sphere(g,.11,0,.05,0,gold,1,.045,1)});
 item('shelf','Duvar rafı',-4.61,-1.55,g=>{box(g,.38,.09,1.3,0,2.05,0,wood);for(let i=0;i<3;i++)box(g,.19,.29,.12,0,2.24,-.4+i*.15,[plum,cream,lavender][i]);cylinder(g,.12,.09,.16,0,2.17,.39,cream);for(let i=0;i<5;i++){const a=i*1.25;sphere(g,.13,Math.cos(a)*.10,2.33, .39+Math.sin(a)*.10,0x79a45e,.7,1.4,.75)}});
 // Collection entries are independent, initially unowned furniture objects.
-function premium(id,name,category,build,collection='lavender-life'){const g=item(id,name,0,0,build);g.userData.collection=collection;g.userData.category=category;g.userData.owned=false;g.visible=false;return g}
+const pendingModels=new WeakMap();
+function materialize(g){
+ const build=pendingModels.get(g);
+ if(build){build(g);pendingModels.delete(g)}
+}
+function premium(id,name,category,build,collection='lavender-life'){const lazy=!!globalThis.AtelierHome.models[id];const g=item(id,name,0,0,lazy?()=>{}:build);if(lazy)pendingModels.set(g,build);g.userData.collection=collection;g.userData.category=category;g.userData.owned=false;g.visible=false;return g}
 function petal(g,x,y,z,r,c){for(let i=0;i<5;i++){const a=i*Math.PI*2/5;sphere(g,r*.44,x+Math.cos(a)*r*.55,y,z+Math.sin(a)*r*.55,c,1,.16,1)}sphere(g,r*.33,x,y+.012,z,gold,1,.22,1)}
 function upholstered(g,w,d,h,y,z,c){return box(g,w,h,d,0,y,z,c,Math.min(.14,h*.48))}
 premium('lav-sofa','Lavanta ikili koltuk','Oturma',g=>{
@@ -365,7 +370,7 @@ function overlaps(a,b,margin=.025){return a.minX<b.maxX-margin&&a.maxX>b.minX+ma
 function allowed(a,others){return a.minX>=-4.76&&a.maxX<=4.90&&a.minZ>=-3.76&&a.maxZ<=3.92&&!overlaps(a,{minX:1.18,maxX:3.02,minZ:3.12,maxZ:4.25},0)&&!others.some(b=>overlaps(a,b))}
 function bounds(g){g.updateWorldMatrix(true,true);const b=new T.Box3().setFromObject(g);return {minX:b.min.x,maxX:b.max.x,minZ:b.min.z,maxZ:b.max.z}}
 function snapshot(){return items.map(g=>({id:g.name,x:g.position.x,z:g.position.z,turn:Math.round(g.rotation.y/(Math.PI/2)),stored:!g.visible,owned:g.userData.owned!==false}))}
-function apply(rows){for(const r of rows){const g=byId.get(r.id);g.position.x=r.x;g.position.z=r.z;g.rotation.y=r.turn*Math.PI/2;g.userData.owned=r.owned;g.visible=r.owned&&!r.stored;g.updateWorldMatrix(true,true)}}
+function apply(rows){for(const r of rows){const g=byId.get(r.id);g.position.x=r.x;g.position.z=r.z;g.rotation.y=r.turn*Math.PI/2;g.userData.owned=r.owned;g.visible=r.owned&&!r.stored;if(g.visible)materialize(g);g.updateWorldMatrix(true,true)}}
 function valid(g){if(!g.visible||fixed.has(g.name))return true;return allowed(bounds(g),isRug(g)?[]:items.filter(o=>o!==g&&o.visible&&!isRug(o)&&!fixed.has(o.name)).map(bounds))}
 function migrateRows(rows){if(!Array.isArray(rows))return null;const map=new Map(rows.map(r=>[r?.id,r]));if(map.size!==rows.length||rows.some(r=>!byId.has(r?.id)))return null;return initial.map(a=>{const r=map.get(a.id);return r?{...r,owned:typeof r.owned==='boolean'?r.owned:a.owned}: {...a}})}
 function safeRows(rows){return Array.isArray(rows)&&rows.length===initial.length&&new Set(rows.map(r=>r?.id)).size===initial.length&&rows.every(r=>r&&byId.has(r.id)&&Number.isFinite(r.x)&&Number.isFinite(r.z)&&Math.abs(r.x)<=5&&Math.abs(r.z)<=4&&Number.isInteger(r.turn)&&Math.abs(r.turn)<=4&&typeof r.stored==='boolean'&&typeof r.owned==='boolean'&&(r.owned||r.stored)&&(byId.get(r.id).userData.collection||r.owned)&&(!fixed.has(r.id)||initial.some(a=>a.id===r.id&&a.x===r.x&&a.z===r.z&&a.turn===r.turn&&!r.stored)))}
@@ -477,6 +482,7 @@ let thumbObserver=null,thumbFrame=0,thumbQueue=[],detailItem=null;
 function collectionName(g){return themes[g.userData.collection]?.[0]||(g.userData.collection==='midnight'?'Gece Atlası':'Lavanta Yaşam')}
 function filterShopItems(catalog,{collection='all',category='all',ownership='all',search=''}={}){const q=search.trim().toLocaleLowerCase('tr-TR');return catalog.filter(g=>g.userData.collection&&(collection==='all'||g.userData.collection===collection)&&(category==='all'||g.userData.category===category)&&(ownership==='all'||(ownership==='owned'&&g.userData.owned)||(ownership==='new'&&!g.userData.owned))&&(!q||[g.userData.name,g.userData.category,collectionName(g)].join(' ').toLocaleLowerCase('tr-TR').includes(q)))}
 function productImage(g){
+ materialize(g);
  if(!previewCache.has(g.name)){
   const previewScene=new T.Scene();previewScene.background=new T.Color(g.userData.collection==='midnight'?0x37354e:0x5c426c);
   previewScene.add(new T.HemisphereLight(0xffedff,0x78627e,2.0));const light=new T.DirectionalLight(0xffe3c2,2.6);light.position.set(3,5,4);previewScene.add(light);
@@ -508,7 +514,7 @@ function grant(g){if(ACCOUNT_MODE||!editing||g.userData.owned||!g.userData.colle
 function choose(g){selected=g?.visible?g:null;setPlacing(false);say(selected?selected.userData.name+(fixed.has(selected.name)?' · Duvara sabit':selected.userData.collection?(' · '+collectionName(selected)):' · Başlangıç eşyası'):'Bir mobilya seç.');refresh()}
 function commit(before,message){history.push(before);if(history.length>30)history.shift();const ok=persist();say(message+(ok?'':ACCOUNT_MODE?' · Otomatik kaydediliyor.':' · Tarayıcı kaydı kullanılamıyor.'));refresh()}
 function change(g,x,z,turn,sound="home.place"){if(!editing||!g?.visible||fixed.has(g.name))return false;const before=snapshot();g.position.x=x;g.position.z=z;g.rotation.y=(((turn%4)+4)%4)*Math.PI/2;if(!valid(g)){apply(before);say('Bu konum dolu, duvara veya girişe çok yakın.');globalThis.CityAudioEvent?.('ui.error');refresh();return false}commit(before,g.userData.name+' yerleştirildi.');globalThis.CityAudioEvent?.(sound);return true}
-function restore(g){if(!editing||g.visible||!g.userData.owned)return;const before=snapshot();g.visible=true;const candidates=[[g.position.x,g.position.z]];for(let z=-3.25;z<=3.25;z+=.5)for(let x=-4.25;x<=4.25;x+=.5)candidates.push([x,z]);for(const [x,z] of candidates){g.position.x=x;g.position.z=z;if(valid(g)){selected=g;setPlacing(false);commit(before,g.userData.name+' evine eklendi.');globalThis.CityAudioEvent?.('home.place');return}}apply(before);say('Bu eşya için boş alan bulunamadı.');refresh()}
+function restore(g){if(!editing||g.visible||!g.userData.owned)return;const before=snapshot();materialize(g);g.visible=true;const candidates=[[g.position.x,g.position.z]];for(let z=-3.25;z<=3.25;z+=.5)for(let x=-4.25;x<=4.25;x+=.5)candidates.push([x,z]);for(const [x,z] of candidates){g.position.x=x;g.position.z=z;if(valid(g)){selected=g;setPlacing(false);commit(before,g.userData.name+' evine eklendi.');globalThis.CityAudioEvent?.('home.place');return}}apply(before);say('Bu eşya için boş alan bulunamadı.');refresh()}
 $('toggleEdit').onclick=()=>{if(VISIT_MODE||(ACCOUNT_MODE&&(!accountHome||(HOUSE_ID!==null&&(accountHome.canEdit!==true||leasePanel?.locked())))))return;editing=!editing;editor.hidden=!editing;$('toggleEdit').setAttribute('aria-pressed',String(editing));$('toggleEdit').textContent=editing?'Düzenlemeyi bitir':'Evi düzenle';if(!editing)setPlacing(false);refresh()};
 select.onchange=()=>choose(byId.get(select.value));
 $('place').onclick=()=>{setPlacing(!placing);say(placing?'Hologramı hareket ettir; yeşil konumu onayla.':'Taşıma iptal edildi.')};

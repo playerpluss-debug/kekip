@@ -2,10 +2,10 @@
 import {COLLECTIONS,WARDROBE_SLOTS,optionsFor,emptyLook,validLook} from './avatar-premium-wardrobe.mjs?v=atelier2';
 import {NEW_COLLECTION_PRODUCTS} from './avatar-new-collection-catalog.mjs?v=1';
 import {HAIR_CATALOG} from './avatar-quaternius-hair.mjs?v=collection8';
-import {season} from './atelier-cuts.mjs';
+import {season,mantles} from './atelier-cuts.mjs';
 import {runway,priceList} from './runway.mjs';
 import {runwayCuts} from './runway-cuts.mjs';
-const names={...Object.fromEntries(Object.entries(season).map(([id,s])=>[id,s.names])),
+const names={...Object.fromEntries(Object.entries({...season,...mantles}).map(([id,s])=>[id,s.names])),
  meadow:{clip:runway.meadow.pin,top:'Adaçayı Reglan Sweatshirt',bottom:'Kıvrık Paça Denim Şort',shoes:'Nane Spor Ayakkabı'},
  harbor:{clip:runway.harbor.pin,top:'Kıyı Bloklu Oversize Tişört',bottom:'Rahat Kesim İndigo Kot',shoes:'Kiremit Süet Sneaker'},
  moonlight:{top:'Ay Işığı Tuniği',bottom:'Gece Moru Tayt',shoes:'Gümüş İşlemeli Bot',earrings:'Ay Kristali Küpe',clip:'Hilal Toka',hat:'Astral Hilal',glasses:'Lavanta Gözlük',skirt:'Ay Işığı Eteği',neck:'Kristal Kolye'},

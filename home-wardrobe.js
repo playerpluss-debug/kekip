@@ -13,7 +13,8 @@ const newSlots={eclipse:['top','bottom','shoes'],riviera:['top','bottom','shoes'
 for(const p of Object.values(require('./public/party-lab/runway'))){
  hairStyles[p.character].push(p.style);
  if(!collections[p.character].includes(p.collection))collections[p.character].push(p.collection);
- if(p.pin)newSlots[p.collection]=['top','bottom','shoes','clip'];
+ if(p.pin)newSlots[p.collection]=['top','bottom','shoes','clip',...(p.glasses?['glasses']:[])];
+ if(p.coat){collections[p.character].push(p.collection+'Mantle');newSlots[p.collection+'Mantle']=['top']}
 }
 const legacySlots=['av_top','av_bottom','av_shoes','av_ear','av_wrist','av_glasses','av_neck'];
 const fail=(message,status=400)=>{throw Object.assign(new Error(message),{status})};

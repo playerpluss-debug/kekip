@@ -62,6 +62,7 @@ export function mountWardrobeLook(T,model,ch,look,{headwear=null}={}){
    const extra=mountMoonlightExtras(T,model,{skirt:look.skirt==='moonlight',neck:look.neck==='moonlight'});controls.push(extra);
   }
   for(const [id,spec] of Object.entries(DRAFTS)){const slots=spec.slots.filter(slot=>look[slot]===id);if(slots.length)controls.push(mountCollectionDraft(T,model,ch,id,slots,{keepUnderlayer:look.bottom!=='none'&&look.bottom!==undefined}));}
+  if(WEEKEND[look.glasses])controls.push(mountPremiumGlasses(T,model,look.glasses));
   if(WEEKEND[look.clip])controls.push(mountPremiumClip(T,model,ch,look.clip));
   controls.push(mountEveryday(T,model,ch,look));
  }catch(error){dispose();throw error;}
