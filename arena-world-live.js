@@ -1,6 +1,6 @@
 'use strict';
 const {createArenaLobby}=require('./arena-world-lobby'),{createBoardMatch}=require('./arena-world-turns'),{attachBoardSync}=require('./arena-world-sync');
-const ORDER=Object.freeze(['color','luck','glass','balance','ice','fishing','monster']);
+const ORDER=Object.freeze(['color','luck','glass','balance','ice','fishing','monster',...Object.keys(require('./public/party-lab/festival').games)]);
 function schedule(rounds,rng=require('node:crypto').randomInt){
  const list=[];
  while(list.length<rounds){

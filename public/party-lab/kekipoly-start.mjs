@@ -1,4 +1,8 @@
-import {practiceGames} from './kekipoly-active-games.mjs?v=field1';
+import {games,festival} from './festival-index.mjs';
+for(const k of festival){
+ const host=document.createElement('section');host.id=k+'-panel';host.hidden=true;host.setAttribute('aria-label',games[k][0]);document.body.append(host)
+}
+import {practiceGames} from './kekipoly-active-games.mjs?v=festival19';
 // A practice URL cannot join or mutate a multiplayer match.
 const query=new URLSearchParams(location.search);
 if(query.has('practice')&&!query.has('room')&&!query.has('sync')){
@@ -11,17 +15,17 @@ if(query.has('practice')&&!query.has('room')&&!query.has('sync')){
  const view=document.getElementById('view'),panel=document.getElementById(kind+'-panel');
  document.body.replaceChildren(menu);
  if(!Object.hasOwn(names,kind)){
-  menu.className='kp-lessons';menu.append(message);message.textContent=kind?'Bu mini oyun artık aktif değil. Yedi oyundan birini seç.':'Antrenman · Botla oyna';
+  menu.className='kp-lessons';menu.style.alignContent='safe center';menu.style.padding='14px 0';menu.append(message);message.textContent=kind?'Bu mini oyun artık aktif değil. 19 oyundan birini seç.':'Antrenman · Botla oyna';
   for(const [k,title] of Object.entries(names))link(title,'?practice='+k);
   link('‹ Lobi','./arena-world-lobby.html');
  }else{
   menu.className='kp-exit';link('‹ Antrenman','?practice');link('Tekrar','?practice='+kind);
   document.body.append(view,panel,message);message.className='kp-boot';message.textContent=names[kind]+' hazırlanıyor…';
-  try{const {train}=await import('./kekipoly-practice.mjs?v=field1');await train(kind,view,panel);message.remove()}
+  try{const {train}=await import('./kekipoly-practice.mjs?v=festival19');await train(kind,view,panel);message.remove()}
   catch(e){console.error(e);message.textContent=/webgl/i.test(String(e))?'3D salon açılamadı. WebGL desteğini ve donanım hızlandırmasını kontrol et.':'Salon açılamadı. Tekrar dene.'}
  }
 }else{
- try{await import('./arena-world-preview.mjs?v=field1');}
+ try{await import('./arena-world-preview.mjs?v=festival19');}
  catch(error){
   console.error(error);
   const status=document.getElementById('status')??document.body.appendChild(document.createElement('div'));

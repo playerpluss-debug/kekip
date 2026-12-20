@@ -361,6 +361,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
   lastMiniGame={kind,round:completedRound,ranking:rows};return true;
  }
- return {ranked,completeFishing:(r,rows)=>completeField('fishing',r,rows),completeMonster:(r,rows)=>completeField('monster',r,rows),phaseInfo:()=>({phase,revision,round,players:seats.map(({slot,online})=>({slot,online}))}),beginClock,snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance,completeIce};
+ const festivalFinish=Object.fromEntries(Object.keys(require('./public/party-lab/festival').games).map(k=>['complete'+k[0].toUpperCase()+k.slice(1),(r,rows)=>completeField(k,r,rows)]));
+ return {...festivalFinish,ranked,completeFishing:(r,rows)=>completeField('fishing',r,rows),completeMonster:(r,rows)=>completeField('monster',r,rows),phaseInfo:()=>({phase,revision,round,players:seats.map(({slot,online})=>({slot,online}))}),beginClock,snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance,completeIce};
 }
 module.exports={createBoardMatch,VISUAL_TIMING,STOP_PRESENTATION};

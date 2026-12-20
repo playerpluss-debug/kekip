@@ -106,7 +106,7 @@ export function createAssetMixer({Context=globalThis.AudioContext||globalThis.we
    sync();return true;
   }catch{return false}
  }
- function play(id,{owner='board',channel='fx',rate=1,limit=0,volume=1,maxDelay=1200}={}){
+ function play(id,{owner='board',channel='fx',rate=1,limit=0,fadeOut=false,volume=1,maxDelay=1200}={}){
   // Long tracks may only play through syncBed, never as untracked effect voices.
   if(typeof id!=='string'||id.startsWith('music:'))return false;
   const asset=audioEvents[id];
@@ -127,7 +127,7 @@ export function createAssetMixer({Context=globalThis.AudioContext||globalThis.we
     node.onended=()=>{voices.delete(node);node.disconnect();gain.disconnect()};
     if(limit){
      const duration=Math.min(data.duration,limit);
-     if(catchSound&&gain.gain.linearRampToValueAtTime){
+     if((catchSound||fadeOut)&&gain.gain.linearRampToValueAtTime){
       const end=ctx.currentTime+duration/node.playbackRate.value;
       gain.gain.setValueAtTime(gain.gain.value,Math.max(ctx.currentTime,end-.045));
       gain.gain.linearRampToValueAtTime(0,end);

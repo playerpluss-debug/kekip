@@ -1,5 +1,6 @@
+import {games} from './festival-index.mjs';
 import * as T from 'three';
-import {isActiveGame} from './kekipoly-active-games.mjs?v=field1';
+import {isActiveGame} from './kekipoly-active-games.mjs?v=festival19';
 import {frameBudget,adaptiveScale,qualityPixelCap,frameMonitor} from './crown-frame-budget.mjs?v=perf1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import * as engines from './kekipoly-practice-engines.mjs?v=midnight1';
@@ -48,8 +49,8 @@ function opponent(kind,game){
 }
 export async function train(kind,view,host){
  if(!isActiveGame(kind))throw Error('Mini oyun aktif değil');
- const module=await import('./arena-world-'+kind+'.mjs?v=atelier2');
- const create=module['create'+kind[0].toUpperCase()+kind.slice(1)+'Hall'];
+ const module=games[kind]?await import("./festival-hall.mjs"):await import('./arena-world-'+kind+'.mjs?v=atelier2');
+ const create=games[kind]?(T,o)=>module.createFestivalHall(T,kind,o):module['create'+kind[0].toUpperCase()+kind.slice(1)+'Hall'];
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
  view.append(renderer.domElement);
  const actors=[],pawns=[],labels=[],players=[{slot:0,name:'Sen'},{slot:1,name:'Mira · Bot'}];
@@ -61,7 +62,7 @@ export async function train(kind,view,host){
  // permitted GPU frame, even if a previous frame is still waiting on a fence.
  let pendingResize=false;
  function resize(){
-  if(hall&&['fishing','monster'].includes(kind)){pendingResize=true;return}
+  if(hall&&(games[kind]||['fishing','monster'].includes(kind))){pendingResize=true;return}
   applySize()
  }
  function applySize(){
@@ -93,7 +94,7 @@ export async function train(kind,view,host){
   const label=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false}));label.position.y=2.16;label.scale.set(1.6,.4,1);
   pawns[i].userData.label=label;pawns[i].add(label);labels.push(label);
  }
- const field=['fishing','monster'].includes(kind)?(await import('./kekipoly-field-hall.mjs')).training(kind):null;
+ const field=games[kind]?module.training(kind):['fishing','monster'].includes(kind)?(await import('./kekipoly-field-hall.mjs')).training(kind):null;
  if(closed)return;
  const game=field?.game??engines[kind]({slots:[0,1]}),bot=field?.bot??opponent(kind,game);
  hall=create(T,{host,getPawn:i=>pawns[i],getActor:i=>actors[i],

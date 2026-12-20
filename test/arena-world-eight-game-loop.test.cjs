@@ -13,14 +13,14 @@ function mockNetwork(){
 }
 const wait=()=>new Promise(r=>setTimeout(r,7));
 async function until(fn,label,advance=()=>{}){for(let i=0;i<180;i++){if(fn())return;advance();await wait();}throw Error('Blocked: '+label);}
-for(const ORDER of [LEGACY,LIVE])for(const count of [2,3,4,6,8])test(count+' seats rotate '+ORDER.length+' real engines twice and settle each exactly once',async()=>{
+for(const ORDER of [LEGACY,LIVE])for(const count of [2,3,4,6,8])test(count+' seats rotate '+ORDER.length+' real engines and settle each exactly once',async()=>{
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');let now=1000;
- const seats=Array.from({length:count},(_,slot)=>({id:'player'+slot,slot}));const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,crownRace:ORDER===LIVE,maxRounds:ORDER===LIVE?15:16});
+ const seats=Array.from({length:count},(_,slot)=>({id:'player'+slot,slot}));const match=createBoardMatch({players:seats,nodes,now:()=>now,random:()=>1,economyEnabled:true,crownRace:ORDER===LIVE,maxRounds:ORDER===LIVE?20:16});
  const net=mockNetwork(),options={now:()=>now};
  const transport=attachBoardSync(net.io,{match,authorize:s=>s.handshake.auth.seat,intervalMs:2,resultHoldMs:7000,reflexAutoAdvance:true,miniGameOrder:ORDER,...Object.fromEntries(ORDER.flatMap(k=>[[k+'Enabled',true],[k+'Options',options]]))});
  try{
   const clients=await Promise.all(seats.map(p=>net.open(p)));const first=clients[0],seen=[];
-  for(let round=1;round<=(ORDER===LIVE?15:16);round++){
+  for(let round=1;round<=(ORDER===LIVE?20:16);round++){
    for(let i=0;i<count;i++){
     const before=match.snapshot(),slot=before.activeSlot;assert.equal(before.round,round);
     assert.equal((await clients[(slot+1)%count].request('board:roll',{matchId:before.id,turn:before.turn})).ok,false);
@@ -42,7 +42,7 @@ for(const ORDER of [LEGACY,LIVE])for(const count of [2,3,4,6,8])test(count+' sea
    const cash=after.economy.players.map(p=>p.cash);now+=10000;await wait();assert.deepEqual(match.snapshot().economy.players.map(p=>p.cash),cash);
    assert.ok(ORDER.every(k=>!first.state[k]));seen.push(kind);
   }
-  assert.deepEqual(seen,[...ORDER,...ORDER,...(ORDER===LIVE?[ORDER[0]]:[])]);assert.equal(match.snapshot().phase,'finished');assert.equal(match.snapshot().standings.length,count);
+  assert.deepEqual(seen,[...ORDER,...(ORDER===LIVE?[ORDER[0]]:ORDER)]);assert.equal(match.snapshot().phase,'finished');assert.equal(match.snapshot().standings.length,count);
  }finally{transport.close()}
 });
 
