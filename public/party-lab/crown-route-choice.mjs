@@ -24,7 +24,7 @@ export function routeForecast(s,f,path){
   const trap=!sprung&&e.traps?.find(t=>t.slot!==s.you&&t.node===node);
   if(trap&&!p?.protected&&damage<(p?.hp??100)){
    sprung=true;
-   if(trap.kind===8&&!shield)loss=Math.min(p.cash,14);
+   if(trap.kind===8&&!shield)loss=Math.min(p.cash,5);
    hurt(trap.kind===8?12:26);
   }
   from=node;
@@ -35,7 +35,7 @@ export function routeForecast(s,f,path){
  const lane=quest?.lanes.find(l=>l.steps.every((n,i)=>path[i]===n));
  const reward=!lethal&&lane&&!p.completed?.includes(f.node)?lane.reward:0;
  const gate=!lethal&&!p?.protected&&[5,13].includes(f.node)&&f.crossing?.to===path[0]&&p.gateRound!==s.round;
- return {damage,spent,sprung,loss,lethal,reward:reward+(gate?(e.players.some(q=>q.crowns>p.crowns)?9:5):0)};
+ return {damage,spent,sprung,loss,lethal,reward:reward+(gate?(e.players.some(q=>q.crowns>p.crowns)?4:2):0)};
 }
 export function forkCrownInfo(f,crowns,tiles){
  const targets=Array.isArray(crowns)?crowns:[];

@@ -9,7 +9,7 @@ let room=null,busy=false,connected=false,session=0,request=0,invite=normalizeInv
 if(/^[A-F0-9]{16}$/.test(invite))$('code').value=invite;
 let portraitTask=null,portraitManager=null,closed=false;function getPortrait(p,canvas){portraitTask??=import('./arena-world-lobby-portraits.mjs?v=aurora2').then(m=>{if(closed)throw Error('Kapalı');return portraitManager=m.createLobbyPortraits();});return portraitTask.then(m=>m.get(p,canvas));}const embedded=window.parent!==window;const seats=new Map();let seatRoom=null;if(embedded){document.body.classList.add('embedded-lobby');$('city-back').onclick=e=>{e.preventDefault();window.parent.postMessage({type:'kekipoly-close'},location.origin);};}
 const status=t=>$('status').textContent=t;
-const modeInfo={5:'5 tur · 60 KA başlangıç · 60 KA / taç',10:'10 tur · 50 KA başlangıç · 65 KA / taç',15:'15 tur · 50 KA başlangıç · 80 KA / taç'};
+const modeInfo=Object.fromEntries([10,15,20].map(n=>[n,n+' tur · 20 KA başlangıç · 60 KA / taç']));
 $('rounds').onchange=()=>{$('mode-info').textContent=modeInfo[$('rounds').value]};
 $('talk').onsubmit=e=>{
  e.preventDefault();const field=$('talk').querySelector('input'),text=field.value.trim();if(!text||!connected||!room)return;

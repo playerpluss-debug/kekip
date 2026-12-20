@@ -32,7 +32,7 @@ function hurt(p,seat,amount,round){
  if(p.shield){p.shield=false;return 'Kalkan saldırıyı durdurdu'}
  p.hp=Math.max(0,p.hp-amount);
  if(p.hp)return '−'+amount+' ♥';
- const loss=Math.min(15,Math.ceil(p.cash*.18));
+ const loss=Math.min(7,Math.ceil(p.cash*.14));
  p.cash-=loss;p.hp=100;p.protected=true;p.guardThrough=round+1;
  p.contract=null;p.ice=false;p.origin=null;seat.node=1;
  return 'Yeniden doğuş · −'+loss+' KA · Koruma';
@@ -45,6 +45,6 @@ function bonus(p,i,people,round){
  const card=i===0?[10,7,11,4,16,17][(round-1)%6]:behind?recovery:null;
  if(card!==null&&p.items.length<3)return {card};
  const heal=Math.min(100-p.hp,behind?Math.min(36,24+4*trailingBy):i===0?24:12);
- return heal?{heal}:{cash:behind?6:3};
+ return heal?{heal}:{cash:behind?3:1};
 }
 module.exports={extra,ranges,targets,hurt,bonus};
