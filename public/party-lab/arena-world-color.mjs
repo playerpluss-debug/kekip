@@ -1,6 +1,6 @@
 import {hallAction,reliefFaces} from './crown-hall-action.mjs?v=tide2';
 import {seatName} from './crown-names.mjs';
-import {decorate} from './kekipoly-stage.mjs?v=atelier2';
+import {decorate} from './kekipoly-stage.mjs?v=arc3';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createHallStyle} from './arena-world-hall-style.mjs?v=midnight1';
 import {createHallCamera} from './arena-world-hall-camera.mjs?v=atelier2';

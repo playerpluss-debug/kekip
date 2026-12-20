@@ -1,5 +1,6 @@
-import { workshop } from './festival-models.mjs';
-import { games } from './festival-index.mjs?v=studio2';
+import { gallery, inlay } from './arcade-art.mjs?v=arc3';
+import { workshop } from './festival-models.mjs?v=arc3';
+import { games } from './festival-index.mjs?v=arc3';
 const { sin, cos, PI, abs, max, min } = Math;
 const ink = 0x211d39,
   cream = 0xfff3dc,
@@ -68,9 +69,13 @@ export function studio(T, k) {
     gem = shape('stone', new T.IcosahedronGeometry(0.56), 500),
     spark = shape('spark', new T.OctahedronGeometry(0.57), 380, bright);
   const halo = (c, x, y, z, r) => ring(c, x, y, z, r, r, r, PI / 2);
-  const kit = workshop(T, k, { shape, box, light, orb, rod, cone, halo, ring, gem, spark }),
+  const stock = gallery(T, scene, k),
+    put = stock.place;
+  let floorArt = null;
+  const kit = workshop(T, k, { shape, box, light, orb, rod, cone, halo, ring, gem, spark, put }),
     { shadow } = kit;
   function tree(x, z, i) {
+    if (put('tree_oak', x, 0, z, 3.6 + sin(i), i)) return;
     rod(wood, x, 1, z, 0.42, 2);
     for (let j = 0; j < 3; j++)
       cone(
@@ -86,6 +91,19 @@ export function studio(T, k) {
       );
   }
   function building(x, z, h, i) {
+    if (
+      put(
+        'building_' + ['a', 'b', 'c'][i % 3],
+        x,
+        k === 'highway' ? -0.25 : -9.5,
+        z,
+        k === 'highway' ? 3.5 + (i % 6) : h,
+        0,
+        3.95,
+        3.09,
+      )
+    )
+      return;
     const c = [0x514977, 0x756ba2, 0x3d5576][i % 3];
     box(c, x, h / 2 - 10, z, 3.8, h, 3.8);
     box(ink, x, h - 10, z, 4, 0.25, 4);
@@ -104,7 +122,52 @@ export function studio(T, k) {
     const { R, L } = r.meta,
       race = k === 'highway' || k === 'swap',
       z0 = race ? -L / 2 : 0;
+    if (['polarity', 'jets', 'stalls', 'swap'].includes(k) && !floorArt) {
+      const w = k === 'stalls' ? 15.1 : k === 'swap' ? 2 * R : 2 * R - 0.45;
+      floorArt = inlay(T, scene, k, w, k === 'swap' ? L + 6 : w, 0, k === 'swap' ? 0.012 : 0.035, z0);
+    }
+    if (k === 'swap') {
+      floorArt.obj.material.map.wrapT = T.RepeatWrapping;
+      floorArt.obj.material.map.repeat.y = 9;
+      for (let j = 0; j < L; j += 12)
+        if (abs(-j - focus) < 22)
+          for (let s of [-1, 1]) {
+            put('machine_generator_large', s * (R + 1.15), -0.1, -j, 2, j);
+            put('monorail_train_cargo', s * (R + 3.38), 0.35, -j + sin(0.55 * t + j) * 3, 1.8, 0, 2, 4);
+          }
+    }
+    if (k === 'jets') {
+      rod(ink, 0, -0.52, 0, R * 2, 0.98);
+      halo(gold, 0, 0.09, 0, 2 * R - 1.3);
+      for (let i = 0; i < 16; i++) {
+        const a = (i * PI) / 8,
+          b = R + 0.89;
+        put(
+          i % 4 ? 'machine_generator_large' : 'satellite_dish_detailed',
+          sin(a) * b,
+          -1.46,
+          cos(a) * b,
+          2.18,
+          a + (i % 4 ? 0 : t * 0.44),
+          2.8,
+          2.44,
+        );
+      }
+      put('hangar_round_a', 0, -1, -R - 3, 4.9, 0, 11, 5);
+    }
+    if (k === 'rubble')
+      for (let a of [-1, 1]) {
+        put('truck_flat', a * (R + 0.55), -1.61, -4, 2.5, 0, 3.4, 6.9);
+        for (let i = -2; i <= 2; i++) put('construction_barrier', i * 3.1, -0.56, -R, 0.96, PI / 2, 1, 2.92);
+      }
     if (k === 'convoy') {
+      for (let j = 0; j < 9; j++)
+        for (let a of [-1, 1]) {
+          const z = ((j * 8 + t * 12) % 72) - 36;
+          put('construction_cone', a * 10.85, -3, z, 1.27);
+          put('cactus_tall', a * 13.43, -3, z + 1, 4.14, j);
+          put('construction_barrier', a * 12.28, -2.8, z + 2, 1.86, 0, 1.24, 4);
+        }
       road(0, 0, -3, 64, 27, t * 12);
       if (r.meta.tunnel) {
         for (let i = 0; i < 10; i++) {
@@ -138,6 +201,7 @@ export function studio(T, k) {
         orb(cream, x + 1, -4, z, 3, 2.4, 3);
       }
       for (const a of [-1, 1]) {
+        if (k === 'jets') continue;
         light(accent, a * R, 0, 0, 0.12, 0.14, R * 2);
         light(accent, 0, 0, a * R, R * 2, 0.14, 0.12);
       }
@@ -150,6 +214,20 @@ export function studio(T, k) {
       return;
     }
     if (k === 'polarity') {
+      const { zone, pad } = r.meta;
+      for (let i = 0; i < 8; i++) {
+        let a = (i * PI) / 4,
+          x = sin(a) * (R + 1.66),
+          z = cos(a) * (R + 1.66);
+        put('machine_generator_large', x, -1.2, z, 3.03, a, 3.6, 3.26);
+        if (i % 2) put('satellite_dish_detailed', x, 1.82, z, 2.08, a + t * 0.65);
+      }
+      rod(0x197e79, zone.x, 0.05, zone.z, pad * 2, 0.055);
+      halo(mint, zone.x, 0.113, zone.z, pad * 2);
+      for (let j = 0; j < 5; j++) {
+        const a = j * PI * 0.4;
+        light(gold, zone.x + sin(a) * 0.65, 0.104, zone.z + cos(a) * 0.65, 0.53, 0.06, 1.69, 0, a);
+      }
       const rad = r.meta.radius || R;
       rod(ink, 0, -0.64, 0, rad * 2, 1.2);
       rod(floor, 0, -0.1, 0, rad * 2, 0.18);
@@ -222,7 +300,43 @@ export function studio(T, k) {
         }
       }
     }
+    if (k === 'den') {
+      for (let i = -3; i <= 3; i++) {
+        put('column_large', i * 3.23, 0, -R - 0.14, 4 + sin(i), i);
+        put('fire_basket', i * 3.23, 4 + sin(i), -R, 1.2);
+      }
+      for (let a of [-1, 1]) {
+        put('altar_stone', a * 4, 0, R - 0.36, 1.2);
+        put('candle_multiple', a * 4, 1.19, R - 0.36, 0.91);
+        for (let i = -3; i <= 3; i++)
+          put('rock_crystals', a * (R - 0.21), 0.1, 3 * i, 1.41 + sin(i), i, 2, 2, 0x79baff);
+      }
+    }
+    if (k === 'fuse')
+      for (let a of [-1, 1]) {
+        put(
+          'ship_pirate_medium',
+          a * (R + 5.15),
+          -1.55 + 0.23 * sin(t),
+          -4,
+          8.45,
+          -a * 0.51,
+          6.2,
+          12.2,
+          0xffffff,
+          0.05 * sin(t),
+        );
+        put('palm_detailed_bend', a * (R + 0.7), -0.9, -R, 6.34, a);
+        put('cannon_mobile', a * (R - 0.45), 0, -R + 0.6, 1.45, -a * 0.82);
+      }
     if (k === 'vault') {
+      for (let a of [-1, 1]) {
+        for (let j = -2; j <= 2; j++) {
+          put('building_b', a * (R + 3.84), -0.55, 5 * j, 5.1 + j * 0.62, (-a * PI) / 2, 4.86, 4.85);
+          put('potted_plant', a * (R - 0.27), 0, 4 * j, 1.52);
+        }
+        put('desk', a * 7.35, 0.06, -R + 0.66, 1.34, 0, 2.85, 1.7);
+      }
       // Recessed vault door, wheel and stacks of bars.
       box(ink, 0, 2.7, -R - 1, 13, 6, 0.84);
       rod(iron, 0, 2.7, -R - 0.46, 5.72, 0.51, 5.72, PI / 2);
@@ -249,6 +363,8 @@ export function studio(T, k) {
       for (const s of [-1, 1]) {
         for (let j = -3; j <= 3; j++) {
           const z = 2.65 * j;
+          if (j % 2 && put('kitchen_fridge_large', s * (R + 0.56), 0, z, 2.56, (-s * PI) / 2, 2.54, 1.38))
+            continue;
           box(cream, s * (R + 0.74), 1.06, z, 1.3, 2.1, 2.53);
           for (let i = -2; i <= 2; i++)
             for (const y of [0.72, 1.6])
@@ -275,6 +391,12 @@ export function studio(T, k) {
         tree(i * 3, -R - 4, i);
         for (const s of [-1, 1]) box(wood, i * 3, 0.45, -R - s * 0.23, 3, 0.25, 0.18);
       }
+      for (let a of [-1, 1]) {
+        put('silo', a * 7.6, 0, -R - 2, 6.4);
+        put('fence_gate', a * 4, 0.05, -R, 1.21);
+        put('hay_bale_bundled', a * (R - 0.55), 0.05, -4, 1.25, a);
+      }
+      if (put('barn', 0, 0, -R - 3.4, 5, 0, 7, 6)) return;
       box(0xb74036, 0, 1.82, -R - 3, 6.1, 4, 3);
       for (let i = -4; i <= 4; i++) box(0xffac70, i * 0.68, 1.82, -R - 1.48, 0.08, 3.9, 0.08);
       for (const s of [-1, 1]) box(0x4e4056, s * 1.62, 4.63, -R - 3, 4, 0.46, 4, 0, 0, -s * 0.57);
@@ -347,6 +469,22 @@ export function studio(T, k) {
     }
   }
   function hen(x, y, z, v, t, f = 1) {
+    if (
+      put(
+        'chicken',
+        x,
+        y,
+        z,
+        f * (1 + 0.069 * sin(9 * t)),
+        0.34 * sin(t),
+        f * 0.99,
+        f,
+        v === 3 ? gold : v < 0 ? red : cream,
+        0.16 * sin(8 * t),
+        max(0, sin(t * 2)) ** 8 * 0.46,
+      )
+    )
+      return;
     const peck = max(0, sin(t * 2)) ** 6;
     for (let i = -1; i <= 1; i++)
       orb(
@@ -563,12 +701,25 @@ export function studio(T, k) {
           );
         break;
       case 'shelf':
-        box(0x44678c, x, 0.74, z, 1.25, 1.54, 4.4);
+        if (!put('bookcase_open', x, 0.02, z, 1.88, PI / 2, 4.38, 1.24))
+          box(0x44678c, x, 0.74, z, 1.25, 1.54, 4.4);
         for (let j = 0; j < 3; j++) {
           box(cream, x, 0.23 + 0.6 * j, z, 1.78, 0.13, 4.44);
           for (let i = -3; i <= 3; i++)
             for (let s of [-1, 1])
-              rod(food[(i + j + 3) % 4], x + s * 0.7, 0.52 + 0.6 * j, z + i * 0.61, 0.35, 0.48);
+              if (
+                !put(
+                  ['apple', 'banana', 'strawberry', 'bread', 'cheese_cut'][(i + j + 3) % 5],
+                  x + s * 0.7,
+                  0.3 + 0.6 * j,
+                  z + i * 0.61,
+                  0.36,
+                  (s * PI) / 2,
+                  0.42,
+                  0.4,
+                )
+              )
+                rod(food[(i + j + 3) % 4], x + s * 0.7, 0.52 + 0.6 * j, z + i * 0.61, 0.35, 0.48);
         }
         break;
       case 'food': {
@@ -588,6 +739,9 @@ export function studio(T, k) {
         for (let a of [-1, 1]) orb(ink, x + 0.94 + a * 0.12, 2, z + 0.34, 0.11);
 
         box(gold, x, 0.5, z, 3, 1, 1);
+        box(ink, x - 0.98, 1.02, z, 0.86, 0.06, 0.88);
+        light(red, x - 0.98, 1.06, z + 0.33 * sin(4 * t), 0.77, 0.018, 0.045);
+        for (let i = 0; i < 5; i++) box(cream, x - 0.37 + i * 0.18, 1.04, z + 0.32, 0.115, 0.05, 0.115);
         box(ink, x, 1.27, z, 1.18, 0.7, 0.36);
         light(mint, x, 1.3, z + 0.2, 0.82, 0.32, 0.04);
         halo(gold, x, 0.07, z, 4);
@@ -646,12 +800,14 @@ export function studio(T, k) {
         const mine = o.slot === me.side,
           col = r.meta.teams ? (o.slot ? red : blue) : mine ? gold : red;
         shadow(x, z, 3);
-        for (let j = -4; j <= 4; j++) box(j % 2 ? wood : 0xcd7544, x + j * 0.28, 0.67, z, 0.27, 1.36, 1.72);
-        for (let a of [-1, 1]) {
-          box(col, x + a * 0.71, 1.66, z, 1.82, 0.25, 2.38, 0, 0, -a * 0.47);
-          box(cream, x + a * 1.17, 0.64, z + 0.85, 0.12, 1.44, 0.15);
+        if (!put('chicken_coop', x, 0, z, 2.14, 0, 3, 2.54)) {
+          for (let j = -4; j <= 4; j++) box(j % 2 ? wood : 0xcd7544, x + j * 0.28, 0.67, z, 0.27, 1.36, 1.72);
+          for (let a of [-1, 1]) {
+            box(col, x + a * 0.71, 1.66, z, 1.82, 0.25, 2.38, 0, 0, -a * 0.47);
+            box(cream, x + a * 1.17, 0.64, z + 0.85, 0.12, 1.44, 0.15);
+          }
+          box(ink, x, 0.54, z + 0.87, 0.88, 1.08, 0.11);
         }
-        box(ink, x, 0.54, z + 0.87, 0.88, 1.08, 0.11);
         if (mine) spark(gold, x, 2.66 + 0.17 * sin(t * 4), z, 0.84);
         halo(mine ? gold : col, x, 0.085, z, 3.85);
         for (let i = 0; i < min(4, r.players.find((p) => p.side === o.slot)?.score || 0); i++)
@@ -663,16 +819,28 @@ export function studio(T, k) {
         for (let a of [-1, 1])
           light(abs(o.speed) < 1 ? red : gold, x - Math.sign(o.v) * o.w, 0.61, z + a * 0.5, 0.12, 0.22, 0.32);
 
-        vehicle(
-          x,
-          0,
-          z,
-          [0xce4261, 0x578cc6, 0xffa836, cream, ink][o.model],
-          o.w * 2,
-          o.model,
-          Math.sign(o.v),
-        );
-        if (o.model >= 3) light(sin(t * 15) > 0 ? red : blue, x, 1.53, z, 0.54, 0.27, 1);
+        if (
+          !put(
+            ['sedan', 'truck', 'van', 'police', 'taxi'][o.model],
+            x,
+            0.1,
+            z,
+            o.model === 1 ? 1.17 : 1.4,
+            (Math.sign(o.v) * PI) / 2,
+            1.69,
+            2 * o.w,
+          )
+        )
+          vehicle(
+            x,
+            0,
+            z,
+            [0xce4261, 0x578cc6, 0xffa836, cream, ink][o.model],
+            o.w * 2,
+            o.model,
+            Math.sign(o.v),
+          );
+        if (o.model === 3) light(sin(t * 15) > 0 ? red : blue, x, 1.53, z, 0.54, 0.27, 1);
         break;
       case 'light': {
         const active = r.meta.until > r.t && r.meta.stop === -z / 3 + 1;
@@ -681,7 +849,12 @@ export function studio(T, k) {
         for (let i = -1; i <= 1; i++)
           orb(i === (active ? 1 : -1) ? (active ? red : mint) : iron, x, 2.16 + i * 0.46, z + 0.27, 0.4);
         box(gold, x, 0.85, z, 0.52, 0.51, 0.5);
-        halo(active ? mint : gold, x, 0.1, z, 2);
+        const ready =
+          !active && !(r.meta.until > r.t) && me.cd[2] <= r.t && Math.hypot(me.x - x, me.z - z) < 2.4;
+        halo(active ? red : ready ? mint : iron, x, 0.1, z, ready ? 3.28 : 2);
+        if (ready) spark(gold, x, 3.5 + sin(t * 7) * 0.12, z, 0.62);
+        if (active) for (let i = 1; i <= 2; i++) light(red, x, 0.13, z - 3 * i, 1.6, 0.065, 0.21);
+
         break;
       }
       case 'magnet': {
@@ -710,61 +883,85 @@ export function studio(T, k) {
             a,
           );
         if (o.warn)
-          for (let i = 0; i < 7; i++) {
-            let l = 2 + ((t * 5 + i) % 7);
-            halo(o.active ? c : gold, x + sin(a) * l, 0.12, z + cos(a) * l, 1.52);
+          for (let i = 0; i < 27; i++) {
+            const l = 2 + ((i * 1.94 + 100 - (t % 2) * 6) % 12),
+              b = ((i % 3) - 1) * 1.32;
+            const X = x + sin(a) * l + cos(a) * b,
+              Z = z + cos(a) * l - sin(a) * b;
+            if (o.active) gem(iron, X, 0.4 + abs(sin(t + i)), Z, 0.29, 0.18, 0.41, t * 4, i);
+            else spark(gold, X, 0.25, Z, 0.25);
+            if (i % 4 === 0)
+              for (let s of [-1, 1])
+                light(
+                  o.active ? blue : gold,
+                  X + s * 0.23 * cos(a),
+                  0.15,
+                  Z - s * 0.23 * sin(a),
+                  0.11,
+                  0.05,
+                  0.64,
+                  0,
+                  a + s * 0.76,
+                );
           }
         break;
       }
-      case 'iron':
-        shadow(x, z, 1.3);
-        gem(c, x, 0.84, z, 1.24, 1.39, 1.24, 0.3, t);
-        halo(cream, x, 0.84, z, 1.4);
-        light(cream, x, 1.58, z, 0.73, 0.12, 0.14);
-        if (o.sign > 0) light(cream, x, 1.58, z, 0.14, 0.12, 0.73);
-        break;
-      case 'cell':
-        kit.battery(x, 0.82 + 0.14 * sin(u), z, 1);
-        halo(gold, x, 0.12, z, 1.5);
+      case 'chime':
+        for (let j = -2; j <= 2; j++) {
+          box(j % 2 ? 0xa25e36 : 0xe4a652, x + j * 0.72, 0.052, z, 0.67, 0.078, 3.64);
+          for (let a of [-1, 1]) rod(ink, x + j * 0.72, 0.11, z + 1.4 * a, 0.14, 0.08);
+        }
+        if (me.risk && Math.abs(me.x - x) < 2 && Math.abs(me.z - z) < 2)
+          halo(me.quiet ? mint : red, x, 0.13, z, 3.4);
         break;
       case 'door': {
-        const slide = o.fake ? 0 : max(0, min(1, (r.t - r.meta.alarm) / 430, (o.close - r.t) / 440)),
-          col = o.fake ? red : o.closed ? gold : slide ? mint : iron;
-        shadow(x, z, 3);
-        box(ink, x, 1, z - 0.92, 2.64, 2.38, 0.16);
+        const slide = o.green ? max(0, min(1, (r.t - r.meta.alarm) / 420, (o.close + 390 - r.t) / 390)) : 0;
+        const col = o.fake ? red : o.closed ? gold : o.green ? mint : iron;
+        shadow(x, z, 3.38);
+        put('hangar_round_a', x, 0, z - 0.86, 2.32, 0, 3.02, 1.28, 0x9aaad1);
+        box(ink, x, 0.11, z, 2.84, 0.16, 2.33);
+        box(0x285070, x, 1.13, z - 0.84, 2.63, 2.16, 0.18);
+        box(0xf7ae61, x, 0.58, z - 0.5, 1.82, 0.27, 0.69);
         for (let a of [-1, 1]) {
-          box(0x315780, x + 1.23 * a, 1.14, z, 0.21, 2.35, 2.14);
-          const X = x + a * (0.61 + slide * 1.02);
-          box(0xf8dfaa, X, 1.08, z + 1, 1.19, 2.11, 0.11);
-          box(0x367aa1, X, 1.36, z + 1.07, 0.76, 0.72, 0.1);
-          for (let j = 0; j < 3; j++) box(ink, X, 0.34 + j * 0.11, z + 1.08, 0.64, 0.055, 0.04);
-          light(col, x + a * 1.16, 1.15, z + 1.19, 0.085, 2.31, 0.1);
+          rod(iron, x + a * 1.26, 1.27, z + 0.61, 0.24, 2.53);
+          rod(col, x + a * 1.26, 2.53, z + 0.61, 0.31, 0.31);
+          box(0x365672, x + a * 1.32, 1.24, z, 0.17, 2.38, 1.98);
+          const X = x + a * (0.6 + 0.94 * slide);
+          box(cream, X, 1.24, z + 1, 1.17, 2.26, 0.13);
+          rod(ink, X, 1.58, z + 1.09, 0.83, 0.12, 0.83, PI / 2);
+          rod(blue, X, 1.58, z + 1.16, 0.66, 0.04, 0.66, PI / 2);
+          for (let j = 0; j < 3; j++) box(iron, X, 0.34 + j * 0.14, z + 1.09, 0.68, 0.07, 0.07);
+          light(col, x + a * 1.13, 1.21, z + 1.24, 0.08, 2.31, 0.09);
         }
-        box(0x22608c, x, 2.36, z, 2.87, 0.28, 2.45);
-        light(col, x, 2.54, z, 1.87, 0.15, 0.42);
-        if (o.fake) for (let a of [-1, 1]) light(red, x, 1.25, z + 1.21, 0.17, 2.43, 0.14, 0, 0, 0.78 * a);
-        halo(col, x, 0.08, z, 3.38);
+        for (let j = -4; j <= 4; j++)
+          box(
+            j % 2 ? 0x257084 : cream,
+            x + j * 0.32,
+            2.49 - 0.023 * j * j,
+            z - 0.12,
+            0.34,
+            0.16,
+            2.13,
+            0,
+            0,
+            -j * 0.145,
+          );
+        light(col, x, 2.68, z, 2.26, 0.15, 0.54);
+        if (o.green) {
+          spark(col, x, 3.19 + 0.13 * sin(t * 6), z, 0.79);
+          for (let j = 0; j < 4; j++)
+            spark(
+              col,
+              x + 1.66 * sin(t * 3 + (j * PI) / 2),
+              0.38,
+              z + 1.66 * cos(t * 3 + (j * PI) / 2),
+              0.22,
+            );
+        } else if (o.fake)
+          for (let a of [-1, 1]) light(red, x, 1.38, z + 1.26, 0.17, 2.13, 0.14, 0, 0, 0.78 * a);
+        halo(col, x, 0.1, z, 3.31);
         break;
       }
-      case 'hoop':
-        ring(gold, x, 1.52, z, 3.5, 3.5, 3.5, 0, t * 0.54);
-        halo(gold, x, 0.04, z, 3.56);
-        spark(gold, x, 1.61, z, 0.67);
-        break;
-      case 'tower':
-        rod(ink, x, -4.72, z, 2.84, 11.3);
-        for (let j = -7; j < 2; j++) rod(j % 2 ? iron : blue, x, j - 0.22, z, 2.92, 0.14);
-        for (let i = 0; i < 8; i++) {
-          const a = (i * PI) / 4 + t * 0.6;
-          box(gold, x + 1.12 * sin(a), 1.01, z + 1.12 * cos(a), 0.42, 0.14, 0.54, 0, a);
-        }
-
-        light(red, x, 1.91, z, 0.33, 0.41, 0.32);
-        halo(red, x, 1.24, z, 3.42);
-        break;
-      case 'jet':
-        rocket(x, 0.25, z, 0, blue, t);
-        break;
       case 'van':
         box(ink, x - 0.62, 1.33, z, 3, 1.32, 1.67);
         for (let a of [-1, 1]) {
@@ -773,7 +970,7 @@ export function studio(T, k) {
         }
         light(sin(t * 18) > 0 ? red : blue, x + 0.84, 2.06, z, 0.34, 0.24, 0.82);
 
-        vehicle(x, 0, z, gold, 4.5, 2, 1);
+        if (!put('van', x, 0.09, z, 1.81, PI / 2, 1.88, 4.51, 0xffd195)) vehicle(x, 0, z, gold, 4.5, 2, 1);
         halo(mint, x, 0.16, z, 4.6);
         spark(gold, x, 2.4 + sin(u) * 0.31, z, 0.94);
         break;
@@ -809,6 +1006,7 @@ export function studio(T, k) {
       case 'loot':
         if (k === 'den') {
           gem(mint, x, 1.09, z, 0.59, 0.77, 0.61, 0, t);
+          if (put('chest', x, 0.04, z, 0.81, 0, 1.07, 0.82)) break;
           box(wood, x, 0.41, z, 1.14, 0.71, 0.75);
           rod(gold, x, 0.75, z, 0.71, 1.16, 0.71, 0, 0, PI / 2);
           box(ink, x, 0.63, z, 0.3, 0.4, 0.81);
@@ -829,6 +1027,24 @@ export function studio(T, k) {
         halo(gold, x, 0.1, z, 4);
         break;
       case 'beast': {
+        if (stock.dragon(o, t, r.t)) {
+          shadow(x, z, 4.85);
+          if (o.impact > r.t) {
+            halo(red, o.mark.x, 0.15, o.mark.z, 6.8);
+            halo(gold, o.mark.x, 0.17, o.mark.z, (6.8 * (o.impact - r.t)) / 1500);
+          }
+          if (!o.awake && o.target && o.priority > r.t) halo(gold, o.target.x, 0.14, o.target.z, 2);
+          if (o.awake || o.mode === 'search')
+            for (let i = 0; i < 7; i++)
+              spark(
+                o.awake ? red : gold,
+                x + 0.7 * sin(i) + sin(o.h),
+                1.84 + sin(t * 8 + i) * 0.2,
+                z + 0.22 * cos(i) + cos(o.h),
+                0.19,
+              );
+          break;
+        }
         const a = o.h || 0,
           sleep = o.mode === 'sleep',
           rage = !!o.awake,
@@ -928,21 +1144,10 @@ export function studio(T, k) {
           gem(iron, x + sin(j) * 0.72, -2.85 + abs(cos(j + a * 7)) * 0.53, z - j * 0.34, 0.36);
     }
     if (k === 'coop' && r.meta.teams) halo(p.side ? red : blue, x, 0.13, z, 1.58);
-    if (k === 'polarity') {
-      halo(c, x, 0.13, z, 2.52);
-      orb(c, x, y + 2.42, z, 0.51);
-      if (me)
-        for (const q of [...r.players, ...r.objects.filter((o) => o.type === 'iron' && !(o.at > r.t))])
-          if (!q.out && p.slot !== q.slot) {
-            const l = Math.hypot(x - q.x, z - q.z),
-              a = Math.atan2(q.x - x, q.z - z);
-            if (l < 8)
-              for (let i = 0; i < 3; i++) {
-                const m = l * (((t % 1) * (p.sign === q.sign ? 1 : -1) + i / 3 + 1) % 1);
-                spark(c, x + m * sin(a), 0.38, z + m * cos(a), 0.19);
-              }
-          }
-    }
+    if (k === 'polarity' && Math.hypot(x - r.meta.zone.x, z - r.meta.zone.z) <= r.meta.pad)
+      spark(mint, x, y + 2.38, z, 0.42);
+    if (k === 'den' && p.risk)
+      halo(p.quiet ? mint : red, x, 0.17, z, p.quiet ? 1.31 : 2.34 + 0.49 * sin(t * 9));
     if (p.hold != null) {
       const q = r.players.find((o) => o.slot === p.hold);
       if (q)
@@ -978,6 +1183,21 @@ export function studio(T, k) {
         for (const b of [-1, 1])
           orb(ink, X + a * 0.49 * dz + b * 0.51 * dx, 0.29, Z - a * 0.49 * dx + b * 0.51 * dz, 0.39);
       }
+      for (const end of [-1, 1]) {
+        box(end < 0 ? red : iron, X + end * 0.65 * dx, 1.14, Z + end * 0.65 * dz, 1.18, 0.12, 0.095, 0, h);
+        for (let i = -2; i <= 2; i++)
+          box(
+            cream,
+            X + end * 0.65 * dx + i * 0.19 * dz,
+            0.82,
+            Z + end * 0.65 * dz - i * 0.19 * dx,
+            0.06,
+            0.62,
+            0.06,
+            0,
+            h,
+          );
+      }
       p.cart.forEach((v, i) => {
         const event = r.events.find((e) => e.type === 'pickup' && e.to === p.slot && e.item === v);
         const a = event ? min(1, (r.t - event.t) / 340) : 1;
@@ -991,10 +1211,18 @@ export function studio(T, k) {
       });
     }
     if (k === 'jets') {
-      if (!p.chute) rocket(x, y - 0.22, z, h, me ? gold : red, t);
-      else {
-        orb(accent, x, y + 3, z, 3.25, 1.23, 3);
-        for (const s of [-1, 1]) box(cream, x + s * 0.68, y + 2.16, z, 0.05, 1.99, 0.05, 0, 0, -s * 0.54);
+      const boost = p.boost > r.t;
+      rocket(x, y - 0.25, z, h, me ? gold : red, t);
+      if (boost) {
+        cone(blue, x - 2.06 * dx, y - 0.26, z - 2.06 * dz, 0.82, 2.5, 0.82, -PI / 2, h);
+        for (let i = 0; i < 4; i++)
+          spark(
+            cream,
+            x - (2.6 + i * 0.39) * dx,
+            y - 0.29 + 0.13 * sin(i + t * 27),
+            z - (2.6 + i * 0.39) * dz,
+            0.34,
+          );
       }
     }
   }
@@ -1011,6 +1239,7 @@ export function studio(T, k) {
     }
 
     for (const o of Object.values(parts)) o.count = 0;
+    stock.begin();
     scenery(r, t, me.z);
     kit.surroundings(r, t, me.z);
     for (const o of r.objects) if (abs(o.z - me.z) < 32) object(o, r, t, me);
@@ -1020,6 +1249,19 @@ export function studio(T, k) {
       const u = (r.t - e.t) / 650,
         c = ['blast', 'hit', 'roar'].includes(e.type) ? red : gold;
       if (u < 0 || u >= 1) continue;
+      if (k === 'den' && e.type === 'crack' && e.fromX != null) {
+        const f = min(1, u * 2);
+        if (f < 1)
+          orb(
+            iron,
+            e.fromX + (e.x - e.fromX) * f,
+            1.25 * (1 - f) + 2.5 * sin(PI * f),
+            e.fromZ + (e.z - e.fromZ) * f,
+            0.36,
+          );
+        else halo(gold, e.x, 0.12, e.z, (f + u) * 1.4);
+        continue;
+      }
       if (e.type === 'bank' && (k === 'market' || k === 'den' || k === 'vault'))
         for (let i = 0; i < 4; i++)
           rod(
@@ -1062,6 +1304,7 @@ export function studio(T, k) {
           0.32 * (1 - u),
         );
     }
+    stock.commit();
     for (const o of Object.values(parts)) {
       o.instanceMatrix.needsUpdate = true;
       if (o.instanceColor) o.instanceColor.needsUpdate = true;
@@ -1072,6 +1315,8 @@ export function studio(T, k) {
       o.dispose();
       o.geometry.dispose();
     }
+    stock.dispose();
+    floorArt?.dispose();
     kit.dispose();
     mat.dispose();
     bright.dispose();

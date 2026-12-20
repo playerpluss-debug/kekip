@@ -44,8 +44,8 @@ for (let n = 2; n <= 8; n++) {
       assert.equal(p.x, start.players[i].x);
       assert.equal(p.z, start.players[i].z);
     }
-    for (let t = 4600; t <= 85000; t += 200) {
-      steer(1, 0, t % 5000 === 0 ? 2 : 0);
+    for (let t = 4600; t <= 79900; t += 200) {
+      steer(1, 0, t % 5000 === 0 ? 1 : 0);
       const r = at(t);
       assert(r.players.every((p) => !p.out && Math.hypot(p.x, p.z) < r.meta.R + 0.02));
     }
@@ -73,19 +73,6 @@ for (let n = 2; n <= 8; n++) {
     assert(at(80000).players.every((p) => p.slot === p.driver));
   });
 }
-test('Attracting cores with movement and polarity changes can earn points', () => {
-  const { at, steer } = round('polarity');
-  let r = at(0);
-  for (let t = 100; t < 85000; t += 100) {
-    const p = r.players[0],
-      d = (o) => Math.hypot(p.x - o.x, p.z - o.z);
-    const o = r.objects.filter((o) => o.type === 'iron' && !(o.at > t)).sort((a, b) => d(a) - d(b))[0];
-    if (o) steer(o.x * 0.58 - p.x, o.z * 0.58 - p.z, p.sign === o.sign && t % 200 ? 1 : 0);
-    r = at(t);
-    if (r.players[0].score > 0) break;
-  }
-  assert(r.players[0].score >= 3);
-});
 test('A jump colliding with a sliding wall stays on the approach side', () => {
   const { at, steer } = round('swap');
   let impact = false;
@@ -101,15 +88,6 @@ test('A jump colliding with a sliding wall stays on the approach side', () => {
     steer(Math.sign(wall.x - p.x) * 0.45, -1, p.z < -3.4 ? 1 : 0);
   }
   assert(impact);
-});
-test('Six shelter waves close without eliminating players', () => {
-  const { at } = round('stalls', 8);
-  for (let i = 0; i < 6; i++) {
-    const r = at(i * 14000 + 12500);
-    assert.equal(r.meta.round, i + 1);
-    assert.equal(r.objects.filter((o) => o.type === 'door' && !o.fake).length, 7);
-    assert(r.players.every((p) => !p.out));
-  }
 });
 test('Traffic lane velocities and collision sizes survive compact transfer', () => {
   const { at, steer } = round('highway');
@@ -127,22 +105,6 @@ test('Traffic lane velocities and collision sizes survive compact transfer', () 
     const v = decoded.objects.find((q) => q.id === o.id);
     for (const key of ['x', 'z', 'w', 'b', 'lane', 'speed', 'model', 'type']) assert.equal(v[key], o[key]);
   }
-});
-test('Quiet walking delays waking, a loud player triggers a chase and a warned strike', () => {
-  const calm = round('den'),
-    loud = round('den');
-  for (let t = 100; t <= 20000; t += 100) {
-    calm.steer(0.4, 0, 1);
-    loud.steer(0.4, 0, t % 1000 === 100 ? 4 : 0);
-    calm.at(t);
-    loud.at(t);
-  }
-  assert(calm.at(20100).meta.wake < 25);
-  const r = loud.at(20100);
-  assert.equal(r.meta.wake, 100);
-  assert.equal(r.phase, 'play');
-  const o = r.objects.find((o) => o.type === 'beast');
-  assert(o.awake && o.impact && o.mark);
 });
 test('Synthesized warnings share mute, rate gate and scene stop', async () => {
   const { createAssetMixer } = await import('../public/party-lab/kekipoly-audio-engine.mjs');
@@ -201,15 +163,93 @@ test('A convoy ledge jump saves the passenger before impact', () => {
   }
   assert.fail('did not reach the edge');
 });
-test('Cores remain safe at spawn and an anchor resists movement until release', () => {
-  const { at, steer } = round('polarity');
-  steer(0, 0, 2);
-  const p = at(50).players[0];
-  assert(p.anchor > 1000);
-  for (let t = 100; t < 1500; t += 100) {
-    steer(1, 0);
-    const q = at(t).players[0];
-    assert.equal(p.x, q.x);
-    assert.equal(p.z, q.z);
+test('Magnet bells reward reaching the star, not waiting at spawn', () => {
+  const { steer, at } = round('polarity');
+  let r = at(50);
+  for (let t = 100; t <= 80000; t += 100) {
+    const p = r.players[0],
+      z = r.meta.zone;
+    steer(z.x - p.x, z.z - p.z);
+    r = at(t);
   }
+  assert(r.players[0].score >= 5);
+  assert.equal(r.players[1].score, 0);
+});
+for (let n = 2; n <= 8; n++)
+  test('Cabins reveal only at the alarm and remove one runner per round, ' + n, () => {
+    const { at } = round('stalls', n);
+    for (let i = 0; i < n - 1; i++) {
+      const doors = (t) => at(i * 13000 + t).objects.filter((o) => o.type === 'door');
+      const hidden = doors(5350);
+      assert.equal(hidden.length, n - i + 1);
+      assert(hidden.every((o) => !('green' in o) && !('fake' in o)));
+      assert.equal(doors(5400).filter((o) => o.green).length, n - i - 1);
+      const locked = doors(11400).filter((o) => o.closed);
+      assert.equal(locked.length, n - i - 1);
+      assert.equal(new Set(locked.map((o) => o.slot)).size, locked.length);
+      assert.equal(at(i * 13000 + 11450).players.filter((p) => !p.out).length, n - i - 1);
+    }
+    assert.equal(at((n - 1) * 13000).phase, 'results');
+  });
+test('Aimed jet boost hits once and enters cooldown', () => {
+  const { steer, at } = round('jets');
+  let r = at(50);
+  for (let t = 100; t < 10000; t += 100) {
+    const [a, b] = r.players;
+    steer(b.x - a.x, b.z - a.z, Math.hypot(b.x - a.x, b.z - a.z) < 6 && t > 1300 ? 1 : 0);
+    r = at(t);
+    if (r.players[0].score) break;
+  }
+  assert.equal(r.players[0].score, 1);
+  assert(r.players[0].cd[0] > r.t);
+  assert.equal(at(r.t + 1000).players[0].score, 1);
+});
+test('Quiet footsteps allow full time, sustained group noise starts a telegraphed chase', () => {
+  for (const quiet of [true, false]) {
+    const { at, steer } = round('den');
+    let r = at(50),
+      warned = false;
+    for (let t = 100; t <= 72000 && r.phase === 'play'; t += 100) {
+      for (const p of r.players)
+        steer(Math.sin(t * 0.003) - p.x, Math.cos(t * 0.003) - p.z, quiet ? 1 : 0, p.slot);
+      r = at(t);
+      const o = r.objects.find((o) => o.type === 'beast');
+      if (o.awake && o.impact > r.t && o.mark) warned = true;
+    }
+    assert.equal(r.phase, 'results');
+    assert.equal(warned, !quiet);
+    assert.equal(r.meta.wake, quiet ? 0 : 100);
+    assert(r.t >= 60000 && r.t <= 72000);
+    if (quiet) assert.equal(r.t, 72000);
+  }
+});
+test('Local arcade meshes decode into complete in-range triangles', async () => {
+  const { gunzipSync } = require('node:zlib');
+  const dir = '../public/party-lab/arcade/';
+  for (const file of require('node:fs').readdirSync(require('node:path').resolve(__dirname, dir))) {
+    if (!file.endsWith('.mjs')) continue;
+    const pack = (await import(dir + file)).default;
+    for (const [n, w, h, d, str] of Object.values(pack)) {
+      assert(n > 0 && w > 0 && h > 0 && d > 0);
+      const indices = gunzipSync(Buffer.from(str, 'base64')).subarray(n * 9);
+      assert(indices.length > 0 && indices.length % 6 === 0);
+      for (let i = 0; i < indices.length; i += 2) assert(indices.readUInt16LE(i) < n);
+    }
+  }
+});
+test('Traffic lights block new arrivals for 5.2 seconds with a separate cooldown', () => {
+  const { at, steer } = round('highway');
+  let r = at(50);
+  for (let t = 100; t < 20000 && !r.meta.until; t += 100) {
+    const p = r.players[0];
+    steer(5 - p.x, -9 - p.z, (t % 200 ? 4 : 0) | (t % 900 === 100 ? 1 : 0));
+    r = at(t);
+    if (t <= 500) assert(!r.meta.until);
+  }
+  assert.equal(r.meta.stop, 4);
+  const end = r.meta.until;
+  assert.equal(r.players[0].cd[2], end + 1300);
+  const lanes = (r) => r.objects.filter((o) => [4, 5].includes(o.lane));
+  assert(lanes(at(end - 50)).some((o) => o.speed === 0));
+  assert(lanes(at(end + 1000)).every((o) => Math.abs(o.speed) > 0));
 });

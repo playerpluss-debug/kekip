@@ -9,7 +9,7 @@ const navy = 0x202139,
   oak = 0x995038,
   steel = 0x8195bb,
   sides = [-1, 1];
-export function workshop(T, k, { shape, box, light, rod, orb, cone, ring, halo, spark, gem }) {
+export function workshop(T, k, { shape, box, light, rod, orb, cone, ring, halo, spark, gem, put }) {
   const resources = [],
     cache = {},
     exhaust = new Map();
@@ -142,6 +142,21 @@ export function workshop(T, k, { shape, box, light, rod, orb, cone, ring, halo, 
     floor(0xffffff, 0, 0.009, 0, 2 * R, 2 * R, 1, -PI / 2);
   }
   function food(i, x, y, z, f = 1) {
+    if (
+      i !== 3 &&
+      put(
+        ['apple', 'banana', 'strawberry', null, 'bread', 'cheese_cut'][i],
+        x,
+        y - 0.34 * f,
+        z,
+        (i > 3 ? 0.42 : 0.82) * f,
+        i === 1 ? 1.2 : 0.38,
+        (i === 1 ? 0.47 : 0.85) * f,
+        (i === 1 ? 1.13 : 0.71) * f,
+      )
+    )
+      return;
+
     const leaf = (a, b) => orb(0x54b335, x + a * f, y + b * f, z, 0.36 * f, 0.15 * f, 0.23 * f, 0, 0, 0.51);
     if (i === 0) {
       for (let a of sides) orb(0xe82c44, x + a * 0.13 * f, y, z, 0.6 * f, 0.76 * f, 0.77 * f);
@@ -296,13 +311,6 @@ export function workshop(T, k, { shape, box, light, rod, orb, cone, ring, halo, 
         }
       }
     if (k === 'polarity') {
-      rod(navy, 0, 0.03, 0, 4, 0.15);
-      halo(green, 0, 0.15, 0, 3.72);
-      for (let j = 0; j < 16; j++) {
-        const a = (j * PI) / 8 + t * 0.7;
-        box(brass, 1.52 * sin(a), 0.17, 1.52 * cos(a), 0.32, 0.21, 0.51, 0, a);
-        spark(cyan, 0.64 * sin(a), 0.41 + 0.26 * sin(j + t * 4), 0.64 * cos(a), 0.26);
-      }
       for (let s of sides)
         for (let i = -2; i <= 2; i++) {
           const x = s * (R + 3),
@@ -325,7 +333,7 @@ export function workshop(T, k, { shape, box, light, rod, orb, cone, ring, halo, 
           cone(0x629c38, s * l * sin(a), 0.1, l * cos(a), 0.076, 0.33, 0.1, 0, j, 0.29);
         }
       }
-    if (k === 'coop') {
+    if (k === 'coop' && !put('tractor', -R + 0.88, 0, -R + 0.96, 2.38, 1.43)) {
       const x = -R + 0.68,
         z = -R + 1.1;
       box(0x197649, x, 0.96, z, 3.42, 1.17, 1.46);
@@ -382,6 +390,7 @@ export function workshop(T, k, { shape, box, light, rod, orb, cone, ring, halo, 
         if (abs(j + focus) > 29) continue;
         for (let s of sides) {
           const x = s * (R + 0.34);
+          if (put('light_curved', x, 0, -j, 4, (-s * PI) / 2)) continue;
           rod(navy, x, 2, -j, 0.19, 4);
           box(steel, x - s * 0.57, 4, -j, 1.3, 0.19, 0.36);
           light(ivory, x - s * 1.12, 3.88, -j, 0.54, 0.15, 0.36);
@@ -389,6 +398,11 @@ export function workshop(T, k, { shape, box, light, rod, orb, cone, ring, halo, 
         for (let i = -3; i <= 3; i++) box(ivory, i * 0.65, 0.061, -j - 4.5, 0.44, 0.024, 5.68);
       }
     if (k === 'stalls') {
+      for (let s of sides) {
+        put('tree_snow_a', s * 8.85, 0, -7, 4.52);
+        put('snowman_hat', s * 7.58, 0, 6, 2.37);
+      }
+
       for (let a of sides)
         for (let i = -3; i <= 3; i++) {
           const z = i * 3,
@@ -421,6 +435,7 @@ export function workshop(T, k, { shape, box, light, rod, orb, cone, ring, halo, 
     if (k === 'vault' && r.meta.route) halo(green, r.meta.route.x, 0.1, r.meta.route.z, 4 + sin(t * 6));
   }
   function barrel(x, y, z) {
+    if (put('barrel', x, y, z, 1.42, 0, 1.13, 1.11)) return;
     lathe('keg', [
       [0, 0],
       [0.52, 0],
@@ -434,7 +449,7 @@ export function workshop(T, k, { shape, box, light, rod, orb, cone, ring, halo, 
   function held(p, r, t, poses) {
     const { x, y, z } = p.hand || { x: p.x, y: p.alt + 1, z: p.z },
       h = p.h;
-    if (k === 'jets' && !p.chute) {
+    if (k === 'jets' && p.speed > 0.2) {
       let trail = exhaust.get(p.slot) || [];
       if (trail.length && Math.hypot(trail[0].x - p.x, trail[0].z - p.z) > 5) trail = [];
       if (!trail.length || t - trail[0].time > 0.06)
@@ -484,7 +499,7 @@ export function workshop(T, k, { shape, box, light, rod, orb, cone, ring, halo, 
         );
       halo(coral, p.x, 0.09, p.z, 2.25 + (hot ? 0.51 : 0.12) * sin(t * 15));
     }
-    if (p.cell) battery(x, y, z, 0.7);
+
     if (p.bag) {
       const f = 0.63 + p.bag * 0.028;
       lathe('purse', [

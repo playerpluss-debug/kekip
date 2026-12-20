@@ -1,3 +1,4 @@
+import {gallery} from './arcade-art.mjs?v=arc3';
 import * as engine from './kekipoly-field.js';
 export const api=engine.default??globalThis.kekipolyField;
 const {piers,towers,cars}=api;
@@ -48,6 +49,7 @@ export function fieldArt(T,lake){
   part(world,'drum',wood,x,k,z,.34*k,k*2,.34*k);
   for(let j=0;j<3;j++)part(world,lake?'pine':'stone',[0x187369,0x39a977,0x83c862][j],x,k*(1.8+j*.61),z,k*(2.1-j*.42),k*1.88,k*(2.1-j*.42))
  }
+ const depot=gallery(T,scene,lake?'fishing':'monster'),place=depot.place
  const blocks=[],boats=[],autos=[],schools=[],items=[];
  let water,beast,warning,warningFill,limbs=[],jaw,held,tail;
  function truck(g,color){
@@ -265,6 +267,7 @@ export function fieldArt(T,lake){
   }
  }
  function animate(r,time,focus,reduce){
+  depot.begin();
   // Epoch seconds exceed shader float precision and flatten surface detail.
   const u=reduce?0:(time-r.startsAt)*.001;
   for(const o of ripples)if(o.visible){
@@ -279,7 +282,15 @@ export function fieldArt(T,lake){
   }
   if(lake){
    water.material.uniforms.clock.value=u;
-   boats.forEach((g,i)=>{g.rotation.z=.07*sin(u+i);g.position.y=.09*cos(u+i)});
+   for(const a of [-1,1]){
+ place('tent',a*10,0,-10,2.98,-a*.52)
+ place('campfire_stand',a*8.43,.18,-9.55,1.36)
+ for(let j=0;j<8;j++)place('lily_large',a*(10+.45*cos(j)),.025,-8+j*1.24,.24,tide(j),.89,1.19)
+ for(let j=0;j<4;j++)place('tree_oak',a*13,-.21,-10+j*4.2,4+j%2,j)
+ place('fish',a*9.68,.09,6.21,.39,a*1.24,.27,1)
+ }
+ function tide(j){return j+sin(u+j)*.21}
+ boats.forEach((g,i)=>{g.visible=!place('boat_row_small',g.position.x,.13*cos(u+i),-11.6,1.12,PI/2,1.61,3.72,0xffffff,.057*cos(u+i));g.rotation.z=.07*sin(u+i);g.position.y=.09*cos(u+i)});
    schools.forEach((g,i)=>{
     const f=r.fish[i];const fresh=!g.visible;g.visible=!!f;if(!f)return;
     if(g.userData.type!==f.type){
@@ -302,14 +313,21 @@ export function fieldArt(T,lake){
     g.children[0].scale.setScalar(1.36+.3*sin(u*3+i));g.children[0].visible=f.type>=3||sin(u*2+i)>.66
    })
   }else{
+   for(let a of [-1,1])for(let j=-3;j<=3;j++){
+ place('light_curved',a*12.85,0,j*4.12,2.7,-a*PI/2)
+ place('building_'+['a','b','c'][Math.abs(j)%3],a*17.2,-.7,j*4.7,4.8+1.15*(j%2),-a*PI/2,4.32,4.1)
+ }
    blocks.forEach(({g,m},i)=>{
     const health=r.hp[i]??2;g.scale.y=health===0?.06:health===1?.59:1;
     g.rotation.z=health===1?.09:0;
     const fade=Math.abs(g.position.x-focus.x)<2.28&&g.position.z>focus.z-1.5&&g.position.z<focus.z+5;
+    const blend=reduce?1:.18;
+ g.userData.lift=(g.userData.lift??1)+(g.scale.y-(g.userData.lift??1))*blend;g.scale.y=g.userData.lift
+ g.visible=fade||!place('building_'+['a','b','c'][i%3],g.position.x,0,g.position.z,(2.6+i%3*.64)*g.scale.y,(i%4)*PI/2,3,3,health===2?0xffffff:0xbb9999,g.rotation.z)
     m.material.transparent=fade;m.material.opacity=fade?.27:1;m.material.depthWrite=!fade;
     m.material.color.setScalar(health===2?1:health===1?.68:.42)
    });
-   autos.forEach((g,i)=>g.visible=r.vehicles[i]??true);
+   autos.forEach((g,i)=>g.visible=(r.vehicles[i]??true)&&!place(i%2?'taxi':'sedan',g.position.x,0,g.position.z,1.07,g.rotation.y,1.25,2.35));
    items.forEach((g,i)=>{
     const o=r.drops[i];g.visible=!!o;if(!o)return;
     g.position.set(o.x,1+.21*sin(u*3+i),o.z);g.rotation.y=u*2;
@@ -335,6 +353,7 @@ export function fieldArt(T,lake){
    if(a){warningFill.material.opacity=.12+.24*f;warning.material.color.set(f>.72?0xff524e:0xffc653)}
    if(a)for(const m of [warning,warningFill]){m.position.set(a.x,.2,a.z);m.scale.setScalar(2*a.r*(m===warning?1:.4+.6*f))}
   }
+ depot.commit()
  }
- return {scene,animate,group,part,shadow,burst,fishKinds,dispose(){objects.forEach(o=>o.dispose());scene.clear()}}
+ return {scene,animate,group,part,shadow,burst,fishKinds,dispose(){depot.dispose();objects.forEach(o=>o.dispose());scene.clear()}}
 }

@@ -1,4 +1,4 @@
-import {games,festival,current,unpack} from './festival-index.mjs?v=studio2';
+import {games,festival,current,unpack} from './festival-index.mjs?v=arc3';
 import {CARD_MS} from './crown-stunts.mjs';
 import {seatName} from './crown-names.mjs';
 import {openingShot,openingGroupFrame} from './crown-opening-shot.mjs?v=1';

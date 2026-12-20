@@ -1,8 +1,9 @@
+import {inlay as paintDisk} from './arcade-art.mjs?v=arc3';
 import {arenaProps} from './crown-arena-props.mjs';
 import {hallAction} from './crown-hall-action.mjs?v=tide2';
 import {seatName} from './crown-names.mjs';
 import {landingTransition} from './crown-hall-transitions.mjs?v=1';
-import {decorate} from './kekipoly-stage.mjs?v=atelier2';
+import {decorate} from './kekipoly-stage.mjs?v=arc3';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {createBalanceAudio} from './arena-world-balance-audio.mjs?v=assets2';
 import {createLuckReactions} from './arena-world-luck-reactions.mjs?v=1';
@@ -26,7 +27,7 @@ export function balanceCameraFrame(aspect){
 }
 export function createBalanceHall(T,{host,input,getPawn,getActor}){
  let animateSet;const scene=new T.Scene(),audio=createBalanceAudio(),reactions=createLuckReactions(T),reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches===true;scene.background=new T.Color('#261f45');scene.fog=new T.FogExp2('#261f45',.022);
- const camera=new T.PerspectiveCamera(42,1,.1,120),size=new T.Vector2(),disk=new T.Group(),normal=new T.Vector3(),up=new T.Vector3(0,1,0),target=new T.Quaternion();scene.add(disk);
+ const camera=new T.PerspectiveCamera(42,1,.1,120),size=new T.Vector2(),disk=new T.Group(),normal=new T.Vector3(),up=new T.Vector3(0,1,0),target=new T.Quaternion();scene.add(disk);const engraving=paintDisk(T,disk,'balance',14.2,14.2,0,.006,0);
  scene.add(new T.HemisphereLight(0xf3e6de,0x332844,1.85));const sun=new T.DirectionalLight(0xffcf91,2.9);sun.position.set(-7,15,10);scene.add(sun);
  const geo=[],mats=[],R=7.2,make=(g,c,opt={})=>{const m=new T.MeshStandardMaterial({color:c,roughness:.55,metalness:.14,...opt});geo.push(g);mats.push(m);return new T.Mesh(g,m)};
  const cylinder=(parent,rt,rb,h,color,y,opts)=>{const m=make(new T.CylinderGeometry(rt,rb,h,80),color,opts);m.position.y=y;parent.add(m);return m};
@@ -162,5 +163,5 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'balance'))(performance.now());return scene
- },dispose(){props.dispose();restore();impactFx.dispose();waveGeometry.dispose();waveMaterial.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();disk.remove(edgeMarks);edgeMarks.dispose();for(const b of mechanical){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ },dispose(){engraving.dispose();props.dispose();restore();impactFx.dispose();waveGeometry.dispose();waveMaterial.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();disk.remove(edgeMarks);edgeMarks.dispose();for(const b of mechanical){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }
