@@ -1,4 +1,4 @@
-import {games,festival,current,actions} from './festival-index.mjs';
+import {games,festival} from './festival-index.mjs';
 for(const k of festival){
  const host=document.createElement('section');host.id=k+'-panel';host.hidden=true;host.setAttribute('aria-label',games[k][0]);document.body.append(host)
 }
@@ -15,7 +15,7 @@ if(query.has('practice')&&!query.has('room')&&!query.has('sync')){
  const view=document.getElementById('view'),panel=document.getElementById(kind+'-panel');
  document.body.replaceChildren(menu);
  if(!Object.hasOwn(names,kind)){
-  menu.className='kp-lessons';menu.append(message);message.textContent=kind?'Bu mini oyun artık aktif değil. 19 oyundan birini seç.':'Antrenman · Botla oyna';
+  menu.className='kp-lessons';menu.style.alignContent='safe center';menu.style.padding='14px 0';menu.append(message);message.textContent=kind?'Bu mini oyun artık aktif değil. 19 oyundan birini seç.':'Antrenman · Botla oyna';
   for(const [k,title] of Object.entries(names))link(title,'?practice='+k);
   link('‹ Lobi','./arena-world-lobby.html');
  }else{

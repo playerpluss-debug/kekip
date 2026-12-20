@@ -47,7 +47,8 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
   if(active){
    const {kind,game}=active;
    // Never reuse a private puzzle snapshot across seats, including reconnects.
-   packet[kind]={...game.snapshot(s.data.boardSeat.slot),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy};
+   const view=game.snapshot(s.data.boardSeat.slot);
+   packet[kind]={...(kind==='rubble'?festival.pack(view):view),round:reflexRound,prizes:state.economy?.rewards,previewRewards:reflexAutoAdvance&&!!state.economy};
    if(kind==='reflex')packet[kind].autoAdvance=reflexAutoAdvance;
   }
   if(state.economy?.branching){

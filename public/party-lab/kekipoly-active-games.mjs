@@ -1,4 +1,4 @@
-import {games,festival,current,actions} from './festival-index.mjs';
+import {games,festival} from './festival-index.mjs';
 // Public KEKIPOLY pool. Keep in sync with arena-world-live.js ORDER; regression test asserts parity.
 // Retired engines remain available only to isolated development/QA fixtures.
 export const practiceGames=Object.freeze({

@@ -1,4 +1,4 @@
-import {games,festival,current,actions} from './festival-index.mjs';
+import {games} from './festival-index.mjs';
 import * as T from 'three';
 import {isActiveGame} from './kekipoly-active-games.mjs?v=festival19';
 import {frameBudget,adaptiveScale,qualityPixelCap,frameMonitor} from './crown-frame-budget.mjs?v=perf1';

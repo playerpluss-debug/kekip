@@ -1,4 +1,4 @@
-import {games,festival,current,actions} from './festival-index.mjs';
+import {games,festival,current,unpack} from './festival-index.mjs';
 import {CARD_MS} from './crown-stunts.mjs';
 import {seatName} from './crown-names.mjs';
 import {openingShot,openingGroupFrame} from './crown-opening-shot.mjs?v=1';
@@ -118,6 +118,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   });
  }
  function ingest(s){if(closed||!s||typeof s.id!=='string'||!Array.isArray(s.players)||!Number.isFinite(s.serverTime)||!Number.isInteger(s.revision)||!s.players.some(p=>p.slot===s.you))return false;if(state&&(s.id!==state.id||s.revision<state.revision))return false;
+  if(s.rubble?.rows)s={...s,rubble:unpack(s.rubble)};
   const cue=freshCardCue(state,s,connected);
   if(cue){
    const impacts={},directions={};
