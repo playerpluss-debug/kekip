@@ -31,11 +31,12 @@ export function meshOccluder(T,root,{batching=null}={}){
  },dispose(){restore();batching?.dispose();value=1;}};
 }
 // Keep the local player visible while watching another turn or a shared hit.
+import {CARD_MS} from './crown-stunts.mjs';
 export function boardSubjects(network,t){
  const s=network.stats,cue=s.cardCue;
  const slots=new Set([s.you,s.visual?.presented,s.visual?.followSlot]);
  if(s.phase==='moving'||s.phase==='property-action')slots.add(s.activeSlot);
- if(cue&&t>=cue.start&&t-cue.start<1604){
+ if(cue&&t>=cue.start&&t-cue.start<CARD_MS*1.23){
   slots.add(cue.slot);slots.add(cue.target);
   for(const slot of cue.victims??[])slots.add(slot);
  }

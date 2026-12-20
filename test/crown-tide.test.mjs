@@ -78,6 +78,8 @@ test('spectator and combat target have separate occlusion rays, buildings behind
  manager.update(camera,boardSubjects(network,800),.2);
  assert.ok(opacity[0]<.4&&opacity[1]<.4);assert.equal(opacity[2],1);
  manager.update(camera,boardSubjects(network,2000),1);
+ assert.ok(opacity[1]<.4);
+ manager.update(camera,boardSubjects(network,2800),1);
  assert.ok(opacity[0]<.4);assert.equal(opacity[1],1);manager.dispose();
 });
 test('eight halls use finite, distinct bounded responses and release the instance buffer',()=>{

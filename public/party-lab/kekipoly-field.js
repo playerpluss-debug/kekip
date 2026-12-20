@@ -6,6 +6,8 @@ const empty={x:0,z:0,keys:0},points=[10,20,35,50,80,0,0,0];
 const piers=[-9,-3,3,9],spawns=[[0,-11],[11,0],[0,11],[-11,0],[11,11],[-11,-11],[11,-11],[-11,11]];
 const towers=[-8,-3,3,8].flatMap(x=>[-8,-3,3,8].map(z=>({x,z})));
 const cars=[[-6,0],[6,0],[0,-6],[0,6],[-11,5],[11,-5]];
+// A manual guard and blue crystals share a lockout. Spawn grace is separate.
+const GUARD_CD=16000,CRYSTAL_CD=9000;
 const cooldown=[1500,5100,7300,6200,4200],wind=[470,860,680,1080,1150],radius=[2.35,4.9,7,3.5,2.8];
 function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.random}){
  if(!Array.isArray(slots)||slots.length<2||slots.length>8||new Set(slots).size!==slots.length||slots.some(s=>!Number.isInteger(s)||s<0||s>7))throw Error('Invalid seats');
@@ -75,7 +77,7 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
     p.target=hit.slot;p.mode='tug';
     impulse(hit,p.x-hit.x,p.z-hit.z,Math.min(16,dist(p,hit)*4.6),300);event('tug',hit)
    }else{
-    hit.owner=p.slot;p.fish=fish.indexOf(hit);p.mode='reel';event('bite',hit);
+    hit.owner=p.slot;p.fish=fish.indexOf(hit);p.mode='reel';event('bite',{x:hit.x,z:hit.z,slot:p.slot});
     if(hit.type>0&&hit.type<5)event('flap',hit)
    }
   }else if(p.travel>=16||Math.abs(p.hx)>12||p.hz>8){
@@ -161,9 +163,10 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
   const [x,z]=spawns[index];Object.assign(p,{x,z,y:0,vx:0,vz:0,out:0,guard:t+1600,parryUntil:0,slow:0,stun:0,jump:0,boost:0});
  }
  function rotate(index){
-  stage=index;attack=null;boss=players[(start+index)%n];
+  const former=boss;stage=index;attack=null;boss=players[(start+index)%n];
   players.forEach((p,i)=>{
-   spawn(p,i);p.cd.fill(0);p.cmd=empty;p.edge=0;p.last=0;
+   const guardReady=p===former||p===boss?0:p.cd[2];
+   spawn(p,i);p.cd.fill(0);p.cd[2]=guardReady;p.cmd=empty;p.edge=0;p.last=0;
    if(p===boss){p.x=p.z=0;p.guard=0}
   });
   hp=towers.map(()=>2);vehicles=cars.map(()=>true);
@@ -208,13 +211,14 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
   if(k&1&&t>=p.cd[0]){p.jump=t;p.cd[0]=t+1500}
   p.y=p.jump?1.7*Math.max(0,1-((t-p.jump-400)/400)**2):0;
   if(k&2&&p.cd[1]<=t){p.cd[1]=t+4900;p.boost=t+1150}
-  if(k&4&&p.cd[2]<=t){
-   p.cd[2]=t+7800;p.guard=Math.max(p.guard,t+1100);p.parryUntil=t+420;
-   if(dist(boss,p)<3.2&&boss.guard<=t&&!attack){boss.stun=t+900;boss.guard=t+4300;p.score+=4;event('shock',p)}
+  if(k&4&&p.cd[2]<=t&&p.guard<=t){
+   p.cd[2]=t+GUARD_CD;p.guard=t+850;p.parryUntil=t+350;
+   if(dist(boss,p)<3.2&&boss.guard<=t&&!attack){boss.stun=t+600;boss.guard=t+5500;p.score+=4;event('shock',p)}
   }
   for(const o of drops)if(o.at<=t&&p.speed>0&&dist(p,o)<.97){
-   o.at=t+5900;
-   if(o.type===1)p.guard=t+2800;
+   if(o.type===1&&(p.guard>t||p.cd[2]>t))continue;
+   o.at=t+(o.type===1?14000:5900);
+   if(o.type===1){p.guard=t+1200;p.cd[2]=t+CRYSTAL_CD;}
    else if(o.type===2)p.boost=t+2400;
    else{p.score+=5;p.crystals=(p.crystals||0)+1}
    event('gem',o)

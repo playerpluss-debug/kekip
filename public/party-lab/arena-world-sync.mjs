@@ -3,7 +3,7 @@ import {seatName} from './crown-names.mjs';
 import {openingShot,openingGroupFrame} from './crown-opening-shot.mjs?v=1';
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
 import {bindBoardConnection} from './crown-link.mjs?v=43';
-import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose,combatPairFrame,inspectionGlide} from './crown-camera.mjs?v=cam2';
+import {boardCameraFrame,cameraEase,boardEventShot,cardBodyPose,targetedShot,combatPairFrame,inspectionGlide} from './crown-camera.mjs?v=cam2';
 import {cameraFollowContext,nextFollowMode,liveFollowMode,insideFollowFrame,shouldRescueFollow} from './crown-camera-follow.mjs?v=cam2';
 import {createBoardDice} from './arena-world-dice.mjs?v=starlight1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -300,30 +300,35 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   // Camera shots do not replay after reconnect, or take over manual views.
   const cue=state.phase==='await-roll'||m&&now<m.moveAt?cardCue:state.phase==='property-action'?crownCue??landingCue:null;
   const kind=cue===cardCue&&cue?'card':cue===landingCue&&cue?'landing':'crown',eventKey=cue?kind+':'+cue.turn+':'+cue.serial:null;
-  if(eventKey&&eventKey!==observed){
-   observed=eventKey;
+  // A socket packet can arrive after the browser has sampled this frame's
+  // timestamp. Never consume a shot on a negative age or while a fork owns the eye.
+  if(eventKey&&eventKey!==observed&&t>=cue.start){
    if(connected&&!reduceMotion&&!manualDragging&&focus==='active'&&!inHall&&!state.opening&&controls.enabled&&!controls.kpRouteActive){
     const caster=tokens.get(cue.slot);
-    if(caster){resetShot();cut={pos:camera.position.clone(),target:controls.target.clone(),start:cue.start,kind,slot:cue.slot,recipient:kind==='card'?(cue.target??cue.victims?.[0]):null,turn:state.turn,key:eventKey};}
+    if(caster){observed=eventKey;resetShot();manualGlide=null;cut={pos:camera.position.clone(),target:controls.target.clone(),start:cue.start,kind,slot:cue.slot,recipient:kind==='card'?(cue.target??cue.victims?.[0]):null,turn:state.turn,key:eventKey};}
    }
   }
   if(cut){
    const caster=tokens.get(cut.slot),recipient=cut.recipient!=null?tokens.get(cut.recipient):null;
    const distance=caster&&recipient?caster.position.distanceTo(recipient.position):0;
-   const shot=boardEventShot({kind:cut.kind,elapsed:t-cut.start,distance,aspect:camera.aspect});
+   const chase=cut.kind==='card'&&recipient;
+   const shot=chase?targetedShot(cue?.id,t-cut.start,camera.aspect):boardEventShot({kind:cut.kind,elapsed:t-cut.start,distance,aspect:camera.aspect});
    if(!shot||!caster||!connected||cut.turn!==state.turn||eventKey!==cut.key||inHall||state.opening||!controls.enabled||controls.kpRouteActive||focus!=='active'||manualDragging)resetShot();
    else{
     eventGoal.copy(caster.position);
     const dx=cut.pos.x-cut.target.x,dz=cut.pos.z-cut.target.z,flat=Math.hypot(dx,dz);
     let nx=flat>.001?dx/flat:.6,nz=flat>.001?dz/flat:.8;
-    if(cut.kind==='card'&&recipient){
+    if(chase){
      const source=byId.get(cue.origins?.[cut.slot])??caster.position,target=byId.get(cue.origins?.[cut.recipient])??recipient.position;
      const pair=combatPairFrame({dx:target.x-source.x,dz:target.z-source.z,viewX:nx,viewZ:nz,aspect:camera.aspect,progress:(t-cut.start)/shot.duration,distance:shot.distance});
      if(pair){
-      eventGoal.lerp(recipient.position,pair.mix);nx=pair.nx;nz=pair.nz;
-      shot.distance=pair.distance;shot.elevation=pair.elevation;
+      eventGoal.lerp(recipient.position,shot.progress);nx=pair.nx;nz=pair.nz;
+      // Keep the victim large, even across the longest skyways.
+      shot.distance+=Math.min(distance*.09,4)*Math.sin(Math.PI*shot.progress);
+      shot.elevation=pair.elevation;
      }
     }
+    if(chase&&distance<.1)eventGoal.copy(recipient.position);
     eventGoal.y+=shot.targetY;
     const planar=shot.distance*Math.sqrt(1-shot.elevation**2);
     eventEye.set(eventGoal.x+nx*planar,eventGoal.y+shot.distance*shot.elevation,eventGoal.z+nz*planar);
@@ -336,7 +341,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
      const hit=(t-cut.start-(CARD_MS*.62))/220;
      if(hit>0&&hit<1)camera.position.y+=.085*Math.sin(4*Math.PI*hit)*(1-hit)**2;
     }
-    stats.visual.cameraFraming={phase:cut.kind,distance:Math.round(camera.position.distanceTo(controls.target)*100)/100};
+    stats.visual.cameraFraming={phase:cut.kind,recipient:cut.recipient,distance:Math.round(camera.position.distanceTo(controls.target)*100)/100};
    }
   }
   function visiblePawn(p){if(!p)return false;camera.lookAt(controls.target);camera.updateMatrixWorld(true);followFeet.copy(p.position).project(camera);followHead.copy(p.position);followHead.y+=p.userData.label?.position.y??2.0;followHead.project(camera);return insideFollowFrame(followHead,followFeet);}

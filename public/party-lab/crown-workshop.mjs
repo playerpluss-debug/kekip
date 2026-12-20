@@ -1,3 +1,4 @@
+import {flightProgress} from './crown-camera.mjs?v=cam2';
 // Bake small sculptures once. One vertex-coloured draw per moving assembly.
 // Dimensions are diameters, except for tubes whose width is the radius.
 export function sculpt(T, build) {
@@ -326,7 +327,7 @@ export function workshop(T, root, nodes, still) {
       target = cue.target != null && network.getPawn(cue.target);
     const flying = dest || (target && [2, 10, 13, 16].includes(id));
     const release = id === 16 ? 0.32 : 0.26,
-      progress = Math.min(1, Math.max(0, (u - release) / (0.62 - release)));
+      progress = flightProgress(id,u);
     // Freeze the wrist at release. Arm recovery must not bend the trajectory.
     if (flying || id === 1) {
       if (last !== cue || u <= release) origin.copy(start);

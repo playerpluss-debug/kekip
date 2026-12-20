@@ -226,7 +226,8 @@ export function direct(T,scene,camera){
    if(castKey!==lastCast){const previous=lastCast;lastCast=castKey;cast.dataset.stage=shot.stage;cast.replaceChildren();
     for(const [tag,value] of [['small',eyebrow],['strong',text],['span',detail]]){const n=document.createElement(tag);n.textContent=value;cast.append(n);}
     cast.hidden=false;if(!reduced)cast.animate([{opacity:0},{opacity:1}],{duration:220});
-    if(!suppress&&(shot.stage!=='loading'||!previous))audio.play(who?'enter':'welcome',1+(slot??0)*.04);
+    // The region score is the only melodic layer during the opening.
+    if(!suppress&&who&&previous)audio.play('gain',1.2);
    }
   }
   const m=s.motion;

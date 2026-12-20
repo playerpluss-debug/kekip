@@ -42,6 +42,21 @@ export function cameraEase(dt,reduced=false){
 // A readable action axis: look across two nearby pawns from the side
 // nearest the current view. Wide attacks keep the caster and contact area
 // readable without zooming out until the characters become specks.
+export function flightProgress(id,u){
+ const release=id===16?.32:.26;
+ const v=Math.min(1,Math.max(0,(u-release)/(.62-release)));
+ return v*v*(3-2*v);
+}
+// Track the launched model until contact, then hold the victim before returning.
+export function targetedShot(id,elapsed,aspect){
+ const u=Math.max(0,elapsed)/CARD_MS;
+ if(u>=1.23)return null;
+ const smooth=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)};
+ const progress=flightProgress(id,u);
+ const lift=[2,10,13,16].includes(id)?(id===16?.54:1.65)*Math.sin(Math.PI*progress):0;
+ return {progress,lift,weight:smooth(u/.22)*smooth((1.23-u)/.28),
+  duration:CARD_MS,targetY:1.12+lift,elevation:.62,distance:boardCameraFrame({aspect,phase:'roll'}).distance};
+}
 export function combatPairFrame({dx,dz,viewX,viewZ,aspect=1.6,progress=0,distance=0}={}){
  if(![dx,dz,viewX,viewZ,aspect,progress,distance].every(Number.isFinite))return null;
  const span=Math.hypot(dx,dz),view=Math.hypot(viewX,viewZ);

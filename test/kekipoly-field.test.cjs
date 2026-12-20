@@ -149,3 +149,13 @@ test('a last-step guard parries the giant without awarding capture points',()=>{
  assert.equal(r.players[1].out,0);assert.equal(r.players[0].count,0);
  assert.ok(r.players[0].stun>r.serverTime)
 });
+test('a runner cannot chain the shield or refresh it on another player’s role change',()=>{
+ const {advance,send}=setup('monster',8);advance(5000);
+ send(7,4);const s=advance(50),p=s.players[7];
+ assert.equal(p.cd[2]-s.serverTime,16000);assert.equal(p.guard-s.serverTime,850);
+ send(7,0);advance(8000);send(7,4);
+ assert.equal(advance(50).players[7].guard,p.guard);
+ send(7,0);const changed=advance(5000);
+ assert.notEqual(changed.boss,s.boss);assert.equal(changed.players[7].cd[2],p.cd[2]);
+ advance(3000);send(7,4);assert.ok(advance(50).players[7].guard>p.guard);
+});
