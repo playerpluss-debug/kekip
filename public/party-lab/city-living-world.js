@@ -283,8 +283,8 @@
  // Pool the lamps with the existing low-resolution night light map. Only
  // fixtures drawn this frame can emit, so loading and fading stay in sync.
  const lit=[];
- function light(x,y,rx,ry,power){
-  if(power>.02)lit.push({x,y,rx:rx*zoom,ry:ry*zoom,kind:'wall',power,warm:true});
+ function light(x,y,rx,ry,power,beacon=false){
+  if(power>.02)lit.push({x,y,rx:rx*zoom,ry:ry*zoom,kind:'wall',power,warm:true,beacon});
  }
  function lanternGarden(c,blue){
   c.scale(2,2);c.translate(0,7);
@@ -325,7 +325,7 @@
  function pier(o,t,s,still){
   if(!o.id.startsWith('pier@post-')||!(o.id.endsWith('-0')||o.id.endsWith('-3')))return;
   const [x,y]=P(o.x,o.y,43);
-  light(x,y,78,98,s.lamps*.88);
+  light(x,y,78,98,s.lamps*.88,true);
   g.save();
   draw(stamp('beacon',96,144,lantern),x,y,29*zoom,43.5*zoom);
   g.globalCompositeOperation='screen';
@@ -350,11 +350,19 @@
    const [x,y]=P(o.x,o.y);
    if(x<-310*zoom||x>width+310*zoom||y<-160*zoom||y>height+220*zoom)continue;
    if(o.kind==='lamp'){
-    const wet=w.rain*s.lamps;
+    const wet=Math.max(w.rain,.64*(w.wet||0))*s.lamps;
     if(wet>.01){
-     glow(x,y+36*zoom,44*zoom,151*zoom,'#ffb458',wet*.52);
-     g.fillStyle='#ffe3ac';g.globalAlpha=wet*.52;
-     for(let i=0;i<10;i++)g.fillRect(x-(4+3*sin(i*21+(still?0:t*.003)))*zoom,y+(7+i*i)*zoom,8*zoom,zoom);
+     glow(x,y+43*zoom,87*zoom,183*zoom,'#ffa455',wet*.75);
+     glow(x,y+32*zoom,29*zoom,121*zoom,'#fff298',wet*.88);
+     const rows=level?22:8;
+     g.fillStyle='#ffe3ac';
+     for(let i=0;i<rows;i++){
+      const f=i/rows,k=i*23.71+o.x,phase=k+(still?0:t*.003*w.rain);
+      const len=(8+17*cos(phase)**2)*(1-.5*f);
+      const u=(5+11*f)*sin(k*1.9)+4*cos(phase);
+      g.globalAlpha=wet*(1-f)*(.55+.42*sin(phase));
+      g.fillRect(x+(u-len*.5)*zoom,y+(6+105*f+sin(phase))*zoom,len*zoom,2*zoom);
+     }
      g.globalAlpha=1;
     }
    }else if(o.kind==='building'){
@@ -366,17 +374,159 @@
   }
   g.restore();
  }
+ // Blend the sampled clock channels, including an interrupted manual fade.
+ // The cover channel describes snow on the ground, not sky opacity.
+ const unit=n=>Math.max(0,Math.min(1,n));
+ function sky(s,w){
+  const rain=unit(w.rain||0),snow=unit(w.snow||0);
+  const clear=(1-.78*unit(w.cloud||0))*(1-rain)*(1-snow);
+  const east=unit(.5-(s.shadowX||0)*1.35);
+  const warm=unit(((s.warm||0)-.025)*5.4);
+  const moon=unit(((s.night||0)-.21)/.28);
+  const dawn=unit(warm*1.55)*east,dusk=warm*(1-east);
+  const mist=unit(.76*dawn+.46*rain+.26*(w.wet||0)+.45*snow+(w.fog||0));
+  return {east,clear,moon,dawn,dusk,mist,rain,snow};
+ }
+ // Painted at low resolution once. The soft penumbra avoids hard edges on
+ // high DPI screens, and the dark side of the screen keeps its contrast.
+ function rays(c){
+  c.translate(-192,-144);
+  for(const [x,width] of [[-36,55],[23,11],[48,29],[87,4],[135,19],[165,3]]){
+   c.save();c.transform(1,0,.60,1,x,0);
+   const grad=c.createLinearGradient(-width,0,width,0);
+   grad.addColorStop(0,'#fff1bd00');grad.addColorStop(.5,'#fff3ccce');grad.addColorStop(1,'#ffdb9900');
+   c.fillStyle=grad;c.fillRect(-width,0,width*2,288);c.restore();
+  }
+  c.globalCompositeOperation='destination-in';
+  const fade=c.createLinearGradient(0,0,0,288);
+  fade.addColorStop(0,'#fff');fade.addColorStop(.6,'#ffffff48');fade.addColorStop(1,'#ffffff00');
+  c.fillStyle=fade;c.fillRect(0,0,384,288);
+  const edge=c.createLinearGradient(0,0,384,0);
+  edge.addColorStop(0,'#fff0');edge.addColorStop(.11,'#fff');
+  edge.addColorStop(.87,'#fff');edge.addColorStop(1,'#fff0');
+  c.fillStyle=edge;c.fillRect(0,0,384,288);
+ }
+ function vapor(c){
+  // Seeded billows. Nothing is regenerated while the camera moves.
+  for(let i=0;i<52;i++){
+   const x=sin(i*23.89)*116,y=sin(i*1.74)*12,k=16+14*cos(i*5.7)**2;
+   const r=c.createRadialGradient(x,y,0,x,y,k);
+   r.addColorStop(0,'#f5e7ff54');r.addColorStop(1,'#c6deff00');
+   c.fillStyle=r;c.fillRect(x-k,y-k,k*2,k*2);
+  }
+ }
+ function haze(x,y,w,h,opacity){
+  if(opacity<.003)return;
+  g.globalAlpha=opacity;
+  draw(stamp('sky-cloud',300,88,vapor),x,y,w,h);
+  g.globalAlpha=1;
+ }
+ function air(t,s,w,level,still){
+  const {east,clear,moon,dawn,dusk,mist,rain}=sky(s,w);
+  const time=still?0:t*.001,span=Math.min(width,930);
+  const sun=clear*(.085*(1-moon)+.59*dawn+.72*dusk);
+  g.save();
+  g.globalCompositeOperation='screen';
+  // A broad horizon glow with a smaller, hotter core.
+  glow(width*.85,0,span*1.56,height*1.16,'#ffbb83',sun*east);
+  glow(width*.12,height*.1,span*1.5,height*1.3,'#ff8059',sun*(1-east));
+  glow(width*.87,height*.14,span*1.23,height*.95,'#9170fc',dusk*.38+moon*.20);
+  glow(width*.17,height*.09,span*1.32,height*.89,'#80c9ff',dawn*.28+moon*.13+rain*.16);
+  if(level&&sun>.06){
+   const shaft=stamp('sky-shafts',384,288,rays);
+   for(let side=0;side<2;side++){
+    const weight=side?east:1-east;
+    if(weight<.01)continue;
+    g.save();if(side){g.translate(width,0);g.scale(-1,1);}
+    g.globalAlpha=weight*sun*.53;
+    g.drawImage(shaft,span*.02+sin(time*.19)*9,0,span*.8,height*.84);g.restore();
+   }
+  }
+  if(mist>.02){
+   const n=level===2?3:1;
+   for(let i=0;i<n;i++){
+    const u=(.21+i*.34)*width+span*.10*sin(i*7+time*.095);
+    haze(u,height*(.14+i*.095),span*(level?1.12:1.65),height*.28,mist*(level?.26:.20));
+   }
+  }
+  for(const q of lit)if(q.beacon){
+   glow(q.x,q.y,56*zoom,66*zoom,'#ffad52',q.power*(.42+.08*sin(time*3+q.x*.01)));
+   glow(q.x,q.y,17*zoom,23*zoom,'#fffadc',q.power*.88);
+  }
+  // A small pool around the player preserves the silhouette under night grading.
+  const [px,py]=P(p.x,p.y,43);
+  glow(px,py,134*zoom,185*zoom,'#ffd2a0',s.lamps*(.15+.08*rain));
+  if(level&&!still&&clear>.2){
+   const count=level===2&&width>=600?22:9;
+   for(let i=0;i<count;i++){
+    const seed=i*27.73,phase=seed+time*(.46+.17*sin(seed));
+    const x=(width+40)*((i*.618+time*.008)%1)-20+12*sin(phase);
+    const y=(height+32)*(1-(i*.323+time*.018)%1)-16+8*cos(phase);
+    const f=(.5+.5*cos(phase*2))**3*clear;
+    g.globalAlpha=f*(.34+.52*moon+.22*(dusk+dawn));
+    oval(g,x,y,1.2+f,1.25+f,i%3?'#fff0b6':'#dfc7ff');
+    g.globalAlpha=1;
+    if(moon>.1&&f>.12)glow(x,y,26,26,'#aaffac',f*moon*.68);
+   }
+  }
+  g.restore();
+ }
+ // The reflection is a column of broken highlights, not a second scene.
+ // Coordinates are local to the water clip, so zoom and camera travel agree.
+ function shimmer(time,x,y,amount,color,level,rough){
+  if(amount<.01)return;
+  glow(x,y+57,264,286,color,amount*.51);
+  glow(x,y,148,75,color,amount*.59);
+  const rows=level===2?52:level?29:15;
+  g.fillStyle=color;
+  for(let i=0;i<rows;i++){
+   const f=i/rows,k=i*43.37,phase=k+time*(1.61+rough);
+   const v=y+f*194+sin(phase)*1.7;
+   const u=x+(8+f*56)*sin(k*2.6)+cos(phase*.68)*(4+rough*7);
+   const glint=(.5+.5*cos(phase))**2;
+   const len=(7+glint*42)*(1-f*.6);
+   g.globalAlpha=amount*(1-f)*(.33+.64*glint);
+   g.fillRect(u-len/2,v,len,1.1+glint*1.8);
+   if(i%4===0)g.fillRect(u+len*.58,v-1.7,len*.35,1.25);
+  }
+  g.globalAlpha=1;
+ }
+ function skyOnWater(time,s,w,level,still){
+  const {clear,moon,dawn,dusk,mist,rain}=sky(s,w);
+  const rough=w.wind||0;
+  glow(25,-112,654,247,'#ff8873',dusk*clear*.68);
+  glow(-90,-134,391,195,'#916afa',moon*.36);
+  shimmer(time,83,-97,clear*dawn,'#ffe1a3',level,rough);
+  shimmer(time,-66,-104,clear*dusk,'#ffb264',level,rough);
+  shimmer(time,21,-105,clear*moon,'#a1e7ff',level,rough);
+  if(mist>.01){
+   haze(60+33*sin(time*.14),-82,553,85,mist*.48);
+   if(level)haze(-128+31*cos(time*.12),26,358,54,mist*.28);
+  }
+  if(rain>.03&&level&&!still){
+   const count=level===2?24:10;
+   g.strokeStyle='#ccefff';g.lineWidth=1.3;
+   for(let i=0;i<count;i++){
+    const f=(time*1.26+i*.317)%1;
+    const x=sin(i*31.6)*327,y=cos(i*5.89)*147;
+    g.globalAlpha=rain*(1-f)*.62;
+    g.beginPath();g.ellipse(x,y,2+f*17,1+f*8,0,0,tau);g.stroke();
+   }
+   g.globalAlpha=1;
+  }
+ }
  // Called inside the real pond clip, behind fish, floats and pier.
  function water(x,y,t,s,w,level,still){
   const time=still?0:t*.001,night=s.lamps;
   g.save();g.translate(x,y);g.scale(zoom,zoom);g.globalCompositeOperation='screen';
   glow(55,-36,880,472,'#26dbc9',.29+.14*night);
   glow(-128,60,534,280,'#ab87ff',.19*night);
-  const count=level===2?76:level?36:12;
+  skyOnWater(time,s,w,level,still);
+  const count=level===2?51:level?25:9;
   for(let i=0;i<count;i++){
    const a=sin(i*43.7)*350,b=sin(i*79.32)*162;
    const f=(.5+.5*cos(i*22+time*1.6))**4;
-   g.globalAlpha=f*(.53-.29*w.cover);
+   g.globalAlpha=f*(.53-.29*w.cover)*(1-.86*w.rain);
    const u=a+7*sin(time+i),v=b+2*cos(time*2+i);
    oval(g,u,v,3+f*6,.9,i%3?'#b3fff0':'#fff2b6');
    if(i%5===0)oval(g,u,v,1,f*6+.2,'#fff7c7');
@@ -475,30 +625,19 @@
   g.globalAlpha=1;
   g.globalCompositeOperation='screen';
 
-  const sun=indoor ? .21-.15*s.lamps : (1-w.cover)*(1-s.lamps)*(.16+s.warm);
-  const left=indoor||s.hour<12;
-  const cool=indoor&&['fish-shop-interior','game-center-interior'].includes(W.sceneId);
-  if(sun>.015){
-   g.save();
-   if(!left){g.translate(width,0);g.scale(-1,1);}
-   const reach=Math.min(width,740);
-   glow(reach*.18,0,reach*1.55,height*1.5,cool?'#87caff':'#ffc982',sun);
-   if(level&&!indoor){
-    const beam=g.createLinearGradient(0,0,0,height*.85);
-    beam.addColorStop(0,cool?'#c0dcff':'#ffedbe');beam.addColorStop(1,'#ffedbe00');
-    g.fillStyle=beam;g.globalAlpha=sun*.36;
-    g.transform(1,0,.42,1,8*sin(time*.23),0);
-    for(const [a,b] of [[-.21,.24],[.057,.025],[.102,.14],[.37,.035]])g.fillRect(a*reach,0,b*reach,height*.85);
-   }
-   g.restore();
+  if(!indoor){
+   g.restore();air(t,s,w,level,still);return;
   }
+  const cool=['fish-shop-interior','game-center-interior'].includes(W.sceneId);
+  const reach=Math.min(width,740);
+  glow(reach*.18,0,reach*1.55,height*1.5,cool?'#87caff':'#ffc982',.21-.15*s.lamps);
   if(level&&!still){
    const n=(width<600?8:16)*level;
    for(let i=0;i<n;i++){
     const k=i*13.317,phase=time*.69+k;
     const u=(width+50)*((i*.618+time*.009)%1)-25+12*sin(phase);
     const v=(height+40)*(1-(i*.347+time*.022)%1)-20+14*cos(phase);
-    g.globalAlpha=(.28+.27*sin(phase))*(indoor?1:1-w.cover);
+    g.globalAlpha=(.28+.27*sin(phase));
     oval(g,u,v,i%3?1.25:2,1.3,i%3?'#ffdf91':'#e4c4ff');
    }
   }
@@ -557,5 +696,5 @@
   }
   g.restore();
  }
- root.CityLivingWorld={lamp,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,sampleGait,footfall,finish};
+ root.CityLivingWorld={sky,lamp,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,sampleGait,footfall,finish};
 })(globalThis);

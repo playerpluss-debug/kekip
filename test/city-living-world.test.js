@@ -83,3 +83,46 @@ test('architecture caches finite designs, respects fading and leaves unsupported
  const hidden=paint('library');
  assert.equal(hidden.count+hidden.lights,0);
 });
+
+const clock=require('../public/party-lab/city-atmosphere-1608.js');
+test('sky follows sampled shadows and weather, independent of snow depth',()=>{
+ const {sky}=load();
+ for(let i=0;i<288;i++){
+  const state=clock.sample(i/12);
+  for(const channel of Object.values(sky(state,{rain:.4,cloud:.5,wet:.6})))
+   assert.ok(Number.isFinite(channel)&&channel>=0&&channel<=1);
+  assert.deepEqual(sky(state,{}),sky(state,{cover:1}));
+ }
+ const dawn=sky(clock.sample(7),{}),dusk=sky(clock.sample(19.5),{});
+ assert.ok(dawn.dawn>0&&dawn.dusk===0&&dawn.mist>dusk.mist);
+ assert.ok(dusk.dusk>0&&dusk.dawn===0);
+ assert.ok(sky(clock.sample(0),{}).moon>.99);
+ assert.equal(sky(clock.sample(12),{}).moon,0);
+ for(const weather of [{rain:1},{snow:1}]){
+  const s=sky(clock.sample(19.5),weather);
+  assert.equal(s.clear,0);
+  assert.ok(s.mist>0);
+ }
+});
+test('pond reuses stamps, freezes reduced motion and drops detail on low graphics',()=>{
+ let allocated=0,ops=[];
+ const g=new Proxy({globalAlpha:1,createRadialGradient:()=>({addColorStop(){}})},{
+  get:(target,key)=>target[key]??((...args)=>ops.push([key,...args]))
+ });
+ const document={documentElement:{classList:{add(){}}},createElement(){
+  allocated++;return {getContext:()=>g};
+ }};
+ const ctx={document,g,location:{search:''},URLSearchParams,zoom:1};
+ vm.runInNewContext(source,ctx);
+ const render=(t,reduced,level=2)=>{
+  ops=[];
+  ctx.CityLivingWorld.water(0,0,t,clock.sample(7),{rain:.35,cover:0,wind:.4},level,reduced);
+  return ops;
+ };
+ render(0,true);
+ const initial=allocated;
+ assert.deepEqual(render(50,true),render(5000,true));
+ assert.notDeepEqual(render(50,false),render(5000,false));
+ assert.ok(render(50,false,0).length<render(50,false).length);
+ assert.equal(allocated,initial);
+});
