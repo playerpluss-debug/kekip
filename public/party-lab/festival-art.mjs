@@ -283,9 +283,11 @@ export function studio(T, k) {
     }
     if (k === 'den') {
       for (let i = 0; i < 23; i++) {
-        const x = (R + 1) * sin((i * PI) / 11.5),
-          z = (R + 1) * cos((i * PI) / 11.5);
-        if (z > R - 1 && abs(x) < 4) continue;
+        const x = (R + 2) * sin((i * PI) / 11.5),
+          z = (R + 2) * cos((i * PI) / 11.5);
+        // Keep foreground crystals outside the square playfield, especially by the cart.
+        if (z > 0 && abs(x) < R * 0.88) continue;
+        if (abs(x) < R - 0.25 && abs(z) < R - 0.25) continue;
         gem(0x443563, x, 1, z, 4, 3.1 + sin(i), 4.4);
         for (let j = -1; j <= 1; j++)
           cone(
@@ -913,7 +915,11 @@ export function studio(T, k) {
       dz = cos(h);
     shadow(x, z, 1.1, base);
     if (me || own || p.safe > r.t) halo(me ? mint : own ? gold : cream, x, base + 0.08, z, 1.85);
-    if (own) spark(gold, x, y + 2.85 + 0.14 * sin(t * 4), z, 0.42);
+    if (own) {
+      const threatened =
+        k === 'den' && r.objects.some((o) => o.type === 'beast' && Math.hypot(x - o.x, z - o.z) < 3.6);
+      spark(gold, x, y + (threatened ? 4.5 : 2.85) + 0.14 * sin(t * 4), z, threatened ? 0.67 : 0.42);
+    }
     kit.held(p, r, t, poses);
     if (p.dropAt) {
       const a = (r.t - p.dropAt) / 1000;

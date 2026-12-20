@@ -331,7 +331,10 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
             : sec <= 30
               ? 'Son hak'
               : 'Kasada kal',
-      fuse: own.bomb ? '💣 ' + (own.bomb < 0 ? '?!' : own.bomb) + ' · Devret!' : 'Taşıyıcıdan kaç',
+      fuse:
+        (own.bomb ? '💣 ' + (own.bomb < 0 ? '?!' : own.bomb) + ' · Devret!' : 'Taşıyıcıdan kaç') +
+        ' · ' +
+        '♥'.repeat(own.lives || 0),
       market:
         (own.list || [])
           .map((i) => ['🍎', '🍌', '🍓', '🥛', '🥖', '🧀'][i] + (own.cart.includes(i) ? '✓' : ''))
@@ -436,7 +439,9 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
           'hoop',
           'cell',
           'iron',
-        ].includes(o.type)
+        ].includes(o.type) &&
+        !(o.at > t) &&
+        (o.type !== 'door' || t >= meta.alarm)
       )
         dot(
           o,
@@ -673,7 +678,7 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
       k === 'convoy'
         ? 0.7
         : k === 'den'
-          ? 0.93
+          ? 1.08
           : race
             ? 1.02
             : k === 'jets'
