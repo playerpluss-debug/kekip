@@ -72,3 +72,16 @@ test('effect volume zero does not stop independent music or ambience, and restor
  m.setLevel('air',0);assert.ok(audios[1].paused&&!audios[0].paused);
  m.setLevel('air',.2);assert.ok(audios.every(a=>!a.paused));m.dispose();
 });
+test('a catch is short, replaces its predecessor and cannot start another music bed',async()=>{
+ let now=0;const durations=[],stopped=[];
+ const voice=()=>({gain:{setTargetAtTime(){}},playbackRate:{},connect(){},disconnect(){},start(_,offset,duration){durations.push(duration)},stop(){stopped.push(this)}});
+ class Context{state='running';currentTime=0;createGain=voice;createBufferSource=voice;decodeAudioData(){return Promise.resolve({duration:3.7})}close(){return Promise.resolve()}}
+ const m=createAssetMixer({Context,clock:()=>now,fetcher:async()=>({ok:true,arrayBuffer:async()=>new ArrayBuffer(1)})});
+ const opts={owner:'fishing:catch',limit:.32},flush=()=>new Promise(r=>setImmediate(r));
+ m.unlock();assert.equal(m.play('music:region:0'),false);
+ assert.ok(m.play('color:ok',opts));await flush();
+ now=50;assert.equal(m.play('board:gain',opts),false);
+ now=200;assert.ok(m.play('board:gain',opts));await flush();
+ assert.deepEqual(durations,[.32,.32]);assert.equal(stopped.length,1);
+ m.stop(opts.owner);assert.equal(stopped.length,2);m.dispose();
+});

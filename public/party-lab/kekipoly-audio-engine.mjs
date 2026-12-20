@@ -12,11 +12,11 @@ export function sceneAudio(kind,region=3){
  const hall=halls[kind];return {music:hall?'music:'+hall:null,air:hall?'amb:'+hall:null,bell:null};
 }
 export function scenePreload(kind,region=3){
- if(kind===11)return ['glass:fall','luck:safe','glass:finish','glass:land','ice:crack','glass:respawn','ice:push'];
+ if(kind===11)return ['glass:fall','color:ok','board:gain','glass:land','ice:crack','glass:respawn','ice:push'];
  if(kind===12)return ['balance:final','ice:hit','balance:wave','ice:kill','glass:break','luck:safe','glass:respawn','ice:push'];
  const hall=halls[kind];
  if(hall)return Object.keys(audioEvents).filter(k=>k.startsWith(hall+':'));
- return [...common,'board:step:'+region,'board:welcome','board:enter','board:crown'];
+ return [...common,'board:step:'+region,'board:gain','board:crown'];
 }
 export function createAssetMixer({Context=globalThis.AudioContext||globalThis.webkitAudioContext||globalThis.window?.AudioContext,AudioClass=globalThis.Audio,fetcher=globalThis.fetch,levels={music:.18,air:.20,fx:.65},clock=()=>Date.now()}={}){
  let ctx=null,master=null,muted=false,disposed=false,current={music:null,air:null},generation=0,loading=0,decodedBytes=0;
@@ -107,10 +107,14 @@ export function createAssetMixer({Context=globalThis.AudioContext||globalThis.we
   }catch{return false}
  }
  function play(id,{owner='board',channel='fx',rate=1,limit=0,volume=1,maxDelay=1200}={}){
+  // Long tracks may only play through syncBed, never as untracked effect voices.
+  if(typeof id!=='string'||id.startsWith('music:'))return false;
   const asset=audioEvents[id];
   if(!asset||silent()||!ctx||ctx.state!=='running'||!levels[channel]||!buses[channel])return false;
-  const now=clock(),key=owner+':'+id,min=id.startsWith('board:step:')?200:90;
+  const now=clock(),catchSound=owner==='fishing:catch';
+  const key=catchSound?owner:owner+':'+id,min=catchSound?180:id.startsWith('board:step:')?200:90;
   if(now-(last.get(key)??-Infinity)<min||voices.size>=18||queue.length>=25)return false;
+  if(catchSound)stop(owner);
   last.set(key,now);
   const gen=generation,epoch=epochs.get(owner)||0,chEpoch=channelEpochs.get(channel)||0;
   buffer(asset.file,true).then(data=>{
@@ -121,7 +125,15 @@ export function createAssetMixer({Context=globalThis.AudioContext||globalThis.we
     gain.gain.value=(asset.gain??1)*clamp(volume,0,1);
     node.connect(gain);gain.connect(buses[channel]);voices.set(node,{owner,channel});
     node.onended=()=>{voices.delete(node);node.disconnect();gain.disconnect()};
-    if(limit)node.start(0,0,Math.min(data.duration,limit));else node.start();
+    if(limit){
+     const duration=Math.min(data.duration,limit);
+     if(catchSound&&gain.gain.linearRampToValueAtTime){
+      const end=ctx.currentTime+duration/node.playbackRate.value;
+      gain.gain.setValueAtTime(gain.gain.value,Math.max(ctx.currentTime,end-.045));
+      gain.gain.linearRampToValueAtTime(0,end);
+     }
+     node.start(0,0,duration);
+    }else node.start();
    }catch{}
   });
   return true;

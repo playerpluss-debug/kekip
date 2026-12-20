@@ -2,7 +2,7 @@ import {fieldArt,api} from './kekipoly-field-art.mjs';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {score} from './kekipoly-score.mjs?v=field1';
 const {piers,create}=api;
-const sounds={block:'board:item4',cast:'glass:fall',bite:'luck:safe',bank:'glass:finish',miss:'ice:crack',junk:'glass:land',tug:'ice:push',surge:'balance:wave',alarm:'balance:final',splash:'glass:fall',flap:'glass:land',rare:'glass:respawn',rotate:'balance:final',hit:'ice:hit',wave:'balance:wave',roar:'ice:kill',blast:'ice:kill',crash:'balance:wave',dust:'glass:break',caught:'ice:hit',gem:'luck:safe',shock:'glass:respawn',return:'glass:respawn',wind:'ice:push'};
+const sounds={block:'board:item4',cast:'glass:fall',bite:'color:ok',bank:'board:gain',miss:'ice:crack',junk:'glass:land',tug:'ice:push',surge:'balance:wave',alarm:'balance:final',splash:'glass:fall',flap:'glass:land',rare:'glass:respawn',rotate:'balance:final',hit:'ice:hit',wave:'balance:wave',roar:'ice:kill',blast:'ice:kill',crash:'balance:wave',dust:'glass:break',caught:'ice:hit',gem:'luck:safe',shock:'glass:respawn',return:'glass:respawn',wind:'ice:push'};
 const near=(p,arr)=>arr.filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
 export function training(kind,options={}){
  const game=create(kind,{...options,slots:[0,1]});let seq=0,last=-1,next=850,aim=Math.PI;const random=options.random??Math.random,prior=new Map();
@@ -110,30 +110,34 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
  }else pad.forEach((c,i)=>button(move,c,['A','W','S','D'][i]));
  const buttons=lake?[]:codes.map(c=>button(actions,c,''));
  const mixer=()=>globalThis.kekipolyAssetMixer?.();
- function sound(id,volume=1,rate=1){mixer()?.play(id,{owner:kind,volume,rate,maxDelay:500})}
+ function sound(id,volume=1,rate=1){mixer()?.play(id,{owner:kind,volume,rate,limit:lake?.42:0,maxDelay:lake?180:500})}
+ function stopField(){mixer()?.stop(kind);if(lake)mixer()?.stop('fishing:catch')}
  function update(s){
-  state=s;if(!s.connected){clear();return}
-  if(!s[kind])return;
+  state=s;if(!s.connected||!s[kind]){if(r)stopField();r=null;clear();return}
   if(!initialized&&!mixer()){trainingAudio=score(info);trainingAudio.theme(lake?11:12)}
   initialized=true;host.hidden=false;r=s[kind];received=performance.now();
   me=r.players.find(p=>p.slot===s.you);if(!me)return;
   seq=Math.max(seq,me.inputSeq);
-  if(mode!==r.phase){mode=r.phase;clear();if(mode==='play')sound('balance:start');if(mode==='results')sound(r.ranking[0].slot===s.you?'ice:winner':'ice:results')}
+  if(mode!==r.phase){mode=r.phase;clear();if(mode==='play')sound('ice:push');if(mode==='results'){stopField();sound(r.ranking[0].slot===s.you?'board:gain':'color:miss')}}
   const big=r.boss===me.slot;
   const giant=r.players.find(p=>p.slot===r.boss);
   if(giant?.speed&&r.serverTime-lastFoot>390&&!giant.y){
    sound('balance:wave',Math.min(.62,4/(1+Math.hypot(giant.x-me.x,giant.z-me.z))),.58);lastFoot=r.serverTime
   }
   for(const e of r.events)if(e.i>seen){
-   seen=e.i;art.burst(e);
+   seen=e.i;art.burst(e);if(mode==='results')continue;
    if(lake&&e.slot===s.you&&['bank','miss','junk','splash','tug'].includes(e.type)){
     const note=document.createElement('b');note.className='kf-note';
     note.textContent=e.value?'+'+e.value:({miss:'Iska',junk:'Çöp!',splash:'Suya düştün',tug:'Çekildin!'})[e.type];
     host.append(note);note.onanimationend=()=>note.remove()
    }
-   if(e.type==='bite')sound('ice:push',.45,1.55);
+
    const volume=Math.min(1,6/(1+Math.hypot(e.x-me.x,e.z-me.z)));
-   sound(sounds[e.type],volume,e.type==='roar'?.51:1);
+   if(lake&&['bite','bank','junk','flap'].includes(e.type)){
+    // A flap is a visual accent on the same bite. Keep distant catches quiet.
+    if(e.type!=='flap'&&r.serverTime-e.t<240&&(e.slot==null||e.slot===s.you))
+     mixer()?.play(sounds[e.type],{owner:'fishing:catch',limit:e.type==='bite'?.19:.32,maxDelay:140,volume:volume*.8});
+   }else if(sounds[e.type])sound(sounds[e.type],volume,e.type==='roar'?.51:1);
    if(e.type==='roar')sound('ice:crack',volume,.55);
    if(e.type==='block'){
     sound('ice:crack',volume*.6,1.4);
@@ -156,7 +160,7 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   const moves=big?['Yumruk','Vur','Kükre','Sıçra','Araç']:['Zıpla','Sprint','Kalkan'];
   buttons.forEach((b,i)=>{
    b.hidden=!moves[i];if(b.hidden)return;
-   const wait=seconds(me.cd[i]);b.textContent=labels[i]+' '+moves[i]+(wait?' '+wait:'');b.classList.toggle('cool',!!wait)
+   const wait=seconds(!big&&i===2?Math.max(me.guard,me.cd[i]):me.cd[i]);b.textContent=labels[i]+' '+moves[i]+(wait?' '+wait:'');b.classList.toggle('cool',!!wait)
   });
   clock.textContent=mode==='countdown'?String(seconds(r.startsAt)):mode==='results'&&!r.awards?'1. '+name(r.ranking[0])+' · '+r.ranking[0].score:'';
   actions.hidden=move.hidden=mode!=='play';info.hidden=!!r.awards
@@ -257,7 +261,7 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   renderer.render(scene,camera);return true
  }
  function dispose(){
-  abort.abort();for(const a of poses.values())a.dome.material.dispose();fit.clear();mixer()?.stop(kind);trainingAudio?.dispose();
+  abort.abort();for(const a of poses.values())a.dome.material.dispose();fit.clear();stopField();trainingAudio?.dispose();
   for(const {pawn,parent,pos,rot,visible} of borrow.values()){
    pawn.removeFromParent();parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible
   }
