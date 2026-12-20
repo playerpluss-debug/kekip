@@ -842,20 +842,28 @@
   const brush=stamp('aperture',144,216,c=>{
    c.scale(1,1.5);
    const r=c.createRadialGradient(0,0,0,0,0,72);
-   r.addColorStop(0,'#fff');r.addColorStop(.5,'#fffffff9');
+   r.addColorStop(0,'#fff');r.addColorStop(.5,'#fff');
    r.addColorStop(.75,'#ffffff64');r.addColorStop(1,'#ffffff00');
    c.fillStyle=r;c.fillRect(-72,-72,144,144);
   });
-  const patch=stamp('behind',144,216,()=>{});
+  // Copy whole device pixels. Scaling the avatar through a fixed thumbnail
+  // softened the face at every crossing, especially with overlapping roofs.
+  const left=Math.round((x-rw)*m.a+m.e),top=Math.round((y-rh)*m.d+m.f);
+  const pw=Math.max(1,Math.round(2*rw*m.a)),ph=Math.max(1,Math.round(2*rh*m.d));
+  const patch=stamp(tree?'behindTree':'behindHouse',1,1,()=>{});
+  const scale=Math.min(1,512/Math.max(pw,ph));
+  const sw=Math.ceil(pw*scale),sh=Math.ceil(ph*scale);
+  if(patch.width!==sw)patch.width=sw;
+  if(patch.height!==sh)patch.height=sh;
   const c=patch.getContext('2d');
   c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='copy';
-  c.drawImage(g.canvas,(x-rw)*m.a+m.e,(y-rh)*m.d+m.f,2*rw*m.a,2*rh*m.d,0,0,144,216);
-  c.globalCompositeOperation='destination-in';c.drawImage(brush,0,0);
-  return {patch,x,y,rw,rh,strength,opacity:tree?1:1-.24*strength};
+  c.drawImage(g.canvas,left,top,pw,ph,0,0,sw,sh);
+  c.globalCompositeOperation='destination-in';c.drawImage(brush,0,0,sw,sh);
+  return {patch,left,top,pw,ph,strength,opacity:tree?1:1-.24*strength};
  }
  function reveal(q){
-  g.save();g.globalAlpha=q.strength;
-  draw(q.patch,q.x,q.y,q.rw*2,q.rh*2);g.restore();
+  g.save();g.globalAlpha=q.strength;g.setTransform(1,0,0,1,0,0);
+  g.drawImage(q.patch,q.left,q.top,q.pw,q.ph);g.restore();
  }
  function field(c){
   const shade=c.createRadialGradient(0,0,48,0,0,181);
