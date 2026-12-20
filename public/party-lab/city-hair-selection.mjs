@@ -1,5 +1,5 @@
 import {HAIR_CATALOG,HAIR_DYES,bindQuaterniusHair,disposeHairAsset,hairAssetUrl} from './avatar-quaternius-hair.mjs?v=collection8';
-import {attachCityHairMotion} from './city-hair-motion.mjs?v=1';
+import {attachCityHairMotion} from './city-hair-motion.mjs?v=2';
 import {foundation,sculpt,tone} from './runway-hair.mjs';
 // Only immutable source bytes are shared. Each rig owns its own mesh and materials.
 const buffers=new Map(),warming=new Map();

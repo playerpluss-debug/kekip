@@ -111,6 +111,7 @@
    g.save();g.font='600 15px system-ui';g.fillStyle='#e5d6f6';g.textAlign='center';g.fillText(phase==='waiting'?'Mağaza modelleri yüklenemedi. Yeniden deneniyor…':'KEKIP Mağaza hazırlanıyor…',width/2,height/2);g.restore();return true;
   }
   draw(g,'room',...P(8,7),zoom);
+  root.CityLivingRooms?.floor();
   const lobby=W.objects.find(o=>o.asset==='lobby');if(lobby)draw(g,'rug',...P(lobby.x,lobby.y,.6),zoom,.76);
   for(const o of W.objects){const q=P(o.x,o.y,.4);g.save();g.translate(...q);g.scale(1,.49);const radius=Math.max(16,Math.hypot(o.w,o.h)*24)*zoom;const grad=g.createRadialGradient(0,0,0,0,0,radius);grad.addColorStop(0,'#4c3d6230');grad.addColorStop(1,'#4c3d6200');g.fillStyle=grad;g.fillRect(-radius,-radius,radius*2,radius*2);g.restore();}
   const player={id:'@shop-player',x:p.x,y:p.y};

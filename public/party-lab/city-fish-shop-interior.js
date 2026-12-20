@@ -296,6 +296,7 @@ function paint({g,P,W,zoom,dpr,width,height,p,actors,drawPlayer,drawRemote,t=per
   const [x,y]=P(o.x,o.y);g.drawImage(sprite.canvas,x+sprite.l,y+sprite.top,sprite.canvas.width/dpr,sprite.canvas.height/dpr);
  }
  // Order by spatial separation with stable dependencies, not an inconsistent Array.sort comparator.
+ root.CityLivingRooms?.floor(t);
  const sorted=depthOrder([...W.objects,...actors.map(a=>({...a,w:0,h:0})),{id:'fish-local-player',x:p.x,y:p.y,w:0,h:0}]);
  for(const o of sorted){if(o.id==='fish-local-player')drawPlayer();else if(o.kind==='remoteActor')drawRemote(o);else paintFixture(o);}
  // Move wall fish trophies to free wall sections; the horizontal rope belongs on the floor.

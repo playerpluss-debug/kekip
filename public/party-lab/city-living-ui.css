@@ -1,0 +1,273 @@
+/* The existing dialogs own their controls, focus, shortcuts and game state. */
+.living-city body.city-hud-08{
+ --lw-gold:#ffdc96;--lw-ink:#211831;--lw-edge:#967ab2;
+ --lw-landscape:url("city-art/living-ui/terrace.svg");
+ --lw-button:linear-gradient(165deg,#51396a,#332749 74%);
+ --lw-panel:linear-gradient(158deg,#44305b,#261d39 60%);
+ --lw-rim:inset 0 1px 0 #fff0c32e,inset 0 -3px 0 #170d2f44,0 3px 8px #170e2c55;
+ --lw-map:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15'/%3E%3C/svg%3E");
+ --lw-settings:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 5h4m5 0h9M3 12h11m5 0h2M3 19h3m5 0h10'/%3E%3Ccircle cx='9.5' cy='5' r='2.5'/%3E%3Ccircle cx='16.5' cy='12' r='2.5'/%3E%3Ccircle cx='8.5' cy='19' r='2.5'/%3E%3C/svg%3E");
+ --lw-diamond:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffda92' d='M12 0l3 8 8 4-8 3-3 9-3-9-8-3 8-4z'/%3E%3Cpath fill='%23a36776' d='M12 7l2 5-2 5-2-5z'/%3E%3C/svg%3E");
+}
+.living-city body.city-hud-08 :is(#citySpeechButton,#cityFriendsButton,#cityClockLabel,#cityAudioToggle,#cityMapToggle,#citySettingsToggle,#zoomControls button){
+ background:var(--lw-button)!important;color:#fff4df!important;border:1px solid #b797be!important;
+ box-shadow:var(--lw-rim)!important;border-radius:14px!important;
+}
+.living-city body.city-hud-08 #cityClockLabel{padding:2px 14px 2px 3px!important;border-color:#edc185!important;border-radius:25px 14px 14px 25px!important}
+.living-city body.city-hud-08 #cityClockLabel:before{
+ display:inline-block;vertical-align:middle;clip-path:none;
+ background:transparent url("city-art/living-ui/almanac.svg") center/contain no-repeat;
+ width:36px;height:36px;margin-right:7px;
+}
+.living-city body.city-hud-08 #cityClockLabel[data-sky=night]:before{background-image:url("city-art/living-ui/almanac.svg#night")}
+.living-city body #cityMapToggle:before,.living-city body #citySettingsToggle:before{
+ content:"";display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:6px;background:var(--lw-gold);mask:var(--lw-map) center/contain no-repeat;
+}
+.living-city body #citySettingsToggle:before{mask-image:var(--lw-settings)}
+.living-city body.city-hud-08 #citySettingsToggle[aria-expanded=true]{background:#6b468d!important;border-color:var(--lw-gold)!important}
+.living-city body.city-hud-08 #mini{border-color:#edc185!important;border-radius:22px!important}
+.living-city body.city-hud-08 #cityQuickbar{
+ background:radial-gradient(ellipse at 50% -40%,#9666aa,transparent 60%),linear-gradient(#48325d,#241b34)!important;
+ border:1px solid #efc891!important;box-shadow:inset 0 0 0 3px #261838,inset 0 0 0 4px #bb937d77,0 5px 12px #120d2359!important;
+}
+.living-city #cityQuickbar .ki-world-name{color:#ffe4b0!important;font-weight:700}
+.living-city #cityQuickbar .ki-world-name:before,.living-city #cityQuickbar .ki-world-name:after{
+ content:"";display:inline-block;width:12px;height:12px;margin:0 8px;background:var(--lw-diamond);clip-path:none;vertical-align:-1px;
+}
+.living-city body #cityQuickbar .ki-world-slots .ki-world-slot[aria-pressed=true]{
+ background:linear-gradient(155deg,#ac89d7,#5a387d)!important;border-color:#fff0bd!important;
+ box-shadow:0 0 0 1px #feb45b,0 0 10px #ffcd7f99,inset 0 -3px 0 #25144166!important;
+}
+.living-city #cityQuickbar .ki-world-slot[aria-pressed=true]:after{
+ content:"";position:absolute;bottom:0;left:calc(50% - 5px);width:10px;height:4px;
+ background:#fff1c1;clip-path:polygon(50% 0,100% 100%,0 100%);pointer-events:none;
+}
+@media(max-width:600px){
+ .living-city body.city-hud-08 #cityClockLabel{padding-right:8px!important}
+ .living-city body.city-hud-08 #cityClockLabel:before{width:31px;height:31px;margin-right:3px}
+ .living-city body #cityMapToggle:before,.living-city body #citySettingsToggle:before{width:15px;height:15px;margin-right:4px}
+ .living-city body.city-hud-08 #cityQuickbar{width:min(456px,calc(100vw - 16px))!important;max-width:calc(100vw - 16px)!important;padding:3px 7px 7px}
+ .living-city body #cityQuickbar .ki-world-slots{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+ .living-city body #cityQuickbar .ki-world-slots .ki-world-slot{min-height:34px!important}
+}
+@media(max-width:360px){
+ .living-city body #cityMapToggle:before,.living-city body #citySettingsToggle:before{display:none}
+}
+.living-city body.city-hud-08 :is(#city-hud-panel,#citySpeechForm,#cityFriendsDialog){
+ background:var(--lw-panel);border:1px solid #c19688;box-shadow:var(--lw-rim),0 16px 45px #180e2966;
+ border-radius:21px;color:#fff6e9;scrollbar-color:#b794cf #312545;scrollbar-width:thin;
+}
+.living-city body.city-hud-08 #city-hud-panel{
+ padding:0 14px 14px;max-height:calc(100dvh - var(--hud-top) - 70px);overflow:auto;overscroll-behavior:contain;
+}
+.living-city #city-hud-panel .hud-panel-heading,.living-city body.city-hud-08 #cityFriendsDialog header{
+ position:relative;inset:auto;display:flex;align-items:center;justify-content:space-between!important;
+ gap:8px;margin:0 -14px 12px;padding:12px 15px;box-sizing:border-box;
+ min-height:84px;background:#37254f var(--lw-landscape) right center/cover no-repeat;
+ border-bottom:1px solid #ecbd83;pointer-events:auto;border-radius:19px 19px 0 0;
+}
+.living-city #city-hud-panel h2,.living-city #cityFriendsDialog h2{
+ font:700 21px/1.2 Georgia,serif;margin:0;color:#ffebbd;text-shadow:0 2px 4px #26182e;
+}
+.living-city #city-settings-title:focus{outline:none}
+.living-city #city-hud-panel fieldset{background:#21193299;border:1px solid #725980;border-radius:14px;margin:10px 0 0;padding:8px 10px 10px}
+.living-city #city-hud-panel legend{color:var(--lw-gold);font-size:13px;letter-spacing:.045em;padding:0 6px}
+.living-city #city-hud-panel legend:before{content:"";background:var(--lw-diamond);display:inline-block;width:12px;height:12px;margin-right:6px}
+.living-city #city-hud-panel .hud-setting-row{grid-template-columns:1fr 1.45fr}
+.living-city body.city-hud-08 :is(#city-hud-panel,#cityFriendsDialog,#citySpeechForm) button{
+ min-height:40px;background:#48365f;color:#fff8ee;border:1px solid #816792;border-radius:11px;
+ font-size:13px;box-shadow:inset 0 1px #ffffff1a;cursor:pointer;
+}
+.living-city body.city-hud-08 :is(#city-hud-panel .hud-panel-heading,#cityFriendsDialog header) button{
+ background:#211732df;border-color:#edcd98;min-width:40px;
+}
+.living-city body.city-hud-08 :is(#city-hud-panel,#cityFriendsDialog,#citySpeechForm) button:is([aria-pressed=true],:hover:not(:disabled)),
+.living-city body.city-hud-08 #citySpeechForm button[type=submit]{
+ background:linear-gradient(#9062b5,#65408c);border-color:#f3cc8d;color:white;
+}
+.living-city .living-diagnostics summary{padding:10px 6px;color:#e3cfef;cursor:pointer;font-size:13px}
+.living-city .living-diagnostics button{width:100%;margin:3px 0}
+.living-city #cityFriendsDialog[open]{padding:0 14px 14px;overflow:auto}
+.living-city body #cityFriendsTabs,.living-city body #citySpeechTabs{gap:5px}
+.living-city body #cityFriendsRows>p:only-child,.living-city #citySpeechLog>p:only-child:not(:has(strong)){
+ text-align:center;color:#e1cfea;padding:10px 0;font-size:14px;
+}
+.living-city body #cityFriendsRows>p:only-child:before,.living-city #citySpeechLog>p:only-child:not(:has(strong)):before{
+ content:"";display:block;width:72px;height:48px;margin:4px auto 10px;
+ background:url("city-art/living-ui/post.svg") center/contain no-repeat;
+}
+.living-city #cityFriendsDialog .cityFriendRow{border:1px solid #725980;background:#20182e88;border-radius:13px;padding:9px}
+.living-city body #citySpeechForm:not([hidden]){z-index:30;padding:12px;max-height:calc(100dvh - 32px);overflow:auto}
+.living-city body:has(#citySpeechForm:not([hidden])) :is(#cityQuickbar,#cityFriendsButton,#cityAudioToggle){visibility:hidden;pointer-events:none}
+.living-city body #citySpeechLog{min-height:50px;background:#20172e;border:1px solid #705881}
+.living-city #citySpeechLog p strong{color:var(--lw-gold)}
+.living-city body #citySpeechCompose input,.living-city body #cityFriendsSearch input{border:1px solid #9377a9;background:#1e172d;font-size:16px}
+@media(max-width:480px){
+ .living-city body.city-hud-08 :is(#citySpeechForm,#cityFriendsDialog) button{padding:6px;font-size:12px}
+}
+
+/* Keep the illustrated inventory, size its five rows to the space between
+   the filter bar and the footer. Short windows retain native scrolling. */
+.living-city body #cityInventoryDialog{scrollbar-width:thin;scrollbar-color:#ce9f68 #57314c;overscroll-behavior:contain}
+.living-city body #cityInventoryDialog .ki-item[aria-pressed=true]{outline:2px solid #88499e;outline-offset:1px}
+.living-city body #cityInventoryDialog .ki-close{width:40px;height:40px;min-height:40px}
+@media(min-width:761px){
+ .living-city body #cityInventoryDialog{--ki-cell:clamp(34px,calc((100dvh - 447px)/5),72px)!important}
+ .living-city body #cityInventoryDialog .ki-body{height:clamp(330px,calc(100dvh - 320px),510px)!important}
+ .living-city body #cityInventoryDialog .ki-grid{max-width:calc(var(--ki-cell)*6 + 24px)!important}
+ .living-city body #cityInventoryDialog .ki-main{overflow-y:auto!important;scrollbar-width:thin}
+}
+@media(max-width:760px){
+ .living-city body #cityInventoryDialog .ki-bag-shell{display:none!important}
+ .living-city body #cityInventoryDialog .ki-body{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:5px}
+ .living-city body #cityInventoryDialog .ki-wrap{gap:5px}
+ .living-city body #cityInventoryDialog .ki-detail{
+  display:grid!important;grid-template-columns:65px minmax(0,1fr);grid-auto-rows:auto;align-content:start;
+  text-align:left;gap:4px 9px;min-height:0!important;height:auto!important;
+ }
+ .living-city body #cityInventoryDialog .ki-detail>*{grid-column:2;position:relative!important;inset:auto!important;margin:0!important;min-width:0}
+ .living-city body #cityInventoryDialog .ki-detail .ki-preview{overflow:hidden;grid-column:1;grid-row:1/4;width:64px!important;height:64px!important;max-width:100%}
+ .living-city body #cityInventoryDialog .ki-detail h3{font-size:15px;padding:4px;text-align:center}
+ .living-city body #cityInventoryDialog .ki-detail .ki-actions{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .living-city body #cityInventoryDialog .ki-actions button{min-height:36px;font-size:12px}
+ .living-city body #cityInventoryDialog .ki-grid{max-width:min(100%,clamp(240px,35dvh,340px))!important;margin:4px auto}
+ .living-city body #cityInventoryDialog .ki-head{position:relative}
+ .living-city body #cityInventoryDialog .ki-tabs button{min-height:33px}
+}
+.living-city body.city-hud-08 :is(#cityFishingShopDialog,#kekipFashionShop,dialog.kt-trade){
+ --kt-edge:#846496;--kt-bg:#291e39;--kt-surface:#3d2b53;--kt-gold:var(--lw-gold);
+ background:var(--lw-panel);border:1px solid #cca779;box-shadow:inset 0 1px #fff1,0 16px 55px #170d2b88;
+}
+.living-city body.city-hud-08 :is(#cityFishingShopDialog .fs-head,#kekipFashionShop>header,dialog.kt-trade .kt-head){
+ background:linear-gradient(105deg,#513070,#332343 60%,#523560);border-bottom:1px solid #bd946b;
+}
+.living-city body.city-hud-08 dialog.kt-trade .kt-head{border-radius:14px;padding:10px}
+.living-city body.city-hud-08 :is(.kt-kicker,#cityFishingShopDialog .fs-kicker,#kekipFashionShop header strong){color:var(--lw-gold)}
+.living-city body.city-hud-08 :is(.kt-kicker,#cityFishingShopDialog .fs-kicker):before{
+ content:"";background:var(--lw-diamond);width:13px;height:13px;display:inline-block;margin-right:7px;vertical-align:-2px;
+}
+.living-city body #cityFishingShopDialog .fs-tabs button[aria-pressed=true],
+.living-city body #kekipFashionShop nav button[aria-pressed=true],
+.living-city body dialog.kt-trade .kt-tabs button[aria-pressed=true]{border-color:#dfb979;background:#674491;color:#fff9ee}
+.living-city body #cityFishingShopDialog .fs-emblem{
+ background:#563e78 url("city-art/living-ui/harbor.svg") center/cover;border-radius:16px;box-shadow:0 0 0 1px #e6b97f;
+}
+.living-city body #kekipFashionShop .stage{box-shadow:inset 0 0 0 1px #ecc79785}
+.living-city body.city-hud-08 :is(#cityInventoryDialog,#city-hud-panel,#cityFriendsDialog,#citySpeechForm,#kekipFashionShop,#cityFishingShopDialog,dialog.kt-trade) :is(button,summary,select,input):focus-visible{
+ outline:3px solid #ffe7a6!important;outline-offset:1px;box-shadow:0 0 0 5px #573376!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ .living-city :is(#city-hud-panel,#cityFriendsDialog[open],#citySpeechForm):not([hidden]){animation:lw-arrive .18s ease-out}
+ @keyframes lw-arrive{from{opacity:.25;translate:0 6px}}
+}
+.living-city body #cityFishingShopDialog .fs-emblem img{max-height:126px;justify-self:center}
+.living-city body #cityFishingShopDialog .fs-row{background:#21183299;border-radius:12px;border:1px solid #684e7d;padding:10px}
+.living-city body #cityFishingShopDialog .fs-price{color:var(--lw-gold)}
+.living-city body #cityFishingShopDialog .fs-head{padding:10px 12px;border-radius:14px}
+.living-city body #cityFishingShopDialog .fs-section-title{font-size:clamp(19px,3vw,27px)}
+.living-city body.city-hud-08 dialog.kt-trade .kt-list button[aria-pressed=true]{background:#54386a;border-color:var(--lw-gold)}
+.living-city body.city-hud-08 dialog.kt-trade .kt-panel{background:linear-gradient(145deg,#4b345d,#291d3e);border-color:#a481a8}
+@media(max-width:760px){
+ .living-city body #cityInventoryDialog{overflow-y:auto!important;overflow-x:hidden!important}
+ .living-city body #cityInventoryDialog .ki-detail .ki-actions button.ki-primary:not(.ki-full-row){grid-column:auto!important}
+ .living-city body #cityInventoryDialog .ki-tabs{display:flex!important;flex-wrap:wrap;gap:4px}
+ .living-city body #cityInventoryDialog .ki-tabs button{flex:auto}
+ .living-city body #cityInventoryDialog .ki-preview{transform:none!important}
+ .living-city body #cityInventoryDialog .ki-quick-wrap{gap:3px}
+ .living-city body #cityInventoryDialog .ki-wallet{margin:0 auto}
+ .living-city body #cityInventoryDialog .ki-bottom{gap:3px}
+ .living-city body #cityInventoryDialog .ki-detail .ki-row{padding-block:2px;min-height:21px}
+}
+@media(max-height:450px){
+ .living-city body #city-hud-panel .hud-panel-heading{min-height:54px;padding-block:6px}
+ .living-city body #citySpeechForm:not([hidden]){bottom:10px!important}
+}
+
+/* Civic cards and counters */
+.living-city body.city-hud-08 #city-hud-panel .hud-panel-heading{
+ background:linear-gradient(90deg,#2113336b,#231331c9 52%,#291b3940),var(--lw-landscape) right center/cover;
+ min-height:100px;gap:10px
+}
+.living-city .lw-portrait,.living-city .lw-initials{
+ box-sizing:border-box;border:2px solid #ffd79b;border-radius:50%;
+ background:radial-gradient(ellipse at 45% 34%,#c6a8e3,#71538f 52%,#3b245c);
+ box-shadow:0 0 0 3px #533354,0 0 0 4px #c59868,0 5px 13px #0f082c85
+}
+.living-city body.city-hud-08 #city-hud-panel .lw-portrait{position:static;width:64px;height:64px;flex:none;display:block;pointer-events:none}
+.living-city .lw-identity{display:grid;gap:3px;min-width:0;flex:1;text-shadow:0 1px 4px #231331}
+.living-city body #city-hud-panel .lw-identity h2{font:700 10px/1.35 system-ui;letter-spacing:.09em;text-transform:uppercase;color:#f8d391}
+.living-city .lw-identity strong{font:700 23px Georgia;color:#fff4e1}
+.living-city .lw-identity span{font-size:12px;color:#fff;overflow-wrap:anywhere}
+.living-city #cityFriendsDialog .lw-presence{font-size:12px;color:#c2efd9;margin:14px 0 9px}
+.living-city #cityFriendsDialog .cityFriendRow{
+ display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;padding:12px;gap:8px;
+ border-radius:14px;border:1px solid #9773b05e;background:linear-gradient(110deg,#53396777,#281c3c);margin:6px 0
+}
+.living-city #cityFriendsDialog .cityFriendInfo{min-width:0}
+.living-city #cityFriendsDialog .lw-initials{display:grid;place-items:center;width:32px;height:32px;font:700 13px Georgia;color:#fff8df;border-width:1px;box-shadow:0 0 0 2px #36204a,0 0 0 3px #bd93bd}
+.living-city #cityFriendsDialog [data-online=true] .lw-initials{background:linear-gradient(#46837d,#2f555f);box-shadow:0 0 0 2px #222039,0 0 0 3px #83debf}
+.living-city #cityFriendsDialog [data-online=true] small{color:#98e8c7}
+.living-city #cityFriendsDialog [data-relation=incoming] button:first-of-type{background:#f3ce92;color:#33213d}
+.living-city #cityFriendsDialog [data-relation=friend] button{grid-column:3/5;background:#32243c;color:#efbdcb;border-color:#97638188}
+.living-city body #cityFriendsDialog button{min-height:37px}
+.living-city body #cityDeedDialog{border:1px solid #deb280;background:var(--lw-panel);box-shadow:0 18px 65px #170d29ae, inset 0 0 0 3px #fcdda50d}
+.living-city body #cityDeedDialog .deed-hero{height:auto;aspect-ratio:52/17;background:#3d2e56 url("city-art/living-ui/hillside.svg") center/cover;border-bottom:1px solid #e7b675}
+.living-city #cityDeedDialog .deed-hero svg{display:none}
+.living-city #cityDeedDialog h2{font:700 29px Georgia;color:#fff3df}
+.living-city #cityDeedDialog .deed-tag{color:#9ee9cb}
+.living-city #cityDeedDialog .deed-facts{background:#20172e;border:1px solid #9f7d9b70;padding:14px 8px;border-radius:14px;margin-bottom:6px;text-align:center}
+.living-city #cityDeedDialog .deed-facts>div+div{border-left:1px solid #aa84b557}
+.living-city #cityDeedDialog .deed-facts strong{font-variant-numeric:tabular-nums;color:#ffda9d}
+.living-city #cityDeedDialog .lw-estimate{font-size:13px;font-weight:700;color:#9fe3cb;text-align:right;margin:8px 0 14px}
+.living-city #cityDeedDialog .lw-estimate[data-low=true]{color:#ffc0b3}
+.living-city #cityDeedDialog [data-rent]:enabled{background:linear-gradient(#ffe0a8,#efb66e);color:#392242;border:1px solid #ffe6b5;min-height:44px}
+.living-city body #cityInventoryDialog .lw-shortcut{
+ pointer-events:none;position:absolute;top:3px;left:3px;z-index:3;
+ display:grid;place-content:center;background:#412957;color:#ffda94;
+ width:18px;height:18px;box-shadow:0 2px 3px #43253e52;border:1px solid #f3cd93;border-radius:6px;
+ font:700 12px/1 system-ui
+}
+.living-city body #cityInventoryDialog .ki-detail .ki-row{font-size:13px}
+.living-city body #cityInventoryDialog .ki-actions button{font-weight:650}
+.living-city body #cityFishingShopDialog .fs-head,.living-city body #kekipFashionShop>header{
+ background:linear-gradient(90deg,#352343 15%,#412754dc 48%,#26183633),url("city-art/living-ui/harbor.svg") right 48%/cover
+}
+.living-city body #cityFishingShopDialog .fs-section-subtitle{color:#ffe3b8;font-size:13px;font-weight:600}
+.living-city body #cityFishingShopDialog .fs-row{border-radius:18px;background:linear-gradient(150deg,#423050,#281d3c 65%);border-color:#90719986}
+.living-city body #cityFishingShopDialog .fs-image{
+ background:radial-gradient(ellipse at 52% 60%,#66999e70,transparent 64%),linear-gradient(#39455c,#293650 80%,#2c203e);
+ border-bottom:1px solid #9e8da65e
+}
+.living-city body #cityFishingShopDialog .fs-row[data-confirm=true]{border-color:#ffd58c;box-shadow:inset 0 0 0 1px #ffc78570}
+.living-city body #cityFishingShopDialog .fs-row[data-confirm=true] .fs-pricebar button{background:#ffd790;color:#382443}
+.living-city body #cityFishingShopDialog .lw-cancel{margin:0 10px 10px;min-height:36px;background:#372841;border-color:#dab58175}
+.living-city body #cityFishingShopDialog .fs-pricebar button{min-height:38px}
+.living-city body #kekipFashionShop>header{padding:7px 10px;border-radius:14px;background-image:linear-gradient(90deg,#322241 6%,#39204488 55%,#24153180),url("city-art/living-ui/hillside.svg");background-position:center 54%}
+.living-city #kekipFashionShop>header strong{background:#251633eb;border:1px solid #efc6878c;border-radius:18px;padding:6px 12px}
+.living-city body #kekipFashionShop .meta{flex-wrap:wrap;gap:6px}
+.living-city body #kekipFashionShop .lw-budget{min-height:32px;padding:4px 10px;border:1px solid #b68ea8;border-radius:19px;color:#ffe3ae;font-size:12px}
+.living-city body #kekipFashionShop .lw-budget[aria-pressed=true]{background:#ffdc9e;color:#332142}
+.living-city body #kekipFashionShop .product[aria-pressed=true]{outline:2px solid #ffd99a;outline-offset:-3px}
+.living-city body #kekipFashionShop .stage{border-radius:18px;overflow:hidden}
+@media(max-width:600px){
+ .living-city body #cityInventoryDialog .lw-shortcut{font-size:10px;width:14px;height:14px;top:1px;left:1px}
+ .living-city body #cityInventoryDialog .ki-detail .ki-row{font-size:12px}
+ .living-city body #cityFriendsDialog .cityFriendRow[data-relation=incoming]{grid-template-columns:38px 1fr 1fr}
+ .living-city body #cityFriendsDialog [data-relation=incoming] .cityFriendInfo{grid-column:2/4}
+ .living-city body #cityFriendsDialog [data-relation=incoming] button:first-of-type{grid-column:2}
+ .living-city body #cityFriendsTabs button{padding-inline:5px}
+ .living-city body #cityFishingShopDialog .fs-pricebar{padding:8px;flex-wrap:wrap}
+ .living-city body #kekipFashionShop>header{padding:3px 5px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .living-city :is(#cityDeedDialog,#kekipFashionShop,#cityFishingShopDialog,#cityFriendsDialog,#cityInventoryDialog)[open]{animation:lw-unfold .19s ease-out}
+ .living-city :is(#cityFishingShopDialog .fs-row,#kekipFashionShop .product){animation:lw-arrive .17s ease-out}
+ @keyframes lw-unfold{from{opacity:0;scale:.98}}
+}
+
+.living-city body #kekipFashionShop nav button{display:flex;align-items:center;justify-content:center;gap:5px}
+.living-city body #kekipFashionShop nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:790px){
+ .living-city body #kekipFashionShop nav button{flex-direction:column;gap:1px}
+ .living-city body #kekipFashionShop nav svg{width:13px;height:13px}
+}

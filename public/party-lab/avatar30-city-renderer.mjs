@@ -1,4 +1,6 @@
 // One transparent offscreen WebGL surface, reused for sequential city canvas draws.
+import {renderPose} from './city-living-motion.mjs?v=2';
+import {portraitKey,portraitLighting,withThreads} from './city-living-portrait.mjs?v=1';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createAvatar30Rig} from './avatar30-rig.mjs';
 import {cityFrameToGece} from './gece-city-clock.mjs';
@@ -30,6 +32,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  const fill=new T.DirectionalLight(0xdad4ff,.72);fill.position.set(4,1.9,3.8);scene.add(fill);
  const rim=new T.DirectionalLight(0xc7afff,1.10);rim.position.set(1.8,3.5,-4);scene.add(rim);
  const lamp=new T.DirectionalLight(0xffce91,0);scene.add(lamp);lamp.position.set(3,2,2);
+ const illuminate=portraitLighting(T,mainLight,fill,rim,hemi,renderer);
  const actors=new Map(),rasters=new Map(),environments=new WeakMap(),posedYaw=new WeakMap();let disposed=false,active=null;
  const remoteLooks=new Map();
  const pending=new Map(),failed=new Set(),walkingClips=new Map(),walkingFailed=new Set(),geceWalks=new Map();
@@ -158,7 +161,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function disposeRig(rig){
   rig.socialEmotes?.dispose();rig.fishingController?.abort();rig.fishing?.dispose();rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();
   if(active===rig)active=null;
-  const env=environments.get(rig);if(env){for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();environments.delete(rig);}
+  const env=environments.get(rig);if(env){if(env.stitches)for(const m of env.stitches.values())m.dispose();for(const {mesh,dry} of env.bindings)mesh.material=dry;for(const m of env.variants.values())m.dispose();environments.delete(rig);}
   rig.cityHair?.dispose();rig.cityFace?.dispose();rig.cityClothing?.dispose();rig.dispose();
  }
  function releaseRig(id){
@@ -192,7 +195,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   return true;
  }
  const speechAnchors=new WeakMap();
- function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,seatGround=null,animationFrame=null,dt=0,fishingState=null}={}){
+ function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,seatGround=null,animationFrame=null,dt=0,fishingState=null,living=null,portraitEnv=null}={}){
+  if(living)({lighting,weather,ambient,wetGround}=living);
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
   character=character==='gece'?'gece':'golge';
   let rig=actors.get(id);if(rig&&rig.character!==character){if(id==='local'){switchLocalCharacter(character);rig=actors.get(id);}else{remove(id);rig=null;}}
@@ -266,13 +270,15 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const idleKey=rig.idleTurn&&animationFrame?.animation?.mode==='idle'&&!animationFrame.animation.action?(animationFrame.mixamoTurn?.kind??'breathing'):null;
   const seatKey=rig.seater&&animationFrame?.mixamoSeat&&['sitting','seated','standing'].includes(animationFrame?.animation?.action)?animationFrame.animation.action:null;
   const mixamoKey=seatKey??(jumpActive?'jump':runActive?'run':idleKey??((rig.golgeGLB||walkingClips.has(id)||geceWalks.has(id))&&animationFrame?.animation?.mode==='walk'&&!animationFrame.animation.action&&animationFrame?.mixamoWalking?.active?'mixamo':'standard'));
-  const key=fishActive||cacheKey==null?null:(rig.geceGLB?'glb:':rig.golgeGLB?'golge-glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance+':'+mixamoKey+':'+(animationFrame?.animation?.mode??'legacy')+':'+(animationFrame?.animation?.action??'none');
+  const portrait=portraitKey(living||portraitEnv);
+  const key=fishActive||cacheKey==null?null:(rig.geceGLB?'glb:':rig.golgeGLB?'golge-glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+portrait+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance+':'+!!living?.motion+':'+mixamoKey+':'+(animationFrame?.animation?.mode??'legacy')+':'+(animationFrame?.animation?.action??'none');
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
    ensurePose();
    const hairAnim=animationFrame?.animation;
    const hairFrame={time:pose?.faceTime??hairAnim?.time??0,yaw,mode:fishActive?'idle':hairAnim?.mode??'idle',action:fishActive?'fishing':hairAnim?.action??null,phase:hairAnim?.gaitPhase??0};
+   if(living?.motion&&living.scene==='city')hairFrame.breeze=(weather?.wind||0)*Math.sin(living.time*1.5-.52*living.origin.x+.27*living.origin.y);
    rig.cityHair?.updateMotion?.(hairFrame);rig.cityClothing?.updateMotion?.(hairFrame);
    // Restore exact dry material parameters and invalidate shader variants when wetness changes.
    if(env.wet!==wet){
@@ -289,7 +295,9 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    // Explicitly clear color and depth before sequential transparent actor draws.
    renderer.setRenderTarget(null);renderer.clear(true,true,true);
    const rasterStarted=performance.now();
-   renderer.render(scene,camera);stats.renders++;
+   illuminate(portrait,night,()=>withThreads(rig,env,portrait,()=>
+    renderPose(T,rig,fishActive||seatAnchor?null:living,yaw,animationFrame,()=>renderer.render(scene,camera))));
+   stats.renders++;
    if(id==='local'&&stats.localFirstRenderMs===undefined)stats.localFirstRenderMs=performance.now()-rasterStarted;
    // Synchronize the WebGL readback before copying the first frame after a resize.
    {
@@ -315,7 +323,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
       // Soft peach midtone correction, limited to warm skin-like pixels.
       const smooth=(v)=>{v=Math.max(0,Math.min(1,v));return v*v*(3-2*v);};
       const skin=smooth((r-b-5)/25)*smooth((r-g+4)/18)*smooth((l-65)/65)*smooth((255-l)/35);
-      const sat=1.055,shade=1-night*(.12-.04*skin),warm=power*.035;
+      const sat=1.055,shade=1-night*(portrait?.015:.12-.04*skin),warm=power*.035;
       const lift=skin*5*(1-l/255);
       dst[to]=Math.max(0,Math.min(255,Math.round((l+(r-l)*sat)*shade*(1+warm)+skin*7+lift)));
       dst[to+1]=Math.max(0,Math.min(255,Math.round((l+(g-l)*sat)*shade+skin*2+lift)));
