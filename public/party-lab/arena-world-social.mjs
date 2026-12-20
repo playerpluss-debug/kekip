@@ -1,6 +1,6 @@
-import {games,festival,current,actions} from './festival-index.mjs';
+import {games,festival,current,actions} from './festival-index.mjs?v=studio2';
 const RULES={
- ...Object.fromEntries(festival.map((k,i)=>[k,[games[k][0],games[k][2],['➤','✸','▤','⚒','♬','⚑','±','◫','➶','◆','⇄','☾'][i]]])),
+ ...Object.fromEntries(festival.map((k,i)=>[k,[games[k][0],games[k][2],['🚛','💣','🛒','⚒','🐓','🚦','🧲','🛟','🚀','💰','🎮','🐲'][i]]])),
  reflex:['Refleks','Gong yeşile dönünce vur. Erken vuruş ceza getirir.','⚡'],
  color:['Renk Farkı','Farklı renkteki kareyi bul ve süre dolmadan seç. Doğru cevap ve hız önemlidir.','◈'],
  length:['Hedef Boyu','Uzunluğu aklında tut ve aynı boydaki çubuğu bul.','↔'],

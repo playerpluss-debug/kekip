@@ -1,4 +1,5 @@
-import { games } from './festival-index.mjs';
+import { workshop } from './festival-models.mjs';
+import { games } from './festival-index.mjs?v=studio2';
 const { sin, cos, PI, abs, max, min } = Math;
 const ink = 0x211d39,
   cream = 0xfff3dc,
@@ -67,7 +68,8 @@ export function studio(T, k) {
     gem = shape('stone', new T.IcosahedronGeometry(0.56), 500),
     spark = shape('spark', new T.OctahedronGeometry(0.57), 380, bright);
   const halo = (c, x, y, z, r) => ring(c, x, y, z, r, r, r, PI / 2);
-  const shadow = (x, z, r, y = 0) => rod(0x322940, x, y + 0.024, z, r, 0.026, r * 0.82);
+  const kit = workshop(T, k, { shape, box, light, orb, rod, cone, halo, ring, gem, spark }),
+    { shadow } = kit;
   function tree(x, z, i) {
     rod(wood, x, 1, z, 0.42, 2);
     for (let j = 0; j < 3; j++)
@@ -189,7 +191,7 @@ export function studio(T, k) {
         for (let j = 0; j < 2; j++)
           box((i + j) % 2 ? cream : ink, ((i - 9.5) * R) / 10, 0.1, -L + j * 0.7, R / 10, 0.12, 0.7);
       if (k === 'highway')
-        for (let j = 1; j < 18; j += 3)
+        for (let j = 1; j < L / 3; j += 3)
           for (let x = -R; x < R; x += 3) light(cream, x, 0.035, -3 * j - 1.5, 1.4, 0.04, 0.09);
     }
     for (let s of [-1, 1]) {
@@ -203,7 +205,8 @@ export function studio(T, k) {
           tree(x + s, z, i);
           for (const y of [0.4, 0.93]) box(wood, x, y, z, 0.2, 0.18, 3);
           box(cream, x, 0.65, z, 0.28, 1.4, 0.3);
-        } else if (k === 'den') {
+        } else if (k === 'fuse') continue;
+        else if (k === 'den') {
           gem(i % 2 ? 0x543765 : 0x473858, x, 1, z, 3, 4 + sin(i) * 2, 4);
           cone(i % 2 ? mint : 0x9670ff, x - s, 1, z, 1, 3, 1, 0.2, 0, s * 0.37);
         } else if (race) {
@@ -280,9 +283,11 @@ export function studio(T, k) {
     }
     if (k === 'den') {
       for (let i = 0; i < 23; i++) {
-        const x = (R + 1) * sin((i * PI) / 11.5),
-          z = (R + 1) * cos((i * PI) / 11.5);
-        if (z > R - 1 && abs(x) < 4) continue;
+        const x = (R + 2) * sin((i * PI) / 11.5),
+          z = (R + 2) * cos((i * PI) / 11.5);
+        // Keep foreground crystals outside the square playfield, especially by the cart.
+        if (z > 0 && abs(x) < R * 0.88) continue;
+        if (abs(x) < R - 0.25 && abs(z) < R - 0.25) continue;
         gem(0x443563, x, 1, z, 4, 3.1 + sin(i), 4.4);
         for (let j = -1; j <= 1; j++)
           cone(
@@ -342,8 +347,33 @@ export function studio(T, k) {
     }
   }
   function hen(x, y, z, v, t, f = 1) {
+    const peck = max(0, sin(t * 2)) ** 6;
+    for (let i = -1; i <= 1; i++)
+      orb(
+        i ? 0x297687 : 0x1b415a,
+        x + i * 0.12 * f,
+        y + 0.8 * f,
+        z - 0.52 * f,
+        0.22 * f,
+        0.76 * f,
+        0.34 * f,
+        -0.62,
+        0,
+        i * 0.4,
+      );
+    for (let a of [-1, 1])
+      orb(
+        gold,
+        x + a * 0.17 * f,
+        y + 0.04 * f,
+        z + f * (0.16 + a * 0.16 * sin(14 * t)),
+        0.18 * f,
+        0.11 * f,
+        0.36 * f,
+      );
     const c = v === 3 ? gold : v < 0 ? red : cream;
     orb(c, x, y + 0.48 * f, z, 0.91 * f, 0.94 * f, 1.13 * f);
+    y -= peck * 0.34 * f;
     orb(c, x, y + 0.91 * f, z + 0.32 * f, 0.72 * f, 0.82 * f, 0.74 * f);
     for (const a of [-1, 1]) {
       orb(ink, x + a * 0.19 * f, y + f, z + 0.6 * f, 0.114 * f);
@@ -366,7 +396,30 @@ export function studio(T, k) {
       orb(red, x, y + 1.32 * f, z + (0.3 + i * 0.14) * f, 0.18 * f, 0.4 * f, 0.19 * f);
   }
   function rocket(x, y, z, a, c, t) {
-    rod(cream, x, y, z, 0.81, 2.25, 0.81, PI / 2, a);
+    kit.lathe('shell', [
+      [0, -1.2],
+      [0.49, -1.22],
+      [0.32, -0.88],
+      [0.46, -0.55],
+      [0.44, 0.72],
+      [0.33, 1.1],
+      [0, 1.29],
+    ])(cream, x, y, z, 1, 1, 1, PI / 2, a);
+    for (const d of [-0.8, 0.84]) rod(c, x + d * sin(a), y, z + d * cos(a), 0.88, 0.18, 0.88, PI / 2, a);
+    for (const side of [-1, 1])
+      orb(
+        ink,
+        x + 0.56 * sin(a) + side * 0.39 * cos(a),
+        y + 0.13,
+        z + 0.56 * cos(a) - side * 0.39 * sin(a),
+        0.14,
+        0.39,
+        0.41,
+        0,
+        a,
+      );
+    cone(gold, x - 1.89 * sin(a), y, z - 1.89 * cos(a), 0.68, 1.57 + 0.25 * sin(32 * t), 0.7, -PI / 2, a);
+
     cone(c, x + 1.4 * sin(a), y, z + 1.4 * cos(a), 0.88, 0.85, 0.88, PI / 2, a);
     for (let s of [-1, 1])
       box(
@@ -390,11 +443,42 @@ export function studio(T, k) {
       y = o.y || 0,
       u = t * 4 + o.id,
       c = o.sign > 0 ? red : blue;
+    if (o.warn && type === 'shutter')
+      for (let j = -2; j <= 2; j++)
+        light(sin(t * 18) > 0 ? red : gold, x, 0.083, z + j * 0.8, 0.75, 0.08, 0.48);
     if (o.at > r.t || o.open === true || o.level < me.level) return;
     switch (type) {
       case 'truck':
+        for (let a of [-1, 1]) {
+          const X = x + a * 1.74,
+            Z = z + o.b;
+          box(iron, X, -1.48, Z, 0.5, 0.25, 0.19);
+          for (let i = 0; i < 6; i++)
+            box(i % 2 ? gold : ink, x + a * (0.18 + i * 0.34), -0.49, Z, 0.34, 0.35, 0.11, 0, 0, 0.26);
+          for (let j = -1; j <= 1; j++) box(ink, X, 0.02, z + j * o.b * 0.62, 0.16, 0.04, o.b * 0.57);
+          for (let j = 0; j < 3; j++)
+            light(cream, x + a * 0.36, 0.036, z + o.b - 1.42 - j * 0.46, 0.13, 0.04, 0.94, 0, a * 0.86);
+        }
+
         box(ink, x, -1, z, 4.6, 1.8, o.b * 2);
         box(0x526989, x, -0.16, z, 4.5, 0.32, o.b * 2);
+        for (let a of [-1, 1]) {
+          const Z = z - o.b;
+          rod(iron, x + a * 2, 0, Z - 0.1, 0.22, 3.3);
+          rod(ink, x + a * 2, 1.69, Z - 0.1, 0.27, 0.18);
+          box(ink, x + a * 2.37, 0.5, Z - 1.96, 0.37, 0.72, 0.31);
+          box(blue, x + a * 2.37, 0.5, Z - 1.78, 0.29, 0.53, 0.05);
+          light(o.alert > r.t ? red : gold, x + a * 1.42, 0.95, Z - 2, 0.53, 0.22, 0.29);
+          light(o.alert > r.t ? red : cream, x + a * 1.56, -1.08, z + o.b, 0.85, 0.35, 0.13);
+          for (let j = 0; j < 6; j++)
+            box(j % 2 ? gold : ink, x + a * 2.21, -0.39, z + o.b - j * 2 - 1, 0.13, 0.41, 1.82);
+          for (let b of [-1, 1])
+            rod(iron, x + 2.4 * a, -1.87, z + b * (o.b - 1), 0.94, 0.08, 0.94, 0, 0, PI / 2);
+        }
+        for (let j = -2; j <= 2; j++) box(iron, x, 0.89, z - o.b - 1.56 + j * 0.42, 3.6, 0.12, 0.17);
+        if (o.alert > r.t)
+          for (let j = -1; j < 2; j++)
+            for (let a of [-1, 1]) light(red, x + a * 0.5, 0.07, z + 2 * j, 0.22, 0.05, 1.48, 0, -a * 0.85);
         if (o.warning)
           for (const a of [-1, 1])
             light(sin(t * 18) > 0 ? red : gold, x, 0.07, z + a * (o.b - 0.5), 4.4, 0.06, 1);
@@ -413,11 +497,33 @@ export function studio(T, k) {
         for (let i = -2; i <= 2; i++) box(cream, x + i, 0.55, z + 0.31, 0.4, 0.93, 0.05, 0, 0, 0.42);
         break;
       case 'crate':
+        shadow(x, z, 1.64);
+        for (let a of [-1, 1]) box(cream, x + a * 0.47, 0.6, z, 0.12, 1.33, 1.4, u * 0.55);
         box(wood, x, 0.6, z, 1.42, 1.28, 1.35, u * 0.55);
         box(gold, x, 0.6, z, 0.25, 1.31, 1.38, u * 0.55);
         break;
       case 'wall':
       case 'shutter':
+        if (k === 'fuse') {
+          for (let i = -o.w + 0.57; i <= o.w + 0.35; i += 1.18)
+            for (let j = -o.b + 0.56; j <= o.b + 0.35; j += 1.18) kit.barrel(x + i, 0, z + j);
+          break;
+        }
+
+        if (k === 'vault' && type === 'wall') {
+          shadow(x, z, 3.45);
+          box(0x643847, x, 0.72, z, 4, 1.44, 1.3);
+          for (let j = -2; j <= 2; j++) {
+            box(0x9c6050, x + j * 0.77, 0.76, z + 0.65, 0.69, 1.16, 0.07);
+            box(gold, x + j * 0.77, 0.91, z + 0.71, 0.32, 0.08, 0.08);
+          }
+          box(0xffcc84, x, 1.44, z, 4.19, 0.17, 1.41);
+          box(ink, x + 0.99, 1.91, z, 0.96, 0.84, 0.24);
+          light(mint, x + 0.99, 1.95, z + 0.13, 0.78, 0.52, 0.05);
+          for (let j = 0; j < 4; j++)
+            box(cream, x - 0.87, 1.58 + j * 0.046, z, 0.85, 0.04, 0.52, 0, j * 0.13);
+          break;
+        }
         if (k === 'den') {
           for (let i = -1; i <= 1; i++) gem(0x69567c, x + i * 1.22, 0.56, z, 1.8, 1.7 + sin(i), 1.6);
         } else {
@@ -466,23 +572,21 @@ export function studio(T, k) {
         }
         break;
       case 'food': {
-        shadow(x, z, 0.8);
-        const h = 0.64 + 0.18 * sin(u),
-          col = food[o.item];
-        if (o.item === 2) {
-          rod(col, x, h, z, 0.68, 0.84);
-          rod(cream, x, h + 0.45, z, 0.71, 0.095);
-          rod(ink, x, h, z, 0.69, 0.21);
-        } else if (o.item === 3) {
-          for (let j = 0; j < 5; j++)
-            orb(col, x + 0.23 * sin(j * 2), h + 0.12 * j, z + 0.23 * cos(j * 2), 0.47);
-        } else {
-          orb(col, x, h, z, 0.86);
-          box(0x366340, x + 0.1, h + 0.48, z, 0.34, 0.2, 0.22, 0, 0, 0.49);
+        const need = me.list?.includes(o.item) && !me.cart?.includes(o.item);
+        shadow(x, z, 1);
+        kit.food(o.item, x, 0.72 + 0.09 * sin(u), z, need ? 1.2 : 0.85);
+        if (need) {
+          halo(mint, x, 0.1, z, 1.32);
+          spark(gold, x, 1.65 + 0.12 * sin(u), z, 0.24);
         }
         break;
       }
       case 'till':
+        box(0x20888c, x + 0.94, 0.95, z + 0.63, 0.67, 1.45, 0.61);
+        orb(0xefaa7f, x + 0.94, 1.97, z + 0.63, 0.71);
+        rod(red, x + 0.94, 2.26, z + 0.63, 0.78, 0.19);
+        for (let a of [-1, 1]) orb(ink, x + 0.94 + a * 0.12, 2, z + 0.34, 0.11);
+
         box(gold, x, 0.5, z, 3, 1, 1);
         box(ink, x, 1.27, z, 1.18, 0.7, 0.36);
         light(mint, x, 1.3, z + 0.2, 0.82, 0.32, 0.04);
@@ -495,29 +599,31 @@ export function studio(T, k) {
         halo(red, x, 0.09 - 4 * o.level, z, 3.22);
         break;
       }
-      case 'tile':
-        box(
-          o.breakAt ? red : o.level === 0 ? 0xa69797 : o.level === 1 ? 0x8c7898 : 0x664f76,
-          x,
-          y - 0.24,
-          z,
-          2.94,
-          0.47,
-          2.94,
-        );
-        for (const s of [-1, 1])
-          box(
-            o.breakAt ? ink : iron,
-            x + s * 0.76,
-            y,
-            z + s * 0.74,
-            o.breakAt ? 1.87 : 0.17,
-            0.045,
-            0.17,
-            0,
-            -0.73,
-          );
+      case 'tile': {
+        const timber = ((x + z) / 3 + o.level) % 2 === 0;
+        box(timber ? wood : 0x807989, x, y - 0.25, z, 2.94, 0.47, 2.94);
+        if (timber)
+          for (let i = -2; i <= 2; i++) box(i % 2 ? 0xca824f : 0xb47141, x + i * 0.58, y, z, 0.54, 0.06, 2.9);
+        else for (let i of [-1, 1]) rod(ink, x + i * 1.14, y, z + i * 1.14, 0.21, 0.05);
+        if (o.damage || o.breakAt)
+          for (let i = 0; i < 3; i++)
+            for (let j = 0; j < 3; j++) {
+              const a = i * 2.1 + o.id,
+                m = 0.18 + 0.45 * j;
+              light(
+                o.breakAt ? red : ink,
+                x + m * sin(a),
+                y + 0.055,
+                z + m * cos(a),
+                0.115,
+                0.04,
+                0.68,
+                0,
+                a + (j % 2 ? 0.56 : -0.46),
+              );
+            }
         break;
+      }
       case 'pillar':
         box(iron, x, y + 0.86, z, o.w * 2, 1.72, 1);
         for (let i = 0; i < 3; i++)
@@ -537,16 +643,26 @@ export function studio(T, k) {
         orb(cream, x, 1, z, 0.35, 0.51, 0.38, u);
         break;
       case 'nest': {
-        const mine = o.slot === me.slot;
-        box(wood, x, 0.53, z, 2.45, 1.12, 1.7);
-        cone(mine ? gold : red, x, 1.48, z, 3.3, 1.2, 3.1);
-        box(o.open > r.t ? red : ink, x, 0.44, z + 0.87, 0.82, 0.95, 0.04);
-        halo(mine ? gold : cream, x, 0.08, z, 3.85);
-        for (let i = 0; i < min(4, r.players.find((p) => p.slot === o.slot).score); i++)
-          hen(x - 1 + i * 0.62, 0, z + 1.12, 1, u, 0.58);
+        const mine = o.slot === me.side,
+          col = r.meta.teams ? (o.slot ? red : blue) : mine ? gold : red;
+        shadow(x, z, 3);
+        for (let j = -4; j <= 4; j++) box(j % 2 ? wood : 0xcd7544, x + j * 0.28, 0.67, z, 0.27, 1.36, 1.72);
+        for (let a of [-1, 1]) {
+          box(col, x + a * 0.71, 1.66, z, 1.82, 0.25, 2.38, 0, 0, -a * 0.47);
+          box(cream, x + a * 1.17, 0.64, z + 0.85, 0.12, 1.44, 0.15);
+        }
+        box(ink, x, 0.54, z + 0.87, 0.88, 1.08, 0.11);
+        if (mine) spark(gold, x, 2.66 + 0.17 * sin(t * 4), z, 0.84);
+        halo(mine ? gold : col, x, 0.085, z, 3.85);
+        for (let i = 0; i < min(4, r.players.find((p) => p.side === o.slot)?.score || 0); i++)
+          hen(x - 1 + i * 0.62, 0, z + 1.22, 1, u, 0.58);
         break;
       }
       case 'car':
+        shadow(x, z, 2.4);
+        for (let a of [-1, 1])
+          light(abs(o.speed) < 1 ? red : gold, x - Math.sign(o.v) * o.w, 0.61, z + a * 0.5, 0.12, 0.22, 0.32);
+
         vehicle(
           x,
           0,
@@ -558,41 +674,105 @@ export function studio(T, k) {
         );
         if (o.model >= 3) light(sin(t * 15) > 0 ? red : blue, x, 1.53, z, 0.54, 0.27, 1);
         break;
-      case 'light':
-        rod(ink, x, 1, z, 0.22, 2);
-        orb(r.meta.until > r.t ? red : mint, x, 2, z, 0.89);
-        halo(gold, x, 0.12, z, 2);
-        break;
-      case 'magnet':
-      case 'iron':
-        rod(c, x, 0.62, z, 1.36, 1.14);
-        rod(iron, x, 1.24, z, 1.41, 0.12);
-        light(ink, x, 1.32, z, 0.94, 0.06, 0.18);
-        if (o.sign > 0) light(ink, x, 1.32, z, 0.19, 0.07, 0.89);
-        if (o.active) for (let i = 0; i < 3; i++) halo(c, x, 0.25, z, 2 + ((t * 5 + i * 2) % 7));
-        break;
-      case 'door': {
-        const col = o.closed ? gold : r.t < r.meta.alarm ? iron : mint;
-        box(ink, x, 1, z - 0.87, 2.55, 2.35, 0.2);
-        for (let s of [-1, 1]) box(0xc7a8ed, x + s * 1.22, 1, z, 0.14, 2.37, 1.9);
-        box(col, x, 2.3, z, 2.56, 0.15, 2);
-        orb(cream, x, 0.44, z, 1.12, 0.9, 1.43);
-        const f = o.closed ? 1 : o.slot != null ? 1 - (o.close - r.t) / 1350 : 0.07;
-        box(col, x - 1.15 + 1.15 * f, 1, z + 0.93, 2.3 * f, 2, 0.12);
-        if (o.fake)
-          for (let s of [-1, 1]) box(ink, x + s * 0.12, 2.4, z + s * 0.34, 0.1, 0.07, 0.92, 0, s * 0.5);
-        halo(col, x, 0.06, z, 3.2);
+      case 'light': {
+        const active = r.meta.until > r.t && r.meta.stop === -z / 3 + 1;
+        rod(ink, x, 1, z, 0.19, 2);
+        box(ink, x, 2.16, z, 0.74, 1.58, 0.54);
+        for (let i = -1; i <= 1; i++)
+          orb(i === (active ? 1 : -1) ? (active ? red : mint) : iron, x, 2.16 + i * 0.46, z + 0.27, 0.4);
+        box(gold, x, 0.85, z, 0.52, 0.51, 0.5);
+        halo(active ? mint : gold, x, 0.1, z, 2);
         break;
       }
+      case 'magnet': {
+        const a = Math.atan2(-x, -z);
+        kit.bend(
+          'horseshoe',
+          [
+            [-0.72, 0, 1],
+            [-0.72, 0, 0],
+            [0, 0, -0.74],
+            [0.72, 0, 0],
+            [0.72, 0, 1],
+          ],
+          0.32,
+        )(c, x, 1, z, 1.42, 1.42, 1.42, 0, a);
+        for (let s of [-1, 1])
+          box(
+            cream,
+            x + sin(a) * 1.46 + cos(a) * s,
+            1,
+            z + cos(a) * 1.46 - sin(a) * s,
+            0.93,
+            0.96,
+            0.62,
+            0,
+            a,
+          );
+        if (o.warn)
+          for (let i = 0; i < 7; i++) {
+            let l = 2 + ((t * 5 + i) % 7);
+            halo(o.active ? c : gold, x + sin(a) * l, 0.12, z + cos(a) * l, 1.52);
+          }
+        break;
+      }
+      case 'iron':
+        shadow(x, z, 1.3);
+        gem(c, x, 0.84, z, 1.24, 1.39, 1.24, 0.3, t);
+        halo(cream, x, 0.84, z, 1.4);
+        light(cream, x, 1.58, z, 0.73, 0.12, 0.14);
+        if (o.sign > 0) light(cream, x, 1.58, z, 0.14, 0.12, 0.73);
+        break;
+      case 'cell':
+        kit.battery(x, 0.82 + 0.14 * sin(u), z, 1);
+        halo(gold, x, 0.12, z, 1.5);
+        break;
+      case 'door': {
+        const slide = o.fake ? 0 : max(0, min(1, (r.t - r.meta.alarm) / 430, (o.close - r.t) / 440)),
+          col = o.fake ? red : o.closed ? gold : slide ? mint : iron;
+        shadow(x, z, 3);
+        box(ink, x, 1, z - 0.92, 2.64, 2.38, 0.16);
+        for (let a of [-1, 1]) {
+          box(0x315780, x + 1.23 * a, 1.14, z, 0.21, 2.35, 2.14);
+          const X = x + a * (0.61 + slide * 1.02);
+          box(0xf8dfaa, X, 1.08, z + 1, 1.19, 2.11, 0.11);
+          box(0x367aa1, X, 1.36, z + 1.07, 0.76, 0.72, 0.1);
+          for (let j = 0; j < 3; j++) box(ink, X, 0.34 + j * 0.11, z + 1.08, 0.64, 0.055, 0.04);
+          light(col, x + a * 1.16, 1.15, z + 1.19, 0.085, 2.31, 0.1);
+        }
+        box(0x22608c, x, 2.36, z, 2.87, 0.28, 2.45);
+        light(col, x, 2.54, z, 1.87, 0.15, 0.42);
+        if (o.fake) for (let a of [-1, 1]) light(red, x, 1.25, z + 1.21, 0.17, 2.43, 0.14, 0, 0, 0.78 * a);
+        halo(col, x, 0.08, z, 3.38);
+        break;
+      }
+      case 'hoop':
+        ring(gold, x, 1.52, z, 3.5, 3.5, 3.5, 0, t * 0.54);
+        halo(gold, x, 0.04, z, 3.56);
+        spark(gold, x, 1.61, z, 0.67);
+        break;
       case 'tower':
-        building(x, z, 11.35, o.id);
+        rod(ink, x, -4.72, z, 2.84, 11.3);
+        for (let j = -7; j < 2; j++) rod(j % 2 ? iron : blue, x, j - 0.22, z, 2.92, 0.14);
+        for (let i = 0; i < 8; i++) {
+          const a = (i * PI) / 4 + t * 0.6;
+          box(gold, x + 1.12 * sin(a), 1.01, z + 1.12 * cos(a), 0.42, 0.14, 0.54, 0, a);
+        }
+
         light(red, x, 1.91, z, 0.33, 0.41, 0.32);
-        halo(red, x, 1.43, z, 3.42);
+        halo(red, x, 1.24, z, 3.42);
         break;
       case 'jet':
         rocket(x, 0.25, z, 0, blue, t);
         break;
       case 'van':
+        box(ink, x - 0.62, 1.33, z, 3, 1.32, 1.67);
+        for (let a of [-1, 1]) {
+          box(gold, x - 0.62, 1.45, z + a * 0.84, 2.83, 0.29, 0.06);
+          box(iron, x - 2.17, 1.31, z + a * 0.45, 0.14, 1.46, 0.73);
+        }
+        light(sin(t * 18) > 0 ? red : blue, x + 0.84, 2.06, z, 0.34, 0.24, 0.82);
+
         vehicle(x, 0, z, gold, 4.5, 2, 1);
         halo(mint, x, 0.16, z, 4.6);
         spark(gold, x, 2.4 + sin(u) * 0.31, z, 0.94);
@@ -602,17 +782,33 @@ export function studio(T, k) {
         for (let s of [-1, 1]) orb(red, x + s * 4, 0.62, z, 0.51);
         break;
       case 'cop':
-        orb(ink, x, 0.95, z, 1.22, 1.74, 1.22);
-        rod(blue, x, 1.74, z, 1.25, 0.38);
-        light(red, x, 1.22, z + 0.6, 0.75, 0.17, 0.1);
+        rod(ink, x, 0.94, z, 1, 0.94);
+        orb(0xcd866a, x, 1.69, z, 0.82);
+        rod(ink, x, 2.03, z, 1, 0.34);
+        box(blue, x, 1.92, z + 0.37, 0.86, 0.09, 0.48);
+        spark(gold, x, 1.18, z + 0.5, 0.25);
+        for (let a of [-1, 1]) {
+          orb(ink, x + a * 0.16, 1.67, z + 0.36, 0.12);
+          rod(ink, x + a * 0.23, 0.32, z + 0.21 * a * sin(t * 11), 0.38, 0.62);
+          orb(blue, x + 0.54 * a, 0.99, z, 0.38, 0.84, 0.44);
+        }
         halo(red, x, 0.1, z, 2.55);
         break;
-      case 'bar':
-        box(0xf83975, x, 0.51, z, o.w * 2, 1.02, 0.88);
-        for (let i = -4; i <= 4; i++) box(cream, x + i, 0.5, z, 0.35, 1.06, 0.92, 0, 0, 0.32);
+      case 'bar': {
+        const a = x > 0 ? -1 : 1;
+        box(ink, 0, 0.08, z, r.meta.R * 2, 0.11, 1.35);
+        box(ink, x, 1.67, z, 2 * o.w, 3.34, 0.87);
+        for (let j of [-1, 1]) {
+          light(red, x + j * (o.w - 0.14), 1.72, z, 0.26, 3.3, 0.96);
+          for (let i = -2; i <= 2; i++)
+            light(mint, x + i * 0.94, 1.77 + j * 0.43, z + 0.48, 0.27, 1.21, 0.12, 0, 0, j * a * 0.7);
+          for (let y of [0.32, 3.12]) box(iron, x, y, z, 2 * o.w, 0.26, 1.02);
+        }
         break;
+      }
       case 'loot':
         if (k === 'den') {
+          gem(mint, x, 1.09, z, 0.59, 0.77, 0.61, 0, t);
           box(wood, x, 0.41, z, 1.14, 0.71, 0.75);
           rod(gold, x, 0.75, z, 0.71, 1.16, 0.71, 0, 0, PI / 2);
           box(ink, x, 0.63, z, 0.3, 0.4, 0.81);
@@ -623,40 +819,94 @@ export function studio(T, k) {
         spark(gold, x, 1.42 + sin(u) * 0.16, z, 0.31);
         break;
       case 'exit':
-        ring(r.t >= 80000 ? gold : iron, x, 1.86, z, 4.4, 4.4, 4.4);
-        halo(gold, x, 0.08, z, 4);
+        box(wood, x, 0.67, z, 2.7, 1, 1.48);
+        for (let a of [-1, 1]) {
+          rod(ink, x + a * 1.38, 0.49, z, 1.15, 0.23, 1.15, 0, 0, PI / 2);
+          rod(gold, x + a * 1.51, 0.49, z, 0.47, 0.13, 0.47, 0, 0, PI / 2);
+        }
+        for (let i = -2; i <= 2; i++) gem(i % 2 ? mint : gold, x + i * 0.47, 1.19, z, 0.69, 0.72, 0.83);
+        spark(gold, x, 2.27 + 0.23 * sin(t * 3), z, 0.87);
+        halo(gold, x, 0.1, z, 4);
         break;
       case 'beast': {
-        const sleep = o.mode === 'sleep',
-          h = (sleep ? 1 : 2.6) + sin(t * (sleep ? 2 : 7)) * 0.17;
-        orb(0x563479, x, h, z, 4.33, 3.66, 3.77);
-        orb(0x371f56, x, h - 0.21, z + 1.43, 2.94, 2.1, 1.32);
-        for (const s of [-1, 1]) {
-          cone(cream, x + s * 1.46, h + 1.57, z, 0.88, 2, 1, 0.35, 0, -s * 0.56);
-          light(
-            o.mode === 'rage' ? red : gold,
-            x + s * 0.58,
-            h + 0.25,
-            z + 2.05,
-            0.68,
-            sleep ? 0.07 : 0.35,
-            0.12,
+        const a = o.h || 0,
+          sleep = o.mode === 'sleep',
+          rage = !!o.awake,
+          h =
+            0.98 +
+            (rage ? min(1, (r.t - o.awake) / 1400) * 1.23 : sleep ? 0 : 0.54) +
+            sin(t * (rage ? 6 : 2)) * 0.14;
+        const part = (fn, c, l, v, d, w, b = w, f = w, rx = 0, rz = 0) =>
+          fn(c, x + l * cos(a) + d * sin(a), v, z + d * cos(a) - l * sin(a), w, b, f, rx, a, rz);
+        shadow(x, z, 5);
+        part(orb, 0x4a2966, 0, h, -0.33, 4.1, 3.2, 4.27);
+        part(orb, 0x76448b, 0, h + 0.29, 1, 3.41, 2.58, 2.28);
+        part(orb, 0x352040, 0, h - 0.16, 2, 2.71, 1.28, 1.07);
+        for (let i = 0; i < 8; i++)
+          part(orb, 0x563778, 1.65 * sin(i * 0.46 + t * 0.52), 0.61, -1.72 - i * 0.32, 1.21 - i * 0.12);
+        for (let b of [-1, 1]) {
+          part(cone, cream, b * 1.14, h + 1.62, 0.64, 0.79, 2, 0.83, -0.41, -b * 0.48);
+          part(orb, ink, b * 0.44, h, 2.46, 0.31, 0.17, 0.18);
+          part(
+            light,
+            rage ? red : gold,
+            b * 0.64,
+            h + 0.62,
+            2.02,
+            0.72,
+            sleep ? 0.055 : 0.44,
+            0.14,
             0,
-            0,
-            s * 0.24,
+            b * 0.3,
           );
-          orb(0x774598, x + s * 1.86, h * 0.48, z + sin(u * 2) * s, 1.65, h + 1, 2);
-          for (let j = 0; j < 3; j++)
-            cone(cream, x + s * (1.5 + j * 0.33), 0.42, z + 1 + sin(u * 2) * s, 0.27, 0.79, 0.32, 1.9);
-          cone(cream, x + s * 0.56, h - 0.66, z + 2, 0.4, 0.75, 0.4, PI);
+          part(cone, cream, b * 0.76, h - 0.66, 2.19, 0.29, 0.86, 0.32, PI);
+          for (let i = 0; i < 3; i++)
+            part(
+              cone,
+              0x955799,
+              b * (1.73 + i * 0.27),
+              h + 0.36,
+              -i * 0.59,
+              1.23,
+              2.42 - i * 0.4,
+              0.93,
+              -0.47,
+              -b * 0.76,
+            );
+          const step = rage ? sin(t * 8) * b * 0.46 : 0;
+          part(
+            orb,
+            0x754584,
+            b * 1.87,
+            h * 0.52 + (o.mode === 'wind' ? 1 : 0),
+            0.56 + step,
+            1.47,
+            h + 0.62,
+            1.72,
+          );
+          for (let i = -1; i <= 1; i++)
+            part(
+              cone,
+              cream,
+              b * 1.87 + i * 0.35,
+              0.36 + (o.mode === 'wind' ? 1 : 0),
+              1.35 + step,
+              0.27,
+              0.8,
+              0.33,
+              1.99,
+            );
         }
-        if (!sleep) halo(red, x, 0.11, z, 3.64);
-        if (o.target && o.until > r.t) halo(gold, o.target.x, 0.1, o.target.z, 1.8 + sin(u));
+        if (o.impact > r.t) {
+          halo(red, o.mark.x, 0.11, o.mark.z, 6.8);
+          halo(gold, o.mark.x, 0.12, o.mark.z, (6.8 * (o.impact - r.t)) / 1500);
+        }
+        if (!rage && o.target && o.priority > r.t) halo(gold, o.target.x, 0.11, o.target.z, 2);
         break;
       }
     }
   }
-  function actor(p, r, t, me, own) {
+  function actor(p, r, t, me, own, poses) {
     const { x, z, h } = p,
       y = p.alt,
       base = -(p.level || 0) * 4,
@@ -665,24 +915,30 @@ export function studio(T, k) {
       dz = cos(h);
     shadow(x, z, 1.1, base);
     if (me || own || p.safe > r.t) halo(me ? mint : own ? gold : cream, x, base + 0.08, z, 1.85);
-    if (own) spark(gold, x, y + 2.85 + 0.14 * sin(t * 4), z, 0.42);
-    if (p.bomb) {
-      orb(ink, x, y + 2.54, z, 0.98);
-      rod(red, x, y + 3, z, 0.28, 0.3);
-      halo(red, x, 0.1, z, 2.58 + 0.22 * sin(t * 14));
-      spark(gold, x, y + 3.22, z, 0.4);
+    if (own) {
+      const threatened =
+        k === 'den' && r.objects.some((o) => o.type === 'beast' && Math.hypot(x - o.x, z - o.z) < 3.6);
+      spark(gold, x, y + (threatened ? 4.5 : 2.85) + 0.14 * sin(t * 4), z, threatened ? 0.67 : 0.42);
     }
+    kit.held(p, r, t, poses);
+    if (p.dropAt) {
+      const a = (r.t - p.dropAt) / 1000;
+      if (a > 1.24)
+        for (let j = 0; j < 8; j++)
+          gem(iron, x + sin(j) * 0.72, -2.85 + abs(cos(j + a * 7)) * 0.53, z - j * 0.34, 0.36);
+    }
+    if (k === 'coop' && r.meta.teams) halo(p.side ? red : blue, x, 0.13, z, 1.58);
     if (k === 'polarity') {
       halo(c, x, 0.13, z, 2.52);
       orb(c, x, y + 2.42, z, 0.51);
       if (me)
-        for (const q of r.players)
+        for (const q of [...r.players, ...r.objects.filter((o) => o.type === 'iron' && !(o.at > r.t))])
           if (!q.out && p.slot !== q.slot) {
             const l = Math.hypot(x - q.x, z - q.z),
               a = Math.atan2(q.x - x, q.z - z);
             if (l < 8)
               for (let i = 0; i < 3; i++) {
-                const m = l * ((t * (p.sign === q.sign ? 1 : -1) + i / 3 + 200) % 1);
+                const m = l * (((t % 1) * (p.sign === q.sign ? 1 : -1) + i / 3 + 1) % 1);
                 spark(c, x + m * sin(a), 0.38, z + m * cos(a), 0.19);
               }
           }
@@ -692,25 +948,15 @@ export function studio(T, k) {
       if (q)
         for (let i = 0; i < 7; i++) orb(gold, x + ((q.x - x) * i) / 7, y + 1, z + ((q.z - z) * i) / 7, 0.15);
     }
-    if (p.carry) hen(x + dx * 0.84, y + 0.93, z + dz * 0.84, p.carry, t, 0.87);
-    if (p.bag) {
-      orb(k === 'den' ? gold : mint, x - 0.5 * dx, y + 1, z - 0.5 * dz, 0.67 + p.bag * 0.03, 1, 0.82);
-    }
-    if (k === 'rubble') {
-      const a = p.action > r.t ? (r.t - p.action + 330) / 330 : 0;
-      rod(wood, x + dx * (0.6 + a * 0.66), y + 1.2, z + dz * (0.6 + a * 0.66), 0.16, 1.8, 0.16, a * 1.81, h);
-      box(
-        iron,
-        x + dx * (0.63 + a * 1.35),
-        y + 1.92 - a * 1.37,
-        z + dz * (0.63 + a * 1.35),
-        1.14,
-        0.75,
-        0.72,
-        a * 1.81,
-        h,
+    if (p.carry)
+      hen(
+        (p.hand?.x ?? x) + dx * 0.24,
+        (p.hand?.y ?? y + 1) - 0.39,
+        (p.hand?.z ?? z) + dz * 0.24,
+        p.carry,
+        t,
+        0.76,
       );
-    }
     if (k === 'market') {
       const X = x + dx * 0.97,
         Z = z + dz * 0.97;
@@ -732,9 +978,17 @@ export function studio(T, k) {
         for (const b of [-1, 1])
           orb(ink, X + a * 0.49 * dz + b * 0.51 * dx, 0.29, Z - a * 0.49 * dx + b * 0.51 * dz, 0.39);
       }
-      p.cart.forEach((v, i) =>
-        orb(food[v], X + 0.29 * sin(i * 3), 0.83 + i * 0.1, Z + 0.32 * cos(i * 3), 0.48),
-      );
+      p.cart.forEach((v, i) => {
+        const event = r.events.find((e) => e.type === 'pickup' && e.to === p.slot && e.item === v);
+        const a = event ? min(1, (r.t - event.t) / 340) : 1;
+        kit.food(
+          v,
+          X + 0.29 * sin(i * 3) + (1 - a) * ((event?.x ?? X) - X),
+          0.83 + i * 0.1 + sin(a * PI) * 0.92,
+          Z + 0.32 * cos(i * 3) + (1 - a) * ((event?.z ?? Z) - Z),
+          0.62,
+        );
+      });
     }
     if (k === 'jets') {
       if (!p.chute) rocket(x, y - 0.22, z, h, me ? gold : red, t);
@@ -758,11 +1012,46 @@ export function studio(T, k) {
 
     for (const o of Object.values(parts)) o.count = 0;
     scenery(r, t, me.z);
+    kit.surroundings(r, t, me.z);
     for (const o of r.objects) if (abs(o.z - me.z) < 32) object(o, r, t, me);
-    for (const p of poses) if (!(p.level < me.level)) actor(p, r, t, p.slot === me.slot, p.slot === own.slot);
+    for (const p of poses)
+      if (!(p.level < me.level)) actor(p, r, t, p.slot === me.slot, p.slot === own.slot, poses);
     for (const e of r.events) {
       const u = (r.t - e.t) / 650,
         c = ['blast', 'hit', 'roar'].includes(e.type) ? red : gold;
+      if (u < 0 || u >= 1) continue;
+      if (e.type === 'bank' && (k === 'market' || k === 'den' || k === 'vault'))
+        for (let i = 0; i < 4; i++)
+          rod(
+            gold,
+            e.x + 0.64 * sin(i * 2),
+            1 + 2.61 * u + i * 0.16,
+            e.z + 0.61 * cos(i * 2),
+            0.37,
+            0.08,
+            0.37,
+            PI * u * 3 + i,
+          );
+
+      if (['hammer', 'crack', 'splinter', 'blast', 'clang'].includes(e.type)) {
+        for (let j = 0; j < 12; j++) {
+          const X = e.x + u * 2.35 * sin(j * 2.4),
+            Z = e.z + u * 2.35 * cos(j * 2.4);
+          gem(
+            e.type === 'splinter' ? wood : iron,
+            X,
+            e.y + u * (1 - u) * (3 + (j % 6)),
+            Z,
+            0.44 * (1 - u),
+            0.19,
+            0.24,
+            u * 6,
+            j,
+          );
+          orb(e.type === 'blast' ? 0x86494c : 0xb0a29d, X, e.y + u * 0.75, Z, 0.68 * sin(PI * u));
+        }
+        continue;
+      }
       halo(c, e.x, e.y + 0.13, e.z, 0.45 + u * 3);
       for (let j = 0; j < 9; j++)
         spark(
@@ -783,6 +1072,7 @@ export function studio(T, k) {
       o.dispose();
       o.geometry.dispose();
     }
+    kit.dispose();
     mat.dispose();
     bright.dispose();
   }
