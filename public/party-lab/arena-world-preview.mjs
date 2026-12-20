@@ -122,7 +122,7 @@ if(liveMatch)for(const {fork,points} of crownRoadLanes()){
  for(const line of borders)mesh(new T.TubeGeometry(new T.CatmullRomCurve3(line),64,.055,5,false),mat('#9c879e'),0,0,0,1,1,1,scene,false);
 }
 // Luminous one-way sky rails leave ground roads and landmark silhouettes visible.
-const bridges=null;
+
 if(liveMatch){
  for(const [id,{to}] of skyways){
   const n=nodes[id-1],label=document.createElement('canvas');label.width=192;label.height=80;
@@ -333,4 +333,4 @@ function render(t){
  const snap=network?.stats,sceneKey=['reflex','color','length','timing','luck','glass','balance','ice','fishing','monster'].find(k=>snap?.[k])??(snap?.phase==='finished'?'podium':'board');
  const sample=monitor.record(t,performance.now()-cpuStart,sceneKey);
  if(sample){audit.performance={...sample,shadows:renderer.shadowMap.enabled,pixelRatio:renderer.getPixelRatio(),calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,...(sceneKey==='board'?{instanceCull:audit.instanceCull}: {})};audit.performanceByScene[sceneKey]=audit.performance;}
- raf=requestAnimationFrame(render);}raf=requestAnimationFrame(render);window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);budget.dispose();actorRequest?.abort();actorSerial++;boardActor?.dispose();reflexHall?.dispose();colorHall?.dispose();lengthHall?.dispose();timingHall?.dispose();luckHall?.dispose();glassHall?.dispose();balanceHall?.dispose();iceHall?.dispose();fishingHall?.dispose();monsterHall?.dispose();linkNotice?.dispose();routeChoice?.dispose();gameClock?.dispose();network?.dispose();presentation?.dispose();social.dispose();occlusion.dispose();bridges?.dispose();crownWorld?.dispose();economyUI?.dispose();arrivalCard.dispose();propertyView?.dispose();dice.dispose();controls.dispose();renderer.dispose();},{once:true});
+ raf=requestAnimationFrame(render);}raf=requestAnimationFrame(render);window.addEventListener('pagehide',()=>{cancelAnimationFrame(raf);budget.dispose();actorRequest?.abort();actorSerial++;boardActor?.dispose();reflexHall?.dispose();colorHall?.dispose();lengthHall?.dispose();timingHall?.dispose();luckHall?.dispose();glassHall?.dispose();balanceHall?.dispose();iceHall?.dispose();fishingHall?.dispose();monsterHall?.dispose();linkNotice?.dispose();routeChoice?.dispose();gameClock?.dispose();network?.dispose();presentation?.dispose();social.dispose();occlusion.dispose();crownWorld?.dispose();economyUI?.dispose();arrivalCard.dispose();propertyView?.dispose();dice.dispose();controls.dispose();renderer.dispose();},{once:true});

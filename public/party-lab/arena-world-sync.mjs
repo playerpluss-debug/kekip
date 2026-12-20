@@ -159,7 +159,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
     state?.turn===s.turn&&state?.economy?.arrival?.serial!==arrival.serial){
    slide={turn:s.turn,slot:arrival.slot,start:performance.now()};
   }
-  const nextFocus=nextFollowMode(state,s,focus,connected,{dragging:manualDragging});
+  const nextFocus=cue&&!manualDragging?'active':nextFollowMode(state,s,focus,connected,{dragging:manualDragging});
   if(nextFocus==='active'&&(nextFocus!==focus||cameraFollowContext(state)!==cameraFollowContext(s)||!connected)){
    reacquireAt=performance.now();manualGlide=null;manualAt=-Infinity;
   }

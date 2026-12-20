@@ -224,7 +224,9 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
  function step(){
   if(lake)return lakeStep();
   if(stage!==Math.floor((t-startsAt)/leg))rotate(Math.floor((t-startsAt)/leg));
-  for(const p of players){
+  // Resolve every defensive input before an impact on the same simulation step.
+  for(let i=0;i<n;i++){
+   const p=players[(start+stage+1+i)%n];
    const big=p===boss;
    if(!p.online&&!big){p.speed=0;continue}
    if(p.out&&p.out<=t){

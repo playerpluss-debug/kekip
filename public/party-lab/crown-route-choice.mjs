@@ -76,7 +76,6 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  const crownButton=el('button','',trackerActions,'Taç ve yollar'),routeButton=el('button','',trackerActions,'Karakterim');
  crownButton.type=routeButton.type='button';crownButton.onclick=()=>frame(true);routeButton.onclick=()=>frame(false);
  const palette=[{base:'#ad79ff',light:'#f5e1ff'},{base:'#f1b34f',light:'#fff3bd'}];
- const ringGeo=new T.TorusGeometry(.82,.045,8,40);
  const shape=new T.Shape();shape.moveTo(-.32,-.34);shape.lineTo(0,.0);shape.lineTo(.32,-.34);shape.lineTo(.32,-.11);shape.lineTo(0,.27);shape.lineTo(-.32,-.11);shape.closePath();
  const arrowGeo=new T.ExtrudeGeometry(shape,{depth:.07,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.025,bevelThickness:.02,curveSegments:1});
  const lanes=palette.map((p,i)=>{
@@ -86,10 +85,8 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   const core=new T.MeshBasicMaterial({color:p.light,depthWrite:false,side:T.DoubleSide});
   const arrowMat=new T.MeshStandardMaterial({color:p.light,emissive:p.base,emissiveIntensity:.7,metalness:.35,roughness:.3});
   const hitMat=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide});
-  const button=el('button','kp-route-marker '+(i?'side':'main'),overlay);button.type='button';button.setAttribute('aria-label',i?'Yan yolu seç':'Ana yolu seç');
-  const label=el('b','',button),detail=el('small','',button),crown=el('small','kp-route-distance',button);
   const endTag=el('span','kp-route-end',overlay);
-  return {group,button,label,detail,crown,endTag,mat,glow,core,arrowMat,hitMat,anchor:new T.Vector3(),endAnchor:new T.Vector3(),hit:[],owned:[],arrows:[]};
+  return {group,endTag,mat,glow,core,arrowMat,hitMat,anchor:new T.Vector3(),endAnchor:new T.Vector3(),hit:[],owned:[],arrows:[]};
  });
  const crownTags=[0,1].map(()=>({el:el('span','kp-route-crown-tag',overlay),anchor:new T.Vector3(),node:null}));
  const ray=new T.Raycaster(),mouse=new T.Vector2(),project=new T.Vector3();
@@ -104,10 +101,10 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  }
  function choose(i){
   if(!active||busy||!key)return;busy=true;const ticket=++attempt,prior=key;
-  for(const l of lanes)l.button.disabled=true;
-  send('fork',{fast:i===1,index:active.index},r=>{if(ticket!==attempt||key!==prior)return;if(!r?.ok){busy=false;for(const l of lanes)l.button.disabled=false;}});
+
+  send('fork',{fast:i===1,index:active.index},r=>{if(ticket!==attempt||key!==prior)return;if(!r?.ok){busy=false;}});
  }
- lanes.forEach((l,i)=>{l.button.onclick=()=>choose(i)});
+
  function pointerdown(e){if(!active)return;if(e.isPrimary===false||e.button!==0){down=null;return}down={id:e.pointerId,x:e.clientX,y:e.clientY};}
  function pointermove(e){if(down&&e.pointerId===down.id&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)down=null;}
  function pointercancel(){down=null;}
@@ -156,11 +153,6 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   nearestId=info.nearest?.node;
   crownText.textContent=info.nearest?info.nearest.steps+' adım uzakta':'Taç yok';crownDetail.textContent=info.nearest?'Durak '+info.nearest.node+' · '+s.economy.price+' KA':'';
   crownTags.forEach((tag,i)=>{const n=crownPoints[i];tag.node=n?.id??null;if(n){tag.anchor.set(n.x,(n.y??.34)+2.7,n.z);tag.el.textContent='♛ TAÇ · '+n.id;}});
-  const passed=s.motion.path?.slice(0,f.index??0).find(node=>s.economy.crowns.includes(node));
-  if(passed!=null){
-   crownText.textContent='Taç #'+passed+' geçildi';
-   crownDetail.textContent='Varışta satın al · '+s.economy.price+' KA';
-  }
   const used=new Set();
   for(const path of Object.values(f.paths)){
    const end=path.at(-1),exit=portalExit(end,s.economy.tiles);
@@ -179,29 +171,22 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    }
    const arrow=l.arrows[0];
    if(arrow){arrow.userData.lane=i;l.hit.push(arrow);arrow.position.y+=.24;arrow.scale.setScalar(2.05)}
-   l.button.hidden=true;
+
    l.anchor.set(to.x,(to.y??.34)+.80,to.z);l.endAnchor.set(finish.x,(finish.y??.34)+.8,finish.z);const kind=s.economy.tiles?.[finish.id-1];
    const place={safe:'Güvenli',gain:'Kazanç',loss:'Kayıp',chest:'Sandık',duel:'Düello',portal:'Geçit',shop:'Tüccar',luck:'Şans'}[kind]??'Varış';
    const waiting=s.players.filter(p=>p.slot!==s.you&&p.node===finish.id).length;
-   l.endTag.textContent=place+' · '+finish.id+(waiting?' · '+waiting+' rakip':'');l.label.textContent=i?f.crossing?f.crossing.name:'2 · Yan yol':'1 · Ana yol';
-   const prediction=routeForecast(s,f,path);
-   const {spent,sprung,damage,reward,loss,lethal}=prediction;
-   const exit=portalExit(finish.id,s.economy.tiles);
-   const destination=exit===finish.id?place+' #'+finish.id:'Geçit → #'+exit;
-   const risk=[sprung?'Tuzak':null,spent?'Kalkan':null,damage?'−'+damage+' ♥':null,loss?'−'+loss+' KA':null].filter(Boolean);
-   l.detail.textContent=[destination,...risk,reward?'+'+reward+' KA':null].filter(Boolean).join(' · ');
-   l.button.dataset.risk=lethal?'fatal':damage?'hurt':'safe';
-   if(path.slice(0,-1).some(n=>s.economy.forks?.includes(n)))l.label.textContent+=' ↗';
-   const c=info.lanes[i];
-   l.crown.textContent=lethal?'Yeniden doğuş':passed!=null?'♛ #'+passed+' geçildi':!c?'':c.portal?'♛ Geçit çıkışında':c.landing?'♛ Taç durağı':c.onRoute?'♛ Taç geçişte':'Sonra ♛ '+(c.steps-path.length)+' adım';
-   l.button.setAttribute('aria-label',[l.label,l.detail,l.crown].map(n=>n.textContent).join(', '));
+   const forecast=routeForecast(s,f,path),c=info.lanes[i];
+   const route=i?(f.crossing?.name??'Yan yol'):'Ana yol';
+   const details=[route,place+' #'+finish.id,waiting?waiting+' rakip':'',forecast.lethal?'Yeniden doğuş':forecast.damage?'−'+forecast.damage+' ♥':'',c?.onRoute?'♛ '+c.steps+' adım':''];
+   l.endTag.textContent=details.filter(Boolean).join(' · ');
+   l.group.name=l.endTag.textContent;
   }
   frame(false);return true;
  }
  function update(s,now){
   const f=activeFork(s,now);if(!f){hide();return}
   const next=s.matchId+':'+s.turn+':'+f.node+':'+f.at;
-  if(next!==key){hide();key=next;if(!setup(f,s)){hide();return}lanes.forEach(l=>l.button.disabled=false);}
+  if(next!==key){hide();key=next;if(!setup(f,s)){hide();return}}
   active=f;root.visible=true;overlay.hidden=false;document.body.classList.add('kp-route-active');
   if(Math.abs(lastAspect-camera.aspect)>.02)frame(withCrown);
   if(glide){
@@ -217,7 +202,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   }
   timer.textContent=Math.ceil((f.until-now)/1000)+' sn · Seçmezsen ana yol';
   const r=canvas.getBoundingClientRect(),spot=v=>{project.copy(v).project(camera);return {x:r.left+(project.x+1)*r.width/2,y:r.top+(1-project.y)*r.height/2,visible:project.z>=-1&&project.z<=1&&Math.abs(project.x)<.94&&Math.abs(project.y)<.87}};
-  const layout=routeDockLayout(r.width),width=layout.width;
+
   // Reserve the two HUD bands and keep projected labels clear of the pawn
   // and each other, especially when the paths share a destination.
   const labels=[],pawn=spot(from);
@@ -231,7 +216,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    if(!hide){labels.push({x,y});el.style.left=x+'px';el.style.top=y+'px';}
   }
   overlay.dataset.docked='false';
-  for(let i=0;i<2;i++){const l=lanes[i];if(l.anchor.distanceTo(l.endAnchor)<.1)l.endTag.hidden=true;else placeTag(l.endTag,l.endAnchor,12);l.mat.opacity=still?.9:.81+.12*Math.sin(now*.004+i); }
+  for(let i=0;i<2;i++){const l=lanes[i];placeTag(l.endTag,l.endAnchor,12);l.mat.opacity=still?.9:.81+.12*Math.sin(now*.004+i); }
   for(const tag of crownTags){
    if(tag.node===nearestId&&nearestId!=null){
     bearing.set(from.x,from.y??.34,from.z).project(camera);
@@ -241,5 +226,5 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    }
    if(tag.node===null)tag.el.hidden=true;else placeTag(tag.el,tag.anchor,0);}
  }
- return {update,hide,get active(){return !!active},frame,dispose(){controls.removeEventListener('start',stopGlide);hide();canvas.removeEventListener('pointerdown',pointerdown);canvas.removeEventListener('pointermove',pointermove);canvas.removeEventListener('pointerup',pointerup);canvas.removeEventListener('pointercancel',pointercancel);canvas.removeEventListener('lostpointercapture',pointercancel);window.removeEventListener('blur',pointercancel);window.removeEventListener('keydown',keyboard);overlay.remove();root.removeFromParent();arrowGeo.dispose();ringGeo.dispose();for(const l of lanes){clearLane(l);for(const m of [l.mat,l.glow,l.core,l.arrowMat,l.hitMat])m.dispose();}}};
+ return {update,hide,get active(){return !!active},frame,dispose(){controls.removeEventListener('start',stopGlide);hide();canvas.removeEventListener('pointerdown',pointerdown);canvas.removeEventListener('pointermove',pointermove);canvas.removeEventListener('pointerup',pointerup);canvas.removeEventListener('pointercancel',pointercancel);canvas.removeEventListener('lostpointercapture',pointercancel);window.removeEventListener('blur',pointercancel);window.removeEventListener('keydown',keyboard);overlay.remove();root.removeFromParent();arrowGeo.dispose();for(const l of lanes){clearLane(l);for(const m of [l.mat,l.glow,l.core,l.arrowMat,l.hitMat])m.dispose();}}};
 }

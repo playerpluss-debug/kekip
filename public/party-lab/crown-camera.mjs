@@ -54,7 +54,7 @@ export function combatPairFrame({dx,dz,viewX,viewZ,aspect=1.6,progress=0,distanc
  const blend=a<.72?.42:.76;
  nx=nx*blend+fx*(1-blend);nz=nz*blend+fz*(1-blend);
  const normal=Math.hypot(nx,nz);nx/=normal;nz/=normal;
- const close=span<=Math.max(7,Math.min(13,9*a)),mix=close?.5*smooth(u/.32):smooth((u-.43)/.33);
+ const close=span<=Math.max(7,Math.min(13,9*a)),mix=close?.5*smooth(u/.32):smooth((u-.27)/.35);
  const width=Math.abs(dx*nz-dz*nx)+3.2;
  const fit=width/(2*Math.tan(39*Math.PI/360)*a);
  const zoom=close?Math.min(40,Math.max(distance,fit)):Math.min(30,Math.max(distance,11+Math.min(span,16)*.28));

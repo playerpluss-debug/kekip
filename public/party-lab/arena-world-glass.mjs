@@ -101,7 +101,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
  function down(e){if(!active()||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(e.code==='Space'){e.preventDefault();if(!e.repeat)jump();return}if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){e.preventDefault();if(e.repeat)return;keys.add(e.code);send(performance.now(),true);}}
  function up(e){if(keys.delete(e.code))send(performance.now(),true);}
  function blur(){clear();send(performance.now(),true);}
- let surface=null;
+
  window.addEventListener('keydown',down);window.addEventListener('keyup',up);window.addEventListener('blur',blur);
  function joystick(){const pad=el('div',null,'glass-stick'),knob=el('i');pad.append(knob);let pointer=null;
   function apply(e,force=false){const r=pad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.34),z=(e.clientY-r.top-r.height/2)/(r.height*.34),n=Math.max(1,Math.hypot(x,z));joy={x:x/n,z:z/n};knob.style.transform='translate('+joy.x*23+'px,'+joy.z*23+'px)';send(performance.now(),force);}
@@ -148,7 +148,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   goal.set(targetX,drop,targetZ);
   if(!cameraReady){follow.copy(goal);cameraReady=true}
   else follow.lerp(goal,stillCamera?1:1-Math.exp(-dt*(falling?8:5)));
-  surface=renderer.domElement;camera.aspect=aspect;camera.fov=mobile?Math.max(54,Math.min(70,Math.atan(.253/aspect)*360/Math.PI)):46;
+  camera.aspect=aspect;camera.fov=mobile?Math.max(54,Math.min(70,Math.atan(.253/aspect)*360/Math.PI)):46;
   camera.position.set(follow.x+(mobile?0:.65),(mobile?12.2:10.2)+follow.y*.82,follow.z+(mobile?10.5:8.8)+follow.y*.18);
   camera.lookAt(follow.x,.52+follow.y,follow.z-3.5-follow.y*.70);camera.updateProjectionMatrix();
   host.dataset.cameraMode=mobile?'portrait':'desktop';host.dataset.view=falling?'fall':spectator?'spectator':'race';(animateSet??=decorate(T,scene,'glass'))(performance.now());impactFx.draw();renderer.render(scene,camera);return true;

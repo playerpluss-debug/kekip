@@ -66,6 +66,8 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
   for(const q of [...e.players].sort((a,b)=>s.rollOrder?s.rollOrder.indexOf(a.slot)-s.rollOrder.indexOf(b.slot):a.slot-b.slot)){
    const seat=el('div','',seats,'kp-hud-seat');const location=s.players.find(a=>a.slot===q.slot)?.node;
    seat.dataset.active=String(q.slot===s.activeSlot);seat.dataset.self=String(q.slot===s.you);seat.dataset.offline=String(s.players.find(x=>x.slot===q.slot)?.online===false);
+   const position=s.rollOrder?.indexOf(q.slot);
+   if(position>=0)seat.title='Zar sırası · '+(position+1);
    const chip=el('b','',seat,'kp-hud-seat-number');chip.style.setProperty("--portrait","var(--face-"+q.slot+",none)");chip.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][q.slot]);
    const text=el('div','',seat);const name=el('strong',who(q.slot),text);name.title=who(q.slot);
    if(location&&s.phase!=='moving'){
@@ -79,7 +81,7 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
    seat.dataset.guard=q.protected?'spawn':q.shield?'shield':'';
    const offline=seat.dataset.offline==='true';
    if(offline){chip.title='Çevrimdışı';chip.setAttribute('aria-label','Çevrimdışı');}
-   seat.setAttribute('aria-label',ranks.get(q.slot)+'. sıra, '+who(q.slot)+(offline?', çevrimdışı':'')+', '+q.crowns+' taç, '+q.cash+' KA, '+hp+' can'+(q.protected?', doğuş koruması':q.shield?', kalkan':''));
+   seat.setAttribute('aria-label',(position>=0?'Zar sırası '+(position+1)+', ':'')+ranks.get(q.slot)+'. sıra, '+who(q.slot)+(offline?', çevrimdışı':'')+', '+q.crowns+' taç, '+q.cash+' KA, '+hp+' can'+(q.protected?', doğuş koruması':q.shield?', kalkan':''));
    const meter=el('i','',text.lastElementChild,'kp-vital-track');
    meter.setAttribute('aria-hidden','true');
    meter.style.setProperty('--remaining',hp+'%');

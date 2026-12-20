@@ -46,3 +46,9 @@ test('planned item survives only if the original slot and ID still match',()=>{
  assert.equal(keepPlannedItem([],0,2),null);
  assert.equal(keepPlannedItem([2],null,2),null);
 });
+test('wait labels follow the server minigame order across non-adjacent seats',()=>{
+ const s={players:[0,2,5,7].map(slot=>({slot})),rollOrder:[7,2,0,5],turn:6,activeSlot:2};
+ assert.equal(turnWaitInfo({...s,you:7}).kind,'played');
+ assert.equal(turnWaitInfo({...s,you:0}).remaining,1);
+ assert.equal(turnWaitInfo({...s,you:5}).remaining,2);
+});

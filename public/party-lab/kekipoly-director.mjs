@@ -6,7 +6,7 @@ import {palettes} from './kekipoly-stage.mjs?v=field1';
 
 import {contactTime,hitKind} from './crown-contact-fx.mjs?v=impact2';
 import {impactSound,landingImpactKind} from './crown-impact-motion.mjs?v=impact2';
-import {decorateItem} from './crown-ui.mjs?v=rewards1';
+import {decorateItem} from './crown-ui.mjs?v=tempo1';
 import {awardRows,awardStat} from './crown-award-rows.mjs?v=field1';
 
 export function direct(T,scene,camera){
@@ -39,8 +39,7 @@ export function direct(T,scene,camera){
  let podium=null,finalPodium=null,finalResult=null,result=null,paidRound=null,connected=false,matchId=null,seedFrame=false;
  const el=(cls)=>{const n=document.createElement('div');n.className=cls;n.hidden=true;document.body.append(n);return n};
  const title=el('kp-cue'),cast=el('kp-cast'),turn=el('kp-turn');
- title.setAttribute('role','status');const active=new T.Mesh(new T.RingGeometry(.84,.91,48),new T.MeshBasicMaterial({color:0xffdc82,transparent:true,side:T.DoubleSide,depthWrite:false}));
- active.rotation.x=-Math.PI/2;active.visible=false;scene.add(active);
+ title.setAttribute('role','status');
  const missions=new Map(),gains=new Map(),balances=new Map();
  function cashChanges(eco){
   for(const player of eco.players){
@@ -190,10 +189,10 @@ export function direct(T,scene,camera){
    node.style.transform='translate('+Math.round((1+v.x)*innerWidth/2)+'px,'+Math.round((1-v.y)*innerHeight/2-(reduced?0:u*42))+'px) translateX(-50%)';
    node.style.opacity=String(Math.min(1,4*(1-u)));
   }
-  const s=network?.stats;if(!s?.connected){active.visible=false;return}
+  const s=network?.stats;if(!s?.connected)return;
   const attack=s.cardCue;
   if(attack!==announced){announced=attack;announcedSeats.clear();}
-  if(attack&&game<0&&t-attack.start<1800){
+  if(attack&&game<0&&t-attack.start<contactTime(16,true)+600){
    const results=Object.entries(attack.impacts??{}).filter(([id,hit])=>!announcedSeats.has(id)&&hitKind(attack.id,hit)&&t-attack.start>=contactTime(attack.id,attack.id===16&&Number(id)!==attack.target));
    if(results.length){
     for(const [id] of results)announcedSeats.add(id);
@@ -230,15 +229,12 @@ export function direct(T,scene,camera){
     if(!suppress&&(shot.stage!=='loading'||!previous))audio.play(who?'enter':'welcome',1+(slot??0)*.04);
    }
   }
-  const seat=network.getPawn(who?.slot??s.activeSlot);
-  active.visible=false;
-  if(active.visible){active.position.copy(seat.position);active.position.y+=.055;active.material.opacity=reduced?.85:.74+.22*Math.sin(t*.004)}
   const m=s.motion;
   if(m){
    const age=network.clock(t)-m.startedAt;
-   const i=[0,1050,1760,2140,2250].filter(x=>age>=x).length;
+   const i=m.resumed?0:[0,1050,1760,2140,2250].filter(x=>age>=x).length;
    if(i&&landing!==m.turn+':'+i){landing=m.turn+':'+i;if(!suppress)audio.play(i===1?'dice':i===5?'reveal':'hit',1+i*.06)}
-   const n=Math.floor((network.clock(t)-m.moveAt-(m.fork?Math.max(0,Math.min(network.clock(t),m.fork.until)-m.fork.at):0))/m.stepMs);
+   const n=Math.floor((network.clock(t)-m.moveAt-(m.pausedMs||0)-(m.fork?Math.max(0,Math.min(network.clock(t),m.fork.until)-m.fork.at):0))/m.stepMs);
    if(n>=0&&step!==m.turn+':'+n){step=m.turn+':'+n;if(!suppress&&n<m.path.length)audio.play('step',1+.12*(n%2))}
   }
   if(s.intro?.launchAt!=null){
@@ -284,5 +280,5 @@ export function direct(T,scene,camera){
    node.style.opacity=Math.min(1,(b.messages.at(-1).until-t)/300);
   }
  }
- return {update,frame,showPodium(renderer,network,t){if(!network?.stats?.connected)return false;if(finalResult)return (finalPodium??=createFinalPodium(T,reduced)).render(renderer,network,t,finalResult);return result&&(podium??=createPodium(T,reduced)).render(renderer,network,t,result)},dispose(){awards.remove();document.body.classList.remove('kp-paying','kp-final');podium?.dispose();finalPodium?.dispose();for(const g of gains.values())g.node.remove();clearTimeout(timeout);audio.dispose();for(const b of bubbles.values())b.node.remove();for(const n of [title,cast,turn])n.remove();active.removeFromParent();active.geometry.dispose();active.material.dispose()}};
+ return {update,frame,showPodium(renderer,network,t){if(!network?.stats?.connected)return false;if(finalResult)return (finalPodium??=createFinalPodium(T,reduced)).render(renderer,network,t,finalResult);return result&&(podium??=createPodium(T,reduced)).render(renderer,network,t,result)},dispose(){awards.remove();document.body.classList.remove('kp-paying','kp-final');podium?.dispose();finalPodium?.dispose();for(const g of gains.values())g.node.remove();clearTimeout(timeout);audio.dispose();for(const b of bubbles.values())b.node.remove();for(const n of [title,cast,turn])n.remove();}};
 }

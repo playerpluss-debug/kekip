@@ -59,7 +59,7 @@ body.kp-rehearsal:has(.kf-field:not([hidden])) nav.kp-exit{top:4px;bottom:auto;l
 @media(pointer:fine) and (min-width:651px){.kf-lake .kf-pad.glass-stick,.kf-lake .kf-actions{display:none}}
 @media(prefers-reduced-motion:reduce){.kf-note{animation-name:kf-fade}}
 @keyframes kf-fade{to{opacity:0}}
-body.live-arena .kp-route-world .kp-route-marker[hidden],body.live-arena #focus-stop{display:none!important}
+body.live-arena #focus-stop{display:none!important}
 .kp-awards .kp-purse:before{content:"✦";display:inline-grid;place-items:center;width:1.22em;height:1.22em;border-radius:50%;margin-right:.28em;color:#90470e;background:radial-gradient(circle at 34% 21%,#fff6b1,#ffc541 50%,#dd750f);box-shadow:inset 0 0 0 2px #ffe18d,0 2px #ad540a}
 .kp-awards .kp-prize svg.item-art{display:inline-block;width:30px;height:30px;vertical-align:middle;filter:drop-shadow(0 2px 3px #180c31)}
 .kp-awards [data-rank="1"] .kp-purse{color:#fff0a9;text-shadow:0 0 12px #ffaf46}

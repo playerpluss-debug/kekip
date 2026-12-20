@@ -154,8 +154,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   for(let i=0;i<3;i++){const a=i*Math.PI*2/3;const jewel=part(hat,'gem',Math.sin(a)*.63,.10,Math.cos(a)*.63,.24,.32,.15,ruby);jewel.rotation.y=a}
   group.visible=false;return {group,hat,marker};
  }
- const trail=new T.InstancedMesh(geos.ring,new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.84,depthWrite:false}),12);
- trail.visible=false;trail.count=0;trail.frustumCulled=false;root.add(trail);
+
  // One dynamic point cloud for sea spray, spores, snow, lanterns, embers and temple lights.
  const motes=new T.BufferGeometry(),xyz=new T.BufferAttribute(new Float32Array(44*5*3),3);
  const tint=new T.BufferAttribute(new Float32Array(xyz.count*3),3);
@@ -366,17 +365,6 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   if(s.phase==='finished'&&!finish)finish=performance.now();else if(s.phase!=='finished')finish=0;
  },update(t,network,camera,controls,renderer){
   if(!state)return;atelier.frame(t,state,renderer);hazards.frame(t,state,network);ambient(t);effects.frame(t,network,state,camera);
-  const m=state.motion;
-  trail.count=0;
-  if(m&&network){
-   const step=(network.clock(t)-m.moveAt-(m.pausedMs||0)-(m.fork?Math.max(0,Math.min(network.clock(t),m.fork.until)-m.fork.at):0))/m.stepMs;
-   for(let i=0;i<m.path.length&&i<=step;i++){
-    const n=nodes[m.path[i]-1],size=still?1.15:1+.25*Math.min(1,step-i);
-    dummy.position.set(n.x,.47+((n.y??.34)-.34),n.z);dummy.rotation.set(Math.PI/2,0,0);dummy.scale.setScalar(size);dummy.updateMatrix();
-    trail.setMatrixAt(trail.count++,dummy.matrix);
-   }
-   trail.instanceMatrix.needsUpdate=true
-  }
   targets.forEach(({hat,group,marker})=>{if(!group.visible||finish)return;const age=Math.max(0,t-group.userData.born),appear=still?1:Math.min(1,Math.max(.01,age/650));
    hat.rotation.y=still?0:t*.0015;hat.position.y=2.65+(still?0:.21*Math.sin(t*.003));hat.scale.setScalar(appear);
    const pulse=still?0:Math.sin(t*.0035);marker.scale.setScalar(1.48+.065*pulse);

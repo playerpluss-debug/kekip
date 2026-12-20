@@ -52,6 +52,7 @@ function attachBoardSync(io,{match,authorize,appearances={},intervalMs=75,reflex
    for(const kind of enabled){
     const game=packet[kind];
     if(game?.phase!=='results'||!game.ranking)continue;
+    if(match.ranked)game.ranking=match.ranked(kind,game.ranking);
     const people=state.economy.players;
     game.awards=game.ranking.map((row,i)=>{
      const p=people.find(q=>q.slot===row.slot);

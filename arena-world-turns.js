@@ -231,12 +231,33 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   round++;turn++;index=0;phase='await-roll';resetOffline();revision++;return true;
  }
  // Trusted reflex completion: ranking contains seats, never user-supplied timing or money.
+ // Only split exact ties after the original engine scores have been checked.
+ // Rotate priority across sparse seats. Reconnects never change an announced result.
+ function ranked(kind,rows){
+  if(!race||!branching)return rows;
+  const keys={
+   reflex:['ms','hits'],color:['correct','totalMs'],length:['correct','totalMs'],
+   timing:['totalErrorMs','answered'],glass:['finishMs','bestRow','bestMs'],
+   balance:['eliminatedMs','distanceMm'],ice:['eliminatedMs','kills','distanceMm']
+  }[kind];
+  if(!keys)return rows;
+  const priority=slot=>(seats.findIndex(p=>p.slot===slot)+seats.length-(first+round-1)%seats.length)%seats.length;
+  const result=[];
+  for(let i=0;i<rows.length;){
+   let end=i+1;
+   while(end<rows.length&&keys.every(key=>rows[i][key]===rows[end][key]))end++;
+   result.push(...rows.slice(i,end).sort((a,b)=>priority(a.slot)-priority(b.slot)));
+   i=end;
+  }
+  return result.map((p,i)=>({...p,rank:i+1,...(['ice','balance'].includes(kind)?{status:i===0?'winner':p.eliminatedMs===null?'survivor':'eliminated'}:{})}));
+ }
  function completeReflex(completedRound,ranking){
   if(phase!=='minigame-pending'||completedRound!==round||!Array.isArray(ranking)||ranking.length!==seats.length)return false;
   if(new Set(ranking.map(p=>p?.slot)).size!==seats.length||ranking.some(p=>!p||!seats.some(s=>s.slot===p.slot)||!Array.isArray(p.attempts)||p.attempts.length!==ATTEMPTS||p.attempts.some(a=>!a||!['hit','early','missed'].includes(a.status)||!Number.isFinite(a.ms)||(a.status==='hit'?(a.ms<0||a.ms>=PENALTY_MS):a.ms!==PENALTY_MS))))return false;
   const valid=ranking.every(p=>{const hits=p.attempts.filter(a=>a.status==='hit').length;return p.hits===hits&&p.ms===p.attempts.reduce((s,a)=>s+a.ms,0)&&p.status===(hits?'hit':p.attempts.some(a=>a.status==='early')?'early':'missed');});
   if(!valid||ranking.some((p,i)=>i>0&&(p.ms<ranking[i-1].ms||(p.ms===ranking[i-1].ms&&p.slot<ranking[i-1].slot))))return false;
   const qualified=ranking.filter(p=>p.hits>0).length;
+  ranking=ranked('reflex',ranking);
   const rows=ranking.map((p,i)=>({slot:p.slot,status:p.status,ms:p.ms,hits:p.hits,attempts:p.attempts.map(a=>({...a})),rank:i+1,reward:economy&&i<qualified?(race?race.reward(i):[60,45,30,15][i]||0):0}));
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
   lastMiniGame={kind:'reflex',round:completedRound,ranking:rows};return true;
@@ -249,7 +270,8 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
    if(p.correct!==p.answers.filter(a=>a.status==='hit').length||p.totalMs!==p.answers.reduce((n,a)=>n+a.ms,0))return false;}
   if(ranking.some((p,i)=>i>0&&(p.correct>ranking[i-1].correct||(p.correct===ranking[i-1].correct&&(p.totalMs<ranking[i-1].totalMs||(p.totalMs===ranking[i-1].totalMs&&p.slot<ranking[i-1].slot))))))return false;
   const qualified=ranking.filter(p=>p.correct>0).length;
-  const rows=ranking.map((p,i)=>({slot:p.slot,correct:p.correct,totalMs:p.totalMs,rank:ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1,reward:economy&&i<qualified?(race?race.reward(i):[60,45,30,15][i]||0):0}));
+  ranking=ranked('color',ranking);
+  const rows=ranking.map((p,i)=>({slot:p.slot,correct:p.correct,totalMs:p.totalMs,rank:race&&branching?i+1:ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1,reward:economy&&i<qualified?(race?race.reward(i):[60,45,30,15][i]||0):0}));
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
   lastMiniGame={kind:'color',round:completedRound,ranking:rows};return true;
  }
@@ -260,7 +282,8 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
    if(p.correct!==p.answers.filter(a=>a.status==='hit').length||p.totalMs!==p.answers.reduce((n,a)=>n+a.ms,0))return false;}
   if(ranking.some((p,i)=>i>0&&(p.correct>ranking[i-1].correct||(p.correct===ranking[i-1].correct&&(p.totalMs<ranking[i-1].totalMs||(p.totalMs===ranking[i-1].totalMs&&p.slot<ranking[i-1].slot))))))return false;
   const qualified=ranking.filter(p=>p.correct>0).length;
-  const rows=ranking.map((p,i)=>({slot:p.slot,correct:p.correct,totalMs:p.totalMs,rank:ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1,reward:economy&&i<qualified?(race?race.reward(i):[60,45,30,15][i]||0):0}));
+  ranking=ranked('length',ranking);
+  const rows=ranking.map((p,i)=>({slot:p.slot,correct:p.correct,totalMs:p.totalMs,rank:race&&branching?i+1:ranking.findIndex(q=>q.correct===p.correct&&q.totalMs===p.totalMs)+1,reward:economy&&i<qualified?(race?race.reward(i):[60,45,30,15][i]||0):0}));
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
   lastMiniGame={kind:'length',round:completedRound,ranking:rows};return true;
  }
@@ -272,7 +295,8 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
    if(p.totalErrorMs!==p.attempts.reduce((n,a)=>n+a.errorMs,0)||p.answered!==p.attempts.filter(a=>a.status==='press').length)return false;}
   if(ranking.some((p,i)=>i>0&&compareTiming(ranking[i-1],p)>0))return false;
   const qualified=ranking.filter(p=>p.answered>0).length;
-  const rows=ranking.map((p,i)=>({slot:p.slot,totalErrorMs:p.totalErrorMs,answered:p.answered,rank:ranking.findIndex(q=>q.totalErrorMs===p.totalErrorMs)+1,reward:economy&&i<qualified?(race?race.reward(i):[60,45,30,15][i]||0):0}));
+  ranking=ranked('timing',ranking);
+  const rows=ranking.map((p,i)=>({slot:p.slot,totalErrorMs:p.totalErrorMs,answered:p.answered,rank:race&&branching?i+1:ranking.findIndex(q=>q.totalErrorMs===p.totalErrorMs)+1,reward:economy&&i<qualified?(race?race.reward(i):[60,45,30,15][i]||0):0}));
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),qualified))return false;
   lastMiniGame={kind:'timing',round:completedRound,ranking:rows};return true;
  }
@@ -292,6 +316,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   for(const p of ranking){if(!Number.isInteger(p.bestRow)||p.bestRow< -1||p.bestRow>GLASS_ROWS||!Number.isInteger(p.bestMs)||p.bestMs<0||p.bestMs>GLASS_DURATION||p.bestMs%GLASS_STEP!==0||!Number.isInteger(p.falls)||p.falls<0||p.falls>Math.ceil(GLASS_DURATION/GLASS_RESPAWN))return false;
    if(p.finishMs===null?p.bestRow===GLASS_ROWS:!Number.isInteger(p.finishMs)||p.finishMs!==p.bestMs||p.bestRow!==GLASS_ROWS)return false;}
   if(ranking.some((p,i)=>i>0&&compareGlass(ranking[i-1],p)>0))return false;
+  ranking=ranked('glass',ranking);
   const rows=ranking.map((p,i)=>({...p,reward:economy?(race?race.reward(i):[60,45,30,15][i]||0):0}));
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
   lastMiniGame={kind:'glass',round:completedRound,ranking:rows};return true;
@@ -306,6 +331,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
    if(p.status!==(i===0?'winner':p.eliminatedMs===null?'survivor':'eliminated'))return false;
    if(i>0&&compareBalance(ranking[i-1],p)>0)return false;
   }
+  ranking=ranked('balance',ranking);
   const rows=ranking.map((p,i)=>({...p,reward:economy?(race?race.reward(i):[60,45,30,15][i]||0):0}));
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
   lastMiniGame={kind:'balance',round:completedRound,ranking:rows};return true;
@@ -321,6 +347,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
    if(p.kills!==ranking.filter(q=>q.eliminatedBy===p.slot).length)return false;
    if(p.status!==(i===0?'winner':p.eliminatedMs===null?'survivor':'eliminated')||i>0&&compareIce(ranking[i-1],p)>0)return false;
   }
+  ranking=ranked('ice',ranking);
   const rows=ranking.map((p,i)=>({...p,reward:economy?(race?race.reward(i):[60,45,30,15][i]||0):0}));
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
   lastMiniGame={kind:'ice',round:completedRound,ranking:rows};return true;
@@ -334,6 +361,6 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(!nextRound(completedRound,ranking.map(p=>seats.find(s=>s.slot===p.slot).id),ranking.length))return false;
   lastMiniGame={kind,round:completedRound,ranking:rows};return true;
  }
- return {completeFishing:(r,rows)=>completeField('fishing',r,rows),completeMonster:(r,rows)=>completeField('monster',r,rows),phaseInfo:()=>({phase,revision,round,players:seats.map(({slot,online})=>({slot,online}))}),beginClock,snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance,completeIce};
+ return {ranked,completeFishing:(r,rows)=>completeField('fishing',r,rows),completeMonster:(r,rows)=>completeField('monster',r,rows),phaseInfo:()=>({phase,revision,round,players:seats.map(({slot,online})=>({slot,online}))}),beginClock,snapshot,roll,tick,setOnline,nextRound,propertyAction,completeReflex,completeColor,completeLength,completeTiming,completeLuck,completeGlass,completeBalance,completeIce};
 }
 module.exports={createBoardMatch,VISUAL_TIMING,STOP_PRESENTATION};

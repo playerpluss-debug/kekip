@@ -82,3 +82,47 @@ test('seeded board-only benchmark covers all 12 live seat and round combinations
  }
  assert.ok(quiet>0&&bought>0&&purchases>0);
 });
+test('only 10, 15 and 20 rounds are accepted for a crown match',()=>{
+ const options={players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,crownRace:true,branching:true};
+ for(const maxRounds of [5,12,16,25,'15',null])assert.throws(()=>createBoardMatch({...options,maxRounds}),/round count/);
+ assert.equal(createBoardMatch(options).snapshot().maxRounds,15);
+});
+test('funded mid-roll crown debits once, relocates and preserves the last step',()=>{
+ let time=0,dice=1,draw=0;
+ const m=createBoardMatch({id:'funded',players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,crownRace:true,branching:true,maxRounds:10,now:()=>time,random:()=>dice,economyRandom:(lo,hi)=>[99,0,6][draw++]??lo});
+ assert.deepEqual(m.snapshot().economy.crowns,[8]);
+ const move=()=>{
+  const s=m.snapshot(),id=s.activeSlot?'b':'a',req={matchId:s.id,turn:s.turn};
+  assert.ok(m.roll(id,req).ok);
+  while(m.snapshot().motion){
+   const {fork,endsAt}=m.snapshot().motion;
+   if(fork&&!fork.chosen){time=fork.at;assert.ok(m.propertyAction(id,{...req,action:'fork',index:fork.index,fast:false}).ok)}
+   else{time=endsAt;assert.ok(m.tick())}
+  }
+  return req
+ };
+ for(let round=1;round<=4;round++){
+  for(let i=0;i<2;i++){
+   move();
+   while(m.snapshot().phase==='property-action'){time=m.snapshot().offlineDeadline;assert.ok(m.tick())}
+  }
+  assert.ok(m.nextRound(round,['a','b'],2));
+ }
+ dice=2;
+ const req=move(),s=m.snapshot();
+ assert.equal(s.players[0].node,8);assert.equal(s.economy.offer.buy,8);
+ const buy={...req,action:'crown',checkpoint:s.economy.serial};
+ assert.equal(m.propertyAction('b',buy).ok,false);
+ assert.ok(m.propertyAction('a',buy).ok);assert.equal(m.propertyAction('a',buy).ok,false);
+ const after=m.snapshot();
+ assert.equal(after.economy.players[0].cash,s.economy.players[0].cash-60);
+ assert.equal(after.economy.players[0].crowns,1);assert.ok(!after.economy.crowns.includes(8));
+ assert.equal(after.motion.from,8);assert.deepEqual(after.motion.path,[9]);assert.equal(after.turn,s.turn);
+});
+test('exact ties rotate among sparse seats and remain stable through disconnects',()=>{
+ const m=createBoardMatch({players:[{id:'a',slot:1},{id:'b',slot:4},{id:'c',slot:7}],nodes,crownRace:true,branching:true,economyRandom:(lo,hi)=>hi===3?1:lo});
+ const rows=[1,4,7].map(slot=>({slot,correct:0,totalMs:40000}));
+ const rank=()=>m.ranked('color',rows).map(p=>p.slot);
+ assert.deepEqual(rank(),[4,7,1]);m.setOnline('b',false);assert.deepEqual(rank(),[4,7,1]);
+ assert.deepEqual(rows.map(p=>p.slot),[1,4,7]);
+});

@@ -3,7 +3,7 @@
 import {primary,alternates,skyways} from './crown-routes.mjs?v=aurora2';
 
 export function turnWaitInfo(s){
- const seats=[...(s?.players??[])].map(p=>p.slot).sort((a,b)=>a-b),count=seats.length;
+ const seats=s?.rollOrder??[...(s?.players??[])].map(p=>p.slot).sort((a,b)=>a-b),count=seats.length;
  const active=seats.indexOf(s?.activeSlot),you=seats.indexOf(s?.you);
  if(count<2||active<0||you<0||!Number.isSafeInteger(s.turn)||s.turn<1)return null;
  const delta=(you-active+count)%count,index=(s.turn-1)%count;

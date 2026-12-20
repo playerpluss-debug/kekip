@@ -140,3 +140,12 @@ test('practice opponent completes both objectives with only public information',
   assert.ok(p.score>0);assert.ok(kind==='monster'?p.crystals>0:p.count>0)
  }
 });
+test('a last-step guard parries the giant without awarding capture points',()=>{
+ const {advance,send}=setup('monster');advance(4600);send(0,0,1,0);advance(200);
+ send(0,8,1,0);const a=advance(50).attack;
+ advance(a.end-a.begin-30);assert.ok(send(1,4).ok);
+ const r=advance(50);
+ assert.ok(r.events.some(e=>e.type==='block'&&e.slot===1));
+ assert.equal(r.players[1].out,0);assert.equal(r.players[0].count,0);
+ assert.ok(r.players[0].stun>r.serverTime)
+});
