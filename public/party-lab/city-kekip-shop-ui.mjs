@@ -185,6 +185,27 @@ export function createKekipShopUI({
     frame,
     view,
     initialCategory;
+  const livingShop=document.documentElement?.classList?.contains('living-city');
+  let availableOnly=false;
+  const symbols={
+    fashion:'M8 3Q12 9 16 3L22 7L19 12L17 11V21H7V11L5 12L2 7Z',
+    home:'M2 11L12 3L22 11M5 9V21H19V9M10 21V14H14V21',
+    speech:'M7 4H17Q22 4 22 9V13Q22 18 17 18H11L5 22V18Q2 17 2 13V9Q2 4 7 4ZM7 10H17M7 14H13',
+    fav:'M12 21L4 13C-2 6 7 0 12 7C17 0 26 6 20 13ZM12 10V15M9.5 12.5H14.5',
+    look:'M9 6A3 3 0 1 1 12 9V11L2 17V19H22V17L12 11'
+  };
+  function departmentTab([id,label]){
+    const tab=button(livingShop&&id==='fav'?'Favoriler':label,()=>switchTo(id),'',dept===id);
+    if(livingShop){
+      const ns='http://www.w3.org/2000/svg', icon=document.createElementNS(ns,'svg'), path=document.createElementNS(ns,'path');
+      icon.setAttribute('viewBox','0 0 24 24');
+      icon.setAttribute('aria-hidden','true');
+      path.setAttribute('d',symbols[id]);
+      icon.append(path);
+      tab.prepend(icon);
+    }
+    return tab;
+  }
   const kc = (n) => n.toLocaleString('tr-TR') + ' KC';
   const has = (p) => p.starter || p.id === 'default' || owned.has(p.id);
   const price = (p) => p.price ?? offers.get(p.id)?.priceKC;
@@ -429,6 +450,7 @@ export function createKekipShopUI({
   let collection='';
   function switchTo(next, category = 'all') {
     collection='';
+    availableOnly=false;
     dept = next;
     cat = category;
     page = 0;
@@ -544,7 +566,9 @@ export function createKekipShopUI({
     $('header strong').textContent = kc(wallet);
     const outfit = [...tries.values()],
       p = selected,
-      products = productList();
+      catalog = productList(),
+      filterable = livingShop && ['fashion','home','speech','fav'].includes(dept) && !collection && !catalog.some(item=>item.set),
+      products = filterable && availableOnly ? catalog.filter(item=>has(item)||(!item.set&&sell(item)&&Number.isSafeInteger(price(item))&&price(item)<=wallet)) : catalog;
     $('nav').replaceChildren(
       ...[
         ['fashion', 'Moda'],
@@ -552,7 +576,7 @@ export function createKekipShopUI({
         ['speech', 'Sohbet'],
         ['fav', '♥ Favoriler'],
         ['look', 'Kombin (' + outfit.length + ')'],
-      ].map(([id, text]) => button(text, () => switchTo(id), '', dept === id)),
+      ].map(departmentTab),
     );
     const filters = $('.filters');
     filters.replaceChildren();
@@ -604,11 +628,17 @@ export function createKekipShopUI({
       meta.append(
         node('span', '', dept === 'look' ? 'Eksik parçalar ' + kc(cost(outfit)) : ch === 'gece' ? 'Gece' : 'Gölge'),
       );
+    if(filterable){
+      const toggle=button('Bütçeme uygun',()=>{availableOnly=!availableOnly;page=0;render();$('.lw-budget')?.focus();},'lw-budget',availableOnly);
+      toggle.title='Sahip olduklarım ve bakiyemle alabileceklerim';toggle.disabled=busy;meta.append(toggle);
+    }
     const per = matchMedia('(max-width:700px), (max-height:540px)').matches ? 4 : 6,
       pages = Math.max(1, Math.ceil(products.length / per));
     page = Math.min(pages - 1, Math.max(0, page));
     grid.replaceChildren();
-    if (!products.length)
+    if(!products.length&&filterable&&availableOnly)
+      grid.append(button('Tüm ürünleri göster',()=>{availableOnly=false;render();},'empty'));
+    else if (!products.length)
       grid.append(
         button(dept === 'fav' ? '♡ Moda ürünlerini keşfet' : 'Parça dene', () => switchTo('fashion'), 'empty'),
       );
@@ -809,6 +839,7 @@ export function createKekipShopUI({
     ch = getCharacter() === 'golge' ? 'golge' : 'gece';
     session++;
     ready = busy = false;
+    availableOnly=false;
     initialCategory = initial === 'all' ? 'sets' : initial;
     angle = 0.21;
     zoom = false;

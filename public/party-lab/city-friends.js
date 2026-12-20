@@ -52,8 +52,23 @@
    search.hidden=tab!=='search';find.disabled=busy;rows.replaceChildren();
    const merged=mergePeople(tab==='search'?results:people,presence);
    const visible=merged.filter(a=>tab==='friends'?a.state==='friend':tab==='requests'?a.state==='incoming'||a.state==='outgoing':true).sort((a,b)=>Number(b.online)-Number(a.online)||a.username.localeCompare(b.username));
+   const living=doc.documentElement?.classList?.contains('living-city');
+   if(living){
+    const requests=tabButtons.get('requests');
+    requests.textContent=count?'İstekler ('+count+')':'İstekler';
+    if(visible.length&&tab==='friends'){
+     const summary=el('p',visible.filter(v=>v.online).length+' çevrimiçi · '+visible.length+' arkadaş');
+     summary.className='lw-presence';rows.append(summary);
+    }
+   }
    if(!visible.length){rows.append(el('p',tab==='friends'?'Henüz arkadaşın yok.':tab==='requests'?'Bekleyen istek yok.':'Kullanıcı adıyla oyuncu ara.'));return;}
-   for(const p of visible){const row=el('div');row.className='cityFriendRow';const info=el('div');info.className='cityFriendInfo';info.append(el('strong',p.username),el('small',p.state==='friend'?(p.online?'● Çevrimiçi':'○ Çevrimdışı'):p.state==='incoming'?'Gelen istek':p.state==='outgoing'?'İstek gönderildi':'Oyuncu'));row.append(info);
+   for(const p of visible){const row=el('div');row.className='cityFriendRow';
+    if(living){
+     const seal=el('span',p.username.slice(0,2).toLocaleUpperCase('tr-TR'));
+     seal.className='lw-initials';seal.setAttribute('aria-hidden','true');
+     row.dataset.relation=p.state;row.dataset.online=String(p.online);row.append(seal);
+    }
+    const info=el('div');info.className='cityFriendInfo';info.append(el('strong',p.username),el('small',p.state==='friend'?(p.online?'● Çevrimiçi':'○ Çevrimdışı'):p.state==='incoming'?'Gelen istek':p.state==='outgoing'?'İstek gönderildi':'Oyuncu'));row.append(info);
     for(const action of ACTIONS[p.state]){const b=el('button',LABELS[action]);b.type='button';b.disabled=busy;b.onclick=()=>mutate(action,p.username);row.append(b);}rows.append(row);}
   }
   function showError(error){status.textContent=String(error?.message||error);}

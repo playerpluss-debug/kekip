@@ -182,3 +182,92 @@
  .living-city body #city-hud-panel .hud-panel-heading{min-height:54px;padding-block:6px}
  .living-city body #citySpeechForm:not([hidden]){bottom:10px!important}
 }
+
+/* Civic cards and counters */
+.living-city body.city-hud-08 #city-hud-panel .hud-panel-heading{
+ background:linear-gradient(90deg,#2113336b,#231331c9 52%,#291b3940),var(--lw-landscape) right center/cover;
+ min-height:100px;gap:10px
+}
+.living-city .lw-portrait,.living-city .lw-initials{
+ box-sizing:border-box;border:2px solid #ffd79b;border-radius:50%;
+ background:radial-gradient(ellipse at 45% 34%,#c6a8e3,#71538f 52%,#3b245c);
+ box-shadow:0 0 0 3px #533354,0 0 0 4px #c59868,0 5px 13px #0f082c85
+}
+.living-city body.city-hud-08 #city-hud-panel .lw-portrait{position:static;width:64px;height:64px;flex:none;display:block;pointer-events:none}
+.living-city .lw-identity{display:grid;gap:3px;min-width:0;flex:1;text-shadow:0 1px 4px #231331}
+.living-city body #city-hud-panel .lw-identity h2{font:700 10px/1.35 system-ui;letter-spacing:.09em;text-transform:uppercase;color:#f8d391}
+.living-city .lw-identity strong{font:700 23px Georgia;color:#fff4e1}
+.living-city .lw-identity span{font-size:12px;color:#fff;overflow-wrap:anywhere}
+.living-city #cityFriendsDialog .lw-presence{font-size:12px;color:#c2efd9;margin:14px 0 9px}
+.living-city #cityFriendsDialog .cityFriendRow{
+ display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;padding:12px;gap:8px;
+ border-radius:14px;border:1px solid #9773b05e;background:linear-gradient(110deg,#53396777,#281c3c);margin:6px 0
+}
+.living-city #cityFriendsDialog .cityFriendInfo{min-width:0}
+.living-city #cityFriendsDialog .lw-initials{display:grid;place-items:center;width:32px;height:32px;font:700 13px Georgia;color:#fff8df;border-width:1px;box-shadow:0 0 0 2px #36204a,0 0 0 3px #bd93bd}
+.living-city #cityFriendsDialog [data-online=true] .lw-initials{background:linear-gradient(#46837d,#2f555f);box-shadow:0 0 0 2px #222039,0 0 0 3px #83debf}
+.living-city #cityFriendsDialog [data-online=true] small{color:#98e8c7}
+.living-city #cityFriendsDialog [data-relation=incoming] button:first-of-type{background:#f3ce92;color:#33213d}
+.living-city #cityFriendsDialog [data-relation=friend] button{grid-column:3/5;background:#32243c;color:#efbdcb;border-color:#97638188}
+.living-city body #cityFriendsDialog button{min-height:37px}
+.living-city body #cityDeedDialog{border:1px solid #deb280;background:var(--lw-panel);box-shadow:0 18px 65px #170d29ae, inset 0 0 0 3px #fcdda50d}
+.living-city body #cityDeedDialog .deed-hero{height:auto;aspect-ratio:52/17;background:#3d2e56 url("city-art/living-ui/hillside.svg") center/cover;border-bottom:1px solid #e7b675}
+.living-city #cityDeedDialog .deed-hero svg{display:none}
+.living-city #cityDeedDialog h2{font:700 29px Georgia;color:#fff3df}
+.living-city #cityDeedDialog .deed-tag{color:#9ee9cb}
+.living-city #cityDeedDialog .deed-facts{background:#20172e;border:1px solid #9f7d9b70;padding:14px 8px;border-radius:14px;margin-bottom:6px;text-align:center}
+.living-city #cityDeedDialog .deed-facts>div+div{border-left:1px solid #aa84b557}
+.living-city #cityDeedDialog .deed-facts strong{font-variant-numeric:tabular-nums;color:#ffda9d}
+.living-city #cityDeedDialog .lw-estimate{font-size:13px;font-weight:700;color:#9fe3cb;text-align:right;margin:8px 0 14px}
+.living-city #cityDeedDialog .lw-estimate[data-low=true]{color:#ffc0b3}
+.living-city #cityDeedDialog [data-rent]:enabled{background:linear-gradient(#ffe0a8,#efb66e);color:#392242;border:1px solid #ffe6b5;min-height:44px}
+.living-city body #cityInventoryDialog .lw-shortcut{
+ pointer-events:none;position:absolute;top:3px;left:3px;z-index:3;
+ display:grid;place-content:center;background:#412957;color:#ffda94;
+ width:18px;height:18px;box-shadow:0 2px 3px #43253e52;border:1px solid #f3cd93;border-radius:6px;
+ font:700 12px/1 system-ui
+}
+.living-city body #cityInventoryDialog .ki-detail .ki-row{font-size:13px}
+.living-city body #cityInventoryDialog .ki-actions button{font-weight:650}
+.living-city body #cityFishingShopDialog .fs-head,.living-city body #kekipFashionShop>header{
+ background:linear-gradient(90deg,#352343 15%,#412754dc 48%,#26183633),url("city-art/living-ui/harbor.svg") right 48%/cover
+}
+.living-city body #cityFishingShopDialog .fs-section-subtitle{color:#ffe3b8;font-size:13px;font-weight:600}
+.living-city body #cityFishingShopDialog .fs-row{border-radius:18px;background:linear-gradient(150deg,#423050,#281d3c 65%);border-color:#90719986}
+.living-city body #cityFishingShopDialog .fs-image{
+ background:radial-gradient(ellipse at 52% 60%,#66999e70,transparent 64%),linear-gradient(#39455c,#293650 80%,#2c203e);
+ border-bottom:1px solid #9e8da65e
+}
+.living-city body #cityFishingShopDialog .fs-row[data-confirm=true]{border-color:#ffd58c;box-shadow:inset 0 0 0 1px #ffc78570}
+.living-city body #cityFishingShopDialog .fs-row[data-confirm=true] .fs-pricebar button{background:#ffd790;color:#382443}
+.living-city body #cityFishingShopDialog .lw-cancel{margin:0 10px 10px;min-height:36px;background:#372841;border-color:#dab58175}
+.living-city body #cityFishingShopDialog .fs-pricebar button{min-height:38px}
+.living-city body #kekipFashionShop>header{padding:7px 10px;border-radius:14px;background-image:linear-gradient(90deg,#322241 6%,#39204488 55%,#24153180),url("city-art/living-ui/hillside.svg");background-position:center 54%}
+.living-city #kekipFashionShop>header strong{background:#251633eb;border:1px solid #efc6878c;border-radius:18px;padding:6px 12px}
+.living-city body #kekipFashionShop .meta{flex-wrap:wrap;gap:6px}
+.living-city body #kekipFashionShop .lw-budget{min-height:32px;padding:4px 10px;border:1px solid #b68ea8;border-radius:19px;color:#ffe3ae;font-size:12px}
+.living-city body #kekipFashionShop .lw-budget[aria-pressed=true]{background:#ffdc9e;color:#332142}
+.living-city body #kekipFashionShop .product[aria-pressed=true]{outline:2px solid #ffd99a;outline-offset:-3px}
+.living-city body #kekipFashionShop .stage{border-radius:18px;overflow:hidden}
+@media(max-width:600px){
+ .living-city body #cityInventoryDialog .lw-shortcut{font-size:10px;width:14px;height:14px;top:1px;left:1px}
+ .living-city body #cityInventoryDialog .ki-detail .ki-row{font-size:12px}
+ .living-city body #cityFriendsDialog .cityFriendRow[data-relation=incoming]{grid-template-columns:38px 1fr 1fr}
+ .living-city body #cityFriendsDialog [data-relation=incoming] .cityFriendInfo{grid-column:2/4}
+ .living-city body #cityFriendsDialog [data-relation=incoming] button:first-of-type{grid-column:2}
+ .living-city body #cityFriendsTabs button{padding-inline:5px}
+ .living-city body #cityFishingShopDialog .fs-pricebar{padding:8px;flex-wrap:wrap}
+ .living-city body #kekipFashionShop>header{padding:3px 5px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .living-city :is(#cityDeedDialog,#kekipFashionShop,#cityFishingShopDialog,#cityFriendsDialog,#cityInventoryDialog)[open]{animation:lw-unfold .19s ease-out}
+ .living-city :is(#cityFishingShopDialog .fs-row,#kekipFashionShop .product){animation:lw-arrive .17s ease-out}
+ @keyframes lw-unfold{from{opacity:0;scale:.98}}
+}
+
+.living-city body #kekipFashionShop nav button{display:flex;align-items:center;justify-content:center;gap:5px}
+.living-city body #kekipFashionShop nav svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:790px){
+ .living-city body #kekipFashionShop nav button{flex-direction:column;gap:1px}
+ .living-city body #kekipFashionShop nav svg{width:13px;height:13px}
+}

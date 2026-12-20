@@ -85,6 +85,16 @@ function render(){
  el('[data-tag]').textContent=h?.available?'KİRALANABİLİR':h?.isMine?'SENİN EVİN':h?'KİRALANMIŞ':'KİRALAMA SORGULANIYOR';
  el('[data-description]').textContent=h?.description||'Bu evin kiralama bilgileri sunucudan doğrulanıyor.';
  el('[data-price]').textContent=Number.isInteger(price)?price+' KC':'Belirlenmedi';el('[data-balance]').textContent=data?data.balance+' KC':'—';
+ if(root.CityLivingWorld){
+  let estimate=el('.lw-estimate');
+  if(!estimate){estimate=document.createElement('div');estimate.className='lw-estimate';el('.deed-facts').after(estimate);}
+  estimate.hidden=!(h?.available&&Number.isSafeInteger(price));
+  if(!estimate.hidden){
+   const delta=data.balance-price;
+   estimate.dataset.low=String(delta<0);
+   estimate.textContent=(delta<0?'Eksik tutar':'Kiralama sonrası bakiye')+' · '+Math.abs(delta).toLocaleString('tr-TR')+' KC';
+  }
+ }
  el('[data-archive]').textContent=h?.archived?'Bu evdeki eski dekorasyonun saklanıyor. Yeniden kiralarsan geri yüklenir.':'Dekorasyonun kiralama sonrasında hesabında saklanır.';
  const btn=el('[data-rent]');btn.textContent=busy?'İşlem yapılıyor…':h?.isMine?'Evime gir':'7 günlüğüne kirala';btn.disabled=busy||!h||(!h.isMine&&(!h.available||!Number.isInteger(price)||data.balance<price||data.houses.some(v=>v.isMine)));
  const refundable=h?.isMine&&Number.isSafeInteger(h.refundKC)&&h.refundKC>=0;el('[data-release]').hidden=!refundable||releaseConfirm;el('[data-release]').disabled=busy;el('[data-release-confirm]').hidden=!refundable||!releaseConfirm;el('[data-release-copy]').textContent=refundable?'Evi hemen bırakacaksın. Ödediğin kiraların yarısı ('+h.refundKC+' KC) hesabına geri yatırılacak. Dekorasyonun arşivde kalacak.':'';el('[data-release-yes]').disabled=busy||!refundable;el('[data-release-no]').disabled=busy;btn.disabled||=releaseConfirm;

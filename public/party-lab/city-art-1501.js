@@ -6597,6 +6597,27 @@ function installHUD(){
  title.id='city-settings-title';title.textContent='Şehir ayarları';title.tabIndex=-1;
  close.type='button';close.textContent='Kapat';close.onclick=()=>setPanel(false,true);
  heading.append(title,close);panel.append(heading);
+ // Reuse the local raster. No new WebGL surface, model or network call.
+ let refreshProfile=null;
+ if(root.CityLivingWorld){
+  const portrait=doc.createElement('canvas'),identity=doc.createElement('div');
+  portrait.width=portrait.height=144;portrait.setAttribute('aria-hidden','true');
+  portrait.className='lw-portrait';identity.className='lw-identity';
+  const name=doc.createElement('strong'),place=doc.createElement('span');
+  identity.append(title,name,place);heading.replaceChildren(portrait,identity,close);
+  const ctx=portrait.getContext('2d');
+  let next=0;
+  refreshProfile=now=>{
+   if(panel.hidden||now<next)return;
+   next=now+420;
+   const ch=root.CityOnline?.character||selected;
+   name.textContent=ch==='golge'?'Gölge':'Gece';
+   place.textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);
+   ctx.clearRect(0,0,144,144);
+   const ready=city30Renderer?.drawPreview(ctx,-55,-43,254,254);
+   if(!ready){ctx.fillStyle='#ffe1ac';ctx.font='bold 68px Georgia';ctx.textAlign='center';ctx.fillText(name.textContent[0],72,95);}
+  };
+ }
  function settingsGroup(label){
   const group=doc.createElement('fieldset'),legend=doc.createElement('legend'),controls=doc.createElement('div');
   legend.textContent=label;controls.className='hud-setting-controls';
@@ -6683,9 +6704,9 @@ function installHUD(){
   if(indoor){const mapDialog=doc.getElementById('cityMapDialog');if(mapDialog?.open)mapDialog.close();}
  }
  settings.addEventListener('click',()=>setPanel(panel.hidden));mapButton.addEventListener('click',()=>{if(indoorMapState)return;mapVisible=!mapVisible;indoorMapState=null;syncIndoor(false);});doc.addEventListener('keydown',e=>{if(e.key==='Escape'&&!panel.hidden){setPanel(false,true);}});doc.addEventListener('pointerdown',e=>{if(!panel.hidden&&!panel.contains(e.target)&&!settings.contains(e.target))setPanel(false);});
- message.setAttribute('role','status');hud={message,status,syncIndoor};syncIndoor(String(W.sceneId||'').endsWith('-interior'));return true;
+ message.setAttribute('role','status');hud={message,status,syncIndoor,refreshProfile};syncIndoor(String(W.sceneId||'').endsWith('-interior'));return true;
 }
-function refreshHUD(near,activity,noticeActive){if(!hud)return;const now=performance.now();
+function refreshHUD(near,activity,noticeActive){if(!hud)return;const now=performance.now();hud.refreshProfile?.(now);
  if(performanceOverlay&&!performanceOverlay.hidden&&now-performanceOverlayAt>=1000){
   performanceOverlayAt=now;const f=frameTimingStatus();
   if(frameTrace.finished&&!traceReport){traceReport={...traceMeta,...frameTrace.report(),objectTrace:objectTrace.report(),facadeRaster:facadeRasterStatus(),propRaster:propRasterStatus(),avatarPerf:{...(typeof cityAvatarPerf==='object'?cityAvatarPerf:{}),display:{...actorDisplayPerf},light:{...actorLightPerf}},terrainCache:terrainTileCacheStatus(),groundCache:optimizationStatus(),wetGrass:{fast:wetGrassStats.fast-(traceWetStart?.fast||0),readback:wetGrassStats.readback-(traceWetStart?.readback||0)}};if(traceCopy){traceCopy.hidden=false;traceCopy.textContent='Test sonucunu kopyala';}}
