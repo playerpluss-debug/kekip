@@ -126,3 +126,29 @@ test('pond reuses stamps, freezes reduced motion and drops detail on low graphic
  assert.ok(render(50,false,0).length<render(50,false).length);
  assert.equal(allocated,initial);
 });
+
+test('ducklings follow one loop with delayed turns and stay in the open water',()=>{
+ const {swim,breeze}=load();
+ for(let t=0;t<60;t+=.125){
+  const q=swim(t,0);
+  assert.ok(q.x>=-122&&q.x<=86&&q.y>=7&&q.y<=91);
+  for(const i of [1,2]){
+   const next=swim(t+i*.59/.23,i);
+   assert.ok(Math.hypot(q.x-next.x,q.y-next.y)<1e-9);
+  }
+  const wind=breeze(t*1000,4,31,1);
+  assert.ok(Math.abs(wind)<=.033);
+  assert.ok(Math.abs(wind-breeze(t*1000,4.1,31,1))<.004);
+ }
+});
+test('pond wildlife honours scene, daylight, reduced motion and quality gates',()=>{
+ const city=load(),night=clock.sample(0),noon=clock.sample(12),dry={rain:0,snow:0};
+ // No canvas is installed in this context. Suppressed draws must exit early.
+ city.ducks(10,10,100,noon,dry,2,true);
+ city.ducks(10,10,100,noon,dry,0,false);
+ city.ducks(10,10,100,night,dry,2,false);
+ city.ducks(10,10,100,noon,{rain:0,snow:1},2,false);
+ load('forest').ducks(10,10,100,noon,dry,2,false);
+ assert.equal(city.swallows(100,noon,dry,0),0);
+ assert.equal(city.swallows(100,noon,{rain:1,snow:0},3),0);
+});

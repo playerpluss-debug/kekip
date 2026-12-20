@@ -1490,7 +1490,7 @@ function paintRectifiedShop(ctx,a,image,x,y,z,id=''){
  if(x+(b.r+12)*z<0||x+(b.l-12)*z>vw||y+(b.b+12)*z<0||y+(b.t-12)*z>vh)return true;
  if(model.textureArcade){const q=arcadeTextureSprite(model,image);if(q){const r={x:x+q.l*z,y:y+q.t*z,w:q.w*z,h:q.h*z};ctx.drawImage(q.canvas,r.x,r.y,r.w,r.h);paintPaintedFabric(ctx,a,image,x,y,z);paintPaintedFoliage(ctx,a,image,x,y,z);if(paintedLightProfile(a,image).length)paintPaintedLights(ctx,a,image,x,y,z,id);else paintFacadeEmission(ctx,a,r,q.canvas);paintPaintedCurtains(ctx,a,image,x,y,z,id);paintPaintedSmoke(ctx,a,image,x,y,z,id);paintAwningRunoff(ctx,a,image,x,y,z,id);
  if(root.CityLivingWorld?.architecture&&ctx===g)root.CityLivingWorld.architecture(ctx,a,model,x,y,z,fxTime,cityLight(fxTime),weatherFrame,fxReduced);
- if(root.CityLivingWorld&&a.facadeBuilding==='cafe'&&a.facing==='east'&&ctx===g)root.CityLivingWorld?.cafeFront(ctx,model,x,y,z,fxTime,weatherFrame,cityLight(fxTime),fxReduced);
+ if(root.CityLivingWorld&&a.facadeBuilding==='cafe'&&a.facing==='east'&&ctx===g)root.CityLivingWorld?.cafeFront(ctx,model,x,y,z,fxTime,weatherFrame,cityLight(fxTime),fxReduced,cityWindDirection(fxTime));
  return true;}}
  // Render source halves under continuous affine transforms. Keep verticals straight,
  // and apply the same transforms to the existing light mask.
@@ -3272,7 +3272,9 @@ for(let i=0;i<(allowed.butterflies?butterflies.length:0)&&butterflyDraws<butterf
 }
 // Coastal and pond birds: continuous elliptical flights, subtle wing beats.
 let birdsDrawn=0;const birdLimit=animation.birds;
-for(let i=0;i<(allowed.birds?birds.length:0)&&birdsDrawn<birdLimit;i++){
+const flock=allowed.birds&&W.sceneId==='city'&&root.CityLivingWorld;
+if(flock)birdsDrawn=flock.swallows(t,cityLight(t),weatherFrame,birdLimit);
+for(let i=flock?1:0;i<(allowed.birds?birds.length:0)&&birdsDrawn<birdLimit;i++){
  const [x,y]=birds[i],v=birdFlight(t,i,weatherFrame),q=P(x+v.dx,y+v.dy,v.z);
  if(q[0]<-25||q[0]>width+25||q[1]<-25||q[1]>height+25)continue;
  birdsDrawn++;g.save();try{
@@ -4909,6 +4911,7 @@ function paintPond(o,t){const l=o.x-o.w/2,u=o.y-o.h/2;const center=P(o.x,o.y);if
  paintPierWaterReflections(o,t);
  paintPondFish(o,t);
  paintPondGlints(o,t);
+ if(o.id==="pond"&&root.CityLivingWorld)root.CityLivingWorld.ducks(...center,t,cityLight(t),weatherFrame,quality,fxReduced);
  g.lineWidth=Math.max(.65,zoom);
  // Shoreline wavelets follow the actual pond outline and remain clipped to water.
  if(quality>0){
@@ -7757,7 +7760,9 @@ function integratedVegetationMotion(o,t,seed,weather={},reduced=false){
  // Local idle sway remains in calm weather; stronger wind progressively aligns the plants.
  const time=Number.isFinite(t)?t:0,coherent=.78*Math.sin(time/3100)+.22*Math.sin(time/1470+.8);
  const shear=(gust*flex*2.1*(1+.2*rain)+local*1.65*(1-.90*wind)+coherent*flex*.48*wind)*(1-.45*snow);
- return Math.max(-.065,Math.min(.065,shear));
+ const wave=root.CityLivingWorld&&o.x!=null&&o.y!=null&&W.sceneId==='city'?
+  root.CityLivingWorld.breeze(time,o.x,o.y,wind)*(o.kind==='tree'?.38:1)*(1-.6*snow):0;
+ return Math.max(-.065,Math.min(.065,shear+wave));
 }
 
 // 19.4.2 — Native city projection, shared image loader and existing vegetation budget.
@@ -8211,7 +8216,8 @@ function paintPremiumTreePetals(o,r,t,model,shear=0){
  g.save();try{
   for(let i=0;i<count&&premiumPetalCount<limit;i++){
    const v=premiumPetalPose(t,seed,i,model.includes('wisteria'),weatherFrame,shear);
-   const x=r.x+r.w*v.u+v.bend*r.h+v.drift*zoom,y=r.y+r.h*v.fall;
+   const drift=root.CityLivingWorld&&W.sceneId==='city'?cityWindDirection(t)*weatherFrame.wind*105*v.fall*v.fall:0;
+   const x=r.x+r.w*v.u+v.bend*r.h+(v.drift+drift)*zoom,y=r.y+r.h*v.fall;
    if(v.alpha<.025||!lightVisible([x,y],width,height,4*zoom))continue;
    g.save();try{
     g.translate(x,y);g.rotate(v.roll);g.scale(zoom,zoom*v.fold);

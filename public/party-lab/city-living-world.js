@@ -244,7 +244,7 @@
   path(ctx,'M-42 -7L0 7 42 -10 M0 7V-39',null,'#ffcb74',2.6);
   oval(ctx,0,-39,5,5,'#ac642d');oval(ctx,-1,-40,3,3,'#ffdf89');
  }
- function cafeFront(ctx,model,x,y,z,t,w,s,still){
+ function cafeFront(ctx,model,x,y,z,t,w,s,still,windDirection=0){
   const left=model.parts[0],right=model.parts[1];
   const point=(p,u,v)=>[p.sx*u+p.tx,p.shear*u+p.sy*v+p.ty];
   const [ax,ay]=point(left,28,228);
@@ -255,6 +255,18 @@
   ctx.save();ctx.translate(x,y);ctx.scale(z,z);
   // Replace the grey vent housing with a verdigris ridge cap and brass louvers.
   const [cx,cy]=point(right,228,47);
+  if(!still&&ctx===g){
+   ctx.save();
+   const alpha=ctx.globalAlpha*(1-.6*w.rain)*(.96+.3*s.lamps+.24*w.snow);
+   const cloud=stamp('sky-cloud',300,88,vapor);
+   for(let i=0;i<7;i++){
+    const age=(t*.00028+i/7)%1;
+    const dx=windDirection*w.wind*132*age*age+sin(age*7-t*.0016)*12*age;
+    ctx.globalAlpha=Math.min(1,alpha*sin(age*Math.PI)*(1-age*.48));
+    draw(cloud,cx+dx-10,cy-12-age*122,24+age*85,25+age*42);
+   }
+   ctx.restore();
+  }
   ctx.drawImage(stamp('vent',216,192,cap),cx-64,cy-48,108,96);
 
   const [u,v]=point(left,18,210);
@@ -471,6 +483,108 @@
   }
   g.restore();
  }
+ // Pond coordinates in projected pixels. Each chick follows the same curve
+ // with a time delay, so the wake and the turn stay aligned.
+ function swim(time,i){
+  const a=time*.23-i*.59;
+  return {x:-18+104*sin(a),y:49+42*cos(a),facing:-sin(a),turn:Math.tanh(5*cos(a)),bob:sin(time*3+i)*.9};
+ }
+ function plumage(c,chick){
+  c.scale(2,2);c.lineJoin='round';
+  const ink=chick?'#935135':'#442e53';
+  path(c,'M-17 -5 Q-11 -3 -7 -7 Q4 -14 14 -6 Q19 3 7 3 Q-13 5 -17 -5Z',chick?'#f2aa40':'#c3abd3',ink,1.15);
+  path(c,'M-15 -5 Q-6 -3 0 -10 Q10 -12 14 -5 Q16 0 7 1 Q-8 3 -15 -5',chick?'#ffdb70':'#fff2dc');
+  path(c,'M-14 -6 Q-3 -13 5 -7 Q4 0 -6 -2Z',chick?'#ffbf49':'#8873aa',ink,.7);
+  path(c,'M-11 -6 Q-4 -10 2 -7 Q-4 -8 -7 -5Z',chick?'#fff5a1':'#e4dafa');
+  path(c,'M-9 -5 Q-2 -3 4 -7 Q1 -2 -9 -5','#ffce69');
+  path(c,'M6 -7 C-1 -9 0 -18 5 -20 L2 -23 Q7 -22 9 -20 C20 -21 20 -8 14 -6 Q11 -3 6 -7Z',chick?'#ffda61':'#563e80',ink,1.15);
+  path(c,'M3 -16 Q9 -23 15 -17 Q9 -19 5 -14Z',chick?'#fffbca':'#ae88dd');
+  path(c,'M4 -11 Q9 -8 15 -12 L15 -8 Q10 -4 4 -11',chick?'#fff2af':'#fff0dc');
+  path(c,'M15 -13 Q23 -12 21 -10 Q17 -8 14 -10Z','#ffaf3f','#974724',.85);
+  oval(c,12,-14,1.65,1.95,'#261833');oval(c,12.6,-14.7,.65,.7,'white');
+  if(!chick)path(c,'M5 -16 Q4 -11 10 -12 Q5 -8 5 -16','#ffdb75');
+ }
+ function turningDuck(c,chick,front){
+  c.scale(2,2);
+  const outline=chick?'#935135':'#442e53';
+  oval(c,0,-3,12,7,outline);
+  oval(c,0,-3,11,6,chick?'#ffbf49':'#8971a6');
+  oval(c,0,-4,8,7,chick?'#ffd161':'#fff2dc');
+  oval(c,0,-14,9,8,outline);
+  oval(c,0,-14,8,7,chick?'#ffdf72':'#664a98');
+  path(c,'M-6 -16 Q-2 -22 5 -18 Q-2 -18 -6 -16',chick?'#fff4ba':'#b69ae9');
+  if(front){
+   for(const side of [-1,1]){
+    oval(c,side*5,-14,1.45,1.7,'#261833');
+    oval(c,side*5+.5,-14.7,.58,.6,'white');
+   }
+   oval(c,0,-11,4,2.1,'#ffaf3f');
+  }else path(c,'M-6 -5 L0 -9 6 -5 Q0 0 -6 -5',chick?'#eea64a':'#937bb2');
+ }
+ function ducks(x,y,t,s,w,level,still){
+  if(W.sceneId!=='city'||!level||still)return;
+  const alpha=unit((1-s.lamps)*2)*(1-unit(w.snow*2))*(1-unit(w.rain));
+  if(alpha<.04||x<-150*zoom||x>width+160*zoom||y>height||y<-145*zoom)return;
+  const time=t*.001;
+  g.save();g.translate(x,y);g.scale(zoom,zoom);
+  for(let i=level===2?2:1;i>=0;i--){
+   const q=swim(time,i),size=i?.69:1.18;
+   const front=q.facing>0,turning=Math.abs(q.turn)<.57;
+   const duck=turning?stamp((i?'chick':'adult')+(front?'front':'back'),96,104,c=>turningDuck(c,i,front)):stamp(i?'duckling':'duck',96,104,c=>plumage(c,i));
+   g.save();g.translate(q.x,q.y);g.scale(size,size);
+   g.globalAlpha=alpha*.42;oval(g,0,1,20,5,'#16365a');
+   g.save();g.scale(q.turn<0?-1:1,-.52);g.globalAlpha=alpha*.32;
+   draw(duck,0,-6,48,52);g.restore();
+   g.lineWidth=1.35;g.strokeStyle='#d2fffa';
+   for(let j=0;j<3;j++){
+    const f=(time*.86+j/3)%1,b=swim(time-f*1.7,i);
+    g.globalAlpha=alpha*(1-f)*.83;
+    g.beginPath();g.ellipse((b.x-q.x)/size,(b.y-q.y)/size,16+14*f,4+7*f,0,0,tau);g.stroke();
+   }
+   g.globalAlpha=alpha;
+   g.scale((q.turn<0?-1:1)*(turning?1:.66+.34*Math.abs(q.turn)),1);
+   draw(duck,0,q.bob,48,52);g.restore();
+  }
+  g.restore();
+ }
+ // One pressure wave crosses an entire flower bed instead of moving
+ // neighbouring stems at unrelated frequencies.
+ function breeze(t,x,y,wind){
+  const phase=t*.0015-.52*x+.27*y;
+  return (.009+.024*unit(wind||0))*sin(phase)*(.5+.5*cos(phase*.43))**3;
+ }
+ function swallows(t,s,w,budget){
+  const alpha=unit((1-s.lamps)*2)*unit(1-1.7*Math.max(w.rain,w.snow));
+  if(!budget||alpha<.03)return 0;
+  const time=t*.001,[px,py]=P(p.x,p.y,46);
+  let count=0;
+  for(const [a,b,offset] of [[28.5,31.2,0],[16,16,9],[8,29,16]]){
+   const [x,y]=P(a,b,148);
+   if(x<-440*zoom||x>width+440*zoom||y<-170*zoom||y>height+170*zoom)continue;
+   for(let i=0;i<Math.min(budget,5)&&count<budget;i++){
+    const phase=(time+offset-i*.48)*.24;
+    const side=(i%2?1:-1)*Math.ceil(i/2);
+    const dx=sin(phase)*342,dy=sin(phase*2)*69+side*27;
+    const u=x+dx*zoom,v=y+(dy+6*sin(phase*4+i))*zoom;
+    if(u<-24||v<-24||u>width+24||v>height+24)continue;
+    const flap=sin(time*15+i*2)*(.5+.5*cos(phase*5))**2;
+    const span=12+flap*6;
+    g.save();g.translate(u,v);g.rotate(Math.atan2(138*cos(phase*2),342*cos(phase)));
+    g.scale(zoom,zoom);g.globalAlpha=alpha*.93*unit((Math.hypot(u-px,v-py)/zoom-17)/46);
+    g.fillStyle='#352747';g.beginPath();
+    g.moveTo(10,0);g.lineTo(5,-3);
+    g.quadraticCurveTo(4,-span*.85,-10,-span);
+    g.quadraticCurveTo(-3,-span*.46,-4,-2);
+    g.lineTo(-14,-5);g.lineTo(-9,0);g.lineTo(-14,5);g.lineTo(-4,2);
+    g.quadraticCurveTo(-3,span*.46,-10,span);
+    g.quadraticCurveTo(4,span*.85,5,3);
+    g.closePath();g.fill();
+    oval(g,2,0,5,1.75,'#8e79b7');oval(g,5,0,2,1.7,'#ffcf88');
+    g.restore();count++;
+   }
+  }
+  return count;
+ }
  // The reflection is a column of broken highlights, not a second scene.
  // Coordinates are local to the water clip, so zoom and camera travel agree.
  function shimmer(time,x,y,amount,color,level,rough){
@@ -593,7 +707,7 @@
  // Flowers attract paired butterflies. Their flight bends away from a passing player.
  function butterflies(t,s,w,level,still){
   if(still||!level||W.sceneId!=='city')return;
-  const alpha=(1-s.lamps)*(1-w.cover);
+  const alpha=(1-s.lamps)*(1-w.cover)*unit(1-Math.max(w.rain,w.snow)*2);
   if(alpha<.08)return;
   g.save();
   const [px,py]=P(p.x,p.y);
@@ -696,5 +810,5 @@
   }
   g.restore();
  }
- root.CityLivingWorld={sky,lamp,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,sampleGait,footfall,finish};
+ root.CityLivingWorld={swim,ducks,breeze,swallows,sky,lamp,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,sampleGait,footfall,finish};
 })(globalThis);
