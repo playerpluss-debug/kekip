@@ -2990,17 +2990,6 @@ function heritageLampRaster(model,facing){
  const top=-d.h+47;
  c.beginPath();c.moveTo(-4.5,-31);c.bezierCurveTo(-4,-45,-3.5,top+10,-4.6,top);c.lineTo(4.6,top);c.bezierCurveTo(3.5,top+10,4,-45,4.5,-31);c.closePath();c.fillStyle=metal(5);c.fill();
  line([-2.6,-33],[-2.7,top+3],'#bd9b8066',1);ring(-40,5.8,2.6,2.2,brass(6));ring(top+3,6,2.5,3,brass(6));
- // Full-size city pennant, never hidden behind a tiny side face.
- const sg=d.sign,by=top+20,reach=d.near?30:26,tip=sg*reach,slope=d.near?4:-4;
- line([0,by],[tip,by+slope],'#2a2030',4.2);line([sg,by-.8],[tip,by+slope-.8],'#e1b77a',1.3);ellipse(tip,by+slope,2.7,2.7,brass(3));
- const bx=sg*7,ex=tip-sg*2,y0=by+2,y1=y0+slope,len=d.variant==='garden'?31:35;
- const cloth=gradient(Math.min(bx,ex),y0,Math.max(bx,ex),y1+len,[[0,'#a168d0'],[.24,'#8250b5'],[.58,'#6c3699'],[1,'#45215f']]);
- poly([[bx,y0],[ex,y1],[ex,y1+len],[bx+(ex-bx)*.53,y0+len-4],[bx,y0+len]],cloth,'#4b2c62',.8);
- line([bx+sg*1.2,y0+2],[bx+sg*1.2,y0+len-2],'#dbb171',.9);line([ex-sg*1.2,y1+2],[ex-sg*1.2,y1+len-2],'#bf925e',.9);
- const mx=(bx+ex)/2,my=(y0+y1)/2+13;
- // KEKIP gamepad emblem drawn as a readable ivory crest.
- c.beginPath();c.moveTo(mx-5,my-2);c.quadraticCurveTo(mx-7,my+5,mx-4,my+5);c.lineTo(mx-1,my+2);c.lineTo(mx+1,my+2);c.lineTo(mx+4,my+5);c.quadraticCurveTo(mx+7,my+5,mx+5,my-2);c.quadraticCurveTo(mx,my-4,mx-5,my-2);c.closePath();c.strokeStyle='#f4dbff';c.lineWidth=1.25;c.stroke();
- line([mx-3.2,my-1],[mx-3.2,my+2],'#f4dbff',1);line([mx-4.7,my+.5],[mx-1.7,my+.5],'#f4dbff',1);ellipse(mx+3.1,my,.8,.8,'#fff0fb');
  if(d.variant==='plaza'){for(const [x,y] of d.arms){c.beginPath();c.moveTo(0,top+7);c.bezierCurveTo(x*.44,top-5,x,y+25,x,y+18);c.strokeStyle='#2c2330';c.lineWidth=6;c.stroke();c.strokeStyle='#c4a16e';c.lineWidth=1.25;c.stroke();}}else ring(top-2,7.2,3,3,metal(7));
  function lantern(x,y){
   // Faceted Victorian lantern: wider crown, sculpted roof, luminous glass.
@@ -5051,6 +5040,7 @@ function paintCoast(t,b){
  if(W.sceneId==="forest"||!W.isSea)return;
  coastMotion=stepCoastalMotion(coastMotion,t,weatherFrame.wind,fxReduced);
  const seaWeather={...weatherFrame,wind:coastMotion.wind};
+ root.CityLivingWorld?.ocean?.(t,cityLight(t),seaWeather,quality,fxReduced,b);
  const budget=coastalBudget(quality,width<600,fxReduced),lo=Math.max(0,b.minY),hi=Math.min(W.HEIGHT,b.maxY);
  for(let y=lo;y<hi;y++){
   const edge=W.shoreX(y+.5),q=P(edge,y);if(!lightVisible(q,width,height,240*zoom))continue;
@@ -5205,6 +5195,7 @@ function paintCoastBoat(o,t){
  const phase=coastMotion?.phase,seaWeather={wind:coastMotion?.wind??weatherFrame.wind};
  const b=coastBoatPose(o,t,fxReduced,seaWeather,phase),q=P(b.x,b.y),scale=coastBoatProjection(o);
  if(!lightVisible(q,width,height,130*zoom*Math.max(1,scale.x,scale.y)))return;
+ if(root.CityLivingWorld?.boat)return root.CityLivingWorld.boat(o,q,b,scale,t,cityLight(t),quality,fxReduced);
  if(!fxReduced)for(const strip of boatWake(W,o,b,phase??0,quality===1?2:3))
   tile(strip.x,strip.y,strip.w,strip.h,'rgba(190,234,229,'+strip.alpha+')');
  g.save();g.translate(q[0],q[1]-b.bob*zoom);g.rotate(b.roll);g.scale(zoom*scale.x,zoom*scale.y);
@@ -5236,6 +5227,7 @@ function drawLighthouse(ctx){
 let lighthouseArtwork=null;
 function paintLighthouse(o){
  const [x,y]=P(o.x,o.y);
+ if(o.offshore&&root.CityLivingWorld?.beacon)return root.CityLivingWorld.beacon(x,y,fxTime,cityLight(fxTime),fxReduced);
  if(o.offshore){
   // A small stone breakwater foundation; sea stays non-walkable.
   const rim=(scale,z)=>Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return P(o.x+Math.cos(a)*o.w*.5*scale,o.y+Math.sin(a)*o.h*.5*scale,z);});
@@ -5511,12 +5503,22 @@ function cafeOcclusionDecor(o,cafe){
  const margin=(o.decorWidth||48)*zoom/2;
  return Math.abs(p0[0]-q[0])<halfWidth+margin&&p0[1]>q[1]-halfWidth-75*zoom-margin&&p0[1]<q[1]+halfWidth/2+margin;
 }
+// Fade the whole occluder so that roof edges and foliage stay continuous.
+function canopyOpacity(o,actor,afterActor,dt){
+ const overlap=afterActor&&root.CityLivingWorld.opening(o,actor);
+ const target=overlap?1-overlap*(o.kind==='tree' ? .79 : .86):1;
+ const old=geceOcclusionAlpha.get(o.id)??target;
+ const alpha=old+(target-old)*(1-Math.exp(-Math.max(0,dt)*16));
+ if(alpha>.995&&target===1){geceOcclusionAlpha.delete(o.id);return 1;}
+ geceOcclusionAlpha.set(o.id,alpha);
+ return alpha;
+}
 function geceOcclusionStep(o,actor,afterActor,dt){
  if(o.kind!=='building')return 1;
  const q=P(o.x,o.y),p0=P(actor.x,actor.y);
  const halfWidth=(o.w+o.h)*24*zoom,top=(o.w+o.h)*24*zoom+75*zoom;
  const covered=afterActor&&(o.id!=='cafe'||cafeOcclusionBehind(o,actor))&&Math.abs(p0[0]-q[0])<halfWidth&&p0[1]-40*zoom<q[1]+16*zoom&&p0[1]>q[1]-top;
- const old=geceOcclusionAlpha.get(o.id)??1,target=covered?(root.CityLivingWorld&&o.id?.startsWith('house')?.025:.14):1;
+ const old=geceOcclusionAlpha.get(o.id)??1,target=covered ? .14 : 1;
  const next=old+(target-old)*(1-Math.exp(-Math.max(0,dt)*12));
  if(!covered&&next>.995){geceOcclusionAlpha.delete(o.id);return 1;}
  geceOcclusionAlpha.set(o.id,next);return next;
@@ -6624,9 +6626,8 @@ if(root.CityLivingWorld){
 }
 if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(remote);remoteBuilds=0;for(const other of remote)if(lightVisible(P(other.x,other.y),width,height,130*zoom))visible.push(other);let geceActorPassed=false;const geceFadeEnabled=typeof cityGeceRequested!=='undefined'&&cityGeceRequested&&!seat;const geceVisibleBuildings=new Set();const ordered=remote.length?orderScene(visible):cachedOrder(visible);const cafe=geceFadeEnabled?ordered.find(o=>o.id==='cafe'&&o.kind==='building'):null;const cafeFade=cafe?geceOcclusionStep(cafe,actor,ordered.indexOf(cafe)>ordered.indexOf(actor),dt):1;for(const o of ordered){if(o===actor)geceActorPassed=true;
  const living=root.CityLivingWorld;
- const house=living&&W.sceneId==='city'&&o.kind==='building'&&o.id?.startsWith('house');
- const aperture=geceActorPassed&&!seat&&(house||o.kind==='tree')&&living?.opening(o,actor);
- const fade=aperture?aperture.opacity:house?1:o===cafe||(cafeFade<1&&cafeOcclusionDecor(o,cafe))?cafeFade:geceFadeEnabled?geceOcclusionStep(o,actor,geceActorPassed,dt):1;if(o.kind==='building')geceVisibleBuildings.add(o.id);if(fade<1){g.save();g.globalAlpha*=fade;}const objectStarted=tracing?performance.now():0;const avatarRevisionBefore=tracing&&typeof cityAvatarRevision==='number'?cityAvatarRevision:null;try{if(o===actor)paintActor(t,p.x-px,p.y-py,dt,null);else if(o.kind==='remoteActor')paintRemoteActor(o,t);else{if(o.kind==='rentalSign'){root.CityHouseDeeds?.drawSign({g,P,W,zoom,width,height,o});continue;}if(o.kind==='cafePotVisual'){paintCafePot(o,t);continue;}if(o.kind==='cafeMenuVisual'){if(!cafeSpritePilot?.paintEdge(g,o,P,zoom,fxNight))paintLivingSign(o,t);continue;}if(o.kind==='cafeRailVisual'||o.kind==='cafeLanternVisual'){paintCafeEdgeVisual(o);continue;}if(o.kind==='pierPostVisual'||o.kind==='pierRopeVisual'){paintPierDepthLayer(o);root.CityLivingWorld?.pier(o,t,lighting,fxReduced);continue;}if(o.kind==='pondShoreVisual'){paintPondShoreVisual(o,t);continue;}if(o.decorAsset&&paintIntegratedVegetation(o,t))continue;if(o.kind==='flowerbed'){const q=P(o.x,o.y);if(lightVisible(q,width,height,65*zoom))draw(g,o.id,q[0],q[1],zoom);continue;}if(o.kind==='bench'&&o.facing){paintDirectionalBench(o,t,o===seat,dt);continue;}if(o.kind==='gazebo')paintSocialGazebo(o,t);else if(o.kind==='market')paintSocialMarket(o,t);else if(o.kind==='marketDisplay')paintMarketDisplay(o);else if(o.kind==='arch')paintSocialArch(o,t);else if(['fountain','waterfall','natureSpring'].includes(o.kind)&&o.waterFurnitureModel&&paintPreparedWaterFurniture(o,t)){}else if(o.kind==='fountain'&&o.id==='city-fountain')paintCivicFountain(o,t);else if(o.kind==='gardenStatue')paintIntegratedGardenStatue(o,t);else if(o.kind==='clock')paintCivicClock(o);else if(o.kind==='notice')paintCivicNotice(o);else if(o.kind==='mail')paintStreetMailbox(o,t);else if(o.kind==='bin')paintStreetBin(o);else if(o.kind==='bike')paintStreetBike(o);else if(o.kind==='rack')paintStreetRack(o);else if(o.kind==='cafeTable')paintCafeFurniture(o,t,seat?.tableId===o.id?seat:null,dt);else if(o.kind==='planter')paintLivingPlanter(o,t);else if(o.kind==='sign')paintLivingSign(o,t);else if(o.kind==='lighthouse')paintLighthouse(o);else if(o.kind==='homeFence')paintHomeFence(o);else if(o.kind==='gardenFenceRail'||o.kind==='gardenFencePost')paintModularGardenFence(o);else if(['natureHill','natureRock','natureSpring'].includes(o.kind))paintRelief(o,t);else if(o.id==='cinema')paintCinemaSafe(o);else if(o.id==='fishing-shop')paintFishingShop(o,t);else if(o.id==='butcher-shop')paintButcherShop(o);else if(o.id==='grocery-shop')paintGroceryShop(o);else {object(o);if(o.kind==='lamp')root.CityLivingWorld?.lamp(o);}if(o===seat)paintActor(t,0,0,dt,seat);}}finally{if(fade<1)g.restore();if(aperture)root.CityLivingWorld.reveal(aperture);if(tracing){const changed=avatarRevisionBefore!==null&&cityAvatarRevision!==avatarRevisionBefore;objectTrace.record(o.id,o===actor?'avatar':o.kind,performance.now()-objectStarted,t-objectTraceStart,changed?cityAvatarPerf.lastMs:undefined);}}}for(const id of geceOcclusionAlpha.keys())if(!geceFadeEnabled||!geceVisibleBuildings.has(id))geceOcclusionAlpha.delete(id);
+ const canopy=living&&W.sceneId==='city'&&!seat&&(o.kind==='tree'||(o.kind==='building'&&o.id?.startsWith('house')));
+ const fade=canopy?canopyOpacity(o,actor,geceActorPassed,dt):o===cafe||(cafeFade<1&&cafeOcclusionDecor(o,cafe))?cafeFade:geceFadeEnabled?geceOcclusionStep(o,actor,geceActorPassed,dt):1;if(o.kind==='building'||canopy)geceVisibleBuildings.add(o.id);if(fade<1){g.save();g.globalAlpha*=fade;}const objectStarted=tracing?performance.now():0;const avatarRevisionBefore=tracing&&typeof cityAvatarRevision==='number'?cityAvatarRevision:null;try{if(o===actor)paintActor(t,p.x-px,p.y-py,dt,null);else if(o.kind==='remoteActor')paintRemoteActor(o,t);else{if(o.kind==='rentalSign'){root.CityHouseDeeds?.drawSign({g,P,W,zoom,width,height,o});continue;}if(o.kind==='cafePotVisual'){paintCafePot(o,t);continue;}if(o.kind==='cafeMenuVisual'){if(!cafeSpritePilot?.paintEdge(g,o,P,zoom,fxNight))paintLivingSign(o,t);continue;}if(o.kind==='cafeRailVisual'||o.kind==='cafeLanternVisual'){paintCafeEdgeVisual(o);continue;}if(o.kind==='pierPostVisual'||o.kind==='pierRopeVisual'){paintPierDepthLayer(o);root.CityLivingWorld?.pier(o,t,lighting,fxReduced);continue;}if(o.kind==='pondShoreVisual'){paintPondShoreVisual(o,t);continue;}if(o.decorAsset&&paintIntegratedVegetation(o,t))continue;if(o.kind==='flowerbed'){const q=P(o.x,o.y);if(lightVisible(q,width,height,65*zoom))draw(g,o.id,q[0],q[1],zoom);continue;}if(o.kind==='bench'&&o.facing){paintDirectionalBench(o,t,o===seat,dt);continue;}if(o.kind==='gazebo')paintSocialGazebo(o,t);else if(o.kind==='market')paintSocialMarket(o,t);else if(o.kind==='marketDisplay')paintMarketDisplay(o);else if(o.kind==='arch')paintSocialArch(o,t);else if(['fountain','waterfall','natureSpring'].includes(o.kind)&&o.waterFurnitureModel&&paintPreparedWaterFurniture(o,t)){}else if(o.kind==='fountain'&&o.id==='city-fountain')paintCivicFountain(o,t);else if(o.kind==='gardenStatue')paintIntegratedGardenStatue(o,t);else if(o.kind==='clock')paintCivicClock(o);else if(o.kind==='notice')paintCivicNotice(o);else if(o.kind==='mail')paintStreetMailbox(o,t);else if(o.kind==='bin')paintStreetBin(o);else if(o.kind==='bike')paintStreetBike(o);else if(o.kind==='rack')paintStreetRack(o);else if(o.kind==='cafeTable')paintCafeFurniture(o,t,seat?.tableId===o.id?seat:null,dt);else if(o.kind==='planter')paintLivingPlanter(o,t);else if(o.kind==='sign')paintLivingSign(o,t);else if(o.kind==='lighthouse')paintLighthouse(o);else if(o.kind==='homeFence')paintHomeFence(o);else if(o.kind==='gardenFenceRail'||o.kind==='gardenFencePost')paintModularGardenFence(o);else if(['natureHill','natureRock','natureSpring'].includes(o.kind))paintRelief(o,t);else if(o.id==='cinema')paintCinemaSafe(o);else if(o.id==='fishing-shop')paintFishingShop(o,t);else if(o.id==='butcher-shop')paintButcherShop(o);else if(o.id==='grocery-shop')paintGroceryShop(o);else {object(o);}if(o===seat)paintActor(t,0,0,dt,seat);}}finally{if(fade<1)g.restore();if(tracing){const changed=avatarRevisionBefore!==null&&cityAvatarRevision!==avatarRevisionBefore;objectTrace.record(o.id,o===actor?'avatar':o.kind,performance.now()-objectStarted,t-objectTraceStart,changed?cityAvatarPerf.lastMs:undefined);}}}for(const id of geceOcclusionAlpha.keys())if(!geceFadeEnabled||!geceVisibleBuildings.has(id))geceOcclusionAlpha.delete(id);
 if(tracing){traceParts[4]=performance.now()-traceAt;traceAt=performance.now();}
 ambientNature(t,visible);if(cityAmbience.status().on)cityAmbience.update(t,ambienceMix(W.districtAt?.(p.x,p.y)||'streets',weatherFrame,lighting?.night||0,W.sceneId==='forest'),document.hidden);if(activity?.kind==='fish')paintFishingLine(t,activity);paintUnifiedAtmosphere(t,lighting,frameLamps,frameFacades,view,visible);paintLighthouseLight(lighting);
 if(lighting)root.CityLivingWorld?.finish(t,lighting,weatherFrame,quality,fxReduced);

@@ -144,32 +144,6 @@
    }
   }
  }
- function emblem(c,kind){
-  const [enamel,mark]={
-   shop:['#683f65','M-21 -11 H21 L26 21 H-26Z M-11 -9 V-15 A11 11 0 0 1 11 -15 V-9 M-6 4 L0 -2 6 4 0 10Z'],
-   games:['#49316f','M-24 -12 Q-18 -21 -10 -16 L10 -16 Q23 -22 26 -4 L30 12 Q29 25 16 13 L11 8 H-11 L-18 15 Q-33 24 -28 4Z M-19 -4H-7 M-13 -10V2 M12 -2H13 M18 -8H19'],
-   cafe:['#27575b','M-23 -7H16V3Q16 18 -3 18Q-23 18 -23 3Z M17 -5 Q35 -4 16 9 M-25 22H21 M-9 -13Q-16 -19 -8 -24 M3 -13Q-4 -19 4 -24'],
-   pond:['#305969','M-25 0 Q-10 -22 14 -3 L27 -14 V14 L14 3 Q-10 22 -25 0Z M-14 -2H-13 M-6 -11 Q1 0 -6 11']
-  }[kind];
-  c.scale(2,2);
-  for(const [r,color] of [[49,'#3a2947'],[47,'#b6835c'],[45,enamel],[36,'#edbd83'],[34,enamel]])oval(c,0,0,r,r,color);
-  for(let i=0;i<16;i++){
-   path(c,'M0 -44L3 -40 0 -37 -3 -40Z',i%2?'#c0977d':'#ffe1a1');
-   c.rotate(tau/16);
-  }
-  c.lineJoin='round';c.lineCap='round';path(c,mark,null,'#ffda98',3.6);
- }
- function landmarks(w,s){
-  const alpha=g.globalAlpha;
-  for(const [x,y,id] of [[8,13.5,'shop'],[26,13.5,'games'],[16.5,27,'cafe'],[16.5,31,'pond']]){
-   const [u,v]=P(x,y);
-   if(u<-75*zoom||u>width+75*zoom||v<-45*zoom||v>height+45*zoom)continue;
-   g.globalAlpha=alpha*(1-.78*w.cover)*(.91-.12*w.wet);
-   draw(stamp('seal'+id,204,204,c=>emblem(c,id)),u,v,117*zoom,58.5*zoom);
-   glow(u,v,152*zoom,76*zoom,'#ffba62',s.lamps*.21);
-  }
-  g.globalAlpha=alpha;
- }
  const meadowCells=new WeakMap();
  function ground(x,y,q,profile,level){
   if(W.sceneId!=='city'||!level||profile.id!=='grass'||profile.garden||profile.plaza||profile.coast)return;
@@ -309,66 +283,15 @@
    draw(bed,0,0,Math.hypot(bx-ax,2*(by-ay))+86*zoom,99*zoom);g.restore();
   }
  }
- // Brass cafe sign hanging from a scroll bracket. Drawn in the facade's
- // calibrated coordinate space, including its inherited occlusion alpha.
- function coffeeSign(c){
-  c.scale(2,2);
-  const ink='#412839',gold='#efbc70';
-  path(c,'M-17 -35V-24 M17 -35V-24',null,ink,3);
-  path(c,'M-17 -35V-24 M17 -35V-24',null,gold,1);
-  for(const [r,color] of [[30,ink],[28,'#ab6b41'],[26,gold],[24,'#234649'],[21,'#50807a'],[20,'#24454b']])oval(c,0,3,r,r,color);
-  path(c,'M-13 1H10Q10 13 -2 13Q-12 13 -13 1Z','#fff1ce',gold);
-  path(c,'M10 2 C19 -1 17 10 8 9 M-14 15Q-1 18 13 15',null,gold,2.3);
-  for(const x of [-5,1,7]){
-   c.save();c.translate(x,-1);
-   path(c,'M0 0 Q-4 -3 0 -7 Q3 -10 0 -13 Q6 -10 2 -5 Q-1 -2 0 0','#ffde99');
-   c.restore();
-  }
- }
- function eaves(c){
-  c.translate(-140,-80);
-  const greens=['#2e4334','#526238','#899640','#acac58'];
-  for(let i=0;i<96;i++){
-   const x=11+i*2.24,y=13+x*.46+6*sin(i*.26);
-   for(let k=0;k<4;k++){
-    const a=i*77+k*2;
-    c.save();c.translate(x+6*cos(a),y+9*sin(a));c.rotate(a);
-    oval(c,0,0,7.3,3.4,greens[k]);c.restore();
-   }
-   if(i%7)continue;
-   for(let j=0;j<14;j++){
-    const v=(j/14)**.85,r=5-3*v;
-    const u=x+sin(j*5)*r,b=y+7+v*(19+13*cos(i*15));
-    oval(c,u,b+2,r,r*1.2,'#513255');
-    oval(c,u,b,r,r*1.2,['#785592','#a277c2','#d8aadf'][j%3]);
-    oval(c,u-1,b-1,r*.55,r*.5,'#f6d8ef80');
-   }
-  }
- }
- function cap(ctx){
-  ctx.scale(2.46,2.10);
-  path(ctx,'M-35 -7L0 4 36 -9 34 21 0 35 -34 22Z','#224449','#62413d',2);
-  path(ctx,'M-34 -6 L0 5 0 34 -34 21Z','#457472');
-  for(let i=0;i<4;i++){
-   const dy=10+5*i;
-   path(ctx,'M-28 '+(dy-10)+'L-6 '+dy+'M6 '+dy+'L28 '+(dy-10),null,'#142e36',3.4);
-   path(ctx,'M-28 '+(dy-9)+'L-6 '+(dy+1)+'M6 '+(dy+1)+'L28 '+(dy-9),null,'#d79956',1);
-  }
-  path(ctx,'M-42 -7 Q-12 -12 0 -37 Q12 -15 42 -10 L0 7Z','#245355','#542f36',2);
-  path(ctx,'M-41 -7 Q-12 -12 0 -37 L0 7Z','#508e86');
-  path(ctx,'M-42 -7L0 7 42 -10 M0 7V-39',null,'#ffcb74',2.6);
-  oval(ctx,0,-39,5,5,'#ac642d');oval(ctx,-1,-40,3,3,'#ffdf89');
- }
+ // Keep the original café surfaces, window light and wind-blown chimney steam.
  function cafeFront(ctx,model,x,y,z,t,w,s,still,windDirection=0){
-  const left=model.parts[0],right=model.parts[1];
+  const right=model.parts[1];
   const point=(p,u,v)=>[p.sx*u+p.tx,p.shear*u+p.sy*v+p.ty];
-  const [ax,ay]=point(left,28,228);
   const power=ctx.globalAlpha*s.lamps;
   light(x+90*z,y-48*z,177,152,power);
   light(x-122*z,y-54*z,135,126,power*.84);
   light(x+116*z,y+91*z,182,78,power*.84);
   ctx.save();ctx.translate(x,y);ctx.scale(z,z);
-  // Replace the grey vent housing with a verdigris ridge cap and brass louvers.
   const [cx,cy]=point(right,228,47);
   if(!still&&ctx===g){
    ctx.save();
@@ -382,29 +305,6 @@
    }
    ctx.restore();
   }
-  ctx.drawImage(stamp('vent',216,192,cap),cx-64,cy-48,108,96);
-
-  const [u,v]=point(left,18,210);
-  ctx.drawImage(stamp('vine',280,160,eaves),u-12,v-12,210,123);
-  ctx.save();ctx.translate(ax,ay);
-  path(ctx,'M1 42 Q-7 12 -56 20 Q-30 1 -21 18 Q-17 30 -28 30 Q-37 29 -32 23 M2 -2V48 M2 0L-74 24',null,'#452a32',6);
-  path(ctx,'M1 42 Q-7 12 -56 20 Q-30 1 -21 18 Q-17 30 -28 30 Q-37 29 -32 23 M2 0L-74 24',null,'#df9f57',2);
-  ctx.translate(-46,15);ctx.transform(.92,-.29,0,1,0,0);
-  if(!still)ctx.rotate(.04*w.wind*sin(t*.0023));
-  ctx.drawImage(stamp('coffee',144,160,coffeeSign),-36,-4,72,80);
-  ctx.restore();
-  for(const [p,a,b,d,e] of [[left,12,335,162,380],[right,310,367,511,326]]){
-   const [x0,y0]=point(p,a,b),[x1,y1]=point(p,d,e);
-   const mid=(x0+x1)/2,h=(y0+y1)/2+25;
-   ctx.beginPath();ctx.moveTo(x0,y0);ctx.quadraticCurveTo(mid,h,x1,y1);
-   ctx.strokeStyle='#613f33';ctx.lineWidth=1.6;ctx.stroke();
-   for(let i=1;i<9;i++){
-    const f=i/9,bx=x0+f*(x1-x0),by=y0+f*(y1-y0)+50*f*(1-f);
-    oval(ctx,bx,by+2,2.8,3,'#815233');
-    oval(ctx,bx,by+4,2.6,3.4,'#fff0ac');
-    if(s.lamps>.03)glow(bx,by+4,32,32,'#ffb458',s.lamps*.85);
-   }
-  }
   ctx.restore();
  }
  // Pool the lamps with the existing low-resolution night light map. Only
@@ -412,30 +312,6 @@
  const lit=[];
  function light(x,y,rx,ry,power,beacon=false){
   if(power>.02)lit.push({x,y,rx:rx*zoom,ry:ry*zoom,kind:'wall',power,warm:true,beacon});
- }
- function lanternGarden(c,blue){
-  c.scale(2,2);c.translate(0,7);
-  oval(c,0,8,30,9,'#321a3560');
-  path(c,'M-24 -7L-20 7Q0 16 20 7L24 -7Z','#324452','#3a263e',1.5);
-  path(c,'M-24 -6Q0 3 24 -6 M-20 6Q0 14 20 6',null,'#e7b574',1.7);
-  path(c,'M-5 4L0 0 5 4 0 9Z','#f5c67a');
-  for(let i=0;i<32;i++){
-   const a=i*2.4,x=22*cos(a),y=-10+4*sin(a);
-   c.save();c.translate(x,y);c.rotate(a);oval(c,0,0,8,3,i%2?'#374f40':'#698646');c.restore();
-  }
-  for(let j=0;j<26;j++){
-   const a=j*2.4,x=22*cos(a),y=-11+5*sin(a)+3*cos(a*4);
-   const tone=j%4===0?'#ffe9ca':blue?'#b4a1ff':'#ff9eb1';
-   oval(c,x,y+1,4.6,4,blue?'#43385f':'#872e51');
-   for(let k=0;k<5;k++)oval(c,x+2.5*sin(k*tau/5),y+2.5*cos(k*tau/5),1.9,1.9,tone);
-   oval(c,x,y,1.5,1.5,'#ffd46a');
-  }
- }
- function lamp(o){
-  if(!o.id.startsWith('paired-lamp-')&&!o.id.startsWith('premium-pond-lamp-'))return;
-  const [x,y]=P(o.x,o.y),blue=o.y<21||o.id.startsWith('premium-pond-');
-  if(x<-38*zoom||x>width+38*zoom||y<-20*zoom||y>height+42*zoom)return;
-  draw(stamp(blue?'bluePot':'rosePot',144,92,c=>lanternGarden(c,blue)),x,y-8*zoom,72*zoom,46*zoom);
  }
  function lantern(c){
   c.scale(3,3);c.translate(0,2);
@@ -463,12 +339,13 @@
   lit.length=0;
   if(W.sceneId!=='city')return;
   g.save();
-  paving(w,level);landmarks(w,s);
+  paving(w,level);
   const [u,v]=P(16.5,13.5);
   if(u>-210*zoom&&u<width+210*zoom&&v>-110*zoom&&v<height+110*zoom){
    g.globalAlpha=.87-.35*w.snow;
-   draw(stamp('court',464,236,c=>court(c,false)),u,v,420*zoom,214*zoom);
-   draw(stamp('dial',424,424,compass),u,v,270*zoom,135*zoom);
+   // The central paving is three tiles across. Its inscribed ellipse is 203 x 101.
+   g.globalAlpha*=.72;
+   draw(stamp('dial',424,424,compass),u,v,174*zoom,87*zoom);
    g.globalAlpha=1;
   }
   let count=0;
@@ -823,8 +700,6 @@
   }
   g.restore();
  }
- // Preserve just the already-drawn area around the player when a canopy or
- // house crosses it. Never redraw the actor or read back individual pixels.
  function overlap(dx,dy,w,h){
   const nx=Math.abs(dx)/w,ny=(dy+35)/h;
   const depth=Math.min(.56-nx,ny+.19,1.10-ny);
@@ -835,35 +710,8 @@
   if(W.sceneId!=='city'||o.backgroundVisual||(!tree&&!(o.kind==='building'&&o.id?.startsWith('house'))))return;
   const dx=48*(o.x-actor.x-o.y+actor.y),dy=24*(o.x-actor.x+o.y-actor.y);
   const size=tree?(o.decorWidth||142)*1.28:(o.w+o.h)*48;
-  const strength=overlap(dx,dy,size,tree?size*1.34:size*.5+75);
-  if(!strength)return;
-  const [x,y]=P(actor.x,actor.y,39);
-  const m=g.getTransform(),rw=(tree?56:96)*zoom,rh=(tree?87:125)*zoom;
-  const brush=stamp('aperture',144,216,c=>{
-   c.scale(1,1.5);
-   const r=c.createRadialGradient(0,0,0,0,0,72);
-   r.addColorStop(0,'#fff');r.addColorStop(.5,'#fff');
-   r.addColorStop(.75,'#ffffff64');r.addColorStop(1,'#ffffff00');
-   c.fillStyle=r;c.fillRect(-72,-72,144,144);
-  });
-  // Copy whole device pixels. Scaling the avatar through a fixed thumbnail
-  // softened the face at every crossing, especially with overlapping roofs.
-  const left=Math.round((x-rw)*m.a+m.e),top=Math.round((y-rh)*m.d+m.f);
-  const pw=Math.max(1,Math.round(2*rw*m.a)),ph=Math.max(1,Math.round(2*rh*m.d));
-  const patch=stamp(tree?'behindTree':'behindHouse',1,1,()=>{});
-  const scale=Math.min(1,512/Math.max(pw,ph));
-  const sw=Math.ceil(pw*scale),sh=Math.ceil(ph*scale);
-  if(patch.width!==sw)patch.width=sw;
-  if(patch.height!==sh)patch.height=sh;
-  const c=patch.getContext('2d');
-  c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='copy';
-  c.drawImage(g.canvas,left,top,pw,ph,0,0,sw,sh);
-  c.globalCompositeOperation='destination-in';c.drawImage(brush,0,0,sw,sh);
-  return {patch,left,top,pw,ph,strength,opacity:tree?1:1-.24*strength};
- }
- function reveal(q){
-  g.save();g.globalAlpha=q.strength;g.setTransform(1,0,0,1,0,0);
-  g.drawImage(q.patch,q.left,q.top,q.pw,q.ph);g.restore();
+  const strength=overlap(dx,dy,size,tree?size*1.34:size*.5+130);
+  return strength||undefined;
  }
  function field(c){
   const shade=c.createRadialGradient(0,0,48,0,0,181);
@@ -976,5 +824,5 @@
   }
   g.restore();
  }
- root.CityLivingWorld={contactShade,overlap,opening,reveal,avenue,streetKey,swim,ducks,breeze,swallows,sky,lamp,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,sampleGait,footfall,finish};
+ root.CityLivingWorld={contactShade,overlap,opening,avenue,streetKey,swim,ducks,breeze,swallows,sky,lit,cafeFront,gardensInView,pier,edging,cafe,ground,streets,water,sampleGait,footfall,finish};
 })(globalThis);

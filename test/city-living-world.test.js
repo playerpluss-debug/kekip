@@ -33,55 +33,22 @@ test('world gardens stay outside interiors and forest, and the comparison flag d
 });
 
 const architecture=fs.readFileSync(require.resolve('../public/party-lab/city-living-architecture.js'),'utf8');
-function facadeScene(){
- const world=load(),angles=[],sprites=[],paths=[];
- let allocated=0;
- function drawing(surface){
-  const state=[];
-  return new Proxy({globalAlpha:1,
-   save(){state.push(this.globalAlpha);},restore(){this.globalAlpha=state.pop();},
-   rotate(a){if(surface)angles.push(a);},
-   drawImage(b){if(surface)sprites.push(b);},
-   createLinearGradient(){return {addColorStop(){}};},
-   createRadialGradient(){return {addColorStop(){}};},
-   get depth(){return state.length;}
-  },{get:(o,k)=>k in o?o[k]:()=>{}});
+test('original facades emit window light without painting over the base art',()=>{
+ const world=load();
+ vm.runInNewContext(architecture,{CityLivingWorld:world});
+ const model={parts:[{to:880,sx:1,sy:1,shear:0,tx:0,ty:0}]};
+ for(const id of ['townhall','shop','games','atelier','library','house-red','house-blue','cafe']){
+  for(const facing of ['north','south','east','west']){
+   for(const globalAlpha of [1,.3,.025]){
+    world.lit.length=0;
+    const a=Object.freeze({facadeBuilding:id,facing,expectedWidth:880});
+    world.architecture({globalAlpha},a,model,0,0,1,0,{lamps:1});
+    const lit=facing==='south'&&globalAlpha>=.05&&!id.startsWith('house')&&id!=='cafe';
+    assert.equal(world.lit.length,Number(lit));
+    if(lit)assert.ok(world.lit[0].power<=globalAlpha);
+   }
+  }
  }
- const ctx=drawing(true);
- const env={width:1000,height:900,CityLivingWorld:world,Path2D:class{constructor(d){paths.push(d);}},
-  document:{createElement(){allocated++;return {getContext:()=>drawing(false)};}}};
- vm.runInNewContext(architecture,env);
- const parts=[{from:0,to:300,sx:1,sy:1,shear:.12,tx:0,ty:0},{from:300,to:880,sx:1,sy:1,shear:-.15,tx:0,ty:30}];
- function paint(id,hour=12,t=0,facing='south',still=true){
-  world.lit.length=angles.length=sprites.length=paths.length=0;
-  const a=Object.freeze({facadeBuilding:id,facing,expectedWidth:880});
-  world.architecture(ctx,a,{parts},220,220,.75,t,{hour,lamps:1},{wind:.8},still);
-  assert.equal(ctx.depth,0);
-  return {angles:[...angles],count:sprites.length,allocated,paths:[...paths],lights:world.lit.length};
- }
- return {ctx,paint};
-}
-test('city hall follows world time and reduced motion freezes the flag',()=>{
- const {paint}=facadeScene();
- const morning=paint('townhall',3.5),later=paint('townhall',3.5,800);
- assert.ok(Math.abs(morning.angles[0]-3.5*Math.PI/6)<1e-8);
- assert.ok(Math.abs(Math.sin(morning.angles[1]))<1e-8&&Math.cos(morning.angles[1])<0);
- const still=paint('townhall',3.5,1400);
- assert.deepEqual(later.paths,still.paths);
- assert.notDeepEqual(still.paths,paint('townhall',3.5,1400,'south',false).paths);
-});
-test('architecture caches finite designs, respects fading and leaves unsupported frontages alone',()=>{
- const {paint,ctx}=facadeScene();
- for(const id of ['townhall','shop','games','atelier','library','house-red','house-blue']){
-  const first=paint(id),next=paint(id,17,320);
-  assert.ok(first.count>0);
-  assert.equal(first.allocated,next.allocated);
- }
- for(const side of ['east','west','north','south'])assert.ok(paint('house-red',12,0,side).count>0);
- assert.equal(paint('cafe').count,0);
- ctx.globalAlpha=.025;
- const hidden=paint('library');
- assert.equal(hidden.count+hidden.lights,0);
 });
 
 const clock=require('../public/party-lab/city-atmosphere-1608.js');
@@ -167,7 +134,7 @@ test('stone edges track adjacent paving without closing intersections',()=>{
  }
  assert.equal(variants.size,8);
 });
-test('sight opening is local to overlapping city trees and houses',()=>{
+test('whole-object fade only affects overlapping city trees and houses',()=>{
  const {overlap,opening}=load();
  const actor=Object.freeze({x:17,y:16});
  assert.equal(overlap(0,60,180,200),1);
@@ -175,8 +142,44 @@ test('sight opening is local to overlapping city trees and houses',()=>{
  assert.equal(overlap(0,305,180,200),0);
  assert.ok(overlap(86,60,180,200)>0&&overlap(86,60,180,200)<1);
  const tree=Object.freeze({x:17,y:17,kind:'tree',decorWidth:190});
+ assert.equal(opening(tree,actor),1);
+ assert.equal(opening({kind:'building',id:'house1',x:18,y:17,w:3,h:3},actor),1);
+ assert.ok(opening({kind:'building',id:'house2',x:23,y:20,w:5,h:5},{x:16.5,y:13.5})>.9);
+ assert.equal(load().reveal,undefined);
  assert.equal(opening({...tree,backgroundVisual:true},actor),undefined);
  assert.equal(opening({...tree,x:74},actor),undefined);
  assert.equal(opening({...tree,kind:'building',id:'cafe'},actor),undefined);
  assert.equal(load('forest').opening(tree,actor),undefined);
+});
+const coast=fs.readFileSync(require.resolve('../public/party-lab/city-living-coast.js'),'utf8');
+test('coast clip follows every step in the shoreline without crossing inland',()=>{
+ const world=load(),W=require('../public/party-lab/city-world-1301');
+ vm.runInNewContext(coast,{CityLivingWorld:world});
+ const outline=world.shoreline(W,0,W.HEIGHT);
+ for(let y=0;y<W.HEIGHT;y++){
+  const segment=outline.find(([x,v],i)=>v<=y&&outline[i+1]?.[1]>y);
+  assert.equal(segment[0],W.shoreX(y+.5));
+ }
+});
+test('coastal motion freezes at reduced motion and reuses the same baked meshes',()=>{
+ let allocations=0;
+ const world=load(),points=[],stack=[];
+ const g=new Proxy({globalAlpha:1,save(){stack.push(this.globalAlpha)},restore(){this.globalAlpha=stack.pop()},
+  lineTo(x,y){assert.ok(Number.isFinite(x+y));points.push(x,y)},
+  createLinearGradient(){return {addColorStop(){}}},createRadialGradient(){return {addColorStop(){}}}
+ },{get:(o,k)=>k in o?o[k]:()=>{}});
+ const document={createElement(){allocations++;return {getContext:()=>g}}};
+ vm.runInNewContext(coast,{CityLivingWorld:world,document,g,width:900,zoom:1});
+ function frame(t,still){
+  points.length=0;
+  world.boat({id:'sail',sail:true},[20,20],{bob:0,roll:0},{x:1,y:1},t,{lamps:1},2,still);
+  world.beacon(20,20,t,{lamps:1},still);
+  assert.equal(stack.length,0);
+  return [...points];
+ }
+ frame(0,true);
+ const count=allocations;
+ assert.deepEqual(frame(500,true),frame(1000,true));
+ assert.notDeepEqual(frame(500,false),frame(1000,false));
+ assert.equal(allocations,count);
 });
