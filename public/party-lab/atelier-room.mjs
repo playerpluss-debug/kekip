@@ -1,5 +1,6 @@
 import {buildSalon,salons} from './salons.mjs';
 import './atelier-home.js';
+import {buildDistrict} from './districts.mjs';
 export const { themes, catalog } = globalThis.AtelierHome;
 export const roomAnchors = {};
 export function furnish({ premium, box, cylinder, sphere, T, mat }) {
@@ -12,6 +13,12 @@ export function furnish({ premium, box, cylinder, sphere, T, mat }) {
       deco = key === 'ivory';
     const r = cyber ? 0.018 : forest ? 0.13 : oak ? 0.048 : 0.075,
       glow = cyber ? gilt : 0;
+    const spec=globalThis.AtelierHome.models[id];
+    if(spec){
+      if(['sofa','chair','bench','stool'].includes(spec.kind))
+        roomAnchors[id]={mode:'sit',x:spec.kind==='sofa'?-.31:0,y:.62,z:.12,facing:0,approach:[0,.87]};
+      if(spec.kind==='bed')roomAnchors[id]={mode:'lie',x:0,y:.96,z:.67,facing:0,approach:[1.22,.35]};
+    }
     premium(
       id,
       name,
@@ -20,6 +27,7 @@ export function furnish({ premium, box, cylinder, sphere, T, mat }) {
         const B = (w, h, d, x, y, z, c = frame, radius = r, em = 0) => box(g, w, h, d, x, y, z, c, radius, em);
         const C = (a, b, h, x, y, z, c = frame, e = 0) => cylinder(g, a, b, h, x, y, z, c, e);
         const S = (a, x, y, z, c = cloth, sx = 1, sy = 1, sz = 1, e = 0) => sphere(g, a, x, y, z, c, sx, sy, sz, e);
+        if(spec)return buildDistrict({T,g,B,C,S,mat,...spec,frame,cloth,gilt,accent});
         if(salons.includes(key)) return buildSalon({T,g,B,C,S,id,key,kind,roomAnchors,frame,cloth,gilt,accent});
         function feet(w, d, h) {
           if (cyber) {

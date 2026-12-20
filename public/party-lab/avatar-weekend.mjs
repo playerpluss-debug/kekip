@@ -1,6 +1,6 @@
 import {bodyLayers,exposedRegion} from './avatar-body-layers.mjs?v=1';
-import {season,tailor} from './atelier-cuts.mjs';
-export const WEEKEND={...season,
+import {season,mantles,tailor} from './atelier-cuts.mjs';
+export const WEEKEND={...season,...mantles,
  meadow:{character:'gece',label:'Pazar Sabahı',slots:['top','bottom','shoes','clip']},
  harbor:{character:'golge',label:'Sahil Molası',slots:['top','bottom','shoes','clip']}
 };

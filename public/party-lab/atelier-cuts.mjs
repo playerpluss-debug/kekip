@@ -1,7 +1,9 @@
 // Motifs are evaluated in bind space. Edges, cuffs and seams follow the original skin weights.
 import {runwayCuts} from './runway-cuts.mjs';
 import {runway} from './runway.mjs';
+import {nocturne} from './nocturne.mjs';
 const designs = [
+  ...nocturne,
   ...runwayCuts,
   [
     'poppy',
@@ -148,14 +150,18 @@ export const season = Object.fromEntries(
   designs.map(([id, label, top, bottom, shoes, palette], i) => [
     id,
     {
-      character: i % 10 < 5 ? 'gece' : 'golge',
+      character: runway[id].character,
       label,
-      slots: ['top', 'bottom', 'shoes','clip'],
-      names: { top, bottom, shoes, clip:runway[id].pin },
+      slots: ['top', 'bottom', 'shoes','clip',...(runway[id].glasses?['glasses']:[])],
+      names: { top, bottom, shoes, clip:runway[id].pin, glasses:runway[id].glasses },
       palette,
     },
   ]),
 );
+export const mantles=Object.fromEntries(Object.values(runway).filter(p=>p.coat).map(p=>[
+  p.collection+'Mantle',{character:p.character,label:season[p.collection].label,slots:['top'],
+    names:{top:p.coat},parent:p.collection,palette:season[p.collection].palette}
+]));
 const linear = (hex) =>
   'vec3(' +
   hex
@@ -166,8 +172,49 @@ const linear = (hex) =>
   ')';
 export function tailor(cuts, look, ch) {
   const scale = ch === 'gece' ? 1 : 1.19;
+  const parent=mantles[look.top]?.parent;
+  if(parent){
+    const n=runway[parent].design, wrist=[.53,.62,.52,.56,.57,.54,.61,.55,.52,.66,.59,.81,.55,.54,.56,.61,.77,.58,.54,.67,.63,.57,.73,.55,.69][n];
+    const ease=[16,22,24,21,11,13,17,22,25,18,14,17,13,24,15,21,16,14,11,20,18,19,9,16,19][n]/1000;
+    const [panel,trim,body]=season[parent].palette.split(' ').map(linear);
+    const y='float y=q.y/'+scale.toFixed(2)+';';
+    const seam=[
+      'ax<.008||abs(y-.67-.33*ax)<.011','abs(y-.823+.65*ax)<.013||abs(y-.72+.45*ax)<.011',
+      'ax<.019||abs(y-.89+1.05*ax)<.037','abs(y-.73+.33*q.x)<.029||ax<.01&&y>.75',
+      'abs(ax-.28*(.918-y))<.014||abs(y-.655)<.018','abs(q.x+.03+.58*(y-.76))<.009||q.x>.039&&cos(y*97.)>.69',
+      'abs(ax-.068)<.035&&abs(y-.72)<.027||ax<.008','abs(length(vec2(ax-.067,y-.777))-.026)<.009||y<.638',
+      'cos(y*72.)>.68||abs(ax-.044)<.007','abs(y-.65)<.021||abs(y-.84+.85*q.x)<.009',
+      'abs(y-.786-.65*ax)<.011||abs(y-.749-.65*ax)<.009','sin((ax+y)*79.)*sin((ax-y)*79.)>.68',
+      'abs(y-.793+.76*q.x)<.011||abs(q.x-.045)<.006&&y<.76','ax<.016||cos(ax*112.)+cos(y*106.)>1.35',
+      'abs(ax-.079+.23*(y-.622))<.009||cos(y*141.)>.6&&ax<.011',
+      'abs(y-.726)<.021&&ax<.084||cos(ax*151.)>.12&&y>.8','y<.708+.102*abs(fract(ax*29.)-.5)',
+      'abs(y-.741+.96*ax)<.024||abs(y-.81+.96*ax)<.017','abs(ax-.036)<.009&&y<.794||abs(y-.797)<.012',
+      'cos(y*107.+2.4*sin(q.x*54.))>.34','abs(abs(y-.78)+ax*.81-.062)<.011||abs(y-.628)<.028',
+      'abs(y-.717+.42*ax)<.02||sin(y*91.)>.28&&y>.798','abs(y-.79-.64*q.x+.024*cos(ax*76.))<.022',
+      'abs(length(vec2(ax-.044,y-.807))-.055)<.011','abs(y-.686-.94*q.x)<.021||ax>.045&&y>.78'
+    ][n];
+    const block=['y>.82-.21*ax','y<.68+.19*ax','ax<.23*(y-.64)','q.x<-.034','ax>.084'][n%5];
+    cuts.top={mask:()=>1,folds:true,
+      ease:(x,h)=>ease*(.74+.47*Math.exp(-(((h/scale-(n%2?.68:.79))/.078)**2))),
+      pattern:y+'vec3 fabric='+body+'; if('+block+')fabric='+panel+'; if('+seam+')fabric='+trim+';'};
+    cuts.arms={mask:(x,h)=>h/scale-wrist,folds:true,
+      ease:(x,h)=>ease*(.59+.47*Math.sin(Math.PI*Math.max(0,Math.min(1,(h/scale-wrist)/(.92-wrist))))),
+      pattern:y+'vec3 fabric='+panel+'; if(edge<.044||y>.828)fabric='+body+'; if(abs(edge-.046)<.006)fabric='+trim+';'};
+  }
   for (const [id, , , , , palette, wrist, hem, volume, chest, leg, foot] of designs) {
     if (![look.top, look.bottom, look.shoes].includes(id)) continue;
+    const design = runway[id].design;
+    const profile = (t, region) => {
+      const u = Math.max(0,Math.min(1,t));
+      switch((design+region)%6){
+        case 0:return .55+u*.6;
+        case 1:return 1.35-u*.83;
+        case 2:return .54+.86*Math.sin(Math.PI*u);
+        case 3:return .7+.58*Math.exp(-(((u-.25)/.22)**2));
+        case 4:return .8+.33*Math.cos(u*6.28);
+        default:return .75+.43*u*u;
+      }
+    };
     const [base, trim, dark] = palette.split(' ').map(linear);
     const pattern = (body, test) =>
       'float y=q.y/' +
@@ -182,13 +229,13 @@ export function tailor(cuts, look, ch) {
     if (look.top === id) {
       cuts.top = {
         mask: () => 1,
-        ease: (x, y) => volume * (y / scale < 0.61 ? 0.55 : 1),
+        ease: (x, y) => design!=null ? volume*profile((y/scale-.58)/.31,0) : volume * (y / scale < 0.61 ? 0.55 : 1),
         folds: volume > 0.007,
         pattern: pattern(base, chest) + 'if(y<.593)fabric=' + dark + ';',
       };
       cuts.arms = {
         mask: (x, y) => y / scale - wrist,
-        ease: (x,y) => id==='orbit'?.009+.024*Math.exp(-(((y/scale-.68)/.064)**2)):id==='lotus'?.012+.018*Math.max(0,1-(y/scale-wrist)*8):volume*.8,
+        ease: (x,y) => design!=null ? volume*.83*profile((y/scale-wrist)/(.91-wrist),2) : id==='orbit'?.009+.024*Math.exp(-(((y/scale-.68)/.064)**2)):id==='lotus'?.012+.018*Math.max(0,1-(y/scale-wrist)*8):volume*.8,
         folds: true,
         pattern: pattern(base, 'edge<.026 || abs(edge-.04)<.004'),
       };
@@ -198,6 +245,7 @@ export function tailor(cuts, look, ch) {
         mask: (x, y) => y / scale - hem,
         ease: (x,y) => {
           const t=y/scale;
+          if(design!=null)return volume*.78*profile((t-hem)/(.56-hem),4);
           if(id==='lotus'||id==='dojo')return volume*(.55+1.25*Math.sin(Math.PI*Math.max(0,Math.min(1,(t-hem)/(.56-hem)))));
           if(id==='circuit')return volume*(.6+.7*Math.exp(-(((t-.42)/.065)**2)));
           if(id==='sprint'||id==='orbit')return .003;
@@ -211,7 +259,7 @@ export function tailor(cuts, look, ch) {
     if (look.shoes === id)
       cuts.shoes = {
         mask: () => 1,
-        ease: () => volume * 0.38,
+        ease: (x,y,z) => design!=null ? volume*.43*profile((z+.05)/.18,1) : volume * 0.38,
         pattern: pattern(base, foot) + 'if(q.y<.049)fabric=' + dark + '; if(abs(q.y-.05)<.003)fabric=' + trim + ';',
       };
   }
