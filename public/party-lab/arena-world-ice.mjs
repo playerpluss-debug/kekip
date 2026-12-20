@@ -1,3 +1,4 @@
+import {arenaProps} from './crown-arena-props.mjs';
 import {hallAction} from './crown-hall-action.mjs?v=tide2';
 import {seatName} from './crown-names.mjs';
 import {landingTransition} from './crown-hall-transitions.mjs?v=1';
@@ -87,7 +88,8 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
   pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e,true)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true)};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
- function restore(){impactFx.reset();audio.reset();effects.reset();fitting.clear();for(const g of skids)g.visible=false;for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();rink.scale.set(1,1,1);warning.visible=false;lastFrame=0;cameraDistance=0;lastAspect=0;delete host.dataset.lastPushAt;delete host.dataset.pushReach;}
+ const props=arenaProps(T,scene,true);
+ function restore(){props.clear();impactFx.reset();audio.reset();effects.reset();fitting.clear();for(const g of skids)g.visible=false;for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();rink.scale.set(1,1,1);warning.visible=false;lastFrame=0;cameraDistance=0;lastAspect=0;delete host.dataset.lastPushAt;delete host.dataset.pushReach;}
  function update(s){const reconnect=!!s?.connected&&!wasConnected;wasConnected=!!s?.connected;state=s;received=performance.now();const r=s?.ice;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
@@ -133,6 +135,7 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
    const contactAge=now-(p.contactAt??-Infinity);
    const checked=state.connected&&!reduced&&contactAge>=0&&contactAge<410;
    const stagger=checked&&!shove&&!clash?.72*Math.sin(Math.PI*contactAge/410):clash?Math.sin(Math.PI*(now-p.clashAt)/500):shove?Math.sin(Math.PI*Math.min(1,(r.serverTime-shove.pushAt+Math.max(0,t-received))/460)):0;
+   props.pose(p,x,fallY,z,pushWeight,heading);
    impactFx.contact(p.slot,pawn,falling?Math.max(0,1-fallAge*2):stagger);
    const slideLean=stagger*.27+(sliding?Math.min(.16,p.speed*.022):0);const pushLean=pushing?.14*pushWeight:0;pawn.rotation.set(falling?.35:Math.cos(heading)*pushLean-Math.cos(velocityHeading)*slideLean,actor?0:heading,-Math.sin(heading)*pushLean+Math.sin(velocityHeading)*slideLean);if(actor){const air=falling?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:pushing?null:landing.air;actor.update({dt,mode,heading,speed:moving?p.speed:0,air,choreography:{...(checked&&!pushing?{clip:'slip',progress:contactAge/410}:{}),action:clash||shove?'shock':'push',force:reduced?0:clash||shove?stagger:pushWeight,brace:reduced?0:Math.max(stagger,pushing?pushWeight:sliding?.54:0)}});if(pushWeight>0){reachTarget.set(x+Math.sin(heading)*.82,fallY+1.17,z+Math.cos(heading)*.82);const reached=actor.reach?.(reachTarget,pushWeight*.96)===true;if(p.slot===state.you){host.dataset.lastPushAt=String(p.pushAt);host.dataset.pushReach=String(reached);}}if(p.slot===state.you)host.dataset.pose=air?.kind??(pushing?'push':sliding?'slip':mode);}
   }
@@ -144,5 +147,5 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'ice'))(performance.now());return scene
- },dispose(){restore();impactFx.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();effects.dispose();for(const b of architecture){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ },dispose(){props.dispose();restore();impactFx.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();effects.dispose();for(const b of architecture){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

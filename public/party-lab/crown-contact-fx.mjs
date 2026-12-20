@@ -1,7 +1,8 @@
+import {CARD_MS} from './crown-stunts.mjs';
 // Contact animation is entirely driven by authoritative before/after snapshots.
-// No physics, currency or HP writes. Shared beat: 744 ms, collateral ~917 ms.
-export const CONTACT_MS=744;
-export const contactTime=(id,secondary=false)=>id===16&&secondary?(0.38+0.62*0.62)*1200:CONTACT_MS;
+// No physics, currency or HP writes. Shared beat: 62% of the cast.
+export const CONTACT_MS=(CARD_MS*.62);
+export const contactTime=(id,secondary=false)=>id===16&&secondary?(0.38+0.62*0.62)*CARD_MS:CONTACT_MS;
 export function hitDelta(before,after,id,origin,destination){
  if(!before||!after)return null;
  const reborn=!!after.protected&&!before.protected;
@@ -74,7 +75,7 @@ const looks={
  trap:[0xff6c89,0xffc369,1.2,12],reborn:[0xf9d789,0xfff2cb,1.4,14],
  heal:[0x62e7ad,0xe0ffca,.85,10]
 };
-export const FX_BUDGET={ring:40,chip:160,coin:32};
+export const FX_BUDGET={ring:40,chip:160,coin:32,shell:8};
 export function createContactFx(T,root,nodes,still){
  const mat=new T.MeshBasicMaterial({depthWrite:false,transparent:true,opacity:.88});
  const make=(shape,cap)=>{
@@ -83,7 +84,9 @@ export function createContactFx(T,root,nodes,still){
  const rings=make(new T.TorusGeometry(1,.035,5,36),FX_BUDGET.ring);
  const chips=make(new T.OctahedronGeometry(1),FX_BUDGET.chip);
  const coins=make(new T.CylinderGeometry(1,1,.22,12),FX_BUDGET.coin);
- const pools=[rings,chips,coins],dummy=new T.Object3D(),color=new T.Color();
+ const shells=make(new T.IcosahedronGeometry(1,2),FX_BUDGET.shell);
+ shells.material=mat.clone();shells.material.opacity=.31;
+ const pools=[rings,chips,coins,shells],dummy=new T.Object3D(),color=new T.Color();
  const tmp=new T.Vector3();
  function stamp(mesh,p,x,y,z,sx,sy,sz,rx,ry,rz,tint){
   if(mesh.count>=mesh.instanceMatrix.count)return;
@@ -102,6 +105,7 @@ export function createContactFx(T,root,nodes,still){
    if(origin)portal(origin,u,c,d);
    portal(p,u,d,c);
   }else if(kind==='guard'||kind==='break'){
+   stamp(shells,p,0,1,0,.99+.16*fade,1.28,.99+.16*fade,0,u,0,kind==='guard'?c:d);
    for(let j=0;j<3;j++){
     const rad=.75+u*(kind==='break'?.65:.14);
     stamp(rings,p,0,.92+j*.08,0,rad,rad,fade,Math.PI/2+j*.72,0,j*1.05,j===1?d:c);
@@ -136,6 +140,6 @@ export function createContactFx(T,root,nodes,still){
    }
    for(const m of pools){m.visible=m.count>0;if(m.visible){m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true;}}
   },
-  dispose(){for(const m of pools){m.removeFromParent();m.geometry.dispose();m.dispose();}mat.dispose();}
+  dispose(){shells.material.dispose();for(const m of pools){m.removeFromParent();m.geometry.dispose();m.dispose();}mat.dispose();}
  };
 }

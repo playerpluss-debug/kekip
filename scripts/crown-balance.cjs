@@ -1,5 +1,5 @@
 const {createRace}=require('../arena-world-crown');
-for(const size of [2,4,6,8])for(const rounds of [5,10,15]){
+for(const size of [2,4,6,8])for(const rounds of [10,15,20]){
  const row=[size,rounds];
  for(const price of [60,65,80]){
   let seed=6789,crowns=0,zero=0,empty=0,first=0;

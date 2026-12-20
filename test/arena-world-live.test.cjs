@@ -12,7 +12,7 @@ test('private live rooms isolate matches, authorize roster and reconnect', {time
  try{
   await assert.rejects(open('/arena-world-lobby','unknown'));
   const [a,b,c,d,e]=await Promise.all(['a','b','c','d','e'].map(id=>open('/arena-world-lobby',id)));
-  const r1=(await cmd(a,'arena:create',{maxRounds:12})).room,r2=(await cmd(c,'arena:create',{maxRounds:16})).room;
+  const r1=(await cmd(a,'arena:create',{maxRounds:10})).room,r2=(await cmd(c,'arena:create',{maxRounds:15})).room;
   assert.notEqual(r1.code,r2.code);assert.equal((await cmd(b,'arena:join',{code:r1.code})).ok,true);assert.equal((await cmd(d,'arena:join',{code:r2.code})).ok,true);
   const messages=[];b.on('arena:chat',v=>messages.push(v));c.on('arena:chat',()=>messages.push('leak'));
   assert.ok((await cmd(a,'arena:chat',{text:'Merhaba'})).ok);
@@ -23,8 +23,8 @@ test('private live rooms isolate matches, authorize roster and reconnect', {time
   assert.equal((await cmd(a,'arena:start',{})).ok,true);assert.equal((await cmd(c,'arena:start',{})).ok,true);
   await assert.rejects(open('/arena-world-match-'+r1.code,'e'));await assert.rejects(open('/arena-world-match-'+r2.code,'a'));
   const [ma,mb,mc,md]=await Promise.all([[r1,'a'],[r1,'b'],[r2,'c'],[r2,'d']].map(([r,u])=>open('/arena-world-match-'+r.code,u)));
-  const x=await board(ma),y=await board(mc);assert.notEqual(x.id,y.id);assert.equal(x.maxRounds,12);assert.equal(y.maxRounds,16);assert.deepEqual(x.players.map(p=>p.name),['Oyuncu a','Oyuncu b']);assert.equal(x.players[1].appearance.character,'golge');
-  assert.equal((await cmd(ma,'board:roll',{matchId:x.id,turn:x.turn})).error,'OPENING');
+  const x=await board(ma),y=await board(mc);assert.notEqual(x.id,y.id);assert.equal(x.maxRounds,10);assert.equal(y.maxRounds,15);assert.deepEqual(x.players.map(p=>p.name),['Oyuncu a','Oyuncu b']);assert.equal(x.players[1].appearance.character,'golge');
+  assert.equal((await cmd([ma,mb][x.activeSlot],'board:roll',{matchId:x.id,turn:x.turn})).error,'OPENING');
   const chat=new Promise(resolve=>mb.once('board:chat',resolve));
   assert.ok((await cmd(ma,'board:chat',{text:'Selam',style:'chat_gold'})).ok);
   assert.equal((await chat).style,'chat_neon_prism');
@@ -43,13 +43,13 @@ test('private live rooms isolate matches, authorize roster and reconnect', {time
    assert.equal(state.activeSlot,openingState.activeSlot);
    assert.deepEqual(state.economy.crowns,openingState.economy.crowns);
   }
-  assert.equal((await cmd(mb,'board:roll',{matchId:x.id,turn:x.turn})).ok,false);assert.equal((await cmd(ma,'board:roll',{matchId:x.id,turn:x.turn})).ok,true);assert.equal((await board(mc)).phase,'await-roll');
+  assert.equal((await cmd([mb,ma][x.activeSlot],'board:roll',{matchId:x.id,turn:x.turn})).ok,false);assert.equal((await cmd([ma,mb][x.activeSlot],'board:roll',{matchId:x.id,turn:x.turn})).ok,true);assert.equal((await board(mc)).phase,'await-roll');
   ma.disconnect();const ma2=await open('/arena-world-match-'+r1.code,'a');assert.equal((await board(ma2)).id,x.id);assert.equal((await board(ma2)).you,0);
   service.disconnectAccount('a');await new Promise(r=>setTimeout(r,100));assert.equal(ma2.connected,false);assert.equal(mc.connected,true);assert.equal(md.connected,true);assert.equal(e.connected,true);
  }finally{for(const s of sockets)s.disconnect();service.close();await new Promise(r=>io.close(r));}
 });
 
-for(const [count,maxRounds] of [[2,5],[4,10],[6,15],[8,15]])test('production lobby and board reconnect across '+count+' real Socket.IO seats and '+maxRounds+' rounds', {timeout:30000},async()=>{
+for(const [count,maxRounds] of [[2,20],[4,10],[6,15],[8,15]])test('production lobby and board reconnect across '+count+' real Socket.IO seats and '+maxRounds+' rounds', {timeout:30000},async()=>{
  let now=10000;const server=http.createServer(),io=new Server(server),sockets=[];
  const ids=Array.from({length:count},(_,i)=>'player'+i);
  const accounts={socketAccount:async s=>ids.includes(s.handshake.auth.user)?{id:s.handshake.auth.user,username:s.handshake.auth.user,onboarded:true}:null};

@@ -5,10 +5,10 @@ const {primary,alternates,skyways,junctions,routePath,chooseCrown}=require('./cr
 const catalog=[
  ['Çift Zar',24,'⚄','İki zarın toplamı'],['Roket',22,'➤','Zara 5 adım ekle'],
  ['Buz Kristali',15,'❄','Sonraki zarı en çok 3 · 9 adım'],['Yer Değiştirme',32,'⇄','Rakiple yer değiştir · 12 adım'],
- ['Koruma Kalkanı',14,'⬡','Bir saldırıyı engelle'],['Para Hırsızı',17,'♟','En fazla 22 KA al · 6 adım'],
+ ['Koruma Kalkanı',14,'⬡','Bir saldırıyı engelle'],['Para Hırsızı',17,'♟','En fazla 8 KA al · 6 adım'],
  ['Şans Tılsımı',12,'✧','İlk şans olayını kazanca çevir'],['Kontrollü Zar',18,'⚂','4–6 arası at'],
- ['Tuzak',10,'⌁','−14 KA ve 12 hasar · 1–3 adım · 3 tur'],['Gizemli Kutu',13,'◆','Rastgele eşya al'],...vitality.extra
-].map(([name,price,icon,info],id)=>({id,name,price,icon,info,range:vitality.ranges[id],rarity:price>=24?'Destansı':price>=15?'Nadir':'Yaygın'}));
+ ['Tuzak',10,'⌁','−5 KA ve 12 hasar · 1–3 adım · 3 tur'],['Gizemli Kutu',13,'◆','Rastgele eşya al'],...vitality.extra
+].map(([name,price,icon,info],id)=>({id,name,price:id===5?6:Math.round(price*.55),icon,info,range:vitality.ranges[id],rarity:price>=24?'Destansı':price>=15?'Nadir':'Yaygın'}));
 const tiles='safe gain luck chest shop loss duel shop gain safe chest portal luck gain loss safe duel gain chest shop portal gain luck safe loss chest duel shop gain luck safe gain chest loss portal shop duel gain luck chest safe shop loss gain'.split(' ');
 const hazards={6:8,15:10,25:9,34:16,43:12};
 const jump=n=>(n-1)%44+1;
@@ -24,15 +24,15 @@ const contracts=[
  [36,'Antik mühür','Gizli tablet',8,5]
 ].map(([fork,main,side,a,b])=>{
  const j=junctions.find(x=>x.fork===fork);
- return {fork,lanes:[{name:main,steps:j.main,reward:a},{name:side,steps:j.side,reward:b}]};
+ return {fork,lanes:[{name:main,steps:j.main,reward:Math.round(a*.4)},{name:side,steps:j.side,reward:Math.round(b*.4)}]};
 });
 const compare=(a,b)=>b.crowns-a.crowns||b.cash-a.cash||b.wins-a.wins;
 function raceReward(index,count,chaos=false){
  if(!Number.isInteger(index)||!Number.isInteger(count)||count<2||count>8||index<0||index>=count)return 0;
- return Math.round([40,30,25,20,15,10,5,3][Math.round(index*7/Math.max(4,count-1))]*(chaos?1.5:1));
+ return Math.round([12,9,7,5,4,3,2,1][Math.round(index*7/Math.max(4,count-1))]*(chaos?1.5:1));
 }
-function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=false,stockRandom}={}){
- const people=seats.map(({slot})=>({slot,cash:max===5?60:50,crowns:0,wins:0,items:[9],dice:0,steps:0,chests:0,hits:0,uses:0,rise:0,worst:1}));
+function createRace(seats,max,random,price=60,{branching=false,stockRandom}={}){
+ const people=seats.map(({slot})=>({slot,cash:20,crowns:0,wins:0,items:[9],dice:0,steps:0,chests:0,hits:0,uses:0,rise:0,worst:1}));
  function impact(source,victim,seat,power){
   const before=victim.hp,wasSafe=victim.protected;
   const message=vitality.hurt(victim,seat,power,round);
@@ -161,7 +161,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
    p.hits++;
    if(i===2)q.ice=true;
    if(i===3){[seat.node,target.node]=[target.node,seat.node];if(branching)p.contract=q.contract=null}
-   if(i===5){const x=Math.min(22,q.cash);q.cash-=x;p.cash+=x;say('Para Hırsızı · '+x+' KA')}
+   if(i===5){const x=Math.min(8,q.cash);q.cash-=x;p.cash+=x;say('Para Hırsızı · '+x+' KA')}
   }else if(i===4)p.shield=true;
   else if(i===6)p.charm=true;
   else if(i===8||i===11)traps.push({node:trapNode,slot:p.slot,kind:i,expires:round+2});
@@ -180,9 +180,9 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
   for(let i=0;i<total;i++){n=jump(n+(fast&&forks.includes(n)&&!skyways.has(n)?4:1));path.push(n)}
   return {faces,path,value:faces[0],total};
  }
- function arrive(seat,path){
+ function arrive(seat,path,walk=null,checkpoint=false){
   collision=itemCue=itemTarget=null;const p=at(seat),events=[],landed=seat.node,priorReward=p.contractKA,cashBefore=p.cash,itemsBefore=p.items.slice();let buy=null;
-  const wasProtected=p.protected;let previous=p.origin,sprung=false;
+  const wasProtected=p.protected;let previous=walk?.from??p.origin,sprung=walk?.sprung??false;
   // Capture each resolved hazard at its real stop, including a spent shield
   // followed by damage. Never infer trap loss from the final wallet balance.
   const contacts=[];
@@ -199,7 +199,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
      events.push(crossing.name+' · '+resolveContact(node,'crossing',crossing.damage));
      // The two central gates share a single bounty per player per round.
      if((previous===13||previous===5)&&!p.protected&&p.gateRound!==round){
-      const grant=people.some(q=>q.crowns>p.crowns)?9:5;
+      const grant=people.some(q=>q.crowns>p.crowns)?4:2;
       p.gateRound=round;p.cash+=grant;events.push('Yıldız Kapısı · +'+grant+' KA');
      }
     }
@@ -208,15 +208,15 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
    }
    const j=sprung?-1:traps.findIndex(t=>t.node===node&&t.slot!==p.slot);
    if(j!==-1&&branching&&!p.protected){
-    const [trap]=traps.splice(j,1);sprung=true;
-    const loss=trap.kind===8&&!p.shield?Math.min(p.cash,14):0;
+    const [trap]=traps.splice(j,1);sprung=true;if(walk)walk.sprung=true;
+    const loss=trap.kind===8&&!p.shield?Math.min(p.cash,5):0;
     p.cash-=loss;
     events.push(catalog[trap.kind].name+' · '+resolveContact(node,trap.kind===8?'snare':'mine',trap.kind===8?12:26,at(trap),loss)+(loss?' · −'+loss+' KA':''));
     if(!wasProtected&&p.protected)break;
-   }else if(j!==-1&&!branching){traps.splice(j,1);if(!defend(p)){p.cash=Math.max(0,p.cash-14);events.push('Tuzak −14 KA')}else events.push('Kalkan')}
-   if(!buy&&crowns.includes(node))buy=node;
+   }else if(j!==-1&&!branching){traps.splice(j,1);if(!defend(p)){p.cash=Math.max(0,p.cash-5);events.push('Tuzak −5 KA')}else events.push('Kalkan')}
+   if(!walk&&!buy&&crowns.includes(node))buy=node;
   }
-  if(branching&&!p.protected){
+  if(!checkpoint&&branching&&!p.protected){
    const hazard=hazards[landed];
    if(hazard)events.push('Bölge tehlikesi · '+resolveContact(landed,'hazard',hazard));
   }
@@ -225,19 +225,25 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
    arrival={serial,contacts,slot:p.slot,node:landed,tile:'safe',transport:'Yeniden doğuş',to:1,cashDelta:p.cash-cashBefore,contractReward:0};return;
   }
   if(branching)walkContracts(p,path,events);
+  if(checkpoint){
+   offer={buy:landed,shop:false,checkpoint:true};
+   say([...events,'Taç #'+landed+' · '+price+' KA'].join(' · '));
+   arrival={serial,contacts,slot:p.slot,node:landed,to:landed,tile:'safe',cashDelta:p.cash-cashBefore,contractReward:p.contractKA-priorReward,crown:landed,crownPrice:price,canBuy:p.cash>=price};
+   return;
+  }
   // A loop may pass a crown, but cannot cash the same tile twice on this roll.
-  const loop=branching&&(landed===p.origin||path.slice(0,-1).includes(landed));
+  const loop=branching&&(walk?.visited.has(landed)||landed===p.origin||path.slice(0,-1).includes(landed));
   const tile=tiles[seat.node-1];
   let delta=0;
   if(loop)events.push('Dönüş · ek durak ödülü yok');
-  if(!loop&&tile==='gain')delta=14;
-  if(tile==='loss')delta=-9;
-  if(!loop&&tile==='luck'){delta=p.charm?28:pick([-10,8,18,24]);p.charm=false}
+  if(!loop&&tile==='gain')delta=random(3,6);
+  if(tile==='loss')delta=-random(3,7);
+  if(!loop&&tile==='luck'){delta=p.charm?8:pick([-5,2,4,7]);p.charm=false}
   if(tile==='portal'){if(branching)p.contract=null;seat.node=jump(seat.node+11);events.push('Portal → '+seat.node);if(!buy&&crowns.includes(seat.node))buy=seat.node}
-  if(!loop&&tile==='chest'){p.chests++;if(p.items.length<3&&random(0,2)){const i=branching?draw():random(0,10);p.items.push(i);events.push('Sandık · '+catalog[i].name)}else delta=20}
+  if(!loop&&tile==='chest'){p.chests++;if(p.items.length<3&&random(0,2)){const i=branching?draw():random(0,10);p.items.push(i);events.push('Sandık · '+catalog[i].name)}else delta=6}
   if(!loop&&tile==='duel'){
    const q=pick(people.filter(x=>x!==p));
-   duel={slots:[p.slot,q.slot],moves:new Map()};events.push('Taş · Kağıt · Makas — 18 KA');
+   duel={slots:[p.slot,q.slot],moves:new Map()};events.push('Taş · Kağıt · Makas — 6 KA');
   }
   if(delta){delta=Math.max(-p.cash,delta);p.cash+=delta;events.push((delta>0?'+':'')+delta+' KA')}
   if(buy)events.push('Taç #'+buy+' · '+price+' KA');
@@ -248,16 +254,16 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
   if(!duel)return;
   const [a,b]=duel.slots,[x,y]=duel.slots.map(s=>duel.moves.get(s));
   const winner=x===y?null:y===undefined||(x!==undefined&&(x-y+3)%3===1)?a:b;
-  if(winner!==null)people.find(p=>p.slot===winner).cash+=18;
+  if(winner!==null)people.find(p=>p.slot===winner).cash+=6;
   const name=i=>['Taş','Kağıt','Makas'][i]??'Pas';
-  say(name(x)+' / '+name(y)+' · '+(winner===null?'Berabere':'Oyuncu '+(winner+1)+' +18 KA'));duel=null;
+  say(name(x)+' / '+name(y)+' · '+(winner===null?'Berabere':'Oyuncu '+(winner+1)+' +6 KA'));duel=null;
  }
  function play(slot,move){
   if(!duel?.slots.includes(slot)||duel.moves.has(slot)||![0,1,2].includes(move))return false;
   duel.moves.set(slot,move);if(duel.moves.size===2)settleDuel();return true
  }
  function needsChoice(seat){
-  const p=at(seat);return (offer.transfer&&p.cash>=offer.transfer.cost)||(offer.buy&&p.cash>=price)||(offer.shop&&(branching||p.items.length<3)&&(branching?offer.stock?.items.some(id=>p.cash>=deck[id].price):p.cash>=10));
+  const p=at(seat);return offer.checkpoint||(offer.transfer&&p.cash>=offer.transfer.cost)||(offer.buy&&p.cash>=price)||(offer.shop&&(branching||p.items.length<3)&&(branching?offer.stock?.items.some(id=>p.cash>=deck[id].price):p.cash>=10));
  }
  function purchase(seat,r){
   const p=at(seat);
@@ -288,7 +294,7 @@ function createRace(seats,max,random,price=max===5?60:max===10?65:80,{branching=
   const rows=[...people].sort(compare);
   return rows.map(p=>({...p,rank:rows.findIndex(q=>!compare(p,q))+1,titles:Object.entries({damage:'Fırtına',knockouts:'Liman Kaptanı',wins:'Mini Oyun Ustası',dice:'Şans Tanrısı',hits:'Kaos Ustası',cash:'Zengin Baron',rise:'Geri Dönüş Kralı',steps:'Gezgin',chests:'Hazine Avcısı',uses:'Strateji Ustası'}).filter(([key])=>p[key]&&p[key]===Math.max(...people.map(q=>q[key]))).map(([,v])=>v)}))
  }
- return {play,settleDuel,dueling:()=>!!duel,needsChoice,settle,reward,roll,use,arrive,purchase,standings,reset(){settleDuel();collision=itemCue=itemTarget=null;arrival=null;used=fast=false;boost=offer=null},
+ return {resume(){offer=arrival=null},play,settleDuel,dueling:()=>!!duel,needsChoice,settle,reward,roll,use,arrive,purchase,standings,reset(){settleDuel();collision=itemCue=itemTarget=null;arrival=null;used=fast=false;boost=offer=null},
  snapshot:()=>structuredClone({race:true,branching,...(branching?{junctions,contracts,hazards,links:links()}:{}),itemCue,itemTarget,...(collision!=null?{collision}:{}),arrival,duel:duel?{slots:duel.slots,ready:[...duel.moves.keys()]}:null,rewards:people.map((_,i)=>reward(i)),players:branching?people.map((p,i)=>({...p,targets:Object.fromEntries(Object.keys(vitality.ranges).map(id=>[id,vitality.targets(seats,people,seats[i],id).map(q=>q.slot)]))})):people,crowns,price,chaos:chaos(),traps,used,fast,offer,event,serial,boost,catalog:deck,tiles,forks:branching?forks:forks.filter(n=>!skyways.has(n)),properties:[]})};
 }
 module.exports={createRace,compare,forks,jump,raceReward};

@@ -9,14 +9,14 @@ export function drawCrownTile(ctx,id){
  const kind=crownTileTypes[id-1];if(!kind)throw RangeError('Unknown Crown stop');
  const [base,light]=tileArt[kind];ctx.save();
  ctx.scale(2,2);ctx.clearRect(0,0,128,128);
- // Metallic inset seal, high contrast glyph and separate stop number.
+ // Soft inset behind the glyph, without a circular selection rim.
  const circle=(x,y,r)=>{ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);};
  const path=(points,close=false)=>{ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));if(close)ctx.closePath();};
  const line=(points)=>{path(points);ctx.stroke();};
  const round=(x,y,w,h,r)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);};
- circle(64,50,43);ctx.fillStyle='#1b1725';ctx.fill();
- circle(64,48,41);const metal=ctx.createLinearGradient(25,10,95,87);metal.addColorStop(0,'#fff2c6');metal.addColorStop(.45,'#bc8e4b');metal.addColorStop(1,'#f9dc97');ctx.fillStyle=metal;ctx.fill();
- circle(64,48,36);const surface=ctx.createRadialGradient(47,28,2,64,52,43);surface.addColorStop(0,base);surface.addColorStop(1,'#171629');ctx.fillStyle=surface;ctx.fill();
+ const surface=ctx.createRadialGradient(64,47,3,64,47,54);
+ surface.addColorStop(0,base);surface.addColorStop(.6,'#231934df');surface.addColorStop(1,'#23193400');
+ ctx.fillStyle=surface;ctx.fillRect(0,0,128,104);
  ctx.strokeStyle=light;ctx.fillStyle=light;ctx.lineWidth=4.5;ctx.lineCap='round';ctx.lineJoin='round';
  if(kind==='safe'){path([[64,25],[70,41],[88,48],[70,55],[64,71],[58,55],[40,48],[58,41]],true);ctx.fill();}
  else if(kind==='gain'||kind==='loss'){

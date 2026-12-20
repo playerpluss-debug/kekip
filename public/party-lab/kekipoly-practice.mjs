@@ -34,10 +34,11 @@ function opponent(kind,game){
   if(!['glass','ice','balance'].includes(kind))return;
   const p=s.players.find(p=>p.slot===1),q=s.players.find(p=>p.slot===0);
   if(kind==='glass'){
-   if(!p.grounded||p.status!=='racing')return;
+   if(p.status!=='racing')return;
    const lanes=s.tiles.filter(b=>b.row===p.row+1&&b.state!=='broken');
    const lane=lanes.find(b=>b.state==='safe')??lanes[Math.floor(Math.random()*lanes.length)];
-   game.input(1,{id,seq:++seq,x:0,z:0,run:false,jump:true,lane:lane?.col??1});next=t+1350;
+   const dx=((lane?.col??1)-1)*2.2-p.x,dz=-(p.row+2)*2.65-p.z,d=Math.max(.1,Math.hypot(dx,dz));
+   game.input(1,{id,seq:++seq,x:dx/d,z:dz/d,run:d>2.9,jump:p.grounded});next=t+110;
   }else if(s.phase==='play'&&p.status==='active'){
    const attack=Math.hypot(p.x,p.z)<s.radius*.56&&Math.sin(t*.0016)>-.45;
    const x=(attack?q.x:0)-p.x,z=(attack?q.z:0)-p.z,d=Math.max(1,Math.hypot(x,z));
@@ -103,8 +104,8 @@ export async function train(kind,view,host){
    done(game.choose(0,kind==='luck'?{id,turn:n,button:args[0]}:kind==='length'?{id,choice:n}:{id,question:n,choice:args[0]}));
   },
   input:field?data=>game.input(0,data):(id,seq,x,z,run,jump,...args)=>{
-   const push=kind==='ice'?args.shift():undefined,[done,lane]=args;
-   done(game.input(0,{id,seq,x,z,run,jump,...(push===undefined?{}:{push}),...(lane==null?{}:{lane})}));
+   const push=kind==='ice'?args.shift():undefined,[done]=args;
+   done(game.input(0,{id,seq,x,z,run,jump,...(push===undefined?{}:{push})}));
   }
  });
  budget=frameBudget(renderer.getContext());

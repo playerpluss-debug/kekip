@@ -31,12 +31,12 @@ function castAt(g,s,slot,f,seq=1){
 }
 // Fixed seed and public positions only. Advance through the entire cast, including the fuse.
 for(const [type,elapsed,slot,value,effect] of [
- [0,0,0,10,'bank'],[1,150,1,20,'bank'],[2,0,0,35,'bank'],[3,30000,0,50,'rare'],
- [4,81500,0,80,'surge'],[5,60450,0,0,'junk'],[6,30000,0,0,'blast'],[7,60000,0,0,'junk']
+ [0,0,0,10,'bank'],[1,150,1,20,'bank'],[2,0,0,35,'bank'],[3,17500,1,50,'rare'],
+ [4,45300,0,80,'surge'],[5,35450,0,0,'junk'],[6,17550,0,0,'blast'],[7,35000,0,0,'junk']
 ])test('automatic hook and payout for type '+type,()=>{
  const {g,advance}=setup('fishing');
  let s=advance(3000+elapsed);
- assert.equal(s.endsAt-s.startsAt,90000);
+ assert.equal(s.endsAt-s.startsAt,55000);
  castAt(g,s,slot,s.fish.find(f=>f?.type===type));
  const events=new Set();let attached=false,drag=0;
  for(let i=0;i<53;i++){
@@ -88,7 +88,7 @@ test('invalid angles, obsolete actions and forged ownership are rejected; unplug
  g.setOnline(0,true);assert.equal(advance(500).players[0].score,0)
 });
 test('unopposed giant drag can cause a fall and a protected return',()=>{
- const {g,advance}=setup('fishing');let s=advance(84500);
+ const {g,advance}=setup('fishing');let s=advance(48300);
  castAt(g,s,0,s.fish.find(f=>f?.type===4));
  s=advance(1200);assert.ok(s.players[0].out);
  s=advance(1000);assert.ok(!s.players[0].out&&s.players[0].guard>s.serverTime)
@@ -96,8 +96,8 @@ test('unopposed giant drag can cause a fall and a protected return',()=>{
 test('jump telegraph, damage, collapse, capture and guarded respawn',()=>{
  const {advance,send}=setup('monster');advance(3000);
  send(0,8,1,0);let s=advance(50);assert.equal(s.attack.k,3);
- assert.ok(s.hp.every(h=>h===2));s=advance(1000);assert.ok(s.hp.includes(0));
- advance(600);send(0,1,1,0);s=advance(450);assert.ok(s.players[1].out);assert.ok(s.players[0].score>0);
+ assert.ok(s.hp.every(h=>h===2));s=advance(1100);assert.ok(s.hp.includes(0));
+ advance(600);send(0,1,1,0);s=advance(550);assert.ok(s.players[1].out);assert.ok(s.players[0].score>0);
  s=advance(1700);assert.equal(s.players[1].out,0);assert.ok(s.players[1].guard>s.serverTime)
 });
 test('stomp and roar have distinct windups and cannot be chained during cooldown',()=>{
@@ -139,4 +139,13 @@ test('practice opponent completes both objectives with only public information',
   const p=game.result().find(v=>v.slot===1);
   assert.ok(p.score>0);assert.ok(kind==='monster'?p.crystals>0:p.count>0)
  }
+});
+test('a last-step guard parries the giant without awarding capture points',()=>{
+ const {advance,send}=setup('monster');advance(4600);send(0,0,1,0);advance(200);
+ send(0,8,1,0);const a=advance(50).attack;
+ advance(a.end-a.begin-30);assert.ok(send(1,4).ok);
+ const r=advance(50);
+ assert.ok(r.events.some(e=>e.type==='block'&&e.slot===1));
+ assert.equal(r.players[1].out,0);assert.equal(r.players[0].count,0);
+ assert.ok(r.players[0].stun>r.serverTime)
 });

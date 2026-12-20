@@ -14,26 +14,22 @@ test('glass tap never accepts a position, skipped row or invalid lane',()=>{
  for(const extra of [{lane:3},{lane:-1},{lane:.5},{lane:0,row:2},{lane:0,jump:false},{lane:0,target:1},{lane:NaN}])assert.equal(send(extra).ok,false);
  assert.equal(game.snapshot().tiles.length,24);
  assert.equal(TILES.length,24);
- assert.ok(send({lane:1}).ok);
- assert.equal(wait(1050).status,'falling');
- assert.equal(game.snapshot().tiles[1].state,'broken');
-});
-test('one tap per row completes all eight rows and the finish',()=>{
- const {send,wait}=race();
- for(let row=0;row<=8;row++){assert.ok(send({lane:0}).ok);const p=wait(1025);assert.equal(p.row,row);assert.equal(p.status,row===8?'finished':'racing')}
+ for(const lane of [0,1,2])assert.equal(send({lane}).ok,false);
+ assert.ok(send().ok);const p=wait(1300);assert.equal(p.row,-1);assert.ok(p.grounded);
+ assert.ok(game.snapshot().tiles.every(t=>t.state==='unknown'));
 });
 test('late air input buffers once, early presses expire, disconnect clears intent',()=>{
- for(const [ms,disconnect,expected] of [[875,false,1],[250,false,0],[875,true,0]]){
-  const {game,send,wait}=race();send({lane:0});wait(ms);send({lane:0});if(disconnect)game.clearInput(0);
-  const p=wait(3100);assert.equal(p.row,expected);assert.equal(p.grounded,true);
+ for(const [ms,disconnect,expected] of [[1100,false,false],[250,false,true],[1100,true,true]]){
+  const {game,send,wait}=race();send();wait(ms);send();if(disconnect)game.clearInput(0);
+  const p=wait(1450-ms);assert.equal(p.grounded,expected);assert.equal(p.row,-1);
  }
 });
 test('edge grace permits a late jump but walking cannot cross a gap',()=>{
  for(const rescue of [true,false]){
   const {send,wait}=race();send({jump:false,z:-1});wait(350);send({jump:false,z:-1});
-  const edge=wait(150);assert.equal(edge.grounded,false);assert.equal(edge.status,'racing');
-  if(rescue)send({lane:0});
-  assert.equal(wait(1100).status,rescue?'racing':'falling');
+  const edge=wait(300);assert.equal(edge.grounded,false);assert.equal(edge.status,'racing');
+  if(rescue)send({z:-1});
+  const p=wait(350);assert.equal(p.status,rescue?'racing':'falling');if(rescue)assert.ok(p.y>0);
  }
 });
 test('new paths match the server graph from all 44 possible origins',async()=>{

@@ -33,7 +33,7 @@ iconShapes.push(
 );
 const artColors={violet:['#efccff','#a06aed','#59317e'],gold:['#fff2b1','#ecb454','#a66224'],amber:['#dca058','#ac6828','#603719'],cream:['#fffdf4','#ffe1a0','#c69955'],blue:['#e6fcff','#79d4f1','#346eae'],cyan:['#e1ffff','#59b8dc','#347aab']};
 let artSerial=0;
-function decorateItem(button,item){
+export function decorateItem(button,item){
  const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg'),id='kp-art-'+(++artSerial),defs=document.createElementNS(ns,'defs');
  svg.setAttribute('viewBox','-2 -2 36 38');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','item-art kp-relief-art');
  for(const [name,colors] of Object.entries(artColors)){const gradient=document.createElementNS(ns,'linearGradient');gradient.setAttribute('id',id+'-'+name);gradient.setAttribute('x1','0');gradient.setAttribute('y1','0');gradient.setAttribute('x2','.8');gradient.setAttribute('y2','1');for(let i=0;i<3;i++){const stop=document.createElementNS(ns,'stop');stop.setAttribute('offset',['0%','52%','100%'][i]);stop.setAttribute('stop-color',colors[i]);gradient.append(stop);}defs.append(gradient);}

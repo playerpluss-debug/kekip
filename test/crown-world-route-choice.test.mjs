@@ -14,7 +14,7 @@ test('world choice is only visible to the connected active player during the ser
 });
 
 test('live decision profile gives a 60-second junction and validates lane ownership and deadline',()=>{
- let time=0;const m=turns.createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,crownRace:true,branching:true,maxRounds:5,relaxedDecisions:true,random:()=>3,economyRandom:lo=>lo,now:()=>time});
+ let time=0;const m=turns.createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,crownRace:true,branching:true,maxRounds:15,relaxedDecisions:true,random:()=>3,economyRandom:lo=>lo,now:()=>time});
  m.beginClock();assert.equal(m.snapshot().offlineDeadline,60000);
  const req={matchId:m.snapshot().id,turn:1};assert.ok(m.roll('a',req).ok);
  const f=m.snapshot().motion.fork;assert.equal(f.until-f.at,60000);

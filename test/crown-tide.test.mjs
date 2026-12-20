@@ -37,7 +37,7 @@ test('trap loss uses only the trap receipt, even on a separate loss tile',()=>{
  p.node=5;race.roll(p,()=>1);const old=race.snapshot().players[0];
  p.node=6;race.arrive(p,[6]);const {arrival,players}=race.snapshot();
  const hit=landingHit(old,players[0],arrival);
- assert.equal(hit.loss,14);assert.equal(hit.cashLoss,23);assert.equal(hit.damage,20);
+ assert.equal(hit.loss,5);assert.equal(hit.cashLoss,8);assert.equal(hit.damage,20);
  assert.deepEqual(contactEvents(null,0,{slot:0,...hit},100).map(e=>e.kind),['trap','hazard']);
 });
 test('all 44 exits agree with the server and the crown at portal exit is reachable',()=>{
@@ -53,7 +53,7 @@ test('all 44 exits agree with the server and the crown at portal exit is reachab
 test('only a complete contract promises KA and earlier crossings spend shields',()=>{
  const s={economy:fixture().race.snapshot(),round:1,you:0};
  assert.equal(routeForecast(s,{node:8},[9]).reward,0);
- assert.equal(routeForecast(s,{node:8},[9,10,11]).reward,6);
+ assert.equal(routeForecast(s,{node:8},[9,10,11]).reward,2);
  Object.assign(s.economy.players[0],{shield:true,hp:8});
  s.motion={from:6,path:[1,2,3,6]};
  const result=routeForecast(s,{node:1,index:1},[2,3,6]);
@@ -66,7 +66,7 @@ test('eleven crossing forecasts match authoritative damage and gate payouts',()=
   const prediction=routeForecast(s,{node,crossing},[crossing.to]);
   p.node=crossing.to;race.arrive(p,[p.node]);
   assert.equal(100-race.snapshot().players[0].hp,prediction.damage);
-  assert.equal(prediction.reward,[5,13].includes(node)?5:0);
+  assert.equal(prediction.reward,[5,13].includes(node)?2:0);
  }
 });
 test('spectator and combat target have separate occlusion rays, buildings behind remain opaque',()=>{

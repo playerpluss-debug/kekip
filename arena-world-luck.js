@@ -38,7 +38,7 @@ function createLuckGame({slots,now=Date.now,random=randomInt,id=randomUUID(),tur
  }
  function tick(){const t=now();if(phase==='results')return false;
   if(phase==='choose'){if(t>=deadline){simulate(deadline);settle(t,'timeout');return true;}return simulate(t);}
-  if(t<deadline)return false;if(alive().length===1){finish();return true;}if(last.kind==='red')reset();advance(t);return true;}
+  if(t<deadline)return false;if(alive().length===1){finish();return true;}if(last.kind==='red'||used.size===BUTTONS.length-1)reset();advance(t);return true;}
  function validRequest(slot,r,fields){return phase==='choose'&&slot===active()&&r&&typeof r==='object'&&!Array.isArray(r)&&Object.keys(r).length===fields&&r.id===id&&r.turn===turn&&now()<deadline;}
  function move(slot,r){if(!validRequest(slot,r,4)||!Number.isFinite(r.x)||!Number.isFinite(r.z)||Math.abs(r.x)>1||Math.abs(r.z)>1)return {ok:false,error:'INVALID_MOVE'};
   const t=now();simulate(t);const len=Math.max(1,Math.hypot(r.x,r.z));input={x:r.x/len,z:r.z/len,until:t+INPUT_TTL};return {ok:true};}

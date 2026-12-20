@@ -4,9 +4,7 @@ export function cameraFollowContext(s){
  if(!board(s))return null;
  return [s.id??s.matchId,s.turn,s.activeSlot,s.phase].join(':');
 }
-// Looking at the map during someone else's turn is deliberate. Keep that
-// view through rival rolls, landings and subsequent rival turns. Return to
-// automatic follow on the local player's next turn, reconnect or hall exit.
+// Manual inspection expires at the next authoritative phase change.
 export function nextFollowMode(previous,next,mode,wasConnected=true,{dragging=false}={}){
  if(!next?.economy?.branching)return mode;
  const key=cameraFollowContext(next);
@@ -14,12 +12,12 @@ export function nextFollowMode(previous,next,mode,wasConnected=true,{dragging=fa
  const prior=cameraFollowContext(previous);
  if(!wasConnected||!prior)return 'active';
  if(dragging||key===prior)return mode;
- if(mode!=='active'&&next.activeSlot!==next.you)return mode;
+
  return 'active';
 }
 export function liveFollowMode(s,mode,{route=false,manualAge=Infinity,dragging=false}={}){
  if(!board(s)||route||dragging||mode==='active')return mode;
- if(s.phase==='moving'&&s.activeSlot===s.you&&manualAge>=1250)return 'active';
+ if(manualAge>=(s.phase==='moving'?1250:4500))return 'active';
  return mode;
 }
 // Permit a short camera handoff at idle/roll/arrival; never sacrifice

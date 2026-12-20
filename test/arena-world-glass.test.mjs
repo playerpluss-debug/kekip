@@ -36,26 +36,11 @@ test('opposite-column jumps are reachable even without sprint and with visible e
 });
 test('wide unsupported gaps and broken panels do not become walkable with edge tolerance',()=>{const h=setup();h.walk(0,0,-.7);h.jump(0,0,-1.32,false);assert.equal(h.read(0).status,'falling');assert.equal(h.read(0).bestRow,-1);assert.ok(h.g.snapshot().tiles.every(p=>p.state==='unknown'));});
 
-test('eight concurrent lane taps share the chosen panel, including opposite corners and finish',()=>{
- let t=0,next=0;
- const lanes=[0,2,0,2,0,2,0,2],slots=[0,1,2,3,4,5,6,7];
- const game=createGlassGame({slots,id:'taps',now:()=>t,random:()=>lanes[next++]});
- for(const [seq,lane] of [...lanes,1].entries()){
-  for(const slot of slots)assert.ok(game.input(slot,{id:'taps',seq,lane,jump:true,run:false,x:0,z:0}).ok);
-  t+=1000;game.tick();
-  const all=game.snapshot().players;
-  for(const p of all){
-   assert.equal(p.row,seq,JSON.stringify(p));assert.equal(p.falls,0);
-   for(const q of all)if(p.slot!==q.slot&&p.status!=='finished')assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>=2*RADIUS-1e-5);
-  }
+test('all eight seats reject automated lane jumps without consuming the input sequence',()=>{
+ const slots=[0,1,2,3,4,5,6,7],game=createGlassGame({slots,id:'g'});
+ for(const slot of slots){
+  const data={id:'g',seq:1,x:0,z:-1,run:false,jump:true};
+  for(const lane of [0,1,2])assert.equal(game.input(slot,{...data,lane}).ok,false);
+  assert.ok(game.input(slot,data).ok);
  }
-});
-test('tap assist never substitutes an adjacent safe lane for a wrong selection',()=>{
- let t=0;
- const game=createGlassGame({slots:[0,1],id:'wrong',now:()=>t,random:()=>2});
- game.input(0,{id:'wrong',seq:1,lane:1,jump:true,run:false,x:0,z:0});
- t=1000;game.tick();
- const s=game.snapshot();
- assert.equal(s.players[0].status,'falling');
- assert.deepEqual(s.tiles.slice(0,3).map(q=>q.state),['unknown','broken','unknown']);
 });

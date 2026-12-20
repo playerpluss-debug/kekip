@@ -1,3 +1,4 @@
+import {CARD_MS} from './crown-stunts.mjs';
 import {createContactFx,contactTime,hitKind,landingLabel} from './crown-contact-fx.mjs?v=impact2';
 // Fixed upper bounds: two traps and one guard per seat, one shared material per effect.
 export function combat(T,root,geos,nodes,still,atelier){
@@ -47,7 +48,7 @@ export function combat(T,root,geos,nodes,still,atelier){
   }
   tag.visible=true;
  }
- const targets=Array.from({length:8},()=>create(geos.ring,gold));
+ const targets=Array.from({length:8},()=>create(geos.gem,gold));
  let hud;
  function bar(slot){
   if(health.has(slot))return health.get(slot);
@@ -87,7 +88,7 @@ export function combat(T,root,geos,nodes,still,atelier){
   // Zoom depends on eye-to-subject distance, not the district's distance
   // from the world origin. Keep the tactical pins out of close action shots.
   const subject=network?.getPawn(state.activeSlot)?.position;
-  const attacking=state.cardCue&&t-state.cardCue.start<1604;
+  const attacking=state.cardCue&&t-state.cardCue.start<CARD_MS*.62+860;
   const distance=attacking?0:
    subject&&camera?.position?.distanceTo?camera.position.distanceTo(subject):camera?.position?.length?.()??0;
   if(visible&&camera&&!attacking&&!state.motion?.fork){
@@ -126,7 +127,7 @@ export function combat(T,root,geos,nodes,still,atelier){
    gem.position.set(n.x+.77,n.y+.48+.07*Math.sin(a),n.z);gem.rotation.y=a;
    gem.geometry=atelier.model(trap.kind===11?11:8);gem.material=atelier.paint;
    gem.position.y=n.y+.28;gem.scale.setScalar(.61);
-   if(!still&&state.cardCue?.id===trap.kind&&trap.slot===state.cardCue.slot&&e.traps.at(-1)===trap&&t-state.cardCue.start<744)ring.visible=gem.visible=false;
+   if(!still&&state.cardCue?.id===trap.kind&&trap.slot===state.cardCue.slot&&e.traps.at(-1)===trap&&t-state.cardCue.start<(CARD_MS*.62))ring.visible=gem.visible=false;
   });
   hud??=globalThis.document?.querySelector('.kp-live-hud');
   const id=hud?.dataset?.aim,owner=e?.players?.find(q=>q.slot===state.you);
@@ -140,8 +141,8 @@ export function combat(T,root,geos,nodes,still,atelier){
    const pawn=network?.getPawn(p.slot),shell=guards[p.slot],show=visible&&pawn;
    const hit=cue?.impacts?.[p.slot],mark=targets[p.slot];
    if(show&&aim&&aim.includes(p.slot)){
-    mark.visible=true;mark.position.copy(pawn.position);mark.position.y+=.12;
-    mark.rotation.x=Math.PI/2;mark.scale.setScalar(.78+.065*Math.sin(a*2));
+    mark.visible=true;mark.position.copy(pawn.position);mark.position.y+=2.95;
+    mark.rotation.x=Math.PI/2;mark.scale.setScalar(.31+.045*Math.sin(a*2));
    }
    const contact=cue?contactTime(cue.id,cue.id===16&&p.slot!==cue.slot&&p.slot!==cue.target):Infinity;
    const elapsed=cue?t-cue.start:-1,local=(elapsed-contact)/860;

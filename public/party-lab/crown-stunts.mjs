@@ -86,9 +86,10 @@ Object.assign(tracks,{
 
 });
 const casts=['dice','boost','frost','swap','guard','steal','charm','dice','plant','open','throw','plant','drink','punch','punch','rewind',null,'cloak'];
+export const CARD_MS=2200;
 export const CARD_CONTACT=.62;
 export function cardLocalProgress(id,age,secondary=false){
- const u=age/1200;
+ const u=age/CARD_MS;
  return id===16&&secondary?(u-.38)/.62:u;
 }
 // Keep teleport and knockback visual-only. A jump to a distant stop must

@@ -4,8 +4,8 @@ const assert=require('node:assert/strict');
 const {raceReward,createRace}=require('../arena-world-crown.js');
 const {shortCrownOptions,chooseCrown,distances}=require('../crown-routes.cjs');
 
-test('existing KA reward curve and final chaos multiplier are preserved for 2–8 seats',()=>{
- const expected=[[40,25],[40,25,15],[40,25,15,10],[40,25,15,10,3],[40,30,20,15,5,3],[40,30,25,15,10,5,3],[40,30,25,20,15,10,5,3]];
+test('rebalanced KA reward curve and final chaos multiplier are preserved for 2–8 seats',()=>{
+ const expected=[[12,7],[12,7,4],[12,7,4,3],[12,7,4,3,1],[12,9,5,4,2,1],[12,9,7,4,3,2,1],[12,9,7,5,4,3,2,1]];
  for(let n=2;n<=8;n++){
   assert.deepEqual(Array.from({length:n},(_,i)=>raceReward(i,n)),expected[n-2]);
   assert.deepEqual(Array.from({length:n},(_,i)=>raceReward(i,n,true)),expected[n-2].map(v=>Math.round(v*1.5)));
@@ -43,7 +43,7 @@ test('blocked offensive card counts as a consumed item without granting a hit or
  assert.ok(race.use(seats[1],{action:'use',item:9}));race.reset();
  assert.ok(race.use(seats[1],{action:'use',item:5,toSlot:0}));
  const [a,b]=race.snapshot().players;
- assert.equal(a.cash,60);assert.equal(b.cash,60);
+ assert.equal(a.cash,20);assert.equal(b.cash,20);
  assert.equal(a.shield,false);assert.equal(b.hits,0);assert.equal(b.uses,2);
  assert.deepEqual(b.items,[]);
 });

@@ -2,7 +2,7 @@ import {fieldArt,api} from './kekipoly-field-art.mjs';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {score} from './kekipoly-score.mjs?v=field1';
 const {piers,create}=api;
-const sounds={cast:'glass:fall',bite:'luck:safe',bank:'glass:finish',miss:'ice:crack',junk:'glass:land',tug:'ice:push',surge:'balance:wave',alarm:'balance:final',splash:'glass:fall',flap:'glass:land',rare:'glass:respawn',rotate:'balance:final',hit:'ice:hit',wave:'balance:wave',roar:'ice:kill',blast:'ice:kill',crash:'balance:wave',dust:'glass:break',caught:'ice:hit',gem:'luck:safe',shock:'glass:respawn',return:'glass:respawn',wind:'ice:push'};
+const sounds={block:'board:item4',cast:'glass:fall',bite:'luck:safe',bank:'glass:finish',miss:'ice:crack',junk:'glass:land',tug:'ice:push',surge:'balance:wave',alarm:'balance:final',splash:'glass:fall',flap:'glass:land',rare:'glass:respawn',rotate:'balance:final',hit:'ice:hit',wave:'balance:wave',roar:'ice:kill',blast:'ice:kill',crash:'balance:wave',dust:'glass:break',caught:'ice:hit',gem:'luck:safe',shock:'glass:respawn',return:'glass:respawn',wind:'ice:push'};
 const near=(p,arr)=>arr.filter(Boolean).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z))[0];
 export function training(kind,options={}){
  const game=create(kind,{...options,slots:[0,1]});let seq=0,last=-1,next=850,aim=Math.PI;const random=options.random??Math.random,prior=new Map();
@@ -128,14 +128,17 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
    seen=e.i;art.burst(e);
    if(lake&&e.slot===s.you&&['bank','miss','junk','splash','tug'].includes(e.type)){
     const note=document.createElement('b');note.className='kf-note';
-    note.textContent=e.value?'+'+e.value:({miss:'Iska',junk:'Çöp!',splash:'Suya düştün',tug:'Yakaladın!'})[e.type];
+    note.textContent=e.value?'+'+e.value:({miss:'Iska',junk:'Çöp!',splash:'Suya düştün',tug:'Çekildin!'})[e.type];
     host.append(note);note.onanimationend=()=>note.remove()
    }
    if(e.type==='bite')sound('ice:push',.45,1.55);
    const volume=Math.min(1,6/(1+Math.hypot(e.x-me.x,e.z-me.z)));
    sound(sounds[e.type],volume,e.type==='roar'?.51:1);
    if(e.type==='roar')sound('ice:crack',volume,.55);
-   if(e.type==='cast'||['bite','splash','blast'].includes(e.type))mixer()?.play('amb:region:0',{owner:kind,volume:volume*.58,limit:.72,rate:1.6});
+   if(e.type==='block'){
+    sound('ice:crack',volume*.6,1.4);
+    if(!reduced)shake=.105*volume;
+   }
    if(!reduced&&['wave','crash','blast','surge'].includes(e.type))shake=volume*.21
   }
   const name=p=>s.players.find(v=>v.slot===p.slot)?.name?.slice(0,10)||'#'+(p.slot+1);
@@ -169,7 +172,10 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   const root=group(),mark=part(root,'hoop',p.slot===state.you?0xffed68:0xd1f8ff,0,.08,0,1.3,1.3,1.3,Math.PI/2);
   art.shadow(root,0,0,1.46,1,.04);
   const shield=part(root,'hoop',0x67ffff,0,1,0,2.4,2.4,2.4,Math.PI/2);
-  const a={root,mark,shield};root.position.set(p.x,0,p.z);
+  mark.visible=false;
+  const dome=part(root,'orb',0x66eeff,0,1,0,2.18,2.55,2.18);
+  dome.material=dome.material.clone();dome.material.transparent=true;dome.material.depthWrite=false;
+  const a={root,mark,shield,dome};root.position.set(p.x,0,p.z);
   if(lake){
    a.rod=part(scene,'drum',0x713527,0,0,0,.075,1,.075);
    a.line=[0,1].map(()=>part(scene,'drum',0xfff9da,0,0,0,.038,1,.038));
@@ -189,7 +195,13 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   at.lerp(target,at.distanceTo(target)>4?1:1-Math.exp(-dt*19));
   const falling=lake&&p.out&&!reduced?Math.max(0,1-(p.out-time)/850):1;
   a.root.visible=!big&&(!p.out||(lake?falling<.36:p.stun>time));a.shield.visible=p.guard>time;
-  a.mark.scale.setScalar(p.slot===state.you?1.84:1.14);
+  const block=r.events.findLast(e=>e.type==='block'&&e.slot===p.slot);
+  const flash=block?Math.max(0,1-(time-block.t)/530):0;
+  a.dome.visible=a.shield.visible=p.guard>time||flash>0;
+  a.dome.material.opacity=.18+(reduced?0:.04*Math.sin(time*.009))+.43*flash;
+  a.dome.material.color.set(flash>.42?0xffe5a1:0x66eeff);
+  a.shield.rotation.set(1.18,reduced?0:time*.004,.26);
+  a.shield.scale.setScalar(2.25+.53*flash);
   if(!pawn)return;
   if(!borrow.has(p.slot)){borrow.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone(),visible:pawn.visible});scene.add(pawn)}
   if(actor)fit.fit(p.slot,pawn,actor);
@@ -199,15 +211,16 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   const action=r.events.findLast(e=>lake?e.slot===p.slot&&['bank','cast','splash'].includes(e.type):['shock','gem'].includes(e.type)&&Math.hypot(e.x-p.x,e.z-p.z)<1.25);
   const force=action?Math.max(0,1-(time-action.t)/600):0;
   const heading=lake&&p.slot===state.you&&p.mode==='walk'?aim:p.heading;
-  pawn.rotation.set(stun&&!reduced?-.82:lake&&!reduced&&p.mode==='reel'?-.18:0,actor?0:heading,lake&&p.out&&!reduced?falling*3:0);
+  pawn.rotation.set(stun&&!reduced?-.82:lake&&!reduced&&['reel','tug'].includes(p.mode)?-.21-.1*Math.sin(time*.022):0,actor?0:heading,lake&&p.out&&!reduced?falling*3:0);
   if(win&&!reduced)pawn.position.y+=.4*Math.abs(Math.sin(time*.006));
   actor?.update({dt,heading,mode:p.speed>4.8?'run':p.speed?'walk':'idle',speed:p.speed,
    air:p.y>0?{kind:'jump',progress:Math.min(1,(time-p.jump)/800)}:null,
-   choreography:{action:stun?'shock':win||action?.type==='bank'?'salute':r.ranking?'sad':'push',force:reduced?0:stun||r.ranking?.9:p.mode==='reel'?.55:p.mode==='cast'?.83:force}});
+   choreography:{action:stun?'shock':win||action?.type==='bank'?'salute':r.ranking?'sad':'push',force:reduced?0:stun||r.ranking?.9:['reel','tug'].includes(p.mode)?.68:p.mode==='cast'?.83:force}});
   if(!lake)return;
   const casting=p.mode!=='walk'&&!p.out,local=p.slot===state.you;
   const dx=Math.sin(heading),dz=Math.cos(heading);
-  const swing=casting&&!reduced?Math.max(0,1-(time-p.since)/240):0;
+  const hauling=['reel','tug'].includes(p.mode);
+  const swing=casting&&!reduced?(hauling?.45+.34*Math.sin((time-p.since)*.021):1.45*Math.max(0,1-(time-p.since)/320)**2):0;
   const hand=new T.Vector3(at.x+dx*.43-dz*.27,1.16,at.z+dz*.43+dx*.27);
   const tip=hand.clone().add(new T.Vector3(dx*(1.6-swing),.76+swing,dz*(1.6-swing)));
   a.rod.visible=!p.out;connect(a.rod,hand,tip);
@@ -244,7 +257,7 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   renderer.render(scene,camera);return true
  }
  function dispose(){
-  abort.abort();fit.clear();mixer()?.stop(kind);trainingAudio?.dispose();
+  abort.abort();for(const a of poses.values())a.dome.material.dispose();fit.clear();mixer()?.stop(kind);trainingAudio?.dispose();
   for(const {pawn,parent,pos,rot,visible} of borrow.values()){
    pawn.removeFromParent();parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible
   }

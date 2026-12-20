@@ -44,13 +44,13 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
   for(const q of sources){angularX+=q.x*scale;angularZ+=q.z*scale;}
   for(const p of list){
    if(!p.grounded||p.waveAt===t||t-(p.staggerAt??-Infinity)<650)continue;
-   let source=null,d=2.35;
+   let source=null,d=3.15;
    for(const q of sources){
     const r=Math.hypot(p.x-q.x,p.z-q.z);
     if(r<d&&r>.001){d=r;source=q}
    }
    if(!source)continue;
-   const force=Math.min(3.8,(2.35-d)*2.4);
+   const force=Math.min(9,3+(3.15-d)*3.2);
    p.vx+=force*(p.x-source.x)/d;p.vz+=force*(p.z-source.z)/d;
    const cap=Math.max(1,Math.hypot(p.vx,p.vz)/8);
    p.vx/=cap;p.vz/=cap;p.staggerAt=t;
@@ -63,7 +63,7 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
    const v=t<=p.input.until?p.input:{x:0,z:0,run:false};if(v.x||v.z)p.heading=Math.atan2(v.x,v.z);
    if(p.jumpQueued&&p.grounded){p.vy=JUMP;p.grounded=false;}p.jumpQueued=false;
    const speed=v.run?RUN:WALK,traction=p.grounded?Math.max(.40,1-Math.hypot(downhillX,downhillZ)*.85):.25;
-   const response=p.grounded?7*traction:2.6;
+   const response=t-(p.staggerAt??-Infinity)<310?1.15:p.grounded?7*traction:2.6;
    p.vx+=(v.x*speed-p.vx)*Math.min(1,dt*response);
    p.vz+=(v.z*speed-p.vz)*Math.min(1,dt*response);
    // Steep slopes overcome traction; airborne players still follow their momentum.

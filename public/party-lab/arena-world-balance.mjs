@@ -1,3 +1,4 @@
+import {arenaProps} from './crown-arena-props.mjs';
 import {hallAction} from './crown-hall-action.mjs?v=tide2';
 import {seatName} from './crown-names.mjs';
 import {landingTransition} from './crown-hall-transitions.mjs?v=1';
@@ -99,7 +100,8 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
   pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e,true)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true)};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
- function restore(){impactFx.reset();for(const wave of waves)wave.visible=false;audio.reset();reactions.clear();lastSlopeX=lastSlopeZ=NaN;for(const g of skids)g.visible=false;dangerRing.visible=false;fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();disk.quaternion.identity();lastFrame=0;}
+ const props=arenaProps(T,disk,false);
+ function restore(){props.clear();impactFx.reset();for(const wave of waves)wave.visible=false;audio.reset();reactions.clear();lastSlopeX=lastSlopeZ=NaN;for(const g of skids)g.visible=false;dangerRing.visible=false;fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();disk.quaternion.identity();lastFrame=0;}
  function update(s){state=s;received=performance.now();const r=s?.balance;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
@@ -143,11 +145,12 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
    ring.visible=!reduced&&state.connected&&age>=0&&age<420;
    if(ring.visible){
     if(ring.userData.at!==p.waveAt){ring.userData.at=p.waveAt;ring.position.set(x,.09,z)}
-    ring.scale.setScalar(.25+2.1*age/420);
+    ring.scale.setScalar(.25+2.9*age/420);
    }
    const bumpAt=!reduced&&p.staggerAt!=null&&p.staggerAt!==old.staggerAt&&now-p.staggerAt<420?t:!reduced&&p.grounded&&Math.abs((old.speed??p.speed)-p.speed)>1.2&&r.players.some(q=>q!==p&&Math.hypot(q.x-p.x,q.z-p.z)<1.34)?t:old.bumpAt;
    const bump=bumpAt?Math.sin(Math.PI*Math.min(1,(t-bumpAt)/380)):0;
    const landing=landingTransition(old,p,t);poses.set(p.slot,{x,y,z,fallAt,fallOrigin,bumpAt,staggerAt:p.staggerAt,speed:p.speed,grounded:p.grounded,status:p.status,landAt:landing.landAt});pawn.visible=fallY>-8;const moving=p.status==='active'&&p.grounded&&p.speed>.15,mode=moving?(p.speed>4.25?'run':'walk'):'idle';
+   props.pose(p,x,y,z,reduced?0:Math.max(0,1-age/400));
    impactFx.contact(p.slot,pawn,falling?Math.max(0,1-fallAge*2):bump);
    const sliding=p.status==='active'&&p.grounded?(p.slip??0):0;const slope=angle>1e-6?Math.atan2(r.downhillX,r.downhillZ):0,lean=sliding*.20+bump*.16;pawn.rotation.set(falling?(reduced?0:Math.min(.8,.20+fallAge*.65)):-Math.cos(slope)*lean,actor?0:p.heading,Math.sin(slope)*lean);const skid=skids[p.slot];skid.visible=state.connected&&!reduced&&sliding>.25;skid.position.set(x,0,z);skid.rotation.y=slope;skid.scale.set(1,1,.65+sliding*1.5);if(actor){const air=p.status==='eliminated'?{kind:'fall',progress:Math.min(1,-fallY/4)}:!p.grounded?{kind:'jump',progress:p.jumpProgress}:landing.air;actor.update({dt,mode:sliding>.4?'idle':mode,heading:p.heading,speed:moving?p.speed:0,air,choreography:{...(bump>0&&!reduced?{clip:'slip',progress:(t-bumpAt)/380}:{}),action:'shock',force:reduced?0:Math.min(1,bump+sliding*.35),brace:reduced?0:Math.min(1,sliding*1.5+bump)}});if(!air&&sliding>.2)reactions.apply(p.slot,actor,'safe',Math.min(.55,sliding*.65),p.heading);if(p.slot===state.you){host.dataset.pose=air?.kind??(sliding>.4?'slip':mode);host.dataset.fallSpace=falling?'world':'platform';}}
   }
@@ -159,5 +162,5 @@ export function createBalanceHall(T,{host,input,getPawn,getActor}){
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'balance'))(performance.now());return scene
- },dispose(){restore();impactFx.dispose();waveGeometry.dispose();waveMaterial.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();disk.remove(edgeMarks);edgeMarks.dispose();for(const b of mechanical){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ },dispose(){props.dispose();restore();impactFx.dispose();waveGeometry.dispose();waveMaterial.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();disk.remove(edgeMarks);edgeMarks.dispose();for(const b of mechanical){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

@@ -23,7 +23,7 @@ test('every skyway matches the rendered arc and consumes exactly one walking ste
 });
 test('multiple junctions are server timed, replay resistant and bounded after disconnect',async()=>{
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
- let now=0;const m=createBoardMatch({players:setup().seats,nodes,crownRace:true,branching:true,random:()=>6,now:()=>now});
+ let now=0;const m=createBoardMatch({players:setup().seats,nodes,crownRace:true,branching:true,economyRandom:lo=>lo,random:()=>6,now:()=>now});
  const req={turn:1,matchId:m.snapshot().id};m.roll('0',req);
  const pick=index=>m.propertyAction('0',{...req,action:'fork',fast:true,index}).ok;
  let f=m.snapshot().motion.fork;now=f.at+18000;assert.ok(pick(0));
@@ -37,7 +37,7 @@ test('attacks respect range, shield, health and one item per turn',()=>{
  buy(b,4);assert.ok(use(b,4));r.reset();buy(a,10);
  assert.equal(use(a,10,{toSlot:0}),false);assert.ok(use(a,10,{toSlot:1}));assert.equal(read().players[1].hp,100);assert.equal(read().players[1].shield,false);
  assert.equal(read().players[0].damage,0);
- assert.equal(use(a,9),false);r.reset();buy(a,10);assert.ok(use(a,10,{toSlot:1}));assert.equal(read().players[1].hp,68);
+ assert.equal(use(a,9),false);r.reset();r.settle(['0','1'],2);buy(a,10);assert.ok(use(a,10,{toSlot:1}));assert.equal(read().players[1].hp,68);
  assert.equal(read().players[0].damage,32);
  r.reset();buy(b,12);assert.ok(use(b,12));assert.equal(read().players[1].hp,100);
  const {seats:[x,y],buy:shop,use:cast}=setup();shop(x,14);y.node=25;assert.equal(cast(x,14),false);y.node=2;assert.ok(cast(x,14));
@@ -55,15 +55,15 @@ test('defeat keeps crowns and inventory, caps cash loss and prevents consecutive
   else buy(seats[i],10);
   assert.ok(use(seats[i],10,{toSlot:4}));r.reset();
  }
- const q=read().players[4];assert.equal(victim.node,1);assert.equal(q.hp,100);assert.equal(q.cash,41);assert.deepEqual(q.items,[9]);assert.ok(q.protected);
+ const q=read().players[4];assert.equal(victim.node,1);assert.equal(q.hp,100);assert.equal(q.cash,17);assert.deepEqual(q.items,[9]);assert.ok(q.protected);
  assert.equal(read().players[3].damage,4);assert.equal(read().players[3].knockouts,1);
  r.settle(seats.map(p=>p.id),0);assert.ok(read().players[4].protected);
  r.settle(seats.map(p=>p.id),0);assert.equal(read().players[4].protected,false);
 });
 test('full shop needs matching replacement and payment, winner reward respects capacity',()=>{
  const {seats:[a],r,read,buy}=setup();buy(a,8);buy(a,8);a.node=20;r.arrive(a,[20]);
- const req={action:'shop',item:4,replace:1};assert.equal(r.purchase(a,req),false);assert.ok(r.purchase(a,{...req,previous:8}));assert.equal(read().players[0].cash,16);
- r.settle(['0','1'],2);assert.deepEqual(read().players[0].items,[9,4,8]);assert.equal(read().players[0].bonus,'+3 KA');
+ const req={action:'shop',item:4,replace:1};assert.equal(r.purchase(a,req),false);assert.ok(r.purchase(a,{...req,previous:8}));assert.equal(read().players[0].cash,0);
+ r.settle(['0','1'],2);assert.deepEqual(read().players[0].items,[9,4,8]);assert.equal(read().players[0].bonus,'+1 KA');
 });
 test('central gates pay a single crossing bonus per round, even across different routes',()=>{
  const {seats:[a],r,read}=setup();

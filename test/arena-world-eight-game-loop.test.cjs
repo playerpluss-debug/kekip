@@ -133,6 +133,8 @@ test('production branching settlement matches the preview for seven real engines
     const before=match.snapshot(),client=clients[before.activeSlot],req={matchId:before.id,turn:before.turn};
     assert.equal(before.round,round);assert.ok((await client.request('board:roll',req)).ok);
     now=match.snapshot().motion.endsAt;await until(()=>match.snapshot().phase==='property-action','arrival');
+    const pause=match.snapshot().economy;
+    if(pause.offer.checkpoint)assert.ok((await client.request('board:property-action',{...req,action:'finish',checkpoint:pause.serial})).ok);
     const duel=match.snapshot().economy.duel;
     if(duel)for(const slot of duel.slots)assert.ok((await clients[slot].request('board:property-action',{...req,action:'duel',move:0})).ok);
     assert.ok((await client.request('board:property-action',{...req,action:'finish'})).ok);
