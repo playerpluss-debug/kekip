@@ -29,7 +29,7 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
  const economy=race||(economyEnabled?require('./arena-world-economy').createEconomy({players:seats.map(p=>p.id),nodes,random:economyRandom}):null);
  let phase='await-roll',round=1,index=0,turn=1,revision=0,motion=null,last=null,lastMiniGame=null,offlineDeadline=null;
  const fail=error=>({ok:false,error});
- const first=race?economyRandom(0,seats.length):0;
+ const first=race&&branching?economyRandom(0,seats.length):0;
  let order=seats.slice(first).concat(seats.slice(0,first)),walk=null;
  const current=()=>order[index];
  const slotFor=id=>seats.find(p=>p.id===id)?.slot??null;

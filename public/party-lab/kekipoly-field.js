@@ -6,11 +6,11 @@ const empty={x:0,z:0,keys:0},points=[10,20,35,50,80,0,0,0];
 const piers=[-9,-3,3,9],spawns=[[0,-11],[11,0],[0,11],[-11,0],[11,11],[-11,-11],[11,-11],[-11,11]];
 const towers=[-8,-3,3,8].flatMap(x=>[-8,-3,3,8].map(z=>({x,z})));
 const cars=[[-6,0],[6,0],[0,-6],[0,6],[-11,5],[11,-5]];
-const cooldown=[1500,5100,7300,6200,4200],wind=[330,760,520,950,1050],radius=[2.35,4.9,7,3.5,2.8];
+const cooldown=[1500,5100,7300,6200,4200],wind=[470,860,680,1080,1150],radius=[2.35,4.9,7,3.5,2.8];
 function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.random}){
  if(!Array.isArray(slots)||slots.length<2||slots.length>8||new Set(slots).size!==slots.length||slots.some(s=>!Number.isInteger(s)||s<0||s>7))throw Error('Invalid seats');
  const lake=kind==='fishing',n=slots.length,start=Math.floor(random()*n),startsAt=now()+3000;
- const leg=Math.ceil(110/n)*1000,endsAt=startsAt+(lake?90000:leg*n);
+ const leg=Math.ceil(110/n)*1000,endsAt=startsAt+(lake?55000:leg*n);
  let pulse=0,t=startsAt,phase='countdown',revision=0,ranking=null,stage=-1,boss=null,serial=0,events=[],attack=null;
  const players=slots.map((slot,i)=>({slot,x:(i-(n-1)/2)*2.8,z:5,y:0,heading:Math.PI,score:0,count:0,
   online:true,inputSeq:0,cmd:empty,until:0,edge:0,last:0,cd:[0,0,0,0,0],stun:0,guard:0,slow:0,out:0,
@@ -19,7 +19,7 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
  const fish=lake?Array.from({length:24},(_,i)=>({
   type:i===23?4:i===22||i===21?3:i===20||i===19?6:i===18?5:i===17?7:[0,1,0,2,1][i%5],
   x:i>=21?0:(i%6-2.5)*3.6+random()-.5,z:i>=21?-4:-1-((i+Math.floor(i/6))%3)*2.8-random(),
-  owner:null,at:startsAt+(i>=22?80000:i>=19?30000:i>=15?60000:0),seed:random()*6+i, fuse:0
+  owner:null,at:startsAt+(i>=22?45000:i>=19?17500:i>=15?35000:0),seed:random()*6+i, fuse:0
  })):[];
  let hp=[],vehicles=[],drops=[];
  function reset(p){
@@ -48,7 +48,7 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
    }
    if(f.at===t&&[3,4].includes(f.type)){f.x=i===22?-3:i===21?3:0;event('rare',f)}
    const a=f.seed+elapsed*(f.type===4?.004:.00085);
-   const speed=[.047,.102,.062,.105,.21,.022,.032,.022][f.type]*(elapsed>=60000?1.35:1);
+   const speed=[.047,.102,.062,.105,.21,.022,.032,.022][f.type]*(elapsed>=35000?1.35:1);
    // Keep separate swimming lanes across the full width of the lake.
    const lane=f.type===4?0:((i*5)%11-5)*1.65;
    const depth=-1.6-((i+Math.floor(i/6))%3)*2.85;
@@ -158,7 +158,7 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
   return [...players.filter(q=>q.online&&!q.out),...fish.filter(f=>f.fuse)].reduce((sum,b)=>sum+1/(.1+dist(a,b)),0)
  }
  function spawn(p,index){
-  const [x,z]=spawns[index];Object.assign(p,{x,z,y:0,vx:0,vz:0,out:0,guard:t+1600,slow:0,stun:0,jump:0,boost:0});
+  const [x,z]=spawns[index];Object.assign(p,{x,z,y:0,vx:0,vz:0,out:0,guard:t+1600,parryUntil:0,slow:0,stun:0,jump:0,boost:0});
  }
  function rotate(index){
   stage=index;attack=null;boss=players[(start+index)%n];
@@ -178,7 +178,11 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
   if(a.k!==2)towers.forEach((b,i)=>{if(hp[i]&&dist(b,a)<a.r+1.45){hp[i]=Math.max(0,hp[i]-(a.k>=3?2:1));event('dust',b)}});
   if(a.k===3){boss.x=a.x;boss.z=a.z;boss.y=0}
   for(const q of players){
-   if(q===boss||!q.online||q.out||q.guard>t||dist(q,a)>a.r)continue;
+   if(q===boss||!q.online||q.out||dist(q,a)>a.r)continue;
+   if(q.guard>t){
+    if(q.parryUntil>=t){q.score+=3;q.parryUntil=0;boss.stun=Math.max(boss.stun,t+440)}
+    event('block',q);continue
+   }
    if(q.y>.62&&a.k!==2){q.score+=2;continue}
    if(a.k===2){q.slow=t+1650;continue}
    if(boss.online){boss.score+=Math.round(16/Math.sqrt(n-1));boss.count++}
@@ -205,7 +209,7 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
   p.y=p.jump?1.7*Math.max(0,1-((t-p.jump-400)/400)**2):0;
   if(k&2&&p.cd[1]<=t){p.cd[1]=t+4900;p.boost=t+1150}
   if(k&4&&p.cd[2]<=t){
-   p.cd[2]=t+9500;p.guard=t+950;
+   p.cd[2]=t+7800;p.guard=Math.max(p.guard,t+1100);p.parryUntil=t+420;
    if(dist(boss,p)<3.2&&boss.guard<=t&&!attack){boss.stun=t+900;boss.guard=t+4300;p.score+=4;event('shock',p)}
   }
   for(const o of drops)if(o.at<=t&&p.speed>0&&dist(p,o)<.97){

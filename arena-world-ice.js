@@ -22,9 +22,9 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   p.pushAt=t;p.pushReadyAt=t+COOLDOWN;p.pushTarget=null;
   const fx=Math.sin(p.heading),fz=Math.cos(p.heading);
   // One nearest opponent in a forward cone; a missed shove still lunges.
-  const candidates=list.filter(q=>q!==p&&Math.abs(q.y-p.y)<.8).map(q=>({q,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(({q,d})=>d<=1.65&&d>1e-6&&((q.x-p.x)*fx+(q.z-p.z)*fz)/d>=.45).sort((a,b)=>a.d-b.d||a.q.slot-b.q.slot);
+  const candidates=list.filter(q=>q!==p&&Math.abs(q.y-p.y)<.8).map(q=>({q,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(({q,d})=>d<=2.05&&d>1e-6&&((q.x-p.x)*fx+(q.z-p.z)*fz)/d>=.45).sort((a,b)=>a.d-b.d||a.q.slot-b.q.slot);
   const target=candidates[0];p.vx+=fx*(target?.q?1.0:2.6);p.vz+=fz*(target?.q?1.0:2.6);
-  if(target){const q=target.q,nx=(q.x-p.x)/target.d,nz=(q.z-p.z)/target.d;const force=5.8+Math.min(2.0,Math.max(0,p.vx*nx+p.vz*nz)*.24);q.vx+=nx*force;q.vz+=nz*force;hit(q,p,t);p.pushTarget=q.slot;cap(q);}
+  if(target){const q=target.q,nx=(q.x-p.x)/target.d,nz=(q.z-p.z)/target.d;const force=8.8+Math.min(2.7,Math.max(0,p.vx*nx+p.vz*nz)*.24);q.staggerUntil=t+310;q.vx+=nx*force;q.vz+=nz*force;hit(q,p,t);p.pushTarget=q.slot;cap(q);}
   cap(p);
  }
  // Opposing grounded shoves on the same server step rebound symmetrically.
@@ -84,7 +84,7 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
    // Ramp grip continuously as the skater approaches the edge.
    const rim=clamp((Math.hypot(p.x,p.z)/radius-.53)/.39,0,1);
    const braking=clamp(-(v.x*p.vx+v.z*p.vz)/3,0,1);
-   const control=p.grounded?(2.15+braking*(.32+.83*rim)):.65,speed=v.run?RUN:WALK,hasInput=Math.hypot(v.x,v.z)>.01;
+   const control=t<p.staggerUntil?.62:p.grounded?(2.15+braking*(.32+.83*rim)):.65,speed=v.run?RUN:WALK,hasInput=Math.hypot(v.x,v.z)>.01;
    // Low friction: without input speed decays slowly; countersteering brakes gradually.
    if(hasInput){p.vx+=(v.x*speed-p.vx)*control*dt;p.vz+=(v.z*speed-p.vz)*control*dt;}
    else{const drag=Math.exp(-(p.grounded?.70:.12)*dt);p.vx*=drag;p.vz*=drag;}

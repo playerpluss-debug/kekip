@@ -317,17 +317,22 @@ export function fieldArt(T,lake){
    });
    const p=r.players.find(v=>v.slot===r.boss),a=r.attack;
    if(!p)return;
-   const f=a?Math.min(1,(time-a.begin)/(a.end-a.begin)):0,walk=p.speed?sin(u*9):0;
+   const f=a?Math.max(0,Math.min(1,(time-a.begin)/(a.end-a.begin))):0,walk=p.speed?sin(u*9):0;
    beast.position.lerp(new T.Vector3(p.x,p.y+Math.abs(walk)*.2,p.z),.42);beast.rotation.y=p.heading;
    beast.rotation.x=p.stun>time?.5:a?.k===1?-.38*sin(f*PI):a?.k===0?.33*f:0;
+   const strike=r.events.findLast(e=>['hit','wave','crash','blast','roar'].includes(e.type));
+   const slam=strike&&!reduce?Math.max(0,1-(time-strike.t)/470):0;
+   beast.rotation.x+=.46*slam;
+   beast.scale.y=1-.09*slam;
    tail.rotation.y=sin(u*3)*.43;jaw.scale.y=a?.k===2?1.6:1;
    for(const {arm,leg,s} of limbs){
     leg.rotation.x=s*walk*.51;
-    arm.rotation.x=a?.k===4?-PI:a?.k===0&&s===1?-2.1*f:a? -2.7*sin(f*PI):s*walk*-.47;
+    arm.rotation.x=slam>0?-.95*slam:a?.k===4?-PI:a?.k===0&&s===1?-2.1*f:a? -2.7*sin(f*PI):s*walk*-.47;
    }
    held.visible=a?.k===4;
    if(held.visible){const h=Math.max(0,(f-.46)/.54);held.position.set(0,5.7*(1-h)+sin(h*PI)*3,9*h);held.rotation.x=h*6}
    warning.visible=warningFill.visible=!!a;
+   if(a){warningFill.material.opacity=.12+.24*f;warning.material.color.set(f>.72?0xff524e:0xffc653)}
    if(a)for(const m of [warning,warningFill]){m.position.set(a.x,.2,a.z);m.scale.setScalar(2*a.r*(m===warning?1:.4+.6*f))}
   }
  }

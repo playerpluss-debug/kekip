@@ -74,7 +74,7 @@ export function createAssetMixer({Context=globalThis.AudioContext||globalThis.we
   const b=beds[channel];if(!b)return;
   const id=current[channel],asset=audioEvents[id];
   if(b.id!==id){
-   b.audio.pause();b.id=id;
+   b.audio.pause();b.audio.removeAttribute('src');b.audio.load();b.id=id;
    b.gain.gain.value=asset?.gain??1;
    if(asset)b.audio.src=assetURL(asset.file);
    else{b.audio.removeAttribute('src');b.audio.load()}

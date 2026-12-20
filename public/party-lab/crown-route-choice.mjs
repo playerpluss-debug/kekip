@@ -99,7 +99,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  let key=null,busy=false,attempt=0,active=null,saved=null,down=null,from=null,routePoints=[],crownPoints=[],direction={x:0,z:1},lastAspect=0,withCrown=true;
  function clearLane(l){for(const g of l.owned)g.dispose();l.owned=[];l.group.clear();l.hit=[];l.arrows=[];}
  function hide(){
-  stopGlide();if(key!==null){attempt++;key=null;busy=false;active=null;down=null;controls.kpRouteActive=false;if(saved){controls.enabled=saved.enabled;controls.maxDistance=saved.maxDistance;camera.far=saved.far;camera.updateProjectionMatrix();controls.target.copy(saved.target);camera.position.copy(saved.eye);controls.update();saved=null;}}
+  stopGlide();if(key!==null){attempt++;key=null;busy=false;active=null;down=null;controls.kpRouteActive=false;if(saved){controls.enabled=saved.enabled;controls.maxDistance=saved.maxDistance;camera.far=saved.far;camera.updateProjectionMatrix();controls.update();saved=null;}}
   overlay.hidden=true;root.visible=false;document.body.classList.remove('kp-route-active');
  }
  function choose(i){
@@ -113,6 +113,15 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
  function pointercancel(){down=null;}
  function pointerup(e){const d=down;down=null;if(!active||!d||d.id!==e.pointerId||Math.hypot(e.clientX-d.x,e.clientY-d.y)>8)return;
   const r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;mouse.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);ray.setFromCamera(mouse,camera);
+  // A CSS-pixel hit radius keeps foreshortened arrows usable on phones.
+  let nearest=27,choice=null;
+  for(const [i,l] of lanes.entries()){
+   const a=l.arrows[0];if(!a)continue;
+   a.getWorldPosition(project).project(camera);
+   const d=Math.hypot((mouse.x-project.x)*r.width/2,(mouse.y-project.y)*r.height/2);
+   if(project.z>=-1&&project.z<=1&&d<nearest){nearest=d;choice=i}
+  }
+  if(choice!==null){choose(choice);return}
   const hit=ray.intersectObjects(lanes.flatMap(l=>l.hit),false)[0];if(hit)choose(hit.object.userData.lane);
  }
  function keyboard(e){if(!active||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;const i=e.code==='Digit1'||e.code==='Numpad1'?0:e.code==='Digit2'||e.code==='Numpad2'?1:null;if(i!==null){e.preventDefault();choose(i)}}
@@ -163,12 +172,14 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    for(const [j,id] of path.entries()){const b=byId.get(id);if(!b)continue;const edge=a.id+':'+b.id;
     // Common continuation is not painted twice; both end markers still remain.
     if(!used.has(edge)){used.add(edge);mesh(l,ribbon(a,b,.22,.10),l.glow);mesh(l,ribbon(a,b,.085,.115),l.mat);mesh(l,ribbon(a,b,.025,.128),l.core);
-     const p=routeBetweenStops(a,b,.70),v=routeBetweenStops(a,b,.65),w=routeBetweenStops(a,b,.75),arrow=new T.Mesh(arrowGeo,l.arrowMat);arrow.position.set(p.x,(p.y??.34)+.20,p.z);arrow.rotation.set(-Math.PI/2,0,Math.PI+Math.atan2(w.x-v.x,w.z-v.z));l.group.add(arrow);l.arrows.push(arrow);
+     const u=j?.7:Math.min(.67,2.4/Math.max(.1,Math.hypot(b.x-a.x,b.z-a.z))),p=routeBetweenStops(a,b,u),v=routeBetweenStops(a,b,u-.015),w=routeBetweenStops(a,b,u+.015),arrow=new T.Mesh(arrowGeo,l.arrowMat);arrow.position.set(p.x,(p.y??.34)+.20,p.z);arrow.rotation.set(-Math.PI/2,0,Math.PI+Math.atan2(w.x-v.x,w.z-v.z));l.group.add(arrow);l.arrows.push(arrow);
     }
     if(j===0){const hit=mesh(l,ribbon(a,b,.65,.15,.12,1),l.hitMat);hit.userData.lane=i;l.hit.push(hit);}
     a=b;
    }
-   const ring=new T.Mesh(ringGeo,l.arrowMat);ring.rotation.x=-Math.PI/2;ring.position.set(finish.x,(finish.y??.34)+.18,finish.z);ring.scale.setScalar(1.15);l.group.add(ring);
+   const arrow=l.arrows[0];
+   if(arrow){arrow.userData.lane=i;l.hit.push(arrow);arrow.position.y+=.24;arrow.scale.setScalar(2.05)}
+   l.button.hidden=true;
    l.anchor.set(to.x,(to.y??.34)+.80,to.z);l.endAnchor.set(finish.x,(finish.y??.34)+.8,finish.z);const kind=s.economy.tiles?.[finish.id-1];
    const place={safe:'Güvenli',gain:'Kazanç',loss:'Kayıp',chest:'Sandık',duel:'Düello',portal:'Geçit',shop:'Tüccar',luck:'Şans'}[kind]??'Varış';
    const waiting=s.players.filter(p=>p.slot!==s.you&&p.node===finish.id).length;
@@ -201,7 +212,7 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
   if(!still)for(const lane of lanes){
    lane.arrows.forEach((arrow,index)=>{
     const wave=Math.sin(now*.005-index*1.3);
-    arrow.scale.setScalar(1.08+.09*wave);
+    arrow.scale.setScalar((index?1.08:2.05)+.13*wave);
    });
   }
   timer.textContent=Math.ceil((f.until-now)/1000)+' sn · Seçmezsen ana yol';
@@ -219,8 +230,8 @@ export function createRouteChoice(T,{scene,camera,controls,canvas,nodes,routeBet
    el.hidden=hide;
    if(!hide){labels.push({x,y});el.style.left=x+'px';el.style.top=y+'px';}
   }
-  overlay.dataset.docked='true';
-  for(let i=0;i<2;i++){const l=lanes[i];l.button.style.width=width+'px';l.button.style.left=(r.left+r.width/2+(i?1:-1)*layout.offset)+'px';l.button.style.top=(r.bottom-65)+'px';if(l.anchor.distanceTo(l.endAnchor)<.1)l.endTag.hidden=true;else placeTag(l.endTag,l.endAnchor,12);l.mat.opacity=still?.9:.81+.12*Math.sin(now*.004+i); }
+  overlay.dataset.docked='false';
+  for(let i=0;i<2;i++){const l=lanes[i];if(l.anchor.distanceTo(l.endAnchor)<.1)l.endTag.hidden=true;else placeTag(l.endTag,l.endAnchor,12);l.mat.opacity=still?.9:.81+.12*Math.sin(now*.004+i); }
   for(const tag of crownTags){
    if(tag.node===nearestId&&nearestId!=null){
     bearing.set(from.x,from.y??.34,from.z).project(camera);

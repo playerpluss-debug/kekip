@@ -1,3 +1,4 @@
+import {CARD_MS} from './crown-stunts.mjs';
 import {seatName} from './crown-names.mjs';
 import {openingShot,openingGroupFrame} from './crown-opening-shot.mjs?v=1';
 // Network-only preview: visual positions are derived from authoritative timestamps, not local roll RNG.
@@ -205,7 +206,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
  const cardActive=bodyEffects&&cardCue&&state.turn===cardCue.turn&&(state.phase==='await-roll'||m&&now<m.moveAt);
  const cardReaction=cardActive?cardImpactMotion(cardCue,p.slot,t-cardCue.start,cardCue.directions?.[p.slot]):null;
  const landingReaction=bodyEffects&&landingCue?.slot===p.slot&&!crownCue?landingImpactMotion(landingCue,t-landingCue.start,landingCue.direction):null;
- const reacting=!reduceMotion&&!inHall&&(!!cardReaction||!!landingReaction||!!(cardActive&&cardCue.slot===p.slot&&t-cardCue.start<1200)||!!(crownCue?.slot===p.slot&&t-crownCue.start<1800)||gestures.has(p.slot)||state.phase==='finished');
+ const reacting=!reduceMotion&&!inHall&&(!!cardReaction||!!landingReaction||!!(cardActive&&cardCue.slot===p.slot&&t-cardCue.start<CARD_MS)||!!(crownCue?.slot===p.slot&&t-crownCue.start<1800)||gestures.has(p.slot)||state.phase==='finished');
  const frame=poseSchedule(poseFrames.get(p.slot),{time:t,mode:reacting?'cast':mode,slot:p.slot,count:state.players.length});if(frame){let gesture=null;const g=gestures.get(p.slot);
  if(g&&!inHall&&!state.opening&&mode==='idle'&&now-g.at<4800)gesture={kind:g.kind,age:(now-g.at)/1000};
  else gestures.delete(p.slot);
@@ -265,7 +266,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    }
    rollClock=m.startedAt;activeRoll=key;dice.update(rollClock);}dice.update(Math.max(rollClock,now));secondDie?.update(Math.max(rollClock,now));}
   else if(activeRoll!==null){dice.reset();secondDie?.reset();activeRoll=null;}
-  const reveal=m&&now>=m.moveAt-700&&now<m.moveAt+950&&!inHall;stats.visual.rollNumber=reveal?{slot:m.slot,value:(m.total??m.value)}:null;
+  const reveal=m&&!m.resumed&&now>=m.moveAt-700&&now<m.moveAt+950&&!inHall;stats.visual.rollNumber=reveal?{slot:m.slot,value:(m.total??m.value)}:null;
   for(const p of tokens.values())if(p.userData.rollNumber)p.userData.rollNumber.visible=false;
   if(reveal){const p=tokens.get(m.slot);if(p){let sprite=p.userData.rollNumber;if(!sprite){const c=document.createElement('canvas');c.width=c.height=128;const texture=new T.CanvasTexture(c);sprite=new T.Sprite(new T.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));sprite.renderOrder=1000;p.add(sprite);p.userData.rollNumber=sprite;sprite.userData.canvas=c;}
    if(sprite.userData.value!==(m.total??m.value)){const c=sprite.userData.canvas,g=c.getContext('2d');g.clearRect(0,0,128,128);const ink=g.createRadialGradient(47,29,4,64,64,59);ink.addColorStop(0,'#9563d0');ink.addColorStop(.63,'#512c85');ink.addColorStop(1,'#23143f');g.fillStyle=ink;g.strokeStyle='#ffda8c';g.lineWidth=6;g.beginPath();g.arc(64,64,49,0,Math.PI*2);g.fill();g.stroke();g.font='900 78px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff7d9';g.fillText(String((m.total??m.value)),64,66);sprite.material.map.needsUpdate=true;sprite.userData.value=(m.total??m.value);}
@@ -297,7 +298,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   const eco=state.economy;
   // Use the same fresh cue as the card prop and character animation.
   // Camera shots do not replay after reconnect, or take over manual views.
-  const cue=state.phase==='await-roll'?cardCue:state.phase==='property-action'?crownCue??landingCue:null;
+  const cue=state.phase==='await-roll'||m&&now<m.moveAt?cardCue:state.phase==='property-action'?crownCue??landingCue:null;
   const kind=cue===cardCue&&cue?'card':cue===landingCue&&cue?'landing':'crown',eventKey=cue?kind+':'+cue.turn+':'+cue.serial:null;
   if(eventKey&&eventKey!==observed){
    observed=eventKey;
@@ -332,14 +333,14 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
      camera.position.y+=.15*Math.sin(6*Math.PI*u)*(1-u)**2;
     }
     if(cut.kind==='card'&&!reduceMotion&&[10,13,14,16].includes(cue.id)){
-     const hit=(t-cut.start-744)/220;
+     const hit=(t-cut.start-(CARD_MS*.62))/220;
      if(hit>0&&hit<1)camera.position.y+=.085*Math.sin(4*Math.PI*hit)*(1-hit)**2;
     }
     stats.visual.cameraFraming={phase:cut.kind,distance:Math.round(camera.position.distanceTo(controls.target)*100)/100};
    }
   }
   function visiblePawn(p){if(!p)return false;camera.lookAt(controls.target);camera.updateMatrixWorld(true);followFeet.copy(p.position).project(camera);followHead.copy(p.position);followHead.y+=p.userData.label?.position.y??2.0;followHead.project(camera);return insideFollowFrame(followHead,followFeet);}
-  if(connected&&!manualDragging&&eco?.branching&&!inHall&&!state.opening&&!controls.kpRouteActive&&state.phase==='moving'&&focus!=='active'){
+  if(connected&&!manualDragging&&eco?.branching&&!inHall&&!state.opening&&!controls.kpRouteActive&&focus!=='active'){
    const next=liveFollowMode(state,focus,{manualAge:t-manualAt});
    if(next!==focus){focus=next;manualGlide=null;reacquireAt=t;}
   }
@@ -437,7 +438,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   onState(stats);
  }
   }).catch(()=>{if(!closed){stats.transport='load-error';stats.linkStopped=true;stats.error='Bağlantı yüklenemedi';onState(stats)}});
- return {stats,update,clock:localTime,requestRoll,requestReady(round,ready,done){if(!connected)return done({ok:false});socket.timeout(5000).emit('board:mini-ready',{round,ready},(err,result)=>done(err?{ok:false}:result));},sendChat(text,done){if(!connected)return done({ok:false,error:'Bağlantı yok.'});socket.timeout(5000).emit('board:chat',{text},(err,result)=>done(err?{ok:false,error:'Bağlantı zaman aşımı.'}:result));},getPawn:slot=>tokens.get(slot),getActor:slot=>actors.get(slot),requestReflex(id,attempt,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:reflex-press',{id,attempt},(err,result)=>done(err?{ok:false}:result));},requestColor(id,question,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:color-choose',{id,question,choice},(err,result)=>done(err?{ok:false}:result));},requestLength(id,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:length-choose',{id,choice},(err,result)=>done(err?{ok:false}:result));},requestTiming(id,question,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:timing-press',{id,question},(err,result)=>done(err?{ok:false}:result));},requestLuckMove(id,turn,x,z,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:luck-move',{id,turn,x,z},(err,result)=>done(err?{ok:false}:result));},requestLuckChoose(id,turn,button,done){if(!connected){done({ok:false});return;}socket.timeout(3000).emit('board:luck-choose',{id,turn,button},(err,result)=>done(err?{ok:false}:result));},requestGlassInput(id,seq,x,z,run,jump,done,lane){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:glass-input',{id,seq,x,z,run,jump,...(lane==null?{}:{lane})},(err,result)=>done(err?{ok:false}:result));},requestBalanceInput(id,seq,x,z,run,jump,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:balance-input',{id,seq,x,z,run,jump},(err,result)=>done(err?{ok:false}:result));},requestFieldInput(kind,data){
+ return {stats,update,clock:localTime,requestRoll,requestReady(round,ready,done){if(!connected)return done({ok:false});socket.timeout(5000).emit('board:mini-ready',{round,ready},(err,result)=>done(err?{ok:false}:result));},sendChat(text,done){if(!connected)return done({ok:false,error:'Bağlantı yok.'});socket.timeout(5000).emit('board:chat',{text},(err,result)=>done(err?{ok:false,error:'Bağlantı zaman aşımı.'}:result));},getPawn:slot=>tokens.get(slot),getActor:slot=>actors.get(slot),requestReflex(id,attempt,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:reflex-press',{id,attempt},(err,result)=>done(err?{ok:false}:result));},requestColor(id,question,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:color-choose',{id,question,choice},(err,result)=>done(err?{ok:false}:result));},requestLength(id,choice,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:length-choose',{id,choice},(err,result)=>done(err?{ok:false}:result));},requestTiming(id,question,done){if(!connected){done({ok:false});return;}socket.timeout(5000).emit('board:timing-press',{id,question},(err,result)=>done(err?{ok:false}:result));},requestLuckMove(id,turn,x,z,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:luck-move',{id,turn,x,z},(err,result)=>done(err?{ok:false}:result));},requestLuckChoose(id,turn,button,done){if(!connected){done({ok:false});return;}socket.timeout(3000).emit('board:luck-choose',{id,turn,button},(err,result)=>done(err?{ok:false}:result));},requestGlassInput(id,seq,x,z,run,jump,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:glass-input',{id,seq,x,z,run,jump},(err,result)=>done(err?{ok:false}:result));},requestBalanceInput(id,seq,x,z,run,jump,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:balance-input',{id,seq,x,z,run,jump},(err,result)=>done(err?{ok:false}:result));},requestFieldInput(kind,data){
   if(connected&&state?.[kind]&&['fishing','monster'].includes(kind)) (kind==='fishing'&&data.keys?socket:socket.volatile).timeout(1200).emit('board:'+kind+'-input',data,()=>{});
  },requestIceInput(id,seq,x,z,run,jump,push,done){if(!connected){done({ok:false});return;}socket.timeout(1000).emit('board:ice-input',{id,seq,x,z,run,jump,push},(err,result)=>done(err?{ok:false}:result));},requestProperty(action,extra,done){if(!connected||!state){done({ok:false,error:'OFFLINE'});return;}socket.timeout(5000).emit('board:property-action',{...extra,matchId:state.id,turn:state.turn,action},(err,result)=>done(err?{ok:false,error:'OFFLINE'}:result));},lookAt:lookAtStop,focus:focusSelf,overview:inspectOverview,resumeFollow,inspectZoom(){if(state?.economy?.branching&&!controls.kpRouteActive)beginInspection('off');},dispose(){controls.removeEventListener('start',manualCamera);controls.removeEventListener('end',endManualCamera);window.removeEventListener('blur',endManualCamera);controls.removeEventListener('start',resetShot);controls.removeEventListener('start',stopIntro);closed=true;unbindConnection?.();abort.abort();socket?.disconnect();dice.dispose();secondDie?.dispose();for(const actor of actors.values())actor.dispose();actors.clear();root.traverse(o=>{if(o.material){o.material.map?.dispose();o.material.dispose();}});sphere.dispose();body.dispose();base.dispose();root.removeFromParent();}};
 }

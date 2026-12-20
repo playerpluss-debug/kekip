@@ -1,3 +1,4 @@
+import {CARD_MS} from './crown-stunts.mjs';
 import {crownTileTypes} from './crown-tile-art.mjs?v=1';
 import {sentries} from './crown-marvels.mjs';
 import {workshop} from './crown-workshop.mjs?v=tide2';
@@ -140,7 +141,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   const group=new T.Group(),hat=new T.Group();root.add(group);group.add(hat);
   const metal=new T.MeshStandardMaterial({color:gold,metalness:.4,roughness:.23,emissive:'#a95000',emissiveIntensity:.55});
   function part(g,k,x,y,z,w,h,d,m=metal){const o=new T.Mesh(geos[k],m);o.position.set(x,y,z);o.scale.set(w,h,d);g.add(o);return o}
-  const marker=part(group,'ring',0,.49,0,1.52,1.52,1.52);marker.rotation.x=Math.PI/2;
+  const marker=part(group,'ring',0,.49,0,1.52,1.52,1.52);marker.visible=false;
   // Open circlet, raised rim, alternating gold points and inset jewels.
   const band=part(hat,'ring',0,0,0,.64,.64,2.5);band.rotation.x=Math.PI/2;
   const rim=part(hat,'ring',0,.18,0,.64,.64,1.35);rim.rotation.x=Math.PI/2;
@@ -154,7 +155,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   group.visible=false;return {group,hat,marker};
  }
  const trail=new T.InstancedMesh(geos.ring,new T.MeshBasicMaterial({color:gold,transparent:true,opacity:.84,depthWrite:false}),12);
- trail.count=0;trail.frustumCulled=false;root.add(trail);
+ trail.visible=false;trail.count=0;trail.frustumCulled=false;root.add(trail);
  // One dynamic point cloud for sea spray, spores, snow, lanterns, embers and temple lights.
  const motes=new T.BufferGeometry(),xyz=new T.BufferAttribute(new Float32Array(44*5*3),3);
  const tint=new T.BufferAttribute(new Float32Array(xyz.count*3),3);
@@ -249,7 +250,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
   for(const {from,to} of links){
    if(!Number.isInteger(to)||to<1||to>nodes.length)continue;
    const gate=gates.get(from);if(!gate)continue;
-   gate.active=true;gate.group.visible=true;gate.rim.visible=true;gate.markers.visible=true;
+   gate.active=true;gate.group.visible=true;gate.rim.visible=false;gate.markers.visible=true;
    gate.signal.color.set(colors[zone(to)]);
   }
   const lava=gates.get(30);
@@ -268,7 +269,7 @@ export function raceStage(T,scene,nodes,{legacyDecor=true}={}){
  const pool=Array.from({length:24},()=>{const o=new T.Mesh(geos.box,paints[0]);props.add(o);return o});
  const delta=new T.Vector3();
  function drawCard(t,pawn,network){
-  const cue=state.cardCue,u=cue?(t-cue.start)/1200:-1,id=cue?.id;
+  const cue=state.cardCue,u=cue?(t-cue.start)/CARD_MS:-1,id=cue?.id;
   pawn=cue&&network?.getPawn(cue.slot);
   props.visible=!!pawn&&state.connected&&(state.phase==='await-roll'||state.phase==='moving')&&cue.turn===state.turn&&Number.isInteger(id)&&!still&&!finish&&u>=0&&u<1;
   atelier.cast(cue,u,props.visible?pawn:null,network,state);

@@ -1,3 +1,4 @@
+import {CARD_MS} from './crown-stunts.mjs';
 // Pure camera framing policy for the live Crown board. Distances are in
 // scene units, not screen pixels; portrait framing protects nearby tiles.
 export function boardCameraFrame({aspect=1.6,fov=39,phase='idle'}={}){
@@ -17,7 +18,7 @@ export function cameraEase(dt,reduced=false){
  // and never delay a roll, alter a pawn position or restart on a snapshot.
  export function boardEventShot({kind,elapsed,distance=0,aspect=1.6}={}){
   if(!Number.isFinite(elapsed)||elapsed<0)return null;
-  const duration=kind==='crown'?1800:kind==='card'?1200:kind==='landing'?950:0;
+  const duration=kind==='crown'?1800:kind==='card'?CARD_MS:kind==='landing'?950:0;
   if(!duration||elapsed>=duration)return null;
   const u=elapsed/duration,clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
   const weight=smooth(u/.20)*smooth((1-u)/.24);

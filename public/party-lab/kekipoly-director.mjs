@@ -6,6 +6,7 @@ import {palettes} from './kekipoly-stage.mjs?v=field1';
 
 import {contactTime,hitKind} from './crown-contact-fx.mjs?v=impact2';
 import {impactSound,landingImpactKind} from './crown-impact-motion.mjs?v=impact2';
+import {decorateItem} from './crown-ui.mjs?v=rewards1';
 import {awardRows,awardStat} from './crown-award-rows.mjs?v=field1';
 
 export function direct(T,scene,camera){
@@ -21,14 +22,17 @@ export function direct(T,scene,camera){
   awardId=key;awards.replaceChildren();awards.setAttribute('aria-label','Mini oyun sıralaması ve ödüller');
   const header=document.createElement('header'),heading=document.createElement('strong'),personal=document.createElement('span');
   const rows=awardRows(r),mine=rows.find(a=>a.slot===s.you);
-  heading.textContent='Tur ödülleri';personal.textContent=mine?(mine.rank==null?'':mine.rank+'. sıra · ')+'+'+mine.ka+' KA'+(mine.bonus?' · '+mine.bonus:''):'';
+  heading.textContent='Tur ödülleri';personal.textContent=mine?mine.rank+'. sıra':'';
   header.append(heading,personal);awards.append(header);
   for(const [i,a] of rows.entries()){
    const row=document.createElement('div'),name=document.createElement('strong'),ka=document.createElement('b'),bonus=document.createElement('span'),face=document.createElement('i');
    row.style.setProperty('--award-delay',i*55+'ms');row.dataset.mine=String(a.slot===s.you);row.dataset.rank=String(a.rank??'');face.className='kp-award-face';
    face.style.setProperty('--portrait','var(--face-'+a.slot+',none)');face.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][a.slot]);
    name.textContent=(a.rank==null?'':a.rank+'. ')+(s.players.find(p=>p.slot===a.slot)?.name||'Oyuncu '+(a.slot+1));
-   ka.textContent='+'+a.ka+' KA';bonus.textContent=a.bonus||'—';const stat=document.createElement('small');stat.textContent=awardStat(a.score);
+   ka.textContent='+'+a.ka+' KA';ka.className='kp-purse';
+   const card=s.economy?.catalog?.find(c=>c.name===a.bonus);
+   if(card){decorateItem(bonus,card);bonus.title=card.name;bonus.setAttribute('aria-label',card.name);bonus.className='kp-prize'}
+   else bonus.textContent=a.bonus||'';const stat=document.createElement('small');stat.textContent=awardStat(a.score);
    name.append(stat);row.append(face,name,ka,bonus);awards.append(row);
   }
  }
@@ -227,7 +231,7 @@ export function direct(T,scene,camera){
    }
   }
   const seat=network.getPawn(who?.slot??s.activeSlot);
-  active.visible=!!seat&&!s.intro&&game<0;
+  active.visible=false;
   if(active.visible){active.position.copy(seat.position);active.position.y+=.055;active.material.opacity=reduced?.85:.74+.22*Math.sin(t*.004)}
   const m=s.motion;
   if(m){
