@@ -1,0 +1,184 @@
+/* The existing dialogs own their controls, focus, shortcuts and game state. */
+.living-city body.city-hud-08{
+ --lw-gold:#ffdc96;--lw-ink:#211831;--lw-edge:#967ab2;
+ --lw-landscape:url("city-art/living-ui/terrace.svg");
+ --lw-button:linear-gradient(165deg,#51396a,#332749 74%);
+ --lw-panel:linear-gradient(158deg,#44305b,#261d39 60%);
+ --lw-rim:inset 0 1px 0 #fff0c32e,inset 0 -3px 0 #170d2f44,0 3px 8px #170e2c55;
+ --lw-map:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15'/%3E%3C/svg%3E");
+ --lw-settings:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M3 5h4m5 0h9M3 12h11m5 0h2M3 19h3m5 0h10'/%3E%3Ccircle cx='9.5' cy='5' r='2.5'/%3E%3Ccircle cx='16.5' cy='12' r='2.5'/%3E%3Ccircle cx='8.5' cy='19' r='2.5'/%3E%3C/svg%3E");
+ --lw-diamond:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23ffda92' d='M12 0l3 8 8 4-8 3-3 9-3-9-8-3 8-4z'/%3E%3Cpath fill='%23a36776' d='M12 7l2 5-2 5-2-5z'/%3E%3C/svg%3E");
+}
+.living-city body.city-hud-08 :is(#citySpeechButton,#cityFriendsButton,#cityClockLabel,#cityAudioToggle,#cityMapToggle,#citySettingsToggle,#zoomControls button){
+ background:var(--lw-button)!important;color:#fff4df!important;border:1px solid #b797be!important;
+ box-shadow:var(--lw-rim)!important;border-radius:14px!important;
+}
+.living-city body.city-hud-08 #cityClockLabel{padding:2px 14px 2px 3px!important;border-color:#edc185!important;border-radius:25px 14px 14px 25px!important}
+.living-city body.city-hud-08 #cityClockLabel:before{
+ display:inline-block;vertical-align:middle;clip-path:none;
+ background:transparent url("city-art/living-ui/almanac.svg") center/contain no-repeat;
+ width:36px;height:36px;margin-right:7px;
+}
+.living-city body.city-hud-08 #cityClockLabel[data-sky=night]:before{background-image:url("city-art/living-ui/almanac.svg#night")}
+.living-city body #cityMapToggle:before,.living-city body #citySettingsToggle:before{
+ content:"";display:inline-block;width:18px;height:18px;vertical-align:-4px;margin-right:6px;background:var(--lw-gold);mask:var(--lw-map) center/contain no-repeat;
+}
+.living-city body #citySettingsToggle:before{mask-image:var(--lw-settings)}
+.living-city body.city-hud-08 #citySettingsToggle[aria-expanded=true]{background:#6b468d!important;border-color:var(--lw-gold)!important}
+.living-city body.city-hud-08 #mini{border-color:#edc185!important;border-radius:22px!important}
+.living-city body.city-hud-08 #cityQuickbar{
+ background:radial-gradient(ellipse at 50% -40%,#9666aa,transparent 60%),linear-gradient(#48325d,#241b34)!important;
+ border:1px solid #efc891!important;box-shadow:inset 0 0 0 3px #261838,inset 0 0 0 4px #bb937d77,0 5px 12px #120d2359!important;
+}
+.living-city #cityQuickbar .ki-world-name{color:#ffe4b0!important;font-weight:700}
+.living-city #cityQuickbar .ki-world-name:before,.living-city #cityQuickbar .ki-world-name:after{
+ content:"";display:inline-block;width:12px;height:12px;margin:0 8px;background:var(--lw-diamond);clip-path:none;vertical-align:-1px;
+}
+.living-city body #cityQuickbar .ki-world-slots .ki-world-slot[aria-pressed=true]{
+ background:linear-gradient(155deg,#ac89d7,#5a387d)!important;border-color:#fff0bd!important;
+ box-shadow:0 0 0 1px #feb45b,0 0 10px #ffcd7f99,inset 0 -3px 0 #25144166!important;
+}
+.living-city #cityQuickbar .ki-world-slot[aria-pressed=true]:after{
+ content:"";position:absolute;bottom:0;left:calc(50% - 5px);width:10px;height:4px;
+ background:#fff1c1;clip-path:polygon(50% 0,100% 100%,0 100%);pointer-events:none;
+}
+@media(max-width:600px){
+ .living-city body.city-hud-08 #cityClockLabel{padding-right:8px!important}
+ .living-city body.city-hud-08 #cityClockLabel:before{width:31px;height:31px;margin-right:3px}
+ .living-city body #cityMapToggle:before,.living-city body #citySettingsToggle:before{width:15px;height:15px;margin-right:4px}
+ .living-city body.city-hud-08 #cityQuickbar{width:min(456px,calc(100vw - 16px))!important;max-width:calc(100vw - 16px)!important;padding:3px 7px 7px}
+ .living-city body #cityQuickbar .ki-world-slots{grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+ .living-city body #cityQuickbar .ki-world-slots .ki-world-slot{min-height:34px!important}
+}
+@media(max-width:360px){
+ .living-city body #cityMapToggle:before,.living-city body #citySettingsToggle:before{display:none}
+}
+.living-city body.city-hud-08 :is(#city-hud-panel,#citySpeechForm,#cityFriendsDialog){
+ background:var(--lw-panel);border:1px solid #c19688;box-shadow:var(--lw-rim),0 16px 45px #180e2966;
+ border-radius:21px;color:#fff6e9;scrollbar-color:#b794cf #312545;scrollbar-width:thin;
+}
+.living-city body.city-hud-08 #city-hud-panel{
+ padding:0 14px 14px;max-height:calc(100dvh - var(--hud-top) - 70px);overflow:auto;overscroll-behavior:contain;
+}
+.living-city #city-hud-panel .hud-panel-heading,.living-city body.city-hud-08 #cityFriendsDialog header{
+ position:relative;inset:auto;display:flex;align-items:center;justify-content:space-between!important;
+ gap:8px;margin:0 -14px 12px;padding:12px 15px;box-sizing:border-box;
+ min-height:84px;background:#37254f var(--lw-landscape) right center/cover no-repeat;
+ border-bottom:1px solid #ecbd83;pointer-events:auto;border-radius:19px 19px 0 0;
+}
+.living-city #city-hud-panel h2,.living-city #cityFriendsDialog h2{
+ font:700 21px/1.2 Georgia,serif;margin:0;color:#ffebbd;text-shadow:0 2px 4px #26182e;
+}
+.living-city #city-settings-title:focus{outline:none}
+.living-city #city-hud-panel fieldset{background:#21193299;border:1px solid #725980;border-radius:14px;margin:10px 0 0;padding:8px 10px 10px}
+.living-city #city-hud-panel legend{color:var(--lw-gold);font-size:13px;letter-spacing:.045em;padding:0 6px}
+.living-city #city-hud-panel legend:before{content:"";background:var(--lw-diamond);display:inline-block;width:12px;height:12px;margin-right:6px}
+.living-city #city-hud-panel .hud-setting-row{grid-template-columns:1fr 1.45fr}
+.living-city body.city-hud-08 :is(#city-hud-panel,#cityFriendsDialog,#citySpeechForm) button{
+ min-height:40px;background:#48365f;color:#fff8ee;border:1px solid #816792;border-radius:11px;
+ font-size:13px;box-shadow:inset 0 1px #ffffff1a;cursor:pointer;
+}
+.living-city body.city-hud-08 :is(#city-hud-panel .hud-panel-heading,#cityFriendsDialog header) button{
+ background:#211732df;border-color:#edcd98;min-width:40px;
+}
+.living-city body.city-hud-08 :is(#city-hud-panel,#cityFriendsDialog,#citySpeechForm) button:is([aria-pressed=true],:hover:not(:disabled)),
+.living-city body.city-hud-08 #citySpeechForm button[type=submit]{
+ background:linear-gradient(#9062b5,#65408c);border-color:#f3cc8d;color:white;
+}
+.living-city .living-diagnostics summary{padding:10px 6px;color:#e3cfef;cursor:pointer;font-size:13px}
+.living-city .living-diagnostics button{width:100%;margin:3px 0}
+.living-city #cityFriendsDialog[open]{padding:0 14px 14px;overflow:auto}
+.living-city body #cityFriendsTabs,.living-city body #citySpeechTabs{gap:5px}
+.living-city body #cityFriendsRows>p:only-child,.living-city #citySpeechLog>p:only-child:not(:has(strong)){
+ text-align:center;color:#e1cfea;padding:10px 0;font-size:14px;
+}
+.living-city body #cityFriendsRows>p:only-child:before,.living-city #citySpeechLog>p:only-child:not(:has(strong)):before{
+ content:"";display:block;width:72px;height:48px;margin:4px auto 10px;
+ background:url("city-art/living-ui/post.svg") center/contain no-repeat;
+}
+.living-city #cityFriendsDialog .cityFriendRow{border:1px solid #725980;background:#20182e88;border-radius:13px;padding:9px}
+.living-city body #citySpeechForm:not([hidden]){z-index:30;padding:12px;max-height:calc(100dvh - 32px);overflow:auto}
+.living-city body:has(#citySpeechForm:not([hidden])) :is(#cityQuickbar,#cityFriendsButton,#cityAudioToggle){visibility:hidden;pointer-events:none}
+.living-city body #citySpeechLog{min-height:50px;background:#20172e;border:1px solid #705881}
+.living-city #citySpeechLog p strong{color:var(--lw-gold)}
+.living-city body #citySpeechCompose input,.living-city body #cityFriendsSearch input{border:1px solid #9377a9;background:#1e172d;font-size:16px}
+@media(max-width:480px){
+ .living-city body.city-hud-08 :is(#citySpeechForm,#cityFriendsDialog) button{padding:6px;font-size:12px}
+}
+
+/* Keep the illustrated inventory, size its five rows to the space between
+   the filter bar and the footer. Short windows retain native scrolling. */
+.living-city body #cityInventoryDialog{scrollbar-width:thin;scrollbar-color:#ce9f68 #57314c;overscroll-behavior:contain}
+.living-city body #cityInventoryDialog .ki-item[aria-pressed=true]{outline:2px solid #88499e;outline-offset:1px}
+.living-city body #cityInventoryDialog .ki-close{width:40px;height:40px;min-height:40px}
+@media(min-width:761px){
+ .living-city body #cityInventoryDialog{--ki-cell:clamp(34px,calc((100dvh - 447px)/5),72px)!important}
+ .living-city body #cityInventoryDialog .ki-body{height:clamp(330px,calc(100dvh - 320px),510px)!important}
+ .living-city body #cityInventoryDialog .ki-grid{max-width:calc(var(--ki-cell)*6 + 24px)!important}
+ .living-city body #cityInventoryDialog .ki-main{overflow-y:auto!important;scrollbar-width:thin}
+}
+@media(max-width:760px){
+ .living-city body #cityInventoryDialog .ki-bag-shell{display:none!important}
+ .living-city body #cityInventoryDialog .ki-body{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto auto!important;gap:5px}
+ .living-city body #cityInventoryDialog .ki-wrap{gap:5px}
+ .living-city body #cityInventoryDialog .ki-detail{
+  display:grid!important;grid-template-columns:65px minmax(0,1fr);grid-auto-rows:auto;align-content:start;
+  text-align:left;gap:4px 9px;min-height:0!important;height:auto!important;
+ }
+ .living-city body #cityInventoryDialog .ki-detail>*{grid-column:2;position:relative!important;inset:auto!important;margin:0!important;min-width:0}
+ .living-city body #cityInventoryDialog .ki-detail .ki-preview{overflow:hidden;grid-column:1;grid-row:1/4;width:64px!important;height:64px!important;max-width:100%}
+ .living-city body #cityInventoryDialog .ki-detail h3{font-size:15px;padding:4px;text-align:center}
+ .living-city body #cityInventoryDialog .ki-detail .ki-actions{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .living-city body #cityInventoryDialog .ki-actions button{min-height:36px;font-size:12px}
+ .living-city body #cityInventoryDialog .ki-grid{max-width:min(100%,clamp(240px,35dvh,340px))!important;margin:4px auto}
+ .living-city body #cityInventoryDialog .ki-head{position:relative}
+ .living-city body #cityInventoryDialog .ki-tabs button{min-height:33px}
+}
+.living-city body.city-hud-08 :is(#cityFishingShopDialog,#kekipFashionShop,dialog.kt-trade){
+ --kt-edge:#846496;--kt-bg:#291e39;--kt-surface:#3d2b53;--kt-gold:var(--lw-gold);
+ background:var(--lw-panel);border:1px solid #cca779;box-shadow:inset 0 1px #fff1,0 16px 55px #170d2b88;
+}
+.living-city body.city-hud-08 :is(#cityFishingShopDialog .fs-head,#kekipFashionShop>header,dialog.kt-trade .kt-head){
+ background:linear-gradient(105deg,#513070,#332343 60%,#523560);border-bottom:1px solid #bd946b;
+}
+.living-city body.city-hud-08 dialog.kt-trade .kt-head{border-radius:14px;padding:10px}
+.living-city body.city-hud-08 :is(.kt-kicker,#cityFishingShopDialog .fs-kicker,#kekipFashionShop header strong){color:var(--lw-gold)}
+.living-city body.city-hud-08 :is(.kt-kicker,#cityFishingShopDialog .fs-kicker):before{
+ content:"";background:var(--lw-diamond);width:13px;height:13px;display:inline-block;margin-right:7px;vertical-align:-2px;
+}
+.living-city body #cityFishingShopDialog .fs-tabs button[aria-pressed=true],
+.living-city body #kekipFashionShop nav button[aria-pressed=true],
+.living-city body dialog.kt-trade .kt-tabs button[aria-pressed=true]{border-color:#dfb979;background:#674491;color:#fff9ee}
+.living-city body #cityFishingShopDialog .fs-emblem{
+ background:#563e78 url("city-art/living-ui/harbor.svg") center/cover;border-radius:16px;box-shadow:0 0 0 1px #e6b97f;
+}
+.living-city body #kekipFashionShop .stage{box-shadow:inset 0 0 0 1px #ecc79785}
+.living-city body.city-hud-08 :is(#cityInventoryDialog,#city-hud-panel,#cityFriendsDialog,#citySpeechForm,#kekipFashionShop,#cityFishingShopDialog,dialog.kt-trade) :is(button,summary,select,input):focus-visible{
+ outline:3px solid #ffe7a6!important;outline-offset:1px;box-shadow:0 0 0 5px #573376!important;
+}
+@media(prefers-reduced-motion:no-preference){
+ .living-city :is(#city-hud-panel,#cityFriendsDialog[open],#citySpeechForm):not([hidden]){animation:lw-arrive .18s ease-out}
+ @keyframes lw-arrive{from{opacity:.25;translate:0 6px}}
+}
+.living-city body #cityFishingShopDialog .fs-emblem img{max-height:126px;justify-self:center}
+.living-city body #cityFishingShopDialog .fs-row{background:#21183299;border-radius:12px;border:1px solid #684e7d;padding:10px}
+.living-city body #cityFishingShopDialog .fs-price{color:var(--lw-gold)}
+.living-city body #cityFishingShopDialog .fs-head{padding:10px 12px;border-radius:14px}
+.living-city body #cityFishingShopDialog .fs-section-title{font-size:clamp(19px,3vw,27px)}
+.living-city body.city-hud-08 dialog.kt-trade .kt-list button[aria-pressed=true]{background:#54386a;border-color:var(--lw-gold)}
+.living-city body.city-hud-08 dialog.kt-trade .kt-panel{background:linear-gradient(145deg,#4b345d,#291d3e);border-color:#a481a8}
+@media(max-width:760px){
+ .living-city body #cityInventoryDialog{overflow-y:auto!important;overflow-x:hidden!important}
+ .living-city body #cityInventoryDialog .ki-detail .ki-actions button.ki-primary:not(.ki-full-row){grid-column:auto!important}
+ .living-city body #cityInventoryDialog .ki-tabs{display:flex!important;flex-wrap:wrap;gap:4px}
+ .living-city body #cityInventoryDialog .ki-tabs button{flex:auto}
+ .living-city body #cityInventoryDialog .ki-preview{transform:none!important}
+ .living-city body #cityInventoryDialog .ki-quick-wrap{gap:3px}
+ .living-city body #cityInventoryDialog .ki-wallet{margin:0 auto}
+ .living-city body #cityInventoryDialog .ki-bottom{gap:3px}
+ .living-city body #cityInventoryDialog .ki-detail .ki-row{padding-block:2px;min-height:21px}
+}
+@media(max-height:450px){
+ .living-city body #city-hud-panel .hud-panel-heading{min-height:54px;padding-block:6px}
+ .living-city body #citySpeechForm:not([hidden]){bottom:10px!important}
+}

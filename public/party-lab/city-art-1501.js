@@ -6635,6 +6635,13 @@ function installHUD(){
   row.append(caption,control);container.append(row);
  }
  appendSettingLabel(visuals,'Aydınlatma',light);avatarSettings.append(character);qualityLabel=doc.createElement('button');qualityLabel.type='button';qualityLabel.setAttribute('aria-label','Grafik kalitesi');qualityLabel.textContent='Otomatik';qualityLabel.addEventListener('click',()=>{qualityOverride=qualityOverride===-1?2:qualityOverride===2?1:qualityOverride===1?0:-1;});appendSettingLabel(visuals,'Grafik kalitesi',qualityLabel);weatherButton=doc.createElement('button');weatherButton.type='button';weatherButton.setAttribute('aria-label','Hava durumunu değiştir');weatherButton.textContent='Hava: Otomatik';weatherButton.addEventListener('click',()=>cityWeather.setMode((cityWeather.mode+1)%WEATHER_MODES.length,performance.now(),!!reducedQuery?.matches));visuals.append(weatherButton);const audioButton=doc.createElement('button');audioButton.type='button';audioButton.textContent='Çevre sesi: Kapalı';audioButton.setAttribute('aria-pressed','false');audioButton.disabled=!cityAmbience.status().available;audioButton.addEventListener('click',async()=>{if(cityAmbience.status().on)cityAmbience.disable();else{audioButton.disabled=true;await cityAmbience.enable();audioButton.disabled=false;}const enabled=cityAmbience.status().on;audioButton.textContent='Çevre sesi: '+(enabled?'Açık':'Kapalı');audioButton.setAttribute('aria-pressed',String(enabled));});sound.append(audioButton);doc.addEventListener('visibilitychange',()=>cityAmbience.visibility(doc.hidden));root.addEventListener?.('pagehide',()=>cityAmbience.dispose());
+ if(root.CityLivingWorld){
+  const diagnostics=doc.createElement('details'),summary=doc.createElement('summary');
+  summary.textContent='Performans araçları';
+  diagnostics.className='living-diagnostics';
+  diagnostics.append(summary,showPerformance,traceButton,traceCopy,traceText);
+  visuals.append(diagnostics);
+ }
  if(new URLSearchParams(root.location.search).get('cityDebug')==='1'){
   const diagnostics=doc.createElement('details'),summary=doc.createElement('summary');
   diagnostics.id='cityDiagnostics';summary.textContent='Geliştirici teşhisleri';
