@@ -2112,7 +2112,7 @@ function paintLocalNightGrade(ctx,light,weather,w,h,lights,level=1){
     g.drawImage(warmBrush,q.x-q.rx,q.y-q.ry,2*q.rx,2*q.ry);
    }else{
     g.globalCompositeOperation='screen';
-    g.globalAlpha=Math.max(0,Math.min(q.kind==='bulb'?.19:.36,q.power*.65))*n;
+    g.globalAlpha=Math.max(0,Math.min(q.kind==='bulb'?.19:q.kind==='actor'?.68:.36,q.power*.65))*n;
     drawGroundLight(g,q.cool?(nightBrush(true)||brush):brush,q.x,q.y,q.rx,q.ry,q.boundary);
    }
    count++;
@@ -2228,7 +2228,7 @@ function paintUnifiedAtmosphere(t,s,lamps,facades,view,objects){
  if(root.CityLivingWorld&&s.night>.02){
   const [x,y]=P(p.x,p.y,40);
   lights.push(...root.CityLivingWorld.lit);
-  lights.push({kind:'actor',x,y,rx:56*zoom,ry:86*zoom,power:.56});
+  lights.push({kind:'actor',x,y,rx:58*zoom,ry:108*zoom,power:1.05});
  }
  paintLocalNightGrade(g,s,weatherFrame,width,height,lights,quality);
  paintStreetBulbCores(g,lights,zoom);
@@ -6554,6 +6554,7 @@ root.CityLivingWorld?.footfall(t,quality,fxReduced,weatherFrame);
 if(tracing){traceParts[3]=performance.now()-traceAt;traceAt=performance.now();}root.CityHouseDeeds?.beginFrame(W);const visible=sceneVisualLayers(objQuery.items,bedQuery.items,visiblePiers,actor,seatLayer,o=>lightVisible(P(o.x,o.y),width,height,(o.kind==='flowerbed'?65:objectMargin(o))*zoom));root.CityLivingWorld?.gardensInView(visible,quality);
 const remote=root.CityOnline?.renderRemotes(dt)||[];
 if(root.CityLivingWorld){
+ actorEnvironment.sun=lighting;
  actorEnvironment.time=t/1000;
  actorEnvironment.motion=!fxReduced;
  actorEnvironment.weather=weatherFrame;

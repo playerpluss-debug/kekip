@@ -20,11 +20,17 @@ export function glance(origin,others,yaw){
 
 export function advance(s,env,yaw,mode,gece){
  const dt=env.time-s.time;
- if(!(dt>=0&&dt<.45))Object.assign(s,{time:env.time,yaw,age:0,lean:0,bank:0,look:0,rain:0});
+ if(!(dt>=0&&dt<.45))Object.assign(s,{time:env.time,yaw,age:0,lean:0,bank:0,look:0,rain:0,speed:0,brake:0});
  const elapsed=env.time-s.time;
  const speed=mode==='run'?1:mode==='walk' ? .44 : 0;
  const turn=elapsed>0?wrap(yaw-s.yaw)/elapsed:0;
+ // Preserve a short counter-rotation as the stride ends. Analytic decay
+ // avoids a frame-rate dependent spring and never offsets the planted feet.
+ if(!speed&&s.speed)s.brake=s.lean;
+ if(speed)s.brake=0;
+ s.speed=speed;
  s.age=speed?0:s.age+elapsed;
+ s.settle=s.brake*Math.sin(14*s.age)*Math.exp(-6.6*s.age);
  s.time=env.time;s.yaw=yaw;
  s.bank=ease(s.bank,speed*clamp(turn/6,1),10,elapsed);
  s.lean=ease(s.lean,speed,speed?7:11,elapsed);
@@ -54,19 +60,19 @@ export function renderPose(T,rig,env,yaw,frame,render){
   s={nodes,base:nodes.map(n=>n.quaternion.clone()),q:new T.Quaternion(),e:new T.Euler()};
   poses.set(rig,s);
  }
- const {lean,bank,look,rain,breath}=advance(s,env,yaw,anim.mode,rig.geceGLB);
+ const {lean,bank,look,rain,breath,settle}=advance(s,env,yaw,anim.mode,rig.geceGLB);
  const tilt=rig.geceGLB ? .17 : .08;
- const lift=.014*breath+.044*rain;
+ const lift=.014*breath+.044*rain+.065*settle;
  for(let i=0;i<bones.length;i++)s.base[i].copy(s.nodes[i].quaternion);
  function rotate(i,x,y,z){
   s.q.setFromEuler(s.e.set(x,y,z,'YXZ'));
   s.nodes[i].quaternion.multiply(s.q);
  }
  try{
-  rotate(0,.064*lean,0,-.076*bank);
+  rotate(0,.064*lean+.082*settle,0,-.076*bank);
   rotate(1,.032*lean-.012*breath+.036*rain,.14*look+.045*bank,-.046*bank);
   rotate(2,-.052*lean+.065*rain,.42*look+.11*bank,.041*bank);
-  rotate(3,-.035*lean+.009*breath+.043*rain,.44*look+.092*bank,tilt*look+.034*bank);
+  rotate(3,-.035*lean-.059*settle+.009*breath+.043*rain,.44*look+.092*bank,tilt*look+.034*bank);
   rotate(4,0,0,-lift);
   rotate(5,0,0,lift);
   return render();

@@ -8,7 +8,7 @@ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 export function createHairMotionState(style){
  const p=PROFILES[style];if(!p)return null;
  let x=0,z=0,lastTime=null,lastYaw=null;
- return Object.freeze({profile:p,step({time,yaw=0,mode='idle',action=null,phase=0}={}){
+ return Object.freeze({profile:p,step({time,yaw=0,mode='idle',action=null,phase=0,breeze=0}={}){
   if(!Number.isFinite(time)||!Number.isFinite(yaw))return {x,z};
   const gap=lastTime===null?0:time-lastTime;
   if(gap<0||gap>.45){x=0;z=0;lastYaw=null;}
@@ -16,8 +16,9 @@ export function createHairMotionState(style){
   const turn=lastYaw===null||dt<=0?0:Math.atan2(Math.sin(yaw-lastYaw),Math.cos(yaw-lastYaw))/dt;
   const gain=action==='jump'?.8:action?0:mode==='run'?1:mode==='walk'?.5:0;
   const cycle=Number.isFinite(phase)?phase*2*Math.PI:0;
-  const targetX=p.side*clamp(gain*Math.sin(cycle)-.055*turn,-1,1);
-  const targetZ=-p.back*gain*(.55+.35*Math.cos(cycle));
+  const drift=!action&&Number.isFinite(breeze)?clamp(breeze,-1,1)*(.45-.26*gain):0;
+  const targetX=p.side*clamp(gain*Math.sin(cycle)-.055*turn+drift*Math.cos(yaw),-1,1);
+  const targetZ=p.back*(drift*Math.sin(yaw)-gain*(.55+.35*Math.cos(cycle)));
   const blend=1-Math.exp(-dt*10);
   x+=(targetX-x)*blend;z+=(targetZ-z)*blend;
   if(Math.abs(x)<.0003&&Math.abs(targetX)<.0003)x=0;

@@ -587,7 +587,7 @@
   }
   // A small pool around the player preserves the silhouette under night grading.
   const [px,py]=P(p.x,p.y,43);
-  glow(px,py,134*zoom,185*zoom,'#ffd2a0',s.lamps*(.20+.08*rain));
+  glow(px,py,134*zoom,185*zoom,'#ffd2a0',s.lamps*(.055+.043*rain));
   if(level&&!still&&clear>.2){
    const count=level===2&&width>=600?22:9;
    for(let i=0;i<count;i++){
