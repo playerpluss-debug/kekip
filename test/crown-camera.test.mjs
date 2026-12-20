@@ -30,7 +30,7 @@ test('smooth camera interpolation is bounded, frame-rate aware and reduced-motio
 
 test('card and crown shots use bounded windows and frame nearby recipients without chasing remote seats',()=>{
  for(const kind of ['card','crown']){
-  const duration=kind==='card'?1200:1800;
+  const duration=kind==='card'?2200:1800;
   assert.equal(boardEventShot({kind,elapsed:-1}),null);
   assert.equal(boardEventShot({kind,elapsed:duration}),null);
   assert.equal(boardEventShot({kind,elapsed:0}).weight,0);

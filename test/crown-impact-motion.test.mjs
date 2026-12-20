@@ -30,12 +30,12 @@ test('genuine impact and collateral reaction start at the same beat as FX; no hi
  const cue={id:16,slot:0,target:1,impacts:{1:{damage:16},2:{damage:8},3:{damage:0}}};
  assert.equal(cardImpactMotion(cue,1,contactTime(16)-1),null);
  assert.equal(cardImpactMotion(cue,2,contactTime(16,true)-1),null);
- assert.deepEqual(contactEvents(cue,800).map(x=>x.slot),[1]);
- assert.equal(cardImpactMotion(cue,1,800).clip,'roll');
- assert.equal(cardImpactMotion(cue,2,950).clip,'trapStagger');
- assert.equal(cardImpactMotion(cue,3,950),null);
- assert.equal(cardImpactMotion(cue,1,1700),null);
- const guard=cardImpactMotion({id:10,target:2,impacts:{2:{blocked:true,damage:0}}},2,650);
+ assert.deepEqual(contactEvents(cue,1450).map(x=>x.slot),[1]);
+ assert.equal(cardImpactMotion(cue,1,1450).clip,'roll');
+ assert.equal(cardImpactMotion(cue,2,1750).clip,'trapStagger');
+ assert.equal(cardImpactMotion(cue,3,1750),null);
+ assert.equal(cardImpactMotion(cue,1,2600),null);
+ const guard=cardImpactMotion({id:10,target:2,impacts:{2:{blocked:true,damage:0}}},2,1270);
  assert.equal(guard.stage,'brace');assert.equal(guard.recoil,0);assert.equal(guard.lift,0);
 });
 test('actual hit deltas select shield, frost, blast, rebirth and no-effect motion',()=>{
@@ -43,7 +43,7 @@ test('actual hit deltas select shield, frost, blast, rebirth and no-effect motio
  const cases=[[10,{hp:68},'blast'],[2,{ice:true},'frost'],[5,{cash:38},'coins'],[10,{protected:true},'reborn'],[10,{},null]];
  for(const [id,delta,expected] of cases){
   const hit=hitDelta(old,{...old,...delta},id,1,2);
-  const pose=cardImpactMotion({id,target:1,impacts:{1:hit}},1,850);
+  const pose=cardImpactMotion({id,target:1,impacts:{1:hit}},1,1470);
   assert.equal(pose?.kind??null,expected);
  }
  const landing={damage:20,contacts:[{kind:'snare',damage:12},{kind:'hazard',damage:8}]};

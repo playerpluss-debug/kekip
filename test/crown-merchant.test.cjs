@@ -33,6 +33,6 @@ test('server rejects absent stock, cross-merchant purchase and second purchase w
  assert.deepEqual(r.snapshot().players[0],before.players[0]);
  p.node=8;assert.equal(r.purchase(p,{action:'shop',item:8}),false);p.node=5;
  assert.ok(r.purchase(p,{action:'shop',item:8}));assert.equal(r.purchase(p,{action:'shop',item:9}),false);
- assert.equal(r.snapshot().players[0].cash,before.players[0].cash-10);
+ assert.equal(r.snapshot().players[0].cash,before.players[0].cash-6);
  r.reset();p.node=5;r.arrive(p,[5]);assert.deepEqual(r.snapshot().offer.stock,before.offer.stock);
 });

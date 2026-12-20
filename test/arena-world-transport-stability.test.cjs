@@ -27,8 +27,8 @@ for(const command of ['create','join','ready'])test('replaced lobby socket canno
  const live=attachArenaWorldLive(io,accounts,{now:()=>now,readAppearance:async(a,ch)=>{if(pause&&a.id==='a'){entered.resolve();await release.promise;}return {character:ch,saved:false}},readChatStyle:async()=>null});
  try{
   const ns=io.of(lobbyName),a=await ns.open(account('a')),b=await ns.open(account('b'));
-  assert.equal((await b.request('arena:create',{maxRounds:5})).ok,true);
-  const body={code:b.state.code,maxRounds:5,character:'gece',ready:true};
+  assert.equal((await b.request('arena:create',{maxRounds:15})).ok,true);
+  const body={code:b.state.code,maxRounds:15,character:'gece',ready:true};
   if(command==='ready'){assert.equal((await a.request('arena:join',body)).ok,true);now+=300;}
   pause=true;
   const pending=a.request('arena:'+command,body);await entered.promise;
@@ -46,7 +46,7 @@ test('closed lobby rejects in-flight authentication',async()=>{
 });
 async function realMatch(){
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
- return createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>1000,random:()=>1,economyEnabled:true,crownRace:true,maxRounds:5});
+ return createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>1000,random:()=>1,economyEnabled:true,crownRace:true,maxRounds:15});
 }
 test('board namespace rejects authorization completed after the match closes',async()=>{
  const match=await realMatch(),entered=deferred(),release=deferred(),io=network();

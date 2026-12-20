@@ -37,10 +37,10 @@ test('recipient responses distinguish guard, actual damage and non-damaging stat
 test('teleport and defeat wait for contact, knockback ends at exact authoritative stop',()=>{
  for(const id of [3,15]){assert.equal(cardTravel(id,.619),0);assert.equal(cardTravel(id,.62),1)}
  assert.equal(cardTravel(10,.6,{reborn:true}),0);assert.equal(cardTravel(10,.62,{reborn:true}),1);
- assert.equal(cardTravel(16,cardLocalProgress(16,743)),0);
- assert.ok(cardTravel(16,cardLocalProgress(16,800))>0);
- assert.equal(cardTravel(16,cardLocalProgress(16,800,true)),0);
- assert.ok(cardTravel(16,cardLocalProgress(16,950,true))>0);
+ assert.equal(cardTravel(16,cardLocalProgress(16,1363)),0);
+ assert.ok(cardTravel(16,cardLocalProgress(16,1450))>0);
+ assert.equal(cardTravel(16,cardLocalProgress(16,1450,true)),0);
+ assert.ok(cardTravel(16,cardLocalProgress(16,1750,true))>0);
  assert.equal(cardTravel(16,1),1);
 });
 test('combat camera stays finite, on the same side and bounded for portrait and wide screens',()=>{

@@ -88,7 +88,7 @@ export function combat(T,root,geos,nodes,still,atelier){
   // Zoom depends on eye-to-subject distance, not the district's distance
   // from the world origin. Keep the tactical pins out of close action shots.
   const subject=network?.getPawn(state.activeSlot)?.position;
-  const attacking=state.cardCue&&t-state.cardCue.start<1604;
+  const attacking=state.cardCue&&t-state.cardCue.start<CARD_MS*.62+860;
   const distance=attacking?0:
    subject&&camera?.position?.distanceTo?camera.position.distanceTo(subject):camera?.position?.length?.()??0;
   if(visible&&camera&&!attacking&&!state.motion?.fork){

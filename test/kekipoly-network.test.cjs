@@ -6,7 +6,7 @@ for(const count of [2,4,6,8])test('KEKIPOLY network · '+count+' seats, fork, re
  const players=Array.from({length:count},(_,slot)=>({id:String(slot),slot,node:1}));
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
  let time=1000;
- const match=createBoardMatch({players,nodes,now:()=>time,random:()=>6,crownRace:true,branching:true});
+ const match=createBoardMatch({players,nodes,now:()=>time,economyRandom:lo=>lo,random:()=>6,crownRace:true,branching:true});
  const server=createServer(),io=new Server(server);
  const sync=attachBoardSync(io,{match,authorize:s=>players[s.handshake.auth.slot]});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));

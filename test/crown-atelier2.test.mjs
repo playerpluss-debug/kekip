@@ -4,7 +4,7 @@ import * as T from '../public/first-light/three-170.mjs';
 import {hallViewport,fitPortraitFrame} from '../public/party-lab/arena-world-hall-camera.mjs';
 import {decorate,hallBackdrop} from '../public/party-lab/kekipoly-stage.mjs';
 import {hallAction} from '../public/party-lab/crown-hall-action.mjs';
-import {glassAssistLane,glassCanAssist} from '../public/party-lab/arena-world-glass.mjs';
+import {arenaProps} from '../public/party-lab/crown-arena-props.mjs';
 const kinds=['reflex','color','length','timing','luck','glass','balance','ice'];
 test('camera reserves real bottom or right dock and clock, independent of orientation',()=>{
  for(const [width,height,panel,expected] of [
@@ -38,11 +38,11 @@ test('contact shadows follow current parent, are reset per frame, and clean up o
  fx.begin();assert.equal(shadow.visible,false);stage.add(pawn);fx.ground(0,pawn,.1);assert.equal(shadow.parent,stage);fx.reset();assert.equal(shadow.parent,null);
  fx.dispose();assert.equal(stage.children.length,2);
 });
-test('glass assist selects only 3 public lanes, including late-air buffer, never a hidden answer',()=>{
- for(const [x,lane] of [[-9,0],[-2.2,0],[0,1],[2.2,2],[9,2]])assert.equal(glassAssistLane(x),lane);
- assert.equal(glassAssistLane(NaN),null);
- assert.equal(glassCanAssist({status:'racing',grounded:true}),true);
- assert.equal(glassCanAssist({status:'racing',grounded:false,jumpProgress:.89}),true);
- assert.equal(glassCanAssist({status:'racing',grounded:false,jumpProgress:.2}),false);
- assert.equal(glassCanAssist({status:'falling',grounded:true}),false);
+test('arena tools follow the pose and release their scene objects',()=>{
+ for(const ice of [true,false]){
+  const stage=new T.Group(),props=arenaProps(T,stage,ice);
+  for(let slot=0;slot<8;slot++)props.pose({slot,status:'active',jumpProgress:.5,heading:1},slot,1,2,.6);
+  stage.updateMatrixWorld();stage.traverse(o=>assert.ok(o.matrixWorld.elements.every(Number.isFinite)));
+  props.clear();assert.ok(stage.children.every(o=>!o.visible));props.dispose();assert.equal(stage.children.length,0)
+ }
 });

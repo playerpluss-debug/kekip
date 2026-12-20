@@ -70,7 +70,7 @@ test('reconnecting on the expired offline deadline cannot revive the turn or ren
  assert.equal(m.propertyAction('a',{matchId:'expired',turn:1,action:'finish'}).ok,false);
 });
 test('production reconnect restores a live grace but never resurrects an expired AFK roll',()=>{
- let t=1000;const m=createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>t,random:()=>1,economyRandom:lo=>lo,crownRace:true,branching:true,maxRounds:5,relaxedDecisions:true});
+ let t=1000;const m=createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>t,random:()=>1,economyRandom:lo=>lo,crownRace:true,branching:true,maxRounds:15,relaxedDecisions:true});
  m.beginClock();const original=m.snapshot().offlineDeadline;
  m.setOnline('a',false);t+=1000;m.setOnline('a',true);assert.equal(m.snapshot().offlineDeadline,original);
  m.setOnline('a',false);t=m.snapshot().offlineDeadline;

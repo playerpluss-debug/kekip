@@ -75,7 +75,7 @@ const looks={
  trap:[0xff6c89,0xffc369,1.2,12],reborn:[0xf9d789,0xfff2cb,1.4,14],
  heal:[0x62e7ad,0xe0ffca,.85,10]
 };
-export const FX_BUDGET={ring:40,chip:160,coin:32};
+export const FX_BUDGET={ring:40,chip:160,coin:32,shell:8};
 export function createContactFx(T,root,nodes,still){
  const mat=new T.MeshBasicMaterial({depthWrite:false,transparent:true,opacity:.88});
  const make=(shape,cap)=>{
@@ -84,7 +84,7 @@ export function createContactFx(T,root,nodes,still){
  const rings=make(new T.TorusGeometry(1,.035,5,36),FX_BUDGET.ring);
  const chips=make(new T.OctahedronGeometry(1),FX_BUDGET.chip);
  const coins=make(new T.CylinderGeometry(1,1,.22,12),FX_BUDGET.coin);
- const shells=make(new T.IcosahedronGeometry(1,2),8);
+ const shells=make(new T.IcosahedronGeometry(1,2),FX_BUDGET.shell);
  shells.material=mat.clone();shells.material.opacity=.31;
  const pools=[rings,chips,coins,shells],dummy=new T.Object3D(),color=new T.Color();
  const tmp=new T.Vector3();

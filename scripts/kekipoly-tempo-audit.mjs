@@ -19,6 +19,7 @@ export function simulateTempo({size,rounds,seed=7,implementation=engine}){
  for(let round=1;round<=rounds;round++){
   for(let i=0;i<size;i++){
    let s=m.snapshot();assert.equal(s.phase,'await-roll');time+=1000;assert.ok(m.roll('p'+s.activeSlot,req(s)).ok);
+   while(m.snapshot().motion){
    for(let j=0;j<20;j++){
     s=m.snapshot();const f=s.motion.fork;
     if(!f||f.chosen)break;
@@ -27,6 +28,13 @@ export function simulateTempo({size,rounds,seed=7,implementation=engine}){
    }
    time=m.snapshot().motion.endsAt;assert.ok(m.tick());s=m.snapshot();
    assert.equal(s.phase,'property-action');
+   if(s.economy.offer.checkpoint){
+    const e=s.economy,buy=e.players.find(p=>p.slot===s.activeSlot).cash>=e.price;
+    time+=800;act(s,buy?'crown':'finish',{checkpoint:e.serial});
+    if(buy){crownsBought++;firstCrownMs??=time}
+   }
+   }
+   s=m.snapshot();
    if(s.economy.offer.shop)shopOffers++;
    if(s.economy.duel){
     const slots=s.economy.duel.slots;
@@ -64,5 +72,5 @@ export function simulateTempo({size,rounds,seed=7,implementation=engine}){
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
  const implementation=process.argv[2]?(await import(pathToFileURL(resolve(process.argv[2])).href)).default:engine;
- for(const size of [2,4,6,8])for(const rounds of [5,10,15])console.log(JSON.stringify(simulateTempo({size,rounds,implementation})));
+ for(const size of [2,4,6,8])for(const rounds of [10,15,20])console.log(JSON.stringify(simulateTempo({size,rounds,implementation})));
 }

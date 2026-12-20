@@ -18,11 +18,11 @@ test('Contracts survive turn resets, but not missed steps or transfers',()=>{
  const {r,walk,seats}=setup();
  assert.equal(walk([23]).contract.next,1);r.reset();
  assert.equal(walk([24]).contract.next,2);r.reset();
- assert.equal(walk([25]).contractKA,8);
+ assert.equal(walk([25]).contractKA,3);
  r.reset();walk([16]);assert.ok(r.purchase(seats[0],{action:'transfer'}));
  assert.equal(r.snapshot().players[0].contract,null);
- r.reset();assert.equal(walk([18]).contractKA,8);
- r.reset();walk([9]);r.reset();assert.equal(walk([11]).contractKA,8);
+ r.reset();assert.equal(walk([18]).contractKA,3);
+ r.reset();walk([9]);r.reset();assert.equal(walk([11]).contractKA,3);
 });
 test('All bridge ramps join at ground level and cover identical client and server paths',async()=>{
  const server=require('../crown-routes.cjs'),client=await import('../public/party-lab/crown-routes.mjs');

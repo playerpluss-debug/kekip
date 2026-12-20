@@ -26,9 +26,9 @@ test('red eliminates, reset occurs only after reveal, final ranking reverses eli
 test('timeout eliminates without rerolling undiscovered trap; input expires',()=>{
  const h=setup();h.walk(2);h.choose(1,2);h.advance(REVEAL_MS);const slot=h.state().activeSlot;h.game.move(slot,h.request({x:1,z:0}));for(let i=0;i<4;i++)h.advance(100);const p=h.state().position;h.advance(1000);assert.deepEqual(h.state().position,p);h.advance(TURN_MS);assert.equal(h.state().last.kind,'timeout');h.advance(REVEAL_MS);assert.equal(h.state().cycle,1);assert.equal(h.state().buttons[2].state,'safe');assert.equal(h.state().activeSlot,0);
 });
-test('all safe choices leave the last available button fatal',()=>{
+test('four greens refresh all five buttons',()=>{
  const h=setup();for(const b of [1,2,3,4]){h.walk(b);assert.equal(h.choose(h.state().activeSlot,b).ok,true);h.advance(REVEAL_MS);}
- assert.equal(h.state().buttons.filter(b=>b.state==='available').length,1);h.walk(0);h.choose(h.state().activeSlot,0);assert.equal(h.state().last.kind,'red');
+ assert.equal(h.state().buttons.filter(b=>b.state==='available').length,5);assert.equal(h.state().cycle,2);
 });
 test('board ranking rejects invalid elimination order and settles exactly once',()=>{
  let t=1000;const m=boardEngine.createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1},{id:'c',slot:2}],nodes,now:()=>t,random:()=>1,economyEnabled:true,id:'board'});

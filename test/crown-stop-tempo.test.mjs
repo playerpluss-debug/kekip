@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import engine from '../arena-world-turns.js';
 import {nodes} from '../public/party-lab/arena-world-layout.mjs';
 const {createBoardMatch,STOP_PRESENTATION}=engine;
-function harness(dice=2,side=true){
- let now=1000;
- const m=createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>now,random:()=>dice,economyRandom:lo=>lo,crownRace:true,branching:true,maxRounds:5,relaxedDecisions:true,id:'tempo'});
+function harness(dice=2,side=true,near=false){
+ let now=1000;let draws=0;
+ const m=createBoardMatch({players:[{id:'a',slot:0},{id:'b',slot:1}],nodes,now:()=>now,random:()=>dice,economyRandom:(lo,hi)=>near&&hi===100&&draws++===0?99:lo,crownRace:true,branching:true,maxRounds:15,relaxedDecisions:true,id:'tempo'});
  const req=(action,extra={})=>({matchId:'tempo',turn:m.snapshot().turn,...(action?{action,...extra}:{})});
  const act=(action,extra,actor='a')=>m.propertyAction(actor,req(action,extra));
  const tick=t=>{now=t;return m.tick()};
@@ -32,24 +32,32 @@ test('successful shop purchase restarts only a short presentation window, and ex
  assert.equal(tick(next.offlineDeadline),false);
  assert.equal(m.propertyAction('a',{matchId:'tempo',turn:1,action:'finish'}).ok,false);
 });
-test('crown purchase ends the decision without changing price or extending reconnect grace',()=>{
- const {m,act,tick,now}=harness(6,false);
- const before=m.snapshot();assert.ok(before.economy.offer.buy);
- assert.equal(before.offlineDeadline-now(),45000);
- assert.ok(act('crown').ok);
- const s=m.snapshot();assert.equal(s.economy.players[0].crowns,1);
- assert.equal(s.economy.players[0].cash,before.economy.players[0].cash-before.economy.price);
- assert.equal(s.autoFinishMs,STOP_PRESENTATION.purchase);
- m.setOnline('a',false);assert.equal(m.snapshot().offlineDeadline,s.offlineDeadline);
- tick(s.offlineDeadline-1);m.setOnline('a',true);assert.equal(m.snapshot().offlineDeadline,s.offlineDeadline);
- tick(s.offlineDeadline);assert.equal(m.snapshot().turn,2);
+test('a crown stops the walk before the next fork; reconnect cannot replay an expired decision',()=>{
+ const {m,act,tick,now}=harness(6,false,true);
+ const before=m.snapshot(),checkpoint=before.economy.serial;
+ assert.equal(before.players[0].node,2);assert.equal(before.economy.offer.buy,2);
+ assert.deepEqual(before.last.path,[2]);assert.equal(before.offlineDeadline-now(),45000);
+ assert.equal(act('crown',{checkpoint}).ok,false);
+ assert.equal(act('finish',{checkpoint},'b').ok,false);
+ m.setOnline('a',false);const deadline=m.snapshot().offlineDeadline;
+ assert.equal(deadline-now(),4500);tick(deadline);m.setOnline('a',true);
+ const s=m.snapshot();assert.equal(s.turn,1);assert.equal(s.motion.resumed,true);
+ assert.deepEqual(s.motion.path,[3,6,7,8,9]);assert.equal(s.motion.moveAt,deadline);
+ assert.equal(act('finish',{checkpoint}).ok,false);
+ tick(s.motion.endsAt);assert.equal(m.snapshot().players[0].node,9);
+ assert.equal(m.snapshot().economy.offer.buy,null);
 });
-test('duel and crown decisions retain their full time, ordinary event keeps presentation',()=>{
+test('a timely pass resumes only unused steps and offers the next junction',()=>{
+ const {m,act}=harness(6,false,true),checkpoint=m.snapshot().economy.serial;
+ assert.ok(act('finish',{checkpoint}).ok);assert.equal(m.snapshot().motion.fork.node,6);
+ assert.equal(act('finish',{checkpoint}).ok,false);
+});
+test('duel resolution releases the decision clock, ordinary event keeps presentation',()=>{
  const {m,act,now}=harness(4,false);
  assert.equal(m.snapshot().offlineDeadline-now(),20000);
  assert.equal(m.snapshot().autoFinishMs,null);
  assert.ok(act('duel',{move:0}).ok);assert.ok(act('duel',{move:0},'b').ok);
- assert.equal(m.snapshot().autoFinishMs,null);assert.equal(m.snapshot().offlineDeadline-now(),45000);
+ assert.equal(m.snapshot().autoFinishMs,STOP_PRESENTATION.event);assert.equal(m.snapshot().offlineDeadline-now(),STOP_PRESENTATION.event);
  const gain=harness(1,false);
  assert.equal(gain.m.snapshot().economy.arrival.tile,'gain');
  assert.equal(gain.m.snapshot().offlineDeadline-gain.now(),STOP_PRESENTATION.event);
@@ -66,11 +74,11 @@ test('valid portal decision remains a real decision until used; transfer preserv
 
 test('seeded board-only benchmark covers all 12 live seat and round combinations',async()=>{
  const {simulateTempo}=await import('../scripts/kekipoly-tempo-audit.mjs');
- let quiet=0,multi=0,purchases=0;
- for(const size of [2,4,6,8])for(const rounds of [5,10,15]){
-  const r=simulateTempo({size,rounds});quiet+=r.quiet;multi+=r.multiChoices;purchases+=r.shopBuys;
+ let quiet=0,bought=0,purchases=0;
+ for(const size of [2,4,6,8])for(const rounds of [10,15,20]){
+  const r=simulateTempo({size,rounds});quiet+=r.quiet;bought+=r.crownsBought;purchases+=r.shopBuys;
   assert.equal(r.final.length,size);assert.ok(r.boardMs>0);
   assert.ok(r.shopBuys<=r.shopOffers);
  }
- assert.ok(quiet>0&&multi>0&&purchases>0);
+ assert.ok(quiet>0&&bought>0&&purchases>0);
 });

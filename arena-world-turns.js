@@ -74,7 +74,8 @@ function createBoardMatch({players,nodes,now=Date.now,random=randomInt,id=random
   if(phase!=='moving')return false;
   const fork=motion.fork;
   if(walk&&fork&&!fork.chosen&&now()>=fork.until){
-   resolveFork(fork,false,fork.until);revision++;return true;
+   resolveFork(fork,false,fork.until);revision++;
+   if(now()<motion.endsAt)return true;
   }
   if(now()<motion.endsAt)return false;
   const p=current();if(economy&&!race)economy.arrive(p.id,{turn,from:motion.from,path:motion.path});p.node=motion.path.at(-1);if(race){

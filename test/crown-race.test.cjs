@@ -6,12 +6,12 @@ const low=lo=>lo;
 test('crown purchase requires funds, changes location and cannot repeat',()=>{
  const players=seats(),r=createRace(players,12,low);
  players[0].node=10;r.arrive(players[0],[10]);const buy=()=>r.purchase(players[0],{action:'crown'});
- assert.equal(buy(),false);r.reset();r.settle(['0','1'],2);r.arrive(players[0],[10]);
+ assert.equal(buy(),false);r.reset();for(let i=0;i<4;i++)r.settle(['0','1'],2);r.arrive(players[0],[10]);
  assert.ok(buy());assert.equal(buy(),false);assert.equal(r.snapshot().players[0].crowns,1);
- assert.ok(!r.snapshot().crowns.includes(10));assert.equal(r.snapshot().players[0].cash,90-r.snapshot().price);
- for(let i=2;i<9;i++)r.settle(['0','1'],2);
+ assert.ok(!r.snapshot().crowns.includes(10));assert.equal(r.snapshot().players[0].cash,68-r.snapshot().price);
+ for(let i=5;i<9;i++)r.settle(['0','1'],2);
  assert.equal(r.snapshot().chaos,false);r.settle(['0','1'],2);
- assert.equal(r.snapshot().crowns.length,2);assert.equal(r.reward(0),60);
+ assert.equal(r.snapshot().crowns.length,2);assert.equal(r.reward(0),18);
  assert.equal(compare({crowns:2,cash:0},{crowns:1,cash:999}),-1);
  assert.equal(compare({crowns:2,cash:1,wins:0},{crowns:2,cash:1,wins:1}),1);
 });
@@ -89,11 +89,11 @@ test('a junction accepts exactly one timed choice from the moving seat',async()=
  const duel=(id,move)=>m.propertyAction(id,{...req,action:'duel',move}).ok;
  assert.ok(duel('0',0));assert.equal(duel('0',2),false);
  assert.deepEqual(m.snapshot().economy.duel,{slots:[0,1],ready:[0]});
- assert.ok(duel('1',2));assert.equal(m.snapshot().economy.players[0].cash,68)
+ assert.ok(duel('1',2));assert.equal(m.snapshot().economy.players[0].cash,26)
 });
 test('duel timeout credits a sole participant once and leaves both idle players unchanged',()=>{
  const ps=seats(),r=createRace(ps,10,low);ps[0].node=7;r.arrive(ps[0],[7]);r.settleDuel();
- assert.equal(r.snapshot().players[0].cash,50);r.arrive(ps[0],[7]);r.play(1,2);r.settleDuel();r.settleDuel();assert.equal(r.snapshot().players[1].cash,68)
+ assert.equal(r.snapshot().players[0].cash,20);r.arrive(ps[0],[7]);r.play(1,2);r.settleDuel();r.settleDuel();assert.equal(r.snapshot().players[1].cash,26)
 });
 async function inspectFinalPodium(t,count,width,height){
  try{require.resolve('three')}catch{t.skip('Optional Three.js QA dependency');return;}
@@ -128,7 +128,7 @@ test('A missing host cannot lock a rematch and old board seats survive until rem
  const online=new Set(['b','c']);
  const l=createArenaLobby({now:()=>t,inLobby:id=>online.has(id),onStart:()=>({phaseInfo:()=>({phase})}),onClose:()=>closed++});
  const account=id=>({id,username:id});
- const code=l.create(account('a'),5).room.code;
+ const code=l.create(account('a'),15).room.code;
  for(const id of ['b','c'])l.join(account(id),code);
  for(const id of ['a','b','c'])l.ready(id,true,'gece');
  assert.ok(l.start('a').ok);l.disconnect('a');t+=120000;l.sweep();
@@ -187,6 +187,6 @@ test('branched Crown map has exclusive playable stops and a remote-weighted crow
 
 test('arrival reports original portal landing, authoritative balance and resets once per turn',()=>{
  const ps=seats(),r=createRace(ps,10,low);ps[0].node=2;r.arrive(ps[0],[2]);let a=r.snapshot().arrival;
- assert.equal(a.tile,'gain');assert.equal(a.cashDelta,14);assert.equal(a.slot,0);assert.equal(a.node,2);
+ assert.equal(a.tile,'gain');assert.equal(a.cashDelta,3);assert.equal(a.slot,0);assert.equal(a.node,2);
  r.reset();assert.equal(r.snapshot().arrival,null);ps[0].node=12;r.arrive(ps[0],[12]);a=r.snapshot().arrival;assert.equal(a.tile,'portal');assert.equal(a.node,12);assert.equal(a.to,23);assert.equal(ps[0].node,23);
 });

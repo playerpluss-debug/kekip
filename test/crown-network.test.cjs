@@ -2,7 +2,7 @@ const {Server}=require('socket.io'),{io}=require('socket.io-client'),http=requir
 const test=require('node:test'),assert=require('node:assert/strict');
 const {attachBoardSync}=require('../arena-world-sync'),{createBoardMatch}=require('../arena-world-turns');
 const {ORDER:games}=require('../arena-world-live');
-for(const [size,maxRounds,branching=false] of [[2,5],[2,10],[3,10],[4,10],[6,15],[8,10],[8,10,true]])test((branching?"Crown ":"")+size+' clients play '+maxRounds+' rounds over localhost with accelerated server time',{timeout:90000},async()=>{
+for(const [size,maxRounds,branching=false] of [[2,20,true],[2,10],[3,10],[4,10],[6,15],[8,10],[8,10,true]])test((branching?"Crown ":"")+size+' clients play '+maxRounds+' rounds over localhost with accelerated server time',{timeout:90000},async()=>{
  const {nodes}=await import('../public/party-lab/arena-world-layout.mjs');
  const server=http.createServer(),net=new Server(server),clients=[];
  let time=1000;const now=()=>time,players=Array.from({length:size},(_,slot)=>({slot,id:'p'+slot}));
@@ -18,12 +18,22 @@ for(const [size,maxRounds,branching=false] of [[2,5],[2,10],[3,10],[4,10],[6,15]
   for(let round=1;round<=maxRounds;round++){
    for(let i=0;i<size;i++){
     const s=match.snapshot(),slot=s.activeSlot,req={turn:s.turn,matchId:s.id};
+    if(round>1)assert.deepEqual(s.rollOrder,s.lastMiniGame.ranking.map(p=>p.slot));
     assert.equal(s.economy.chaos,round>maxRounds-(maxRounds===5?1:maxRounds===10?2:3));
     if(branching&&round===1){assert.ok((await send(slot,"property-action",{...req,action:"use",item:9})).ok);assert.equal((await send(slot,"property-action",{...req,action:"use",item:9})).ok,false)}
     const rolls=await Promise.all([send(slot,'roll',req),send(slot,'roll',req)]);assert.equal(rolls.filter(r=>r.ok).length,1);
+    while(match.snapshot().motion){
     if(branching){let f;while((f=match.snapshot().motion.fork)&&!f.chosen){time=f.at+50;assert.ok((await send(slot,"property-action",{...req,action:"fork",index:f.index,fast:slot%2===0})).ok)}}
     time=match.snapshot().motion.endsAt;await wait(()=>clients[slot].state.phase==='property-action');
-    const e=clients[slot].state.economy;
+    const pause=match.snapshot().economy;
+    if(pause.offer.checkpoint){
+     const action=pause.players.find(p=>p.slot===slot).cash>=pause.price?'crown':'finish';
+     const body={...req,action,checkpoint:pause.serial};
+     assert.ok((await send(slot,'property-action',body)).ok);
+     assert.equal((await send(slot,'property-action',body)).ok,false);
+    }
+    }
+    const e=match.snapshot().economy;
     if(e.duel){
      const [a,b]=e.duel.slots;
      assert.ok((await send(a,'property-action',{...req,action:'duel',move:0})).ok);

@@ -5,12 +5,12 @@ const idle={id:'test',turn:1,phase:'await-roll',activeSlot:0,you:1,economy:{bran
 const moving={...idle,phase:'moving',motion:{slot:0}};
 const own={...idle,turn:2,activeSlot:1};
 const ownMoving={...own,phase:'moving',motion:{slot:1}};
-test('spectator view persists through rival roll, arrival and successive rival turns',()=>{
+test('manual view yields on rival roll, arrival and turn changes',()=>{
  for(const mode of ['off','self']){
   assert.equal(nextFollowMode(idle,{...idle,revision:5},mode),mode);
-  assert.equal(nextFollowMode(idle,moving,mode),mode);
-  assert.equal(nextFollowMode(moving,{...moving,phase:'property-action'},mode),mode);
-  assert.equal(nextFollowMode(moving,{...idle,turn:2,activeSlot:2},mode),mode);
+  assert.equal(nextFollowMode(idle,moving,mode),'active');
+  assert.equal(nextFollowMode(moving,{...moving,phase:'property-action'},mode),'active');
+  assert.equal(nextFollowMode(moving,{...idle,turn:2,activeSlot:2},mode),'active');
   assert.equal(nextFollowMode(moving,own,mode),'active');
  }
 });
@@ -27,14 +27,14 @@ test('opening, hall and reconnect transitions reacquire but legacy boards are un
  assert.equal(nextFollowMode(idle,idle,'off',false),'active');
  assert.equal(nextFollowMode(idle,{...moving,economy:{branching:false}},'off'),'off');
 });
-test('spectator inspection never expires; own walk preserves manual grace and fork ownership',()=>{
- assert.equal(liveFollowMode(moving,'off',{manualAge:10000}),'off');
- assert.equal(liveFollowMode(moving,'self',{manualAge:10000}),'self');
+test('spectator inspection expires; own walk preserves manual grace and fork ownership',()=>{
+ assert.equal(liveFollowMode(moving,'off',{manualAge:10000}),'active');
+ assert.equal(liveFollowMode(moving,'self',{manualAge:10000}),'active');
  assert.equal(liveFollowMode(ownMoving,'off',{route:true,manualAge:5000}),'off');
  assert.equal(liveFollowMode(ownMoving,'off',{manualAge:200}),'off');
  assert.equal(liveFollowMode(ownMoving,'self',{manualAge:1250}),'active');
  assert.equal(liveFollowMode(ownMoving,'off',{manualAge:5000,dragging:true}),'off');
- assert.equal(liveFollowMode(idle,'off',{manualAge:5000}),'off');
+ assert.equal(liveFollowMode(idle,'off',{manualAge:5000}),'active');
 });
 test('auto handoff allows short glide unless walking, choosing a fork or reduced motion',()=>{
  for(const phase of ['idle','roll','arrival']){
