@@ -462,3 +462,28 @@ output:empty {
     overflow-wrap: anywhere;
   }
 }
+#game {pointer-events:none}
+#game button,#stick{pointer-events:auto}
+canvas{cursor:crosshair}
+#game {box-shadow:inset 0 0 11vw #05032180}
+#hint{font:italic 16px Georgia;background:linear-gradient(90deg,transparent,#09152ad9 14% 86%,transparent);border:none;padding:.65em 3em}
+#intro {padding:0 6vw;grid-template-columns:40% 56%;gap:4%;background:linear-gradient(105deg,#0c0921f2,#1411277a)}
+#intro article {width:100%;background:transparent;backdrop-filter:none;border:0}
+#cast {width:100%;gap:1.2vw}
+#intro #cast button {width:48%;height:min(56vh,36vw);display:flex;align-items:end;justify-content:center;background:linear-gradient(transparent 65%,#0d081cee);border-radius:clamp(12px,3vw,40px);font:500 clamp(20px,3vw,42px) Georgia;letter-spacing:.02em;padding:0 0 1.7vh;box-shadow:0 0 0 2px #201930,0 18px 52px #09061e78}
+#intro button[aria-pressed=true]{border:2px solid #ffcf7a;color:#ffdf99}
+#intro #cast button[aria-pressed=true]{border-color:#ffcf7a;box-shadow:0 0 0 2px #442635,0 0 54px #ffb44242}
+.powers button{display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(130deg,#681e34,#271226)}
+.powers button+button{background:linear-gradient(130deg,#0d4e72,#18182e)}
+.powers svg{height:clamp(20px,4vh,46px);fill:#ff8843;filter:drop-shadow(0 0 7px #ff5727);animation:pulse 1.8s ease-in-out infinite alternate}
+.powers button+button svg{fill:#6af6ff;filter:drop-shadow(0 0 7px #29adff);animation-delay:-1s}
+@keyframes pulse{to{transform:translateY(-2px) scale(.89,1.1)}}
+@media(max-aspect-ratio:11/10){
+ #intro{grid-template-columns:100%;grid-template-rows:35% 65%;padding:2vh 6vw;gap:0}
+ #cast{grid-row:1;align-self:center;gap:4vw}
+ #intro #cast button{height:30vh;width:min(36vw,23vh)}
+ #intro article{align-self:center}
+}
+@media(max-height:480px){#intro article{gap:.65vh}#intro h1{margin:0;font-size:7vh}#intro small{font-size:8px}#intro a{padding:2px}#intro{padding:0 2vw;grid-template-columns:45% 51%}}
+@media(min-aspect-ratio:11/10){#intro{background:linear-gradient(105deg,#0c0921f2 0%,#141127bf 34%,transparent 62%)}}
+@media(max-aspect-ratio:11/10){#intro{background:linear-gradient(0deg,#0c0921fa 25%,#141127a6 58%,transparent 73%)}}

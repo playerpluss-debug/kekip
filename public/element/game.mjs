@@ -1,6 +1,6 @@
 import { preview, draw, load, unload, screen, resize } from "./scene.mjs";
 import { audio, mute, score, fx, silence } from "./audio.mjs";
-const { levels, worlds, start, tick, type, hints } = Temple;
+const { levels, worlds, start, tick, type } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
     ["intro", "game", "map"].forEach((n) => ($(n).hidden = n !== id));
@@ -48,9 +48,9 @@ function leave() {
 }
 $("exit").onclick = $("leave").onclick = leave;
 $("quality").onclick = () => {
-  low = !low;
-  resize(low ? 0.78 : 1.5);
-  $("quality").textContent = low ? "Grafik • Hafif" : "Grafik • Yüksek";
+  low=(Number(low)+1)%3;
+  resize([1.5,1,.72][low]);
+  $("quality").textContent = ["Grafik • Yüksek","Grafik • Orta","Grafik • Düşük"][low];
 };
 $("sound").onclick = () => {
   off = !off;
@@ -84,14 +84,14 @@ function map() {
   $("invite").hidden = local;
   $("story").textContent = Temple.chronicle[l.world];
   $("title").textContent = r.players
-    .map((x) => x.name + " • " + sides[x.seat] + (x.ready ? " ✓" : ""))
+    .map((x) => x.name + " • "+(x.ch==="gece"?"Gece":"Gölge")+" / " + sides[x.seat] + (x.ready ? " ✓" : ""))
     .join("　");
   $("worlds").replaceChildren(
     ...worlds.map((w, i) => {
       const b = document.createElement("button");
-      b.textContent = (allowed(2 * i) ? "" : "🔒 ") + w;
+      b.textContent = (allowed(2 * i) ? "" : "◈ ") + w;
       if (r.records.some((x) => !x.legacy && x.stage === i * 2 + 1)) {
-        b.textContent += " 🏆";
+        b.textContent += " ✦";
         b.title = trophies[i];
       }
       b.disabled = !host || !allowed(2 * i);
@@ -106,7 +106,7 @@ function map() {
         x = r.records.find((y) => y.stage === i),
         b = document.createElement("span");
       b.textContent = !allowed(i)
-        ? "🔒"
+        ? "◈"
         : x && !x.legacy
           ? "★".repeat(x.stars) + (x.secrets ? " ✦" : "")
           : j + 1;
@@ -262,7 +262,7 @@ async function begin() {
   );
   try {
     $("bindings").textContent = local
-      ? "A D W Q E　•　← → ↑ ↓ Enter　•　Zıpla / Atış / Tut"
+      ? "A D W Q E  ·  R/F nişan　|　← → ↑ ↓ Enter  ·  / . nişan"
       : "A D　Hareket　 W　Zıpla　 Q　Atış　 E　Tut";
     await load(r.players, local);
     s = start(r.level, r.mode);
@@ -296,7 +296,7 @@ function finish() {
   const saved = local || r.saved;
   dialog(
     levels[s.id].boss
-      ? "🏆 " + trophies[levels[s.id].world]
+      ? "✦ " + trophies[levels[s.id].world]
       : levels[s.id].name,
     "★".repeat(s.stars) + "☆".repeat(3 - s.stars),
     (s.t / 60).toFixed(1) +
@@ -326,8 +326,8 @@ function pause() {
       "MOLA",
       levels[s.id].name,
       local
-        ? "A D W E Q　•　← → ↑ Enter ↓"
-        : "A D • Yürü　W • Zıpla　E • Tut　Q • Atış",
+        ? "Hareket · Zıpla · Atış · Tut — A/D W Q E veya ←/→ ↑ ↓ Enter. Çapraz nişan R/F veya / ve ."
+        : "A/D • Yürü　W • Zıpla　E • Tut　Q • Atış　Fare veya Atış düğmesini sürükle",
       "Devam et",
       pause,
     );
@@ -340,7 +340,7 @@ function change(i, b, on) {
   if (!local) ctrl("input", keys[seat] | pads[seat]);
 }
 const layout = {
-  KeyA: 1,
+  KeyR:32, KeyF:64, Slash:32, Period:64, KeyA: 1,
   KeyD: 2,
   KeyW: 4,
   KeyE: 8,
@@ -367,7 +367,7 @@ for (const name of ["keydown", "keyup"])
       change(
         local &&
           (e.code.startsWith("Arrow") ||
-            e.code === "Enter" ||
+            ["Enter","Slash","Period"].includes(e.code) ||
             e.code === "ShiftRight")
           ? 1 - seat
           : seat,
@@ -409,7 +409,7 @@ addEventListener("blur", () => {
   ctrl("input", 0);
   if (ready && !paused && !s.won && $("overlay").hidden) pause();
 });
-const messages = ["", "Buraya", "Yardım!", "Bekle", "👋"];
+const messages = ["", "Buraya", "Yardım!", "Bekle", "Selam"];
 ["ping", "help", "wait", "wave"].forEach(
   (id, i) =>
     ($(id).onclick = () => {
@@ -417,33 +417,11 @@ const messages = ["", "Buraya", "Yardım!", "Bekle", "👋"];
       else ctrl("signal", i + 1);
     }),
 );
-function events(old) {
-  if (s.segment !== old.segment) {
-    fx(6);
-  }
-
-  if (
-    type(s) === "hunt" &&
-    Temple.hazard(s).warning &&
-    !Temple.hazard(old).warning
-  )
-    fx(5);
-  if (s.hp < old.hp) fx(16);
-  else if (s.impact && s.impact.t !== old.impact?.t) fx(15);
-  else if (
-    s.shots.some((q) => q.a <= 4 && !old.shots.some((oldQ) => oldQ === q))
-  )
-    fx(s.shots.at(-1).i ? 14 : 13);
-  else if (s.won) fx(17);
-  else if (s.gems !== old.gems || s.secrets !== old.secrets) fx(1);
-  else if (s.p.some((v, i) => v.down && !old.p[i].down)) fx(2);
-  else if (!old.active && s.active) fx(4);
-  else if (s.rescues > old.rescues) fx(6);
-  else if (s.p.some((v, i) => v.on >= 0 && old.p[i].on < 0))
-    fx(7 + levels[s.id].world);
-  else if (s.p.some((v, i) => v.vy > 6 && old.p[i].on >= 0)) fx(0);
-  else if (s.p.some((v, i) => v.cast && !old.p[i].cast))
-    fx(s.p[0].cast ? 3 : 4);
+function events(old){
+ if(!old)return
+ for(const e of s.events)if(e.t>old.t)fx(({splash:4,steam:11,hurt:2,rescue:6,relic:1,spark:13,frost:12,obsidian:12,warning:15})[e.k]??5)
+ s.p.forEach((p,i)=>{if(p.cast>old.p[i].cast)fx(i?14:3);if(p.land>old.p[i].land)fx(8);if(p.vy>7&&old.p[i].vy<=0)fx(0)})
+ if(s.won)fx(17)
 }
 function frame(ms) {
   requestAnimationFrame(frame);
@@ -490,132 +468,59 @@ function frame(ms) {
     local ? null : seat,
   );
   if (!s) return;
-  const l = levels[s.id],
-    k = type(s);
-  $("status").textContent =
-    l.name +
-    "　" +
-    (s.segment + 1) +
-    "/" +
-    l.seq.length +
-    "　♦ " +
-    s.gems.toString(2).replaceAll("0", "").length +
-    "　" +
-    Math.floor(s.t / 60) +
-    "/" +
-    l.goal +
-    " sn" +
-    (s.mode === 2 ? " ♥ " + s.lives : "");
-  const touch = matchMedia("(pointer:coarse)").matches;
-  const button = (bit, i) =>
-    touch
-      ? bit === 16
-        ? "Atış"
-        : "Tut"
-      : bit === 16
-        ? local && seat !== i
-          ? "↓"
-          : "Q"
-        : local && seat !== i
-          ? "Enter"
-          : "E";
-  let tip = hints[k];
-  if (k === "mirror" && !s.active)
-    tip = "Ateş • Aynayı çevir　" + s.turn + "/" + (3 + s.mode);
-  if (k in Temple.ranged && !s.active) {
-    const who = Temple.ranged[k] ^ Number(!!s.seal);
-    tip = (s.seal ? "Şimdi " + sides[who] : tip) + " • " + button(16, who);
-  } else if (k === "hunt") {
-    const phase = 3 - s.hp;
-    tip = [
-      "Su kökü tutsun • Ateş kalbe atsın",
-      s.heat >= 30
-        ? "Basınç hazır • Su ocağa atsın"
-        : "Ateş • Vanayı tut ve basıncı yükselt",
-      s.seal ? "Ateş • Buz zırhını parçala" : "Su • Zırhı dondur",
-      phase % 2
-        ? "Ateş aynayı tutsun • Su atsın"
-        : "Su aynayı tutsun • Ateş atsın",
-      "Ateş çapayı tutsun • Su kanada yüksekte atsın",
-      "İki işaretten peş peşe atış yapın",
-    ][l.world];
-    if (!s.hp) tip = "Mühür kırıldı • Geçide ilerleyin";
-    else if (s.hurt) tip = "Yeni işaretlere geçin";
-  } else if (
-    s.latched ||
-    (s.active &&
-      !["plate", "forge", "stream", "sail", "turbine", "spring"].includes(k))
-  ) {
-    tip =
-      s.active && s.active < 400 && !s.latched
-        ? Math.ceil(s.active / 60) + " sn • Geçidi aşın"
-        : s.p.every((v) => v.x > 10)
-          ? ""
-          : k === "steam"
-            ? "Buharla sağa yükselin"
-            : "";
-  } else if (k === "plate" && s.active) tip = "Plakada kal • Karşı kolu çek";
-  else if (k === "river" && s.valve)
-    tip = "Su • Zıplamayla yüzeye çık, karşı kolu tut";
-  else if (["sail", "turbine"].includes(k) && s.active)
-    tip = "Ateş • Karşıdaki kolu çek";
-  if (s.p.every((v) => v.x > 13)) tip = "";
-  const upper = Temple.fork(s);
-  if (
-    upper !== -1 &&
-    !s.lift &&
-    s.p.some((v) => v.x >= 12.8) &&
-    Temple.connected(s)
-  ) {
-    tip =
-      sides[upper] +
-      " yukarı zıplasın • " +
-      sides[1 - upper] +
-      " aşağı yürüsün • Birlikte tutun";
-    if (s.bond) tip = "Bağ kuruluyor…";
-  }
-  if (
-    !local &&
-    Math.abs(s.p[0].x - s.p[1].x) > 8 &&
-    s.p[seat].x > Temple.end(s) - 1.3
-  )
-    tip = "Arkadaşın geride • Buraya ile işaret ver";
-
-  if (
-    k !== "hunt" &&
-    s.p.some((v) => v.x < -0.72) &&
-    !(s.secrets & (1 << s.segment))
-  )
-    tip = s.trail
-      ? "Biriniz mührü tutarken diğeri sol zirveye çıksın"
-      : "Gizli yol • Altın mühürde tut";
-  if (s.p.some((v) => v.down)) tip = "Yaklaş ve Tut ile arkadaşını çek";
-  if (s.p.some((v) => v.hang)) tip = "Zıpla veya arkadaşın seni çeksin";
-  $("hint").hidden = !tip;
-  $("hint").textContent = tip;
-  if (k === "hunt")
-    $("status").textContent =
-      Temple.guardians[l.world] +
-      "　" +
-      "♥".repeat(s.hp) +
-      "♡".repeat(3 - s.hp);
-  tags.forEach((tag, i) => {
+const l=levels[s.id],n=s.n.filter(v=>v.done).length
+ const b=s.b
+ $("status").textContent=b&&!b.dead?Temple.guardians[l.world]+'  '+b.hp+'/'+b.max+'  •  '+sides[b.need]:l.name+'   '+n+'/'+l.nodes.length+(s.secrets?'  ✦':'')
+ const recent=s.n.find(v=>s.t-v.at<150)
+ $("hint").textContent=s.p.some(p=>p.down)?'Yaklaş ve tut • Kurtar':s.t<225?l.echo[0]:n===s.n.length&&(!b||b.dead)?l.echo[2]:recent?l.echo[1]:''
+ $("hint").hidden=!$("hint").textContent
+   tags.forEach((tag, i) => {
     const v = s.p[i],
       [x, y] = screen(v.x, v.y + 1.93, 0, i);
     const near = Math.abs(s.p[0].x - s.p[1].x) < 1.55;
     tag.style.left =
       Math.min(innerWidth - 44, Math.max(44, x + (near ? (i ? 37 : -37) : 0))) +
       "px";
-    tag.style.top = Math.max(86, y) + "px";
+    tag.style.top = Math.min(innerHeight-40,Math.max(74, y)) + "px";
     tag.textContent = v.signal
       ? messages[v.msg]
-      : sides[i] + (!local && seat === i ? " • Sen" : "");
+      : (x<0?"‹ ":x>innerWidth?"› ":"")+(v.down?"Yardım":sides[i]) + (v.cd?" · "+Math.ceil(v.cd/6):"") + (!local && seat === i ? " • Sen" : "");
   });
 }
 requestAnimationFrame(frame);
 
+for(const field of ['char','side']){
+ const buttons=document.querySelectorAll('[data-'+field+']')
+ for(const b of buttons)b.onclick=()=>{
+ $(field).value=b.dataset[field]
+ for(const o of buttons)o.setAttribute('aria-pressed',String(b===o))
+ updatePreview()
+ }
+}
 function updatePreview() {
   preview($("char").value, +$("side").value);
 }
 $("side").onchange = $("char").onchange = updatePreview;
 updatePreview();
+// Bits 7–15 encode an explicit bearing, independent of movement.
+const canvas=document.querySelector('canvas')
+function aim(e,origin){
+ const [x,y]=origin||screen(s.p[seat].x,s.p[seat].y+1,0,seat)
+ const angle=Math.atan2(y-e.clientY,e.clientX-x)
+ keys[seat]=(keys[seat]&127)|128|((Math.round(angle*128/Math.PI)&255)<<8)
+ change(seat,16,true)
+}
+canvas.onpointerdown=e=>{
+ if(!ready||!$("overlay").hidden)return
+ canvas.setPointerCapture(e.pointerId);aim(e)
+}
+canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId))aim(e)}
+function releaseAim(){keys[seat]&=127;change(seat,16,false)}
+canvas.onlostpointercapture=releaseAim
+const fire=document.querySelector('[data-key="16"]')
+fire.onpointermove=e=>{
+ if(!fire.hasPointerCapture(e.pointerId))return
+ const b=fire.getBoundingClientRect(),origin=[b.x+b.width/2,b.y+b.height/2]
+ if(Math.hypot(origin[0]-e.clientX,origin[1]-e.clientY)>10)aim(e,origin)
+}
+fire.onlostpointercapture=releaseAim

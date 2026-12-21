@@ -178,7 +178,7 @@ module.exports = function attach(io, accounts) {
       if (op === "input") {
         if (!Number.isInteger(n)) return;
         v.edges = (v.edges || 0) | (n & 28 & ~v.keys);
-        v.keys = n & 31;
+        v.keys = n & 65535;
         v.at = now;
         return;
       }

@@ -1,194 +1,35 @@
-const test = require("node:test"),
-  assert = require("node:assert/strict");
-const {
-  levels,
-  start,
-  tick,
-  terrain,
-  type,
-  counter,
-  fork,
-  path,
-  end,
-  connected,
-} = require("../public/element/engine");
-function pilot(s, i) {
-  const k = type(s),
-    v = s.p[i],
-    x = v.x,
-    move = (target) => (x < target - 0.16 ? 2 : x > target + 0.16 ? 1 : 0);
-  if (v.down) return 0;
-  if (v.hang) return 4;
-  if (x >= 12.65 && path(s).length && connected(s)) {
-    if (fork(s) !== -1 && x < 20) {
-      if (s.lift && s.lift < 1.55) return move(18.1);
-      if (!s.lift) {
-        if (i === fork(s) && v.on === 1) return x > 13.63 ? 6 : 2;
-        if (
-          i === fork(s) &&
-          v.on > 1 &&
-          v.y < (require("../public/element/engine").boost[k] || 0)
-        )
-          return 5;
-        return move(18.1) | 8;
-      }
-    }
-    if (v.on >= 0) {
-      const tile = terrain(s)[v.on];
-      if (tile && tile[0] < end(s) - 2.1) {
-        const mid = v.on === 1 ? 13.6 : (tile[0] + tile[1]) * 0.5;
-        if (x > mid + 0.45) return 1;
-        if (x < mid - 0.3) return 2;
-        return 6;
-      }
-    }
-    return 2;
-  }
-  if (k === "hunt" && s.hp) {
-    const pos = counter(s)[i];
-    if (levels[s.id].world === 1 && v.on >= 0 && v.y < 0.3) {
-      const period = 232 - (3 - s.hp) * 16,
-        phase = s.age % period;
-      if (
-        (phase >= period - 12 && x < 4.2) ||
-        (s.age >= period &&
-          phase < 45 &&
-          x > 4.2 &&
-          Math.abs(phase * 0.24 + 5 - x) < 0.6)
-      )
-        return move(pos) | 4;
-    }
-    if ((pos === 4 || pos === 10) && v.y < 1 && v.on >= 0) return move(pos) | 4;
-    return move(pos) | (Math.abs(x - pos) < 0.8 ? 24 : 0);
-  }
-  if (k === "buried" && !s.latched) return move(i ? 9 : 5) | 8;
-  if (k === "buried" && s.latched && v.on !== 1 && v.on >= 0) return 6;
-  if (k === "cargo" && !s.latched)
-    return Math.abs(v.x - s.cart) < 1.1 &&
-      s.p.every((u) => Math.abs(u.x - s.cart) < 1.1)
-      ? 10
-      : move(s.cart) | 8;
-  if (k === "river" && i && !s.latched && x < 11) return x > 8.95 ? 6 : 10;
-  if (k === "spring" && !s.latched && !i) return move(1.5) | 8;
-  if (k === "spring" && !s.latched && i) {
-    if (x > 11) return move(12) | 8;
-    if ((v.on === 0 && x >= 2.3) || (v.on === 2 && x > 7.5)) return 6;
-    return 2;
-  }
-  if (
-    k in require("../public/element/engine").ranged &&
-    !s.active &&
-    !s.latched
-  )
-    return move(1.6) | 16;
-  if (!s.latched) {
-    if (k === "plate" && !i) return move(1.8);
-    if ((k === "river" && !i) || (k === "lava" && i)) return 0;
-    if (["plate", "river", "lava", "turbine", "sail"].includes(k) && x > 11)
-      return move(12) | 8;
-    if (!s.active) {
-      if (
-        [
-          "torch",
-          "wheel",
-          "steam",
-          "mist",
-          "thorn",
-          "shock",
-          "forge",
-          "obsidian",
-          "melt",
-          "ice",
-          "prism",
-          "mirror",
-          "frost",
-          "clock",
-          "stream",
-          "turbine",
-          "sail",
-          "portal",
-        ].includes(k)
-      ) {
-        const target =
-          k === "portal" || k === "prism"
-            ? i
-              ? k === "portal"
-                ? 5
-                : 2
-              : 0
-            : 1.9;
-        if (k === "portal" && i && x > 2.5 && v.on === 0) return 6;
-        return move(target) | (k === "mirror" && s.age % 12 < 6 ? 0 : 8);
-      }
-      if (k === "cart") return 10;
-    }
-  }
-  if (v.on === 0 && x >= (["frost", "tide"].includes(k) ? 1.7 : 2.6)) {
-    if (
-      [
-        "wind",
-        "vine",
-        "pendulum",
-        "tide",
-        "frost",
-        "forge",
-        "turbine",
-        "sail",
-        "stream",
-      ].includes(k)
-    ) {
-      const t = terrain(s)[2];
-      if (
-        ["turbine", "sail", "stream"].includes(k) &&
-        (t[0] < 4 ||
-          t[0] > 6 ||
-          Math.cos((s.age * (k === "turbine" ? 1.42 : 1.55)) / 60) < 0)
-      )
-        return 0;
-      if (k === "forge" && t[2] > 1.3) return 0;
-      return 6;
-    }
-  }
-  if (
-    v.on >= 2 &&
-    [
-      "wind",
-      "steam",
-      "vine",
-      "pendulum",
-      "tide",
-      "frost",
-      "forge",
-      "turbine",
-      "sail",
-      "stream",
-    ].includes(k)
-  ) {
-    const tile = terrain(s)[v.on];
-    if (!tile) return 2;
-    if (["stream", "sail", "turbine"].includes(k) && tile[0] < 6) return 0;
-    if (k === "forge" && tile[2] < 1.8) return 0;
-    if (["tide", "frost"].includes(k)) return 6;
-    if (x > tile[1] - 0.6 || ["turbine", "sail", "stream"].includes(k))
-      return 6;
-  }
-  return 2;
+const test=require('node:test'), assert=require('node:assert/strict')
+const {levels,tick,terrain,start}=require('../public/element/engine')
+// Only movement, jump, and cast inputs. No direct writes to room state.
+function pilot(s,i){
+ const p=s.p[i],d=i?-1:1
+ const walk=x=>p.x<x-.2?2:p.x>x+.2?1:0
+ if(!s.n[5+i].done){
+ const x=d*p.x
+ return walk(d*9)|((x>.35&&x<6)?16:0)|((x>5&&x<7)?4:0)
+ }
+ if(p.y<3){
+ const x=d*p.x
+ return walk(d*.66)|(x<6&&x>3?4:0)
+ }
+ if(p.on===5&&p.y<4.99)return 0
+ if(!s.n[3].done||i===0&&!s.n[4].bits){
+ return walk(d*3.1)|16
+ }
+ if(!s.n[4].done)return walk(i?4.8:3.1)|(i?16:0)|(p.x<-.95&&p.x>-3.5?4:0)
+ return walk(10)|(p.x>4.9&&p.x<7?4:0)
 }
-for (const [id, l] of levels.entries())
-  test(l.name, () => {
-    const s = start(id);
-    for (let i = 0; i < 32000 && !s.won; i++)
-      tick(s, [pilot(s, 0), pilot(s, 1)]);
-    assert.ok(
-      s.won,
-      type(s) +
-        " " +
-        s.p.map((v) => [v.x.toFixed(2), v.y.toFixed(2), v.on]) +
-        " " +
-        s.deaths,
-    );
-  });
-
+test('First rain: two banks, return, lift, upper seals and exit',()=>{
+ for(const mode of [0,1,2]){
+ const s=start(0,mode)
+ let keys
+ for(let t=0;t<2400&&!s.won;t++){
+ if(t%3===0)keys=[pilot(s,0),pilot(s,1)]
+ tick(s,keys)
+ }
+ assert.ok(s.won,JSON.stringify(s))
+ }
+})
 test(
   "Two authenticated seats, late load, reconnect, server results and progression",
   { timeout: 145000 },
@@ -283,70 +124,6 @@ test(
     assert.equal(rows[0].ticks, a.game.t);
   },
 );
-test("Checkpoints, limited lives, restart and partner rescue", () => {
-  for (const mode of [0, 1, 2]) {
-    const s = start(1, mode);
-    s.segment = 1;
-    s.p[0].down = 1;
-    tick(s, [0, 0]);
-    assert.equal(s.segment, mode === 1 ? 0 : 1);
-    assert.equal(s.lives, mode === 2 ? 4 : 5);
-    if (mode === 2) {
-      s.lives = 1;
-      s.p[0].down = 1;
-      tick(s, [0, 0]);
-      assert.equal(s.segment, 0);
-      assert.equal(s.lives, 5);
-    }
-  }
-  const s = start(0);
-  s.p[0].down = 20;
-  tick(s, [0, 8]);
-  assert.equal(s.rescues, 1);
-  assert.equal(s.deaths, 0);
-});
-test("One element cannot open steam gate, lava and water protect opposite partners", () => {
-  const s = start(0);
-  s.segment = levels[0].seq.indexOf("steam");
-  s.p[0].x = 2;
-  tick(s, [8, 0]);
-  assert.equal(s.active, 0);
-  tick(s, [8, 8]);
-  assert.ok(s.active);
-  for (const i of [0, 1]) {
-    const g = start(10);
-    g.segment = i;
-    g.p.forEach((v) => (v.x = 5));
-    tick(g, [0, 0]);
-    assert.ok(g.p[i].down);
-    assert.equal(g.p[1 - i].down, 0);
-  }
-});
-test("Jump grace and buffered landing", () => {
-  const s = start(0);
-  s.p[0].x = 3.18;
-  tick(s, [0, 0]);
-  tick(s, [4, 0]);
-  assert.ok(s.p[0].vy > 0);
-  const v = s.p[1];
-  Object.assign(v, { y: 0.06, vy: -4, grace: 0, on: -1 });
-  tick(s, [0, 4]);
-  tick(s, [0, 0]);
-  assert.ok(v.vy > 0);
-});
-test("Secret route needs an anchor and a climbing partner", () => {
-  const s = start(0);
-  for (let j = 0; j < 260; j++) {
-    const [a, b] = s.p;
-    tick(s, [
-      a.x < -0.95 ? 8 : 1,
-      b.x < -6.5 ? 0 : b.x < -1.25 && b.on >= 0 ? 5 : 1,
-    ]);
-  }
-  assert.ok(s.trail);
-  assert.equal(s.secrets, 1);
-});
-
 test("V1 stars never substitute for V2 time or unlock unrelated worlds", () => {
   const { progress } = require("../public/element/engine");
   const saved = [
@@ -362,46 +139,101 @@ test("V1 stars never substitute for V2 time or unlock unrelated worlds", () => {
   );
   assert.equal(saved[0].ticks, 250);
 });
-test("No expedition can be finished by running right and holding powers", () => {
-  for (let id = 0; id < levels.length; id++) {
-    const s = start(id);
-    for (let j = 0; j < 7200; j++) tick(s, [26, 26]);
-    assert.equal(s.won, false);
-  }
-});
-test("A short rescue follows an arc, and ledge recovery consumes jump", () => {
-  const s = start(0);
-  Object.assign(s.p[0], { x: 2, y: -2, down: 32 });
-  tick(s, [0, 8]);
-  assert.equal(s.p[0].y, -2);
-  tick(s, [0, 8]);
-  assert.ok(s.p[0].y > -2 && s.p[0].y < 0);
-  for (let j = 0; j < 26; j++) tick(s, [0, 0]);
-  assert.equal(s.p[0].haul, 0);
-  assert.equal(s.p[0].y, 0);
-  Object.assign(s.p[0], { x: 10.7, y: -0.3, vy: -1, face: 1, on: -1 });
-  tick(s, [0, 0]);
-  assert.ok(s.p[0].hang);
-  tick(s, [4, 0]);
-  assert.ok(s.p[0].haul);
-});
-test("Seals need one player on each route. Hard mode reverses the roles", () => {
-  const s = start(0);
-  s.segment = 2;
-  s.latched = true;
-  const lane = fork(s);
-  assert.ok(lane >= 0);
-  assert.notEqual(fork({ ...s, mode: 2 }), lane);
-  s.p.forEach((v) => Object.assign(v, { x: 18.1, y: 1.25 }));
-  for (let n = 0; n < 28; n++) tick(s, [8, 8]);
-  assert.equal(s.lift, 0);
-  Object.assign(s.p[1 - lane], { y: -1.22, on: -1, tile: null });
-  for (let n = 0; n < 60; n++) tick(s, [8, 8]);
-  assert.equal(s.lift, 1.55);
-});
-test("The core ignores solo attacks and a shot outside its rune", () => {
-  const s = start(11);
-  s.segment = levels[11].seq.length - 1;
-  for (let j = 0; j < 400; j++) tick(s, [16, 16]);
-  assert.equal(s.hp, 3);
-});
+
+const E=require("../public/element/engine")
+const dirs=(p,x)=>p.x<x-.16?2:p.x>x+.16?1:0
+function aim(p,x,y){return 144|((Math.round(Math.atan2(y-p.y-1,x-p.x)*128/Math.PI)&255)<<8)}
+function run(id,m=0){
+ const s=E.start(id,m),l=E.levels[id]
+ const info=()=>s.p.map(p=>[p.x.toFixed(1),p.y.toFixed(1),p.down,p.on].join(',')).join(' / ')+' '+s.n.map(n=>+n.done).join('')+' '+(s.box?.x.toFixed(2)||'')
+ const t=(a=0,b=0)=>E.tick(s,[a,b])
+ const wait=(n=35)=>{while(n--)t()}
+ const walk=(i,x,jump=false,hold=0)=>{for(let a=0;a<300;a++){
+ const p=s.p[i],d=dirs(p,x)
+ if(!d&&!p.down)break
+ let k=d|(!a&&jump?4:0)|hold
+ t(i?0:k,i?k:0)
+ }wait()}
+ const shot=(i,j)=>{
+ const [,x,y]=l.nodes[j]
+ for(let n=0;n<135&&!s.n[j].done&&!(s.n[j].bits&(1<<i));n++){
+ let k=aim(s.p[i],x,y)
+ t(i?0:k,i?k:0)
+ }
+ if(!s.n[j].done&&!(s.n[j].bits&(1<<i)))throw Error('shot '+i+' to '+j)
+ }
+ const duo=j=>{shot(0,j);shot(1,j)}
+ const pair=(x,j=false)=>{for(const i of [0,1])walk(i,x,j)}
+ const lift=(i,x,h)=>{walk(i,x);for(let n=0;n<770&&s.p[i].y<h-.05;n++)t();if(s.p[i].y<h-.05)throw Error('lift '+i)}
+ try{
+ switch(id){
+ case 1:shot(1,0);shot(0,1);walk(1,-4);walk(1,-8,true);shot(1,2);walk(1,-3);walk(1,1,true);walk(1,6);walk(1,8,true);shot(1,3);walk(0,-5);walk(0,1,true);walk(0,5);walk(1,4);duo(4);pair(3);break
+ case 2:walk(0,-6,false,8);shot(0,1);shot(1,2);walk(1,-5,true);t(0,144|232<<8);wait(9);walk(1,3,true);walk(0,-1,true);walk(0,3);walk(0,6,true);walk(1,6);for(const i of [0,1]){lift(i,9,6);walk(i,5,true)}duo(3);shot(0,4);pair(.3,true);pair(-6,true);pair(-8);break
+ case 3:shot(1,0);walk(0,6);shot(0,1);pair(3);pair(1);shot(0,2);duo(3);shot(1,4);break
+ case 4:shot(0,0);shot(1,1);walk(0,-8,true);wait(145);walk(1,12,true);shot(1,3);shot(0,2);walk(1,8);wait(25);t(0,144|137<<8);wait(30);walk(0,8);duo(4);pair(11);break
+ case 5:shot(0,0);shot(1,1);duo(2);wait(32);t(0,144|245<<8);wait(12);for(const i of [0,1]){if(i){t(0,144|245<<8);wait(28)}lift(i,7,5);walk(i,3,true)}shot(0,3);shot(1,4);break
+ case 6:walk(1,8);for(let j=0;j<70;j++)t(9,9);wait(20);duo(1);shot(0,2);pair(0,true);pair(-7,true);for(const i of [0,1]){lift(i,-8,6);walk(i,-3,true)}duo(3);shot(1,4);pair(3,true);pair(8,true);pair(9);break
+ case 7:duo(0);shot(1,1);pair(-5);shot(0,2);duo(3);break
+ case 8:shot(1,0);pair(-1);pair(5);shot(0,1);pair(8);shot(1,2);pair(4);duo(3);shot(0,4);pair(-3,true);pair(-7,true);break
+ case 9:shot(0,0);shot(1,1);walk(0,7);walk(1,-7);shot(0,3);shot(1,2);walk(0,8);walk(1,-10);pair(0);duo(4);break
+ case 10:shot(1,0);shot(0,1);wait(30);t(0,144|245<<8);wait(23);walk(1,9);walk(1,11,true);walk(0,9);walk(0,11,true);shot(1,3);pair(6);shot(0,2);pair(2);duo(4);duo(5);pair(0);wait(90);break
+ case 11:duo(0);pair(-7);walk(0,-2,true);shot(0,1);walk(1,-5,true);shot(1,1);pair(0);shot(1,2);shot(0,3);duo(4);break
+ }
+ if(l.boss){
+ pair(l.exit[0])
+ for(let j=0;j<3000&&!s.won;j++){
+ const b=s.b
+ const keys=s.p.map((p,i)=>{
+ let k=dirs(p,l.exit[0]+(b?.hp?(i?1:-1):0))
+ if(b?.warn&&b.warn===13&&Math.abs(b.tx-p.x)<1.5)k|=4
+ if(b?.need===i)k|=aim(p,b.x,b.y)
+ return k
+ })
+ t(...keys)
+ }
+ }
+ assert.ok(s.won,info());if(l.boss)assert.ok(s.b.dead)
+ }catch(e){throw new Error(e.message+" "+info())}
+}
+for(let i=1;i<12;i++)test(levels[i].name+" · complete all three modes",()=>{for(let m=0;m<3;m++)run(i,m)})
+test('No route clears with right + powers. Snapshots resume deterministically',()=>{
+ for(let id=0;id<12;id++){
+ const s=start(id,2)
+ for(let i=0;i<1100;i++)tick(s,[26,26])
+ assert.ok(!s.won)
+ const copy=JSON.parse(JSON.stringify(s))
+ for(let i=0;i<180;i++){
+ const keys=[i%11,i%24]
+ tick(copy,keys);tick(s,keys)
+ }
+ assert.equal(JSON.stringify(copy),JSON.stringify(s))
+ }
+})
+test('Independent bearings, projectile collision, steam, phase change',()=>{
+ const s=start(0)
+s.p[0].x=-1.5;s.p[1].x=1.5
+ tick(s,[18,17])
+ assert.equal(s.shots.length,2)
+ for(let n=0;n<5;n++)tick(s,[0,0])
+ assert.ok(s.events.some(e=>e.k==='steam'))
+ const a=start(0)
+ tick(a,[0,aim(a.p[1],4,-.1)])
+ for(let i=0;i<24;i++)tick(a,[0,0])
+ assert.ok(a.ice[1])
+ assert.ok(!terrain(a).at(-1)[4])
+ tick(a,[aim(a.p[0],4,-.1),0])
+ for(let i=0;i<30;i++)tick(a,[0,0])
+ assert.equal(a.ice[1],0)
+})
+test('Rescue is a continuous pull. Shoulder assist increases jump height',()=>{
+ const s=start(0)
+ s.p[1].down=120;s.p[1].y=-1.25
+ const from=s.p[1].y
+ tick(s,[8,0])
+ assert.ok(s.p[1].y>from&&s.p[1].y<from+.25)
+ assert.equal(s.rescues,1)
+ const a=start(0)
+ a.p[1].x=0
+ tick(a,[8,4])
+ assert.ok(a.p[1].vy>12)
+})
