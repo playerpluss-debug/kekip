@@ -6375,7 +6375,10 @@ function renderFrame(t){if(t===frameStamp)return;
   }
   if(change){cam.x=tx;cam.y=ty;}
  }
- cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);if(root.IslandLand?.isScene(W.sceneId)){
+ const islandScene=root.IslandLand?.isScene(W.sceneId);
+ // Large authoritative corrections must not leave the player off screen.
+ if(islandScene&&(Math.abs(tx-cam.x)*zoom>width*.34||Math.abs(ty-cam.y)*zoom>height*.32)){cam.x=tx;cam.y=ty;}
+ cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);if(islandScene){
  const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
  remoteBuilds=0;actorEnvironment.scene=W.sceneId;actorEnvironment.origin=p;actorEnvironment.others=actors;
  root.CityIslands.paint({scene:W.sceneId,g,P,p,t,width,height,zoom,dpr,quality,actors,local:()=>paintActor(t,p.x-px,p.y-py,dt,null),remote:o=>paintRemoteActor(o,t)});

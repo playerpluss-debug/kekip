@@ -549,6 +549,23 @@ export function createView() {
       if (!inside) {
         portal.update(L.gate.x, L.gate.y, 0.065, 1.5);
         drawPortal(portal.ctx, 0, 0, t, 0.64);
+        // The gate is itself translucent and cannot participate in the opaque
+        // depth pass. Soften just its overlap with a player standing behind it.
+        const dx = p.x - L.gate.x, dz = p.y - L.gate.y;
+        const lateral = (dx - dz) * 48, depth = (dx + dz) * 24;
+        if (depth < 0 && depth > -120 && Math.abs(lateral) < 94) {
+          const ctx = portal.ctx;
+          ctx.save();
+          ctx.translate(lateral, depth - 40);
+          ctx.scale(1, 1.65);
+          const glow = ctx.createRadialGradient(0, 0, 12, 0, 0, 40);
+          glow.addColorStop(0, 'rgba(0,0,0,.72)');
+          glow.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.globalCompositeOperation = 'destination-out';
+          ctx.fillStyle = glow;
+          ctx.fillRect(-40, -40, 80, 80);
+          ctx.restore();
+        }
       }
       let count = 0;
       for (const a of [p, ...actors]) {

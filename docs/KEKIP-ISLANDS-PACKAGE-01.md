@@ -1,6 +1,31 @@
 # KEKIP ISLANDS / Paket 01
 
-Takip [#107](https://github.com/playerpluss-debug/kekip/issues/107) · Dal `city-islands-package-01`. Paket 02 başlamadı.
+Takip [#107](https://github.com/playerpluss-debug/kekip/issues/107) · [Revizyon #109](https://github.com/playerpluss-debug/kekip/pull/109) · Dal `city-islands-package-01-revision`. **Paket 01 kullanıcı kabulü bekliyor.** Paket 02 başlamadı.
+
+## Revizyonun oynanış akışı
+
+1. Herkese açık City oturumunda (12, 17) merkezine yaklaş. E veya dokunma ile yolculuğu aç. Ev gerekmiyor. Kişisel evden geçişte sunucu kendi adanı ve aktif kirayı kontrol eder. Kira sona erdiğinde merkezden erişim sürer.
+2. Dönüş portalı (20, 24) doğrudan şehre (13, 16.5) döndürür. Yönetim ve ziyaretçi işlemleri kulübe yanındaki panoda (18.5, 20.4) veya şehir merkezinde. Panel her zaman oyuncunun kendi adasını yönetir.
+3. Kulübe kapısı (15, 20.65) ve içerideki eşik (20, 22.65) çift yönlüdür. Sunucu hedefi kendi konum kaydından seçer. `island:UUID:cabin` aynı ziyaret yetkisini ve kapasiteyi paylaşır. Görünür oyuncular ve yakın sohbet içerisi ile dışarısı arasında ayrılır.
+4. İçeride City karakterleri, giriş sistemi, hareket, kamera ve ev ses rotası kullanılır. Küçük iç mekân ada çizicisinin ayrı grubudur. Kullanıcının kiralık ev yerleşimine yazmaz. Üretim, depo ve tarım eylemleri eklenmedi.
+
+## Derinlik ve zemin
+
+Eski sürüm 3D görüntünün üstüne 2D karakterleri ve kapıyı koşulsuz çiziyordu. Artık ayak noktası, 30° kamera ve zemin yüksekliği üzerinden konumlanan dokulu düzlemler aynı derinlik tamponunu sınar. Ayak altındaki gölge zemine katlanır. Opak yüzey arkasında kalan yerel karakter parçaları ikinci geçişte soluk görünür. Saydam kapıda kesişen alan yumuşatılır. Kamera yakınlaştırması City'den bağımsızdır. Büyük konum düzeltmeleri oyuncuyu ekran dışına taşımamalıdır.
+
+`city-island-land.js` içindeki `resources` ağaç, kaya ve yabani otları tür ve koordinattan türetilen sabit kimliklerle tutar. Otlar geçilebilir. Çiçekler ve kısa çimler görseldir. Lamba, tabela, direk ve gövde sınırları ortaktır. Yürüme yüzeyi `floor`, arazi yüksekliği `elevation`, tam sayı merkezli birim hücreler `cell` ile sorgulanır. Revizyonda 416 düz hücre ayrıldı. Arazi verisi üretilmeden önce mevcut kayıtların üzerine yazılmadı. Gelecekte yerleşim verisi eklenirken kayıt sürümü ayrıca ele alınmalı.
+
+## Revizyon kontrolleri
+
+```sh
+KEKIP_ISLAND_PGLITE=1 node --test --test-concurrency=1 test/city-island*.js test/city-motion*.js tests/city-motion-socket.test.cjs test/*home*
+```
+
+90 test geçti. İsteğe bağlı PGlite paketiyle geçici disk veritabanı kapatılıp yeniden açıldı. Kira bitimi, hesap kimliği, kapı mesafesi, hücre köşeleri ve engeller kontrol edildi. Üç gerçek Socket.IO istemcisi ile davet, ret, kabul, görünürlük, yakın sohbet, çevrimdışı ziyaret, yeniden bağlanma ve çıkarma denendi. Sekiz kişi için oda simülasyonu kullanıldı.
+
+Yerel Chromium ve yazılımsal WebGL ile Gece ve Gölge, kulübenin dört tarafı, ağaç önü ve arkası, kaya, gölet, iskele ve portal incelendi. Konum karşılaştırmalarında oyuncu test sunucusunda seçilen noktalara taşındı. Klavye ve dokunma ile kulübeye giriş ve çıkış, pano ve 410 × 715 görünümde yakınlaştırma ile şehre dönüş sınandı. Evden gelen City isteği test kirasıyla denendi. Yerel çalışma kopyası bazı şehir görsellerini ve ilk koşularda balıkçılık varlıklarını içermiyordu.
+
+Canlı veritabanı, gerçek kiralık evden uçtan uca geçiş, fiziksel mobil performans, sekiz fiziksel cihaz ve müzik geçişlerinin işitsel kontrolü yayın sonrasında doğrulanmalı. Render yayını yapılmadı.
 
 ## Kayıt ve yetki
 
@@ -16,7 +41,7 @@ Takip [#107](https://github.com/playerpluss-debug/kekip/issues/107) · Dal `city
 - Tek süreçte izin ve giriş işlemleri sıralıdır. `CITY_ISLAND_CAPACITY` varsayılan 8, ortak şehir oturumu üst sınırı toplam 24. Çevrimiçi ölçütü City bağlantısıdır. Boş adaların simülasyonu yoktur. Çoklu sunucu öncesinde dağıtık kapasite ve oturum takibi gerekir.
 - `city-island-land.js` iki tarafta aynı kıyı, iskele, gölet, kulübe ve engelleri hesaplar. Hücre bilgisi cell(x,y) üzerinden türetilir. tide-v1 temelinin üzerine land.cells, objects ve expansions için seyrek değişiklikler eklenebilir. Var olan yerleşimleri değiştirmeden yeni sürüm tanımla.
 
-## Doğrulama
+## İlk sürümde yapılan kontroller
 
 40 hedefli kontrol ve kısmen aynı testleri içeren 71 ev kontrolü geçti. İlk GitHub koşusunda ada modülü olmadan çalışan kapı testlerinde eksik global bulundu ve düzeltildi. Tekrar koşulacak ana dosya `test/city-islands.test.js`. Geçici test ortamında @electric-sql/pglite erişilebilirken KEKIP_ISLAND_PGLITE=1 ile disk veritabanını kapatıp açma ve geçiş tekrarı da çalışır. Üretim verisi kullanılmaz. Ayrıca yerel Socket.IO üzerinde iki istemci ile seyahat, yeniden bağlanma ve çıkarma denendi. Chromium yazılımsal WebGL ile genel ada, masaüstü ve mobil kadraj, adlandırma, E ve dönüş incelendi. 410 × 715 dokunma emülasyonunda yakınlaştırma, joystick girdisi ve ada menüsünden şehre dönüş doğrulandı.
 
