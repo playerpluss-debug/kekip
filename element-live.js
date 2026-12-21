@@ -9,7 +9,7 @@ async function records(db, owners, result) {
     await db.query(
       `INSERT INTO kekip_temple AS old SELECT x,$2,$3,$4,$5 FROM unnest($1::text[]) x ORDER BY x
  ON CONFLICT(owner,stage) DO UPDATE SET stars=greatest(old.stars,excluded.stars), ticks=least(old.ticks,excluded.ticks),secrets=old.secrets|excluded.secrets`,
-      [owners, 100 + result.id, result.stars, result.t, result.secrets],
+      [owners, 200 + result.id, result.stars, result.t, result.secrets],
     );
   }
   return (
@@ -177,6 +177,7 @@ module.exports = function attach(io, accounts) {
       if (++budget > 80) return;
       if (op === "input") {
         if (!Number.isInteger(n)) return;
+        if (n & 16 && !(v.keys & 16)) v.bearing = n & 65408;
         v.edges = (v.edges || 0) | (n & 28 & ~v.keys);
         v.keys = n & 65535;
         v.at = now;
@@ -262,7 +263,10 @@ module.exports = function attach(io, accounts) {
         continue;
       const keys = [0, 0];
       for (const x of r.players) {
-        if (now - x.at < 600) keys[x.seat] = x.keys | x.edges;
+        if (now - x.at < 600) {
+          keys[x.seat] = x.keys | x.edges;
+          if (x.edges & 16 && !(x.keys & 16)) keys[x.seat] |= x.bearing;
+        }
         x.edges = 0;
       }
       tick(r.game, keys);

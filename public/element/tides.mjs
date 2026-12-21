@@ -17,10 +17,35 @@ float grain(vec2 p){
 float field(vec2 p){return .56*grain(p)+.28*grain(2.12*p+3.2)+.16*grain(4.7*p-1.4);}
 `;
 const fragments = {
-  shadow:`gl_FragColor=vec4(.02,.01,.06,.71*(1.-smoothstep(.08,.48,length(st-.5))));`,
-  light:`float ray=st.x+.08*sin(time*.3+st.y);float l=field(vec2(ray*14.,time*.12));gl_FragColor=vec4(1.,.96,.71,.32*l*sin(st.x*3.14)*sin(st.y*3.14));`,
-  halo:`float a=length(st-.5);gl_FragColor=vec4(1.,.54,.12,.65*exp(-18.*a*a));`,
-  sand:`float n=field(vec2(st.x*9.+time*1.9,st.y*25.));gl_FragColor=vec4(.61+n*.44,.29+n*.53,.11+n*.22,.95);`,
+  wind: `
+  float a=field(vec2(st.x*12.+sin(st.y*7.-time*2.),st.y*3.-time*3.));
+  float w=sin(st.y*3.14159)*sin(st.x*3.14159);
+  gl_FragColor=vec4(.8,.97,1.,w*smoothstep(.44,.74,a)*.73);`,
+  ripple: `
+  vec2 q=st*2.-1.;
+  float a=length(q);
+  gl_FragColor=vec4(.7,1.,1.,.86*(1.-smoothstep(.015,.09,abs(.75-a))));`,
+  frost: `
+  vec2 p=st*vec2(9.,3.);
+  float c=field(p+.22*field(p*3.));
+  float edge=1.-smoothstep(.01,.045,abs(c-.51));
+  gl_FragColor=vec4(.42+.58*edge,.78+.22*edge,1.,.78*smoothstep(.05,.42,st.y));`,
+  portal: `
+  vec2 p=st*2.-1.;float r=length(p);
+  float n=field(vec2(r*6.-time*2.,sin(atan(p.y,p.x)*4.+time*2.)+r*4.));
+  float a=1.-smoothstep(.78,.99,r+n*.09);
+  gl_FragColor=vec4(mix(vec3(.36,.06,.55),vec3(1.,.88,.33),n)+pow(r,4.),a*(.46+.52*n));`,
+  cloud: `
+  float v=field(vec2(st.x*6.+time*.095,st.y*3.));
+  gl_FragColor=vec4(1.,.92,.92,.67*smoothstep(.06,.34,v-length((st-.5)*1.1)));`,
+  ember: `
+  float v=field(vec2(st.x*11.,st.y*3.-time*.75));
+  float rim=1.-smoothstep(.1,.57,length(st-.5));
+  gl_FragColor=vec4(1.,.45,.12,rim*max(0.,v-.35));`,
+  shadow: `gl_FragColor=vec4(.02,.01,.06,.71*(1.-smoothstep(.08,.48,length(st-.5))));`,
+  light: `float ray=st.x+.08*sin(time*.3+st.y);float l=field(vec2(ray*14.,time*.12));gl_FragColor=vec4(1.,.96,.71,.32*l*sin(st.x*3.14)*sin(st.y*3.14));`,
+  halo: `float a=length(st-.5);gl_FragColor=vec4(1.,.54,.12,.65*exp(-18.*a*a));`,
+  sand: `float n=field(vec2(st.x*9.+time*1.9,st.y*25.));gl_FragColor=vec4(.61+n*.44,.29+n*.53,.11+n*.22,.95);`,
   fire: `
  vec2 p=st*2.-1.;
  float h=st.y;
@@ -68,6 +93,8 @@ const fragments = {
  float foam=1.-smoothstep(.0,.04,band);
  vec3 col=mix(vec3(.015,.2,.52),vec3(.05,.89,.99),n*st.y+.14);
  col+=vec3(.4,.64,.72)*foam*.55*st.y;
+ float glint=grain(vec2(st.x*42.+n*2.,st.y*2.+time));
+ col+=vec3(.42,.73,.9)*smoothstep(.56,.82,glint)*pow(st.y,3.);
  col+=vec3(.66)*smoothstep(.91,1.,st.y+n*.044);
  gl_FragColor=vec4(col,.48+.44*st.y);
  `,
@@ -77,6 +104,11 @@ const fragments = {
  float cracks=1.-smoothstep(.025,.102,abs(n-.55));
  vec3 col=mix(vec3(.16,.023,.071),vec3(1.,.23,.013),smoothstep(.19,.52,n));
  col=mix(col,vec3(1.,.86,.21),cracks*.92);
+ float crust=field(q*.73+vec2(time*.13,0.));
+ col=mix(col,vec3(.096,.042,.087),smoothstep(.57,.66,crust)*(1.-cracks));
+ vec2 cell=fract(q*1.25)-.5;
+ float bubble=length(cell)-.17*(.5+.5*sin(time*4.+floor(q.x)*8.));
+ col+=vec3(1.,.64,.08)*(1.-smoothstep(.01,.055,abs(bubble)))*smoothstep(.28,.58,n);
  col+=vec3(.65,.18,.01)*smoothstep(.9,1.,st.y);
  gl_FragColor=vec4(col,1.);
  `,
@@ -147,4 +179,4 @@ function motes(parent, n, water = false) {
     geo.attributes.position.needsUpdate = true;
   };
 }
-export {patch,clock,motes};
+export { patch, clock, motes };

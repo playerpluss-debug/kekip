@@ -1,0 +1,107 @@
+// The floor plan uses the very same moving bounds as the simulation.
+const labels = {
+  steam: "Basınç kazanı • İki element",
+  charge: "Patlayıcı fitil",
+  mirror: "Ayna • Önce ateş, sonra su",
+  ice: "Buz mührü",
+  heat: "Ocak",
+  seed: "Tohum",
+  vine: "Kuru kök",
+  wheel: "Su çarkı",
+  turbine: "Türbin",
+  fire: "Yangın",
+  plate: "Ağırlık plakası",
+};
+const palette = ["#ff9c59", "#69ebff", "#ffda82"];
+export function chart(s) {
+  const canvas = document.getElementById("floorplan");
+  if (canvas.hidden) return;
+  const l = Temple.levels[s.id],
+    ctx = canvas.getContext("2d");
+  const x = (u) => 360 + u * 21,
+    y = (v) => 280 - v * 17;
+  ctx.clearRect(0, 0, 720, 350);
+  ctx.lineCap = "round";
+  function path(coords, color, width = 3) {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    for (const [u, v] of coords) ctx.lineTo(x(u), y(v));
+    ctx.stroke();
+  }
+  for (const [u, r, h, k, d] of l.pools) {
+    ctx.fillStyle =
+      k === "water" ? "#226f90" : k === "lava" ? "#a64131" : "#b67535";
+    ctx.fillRect(x(u), y(h), 21 * (r - u), 17 * d);
+  }
+  for (const [u, r, h, k, off] of Temple.terrain(s)) {
+    if (!off)
+      path(
+        [
+          [u, h],
+          [r, h],
+        ],
+        k === "lift" || k === "swing" ? "#f7c875" : "#7d97a5",
+        5,
+      );
+  }
+  const [gx, gy] = l.exit;
+  path(
+    [
+      [gx - 1, gy],
+      [gx - 1, gy + 1.3],
+      [gx, gy + 2],
+      [gx + 1, gy + 1.3],
+      [gx + 1, gy],
+    ],
+    palette[2],
+  );
+  if (s.box) {
+    ctx.strokeStyle = "#ffda82";
+    ctx.strokeRect(x(s.box.x) - 8, y(s.box.y) - 16, 16, 16);
+  }
+  const hints = new Set();
+  l.nodes.forEach(([k, u, v, link], j) => {
+    const n = s.n[j],
+      open = Temple.live(s, link);
+    if (n.done) return;
+    const bits = (Temple.traits[k] || 3) & ~n.bits;
+    if (open) hints.add(labels[k]);
+    path(
+      [
+        [u, v + 0.46],
+        [u + 0.39, v],
+        [u, v - 0.46],
+        [u - 0.39, v],
+        [u, v + 0.46],
+      ],
+      open ? palette[bits - 1] : "#4c4766",
+      4,
+    );
+  });
+  for (const [i, p] of s.p.entries()) {
+    const u = p.x + (i ? 0.22 : -0.22);
+    path(
+      [
+        [u, p.y + 0.35],
+        [u, p.y + 1.25],
+      ],
+      palette[i],
+      7,
+    );
+    ctx.fillStyle = palette[i];
+    ctx.beginPath();
+    ctx.arc(x(u), y(p.y + 1.87), 4.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = "#ffe1ab";
+  ctx.font = "600 19px system-ui";
+  ctx.textAlign = "center";
+  ctx.fillText(
+    [...hints].join("    /    ") ||
+      (s.b?.hp ? Temple.guardians[l.world] : "Kemerin altında buluşun"),
+    360,
+    31,
+    675,
+  );
+}

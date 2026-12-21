@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>KEKIP • Element Tapınağı</title>
-    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="style.css?v=temple3" />
     <script type="importmap">
       {
         "imports": {
@@ -20,15 +20,32 @@
   </head>
   <body>
     <canvas></canvas>
-    
+
     <section id="intro" class="veil">
       <article>
         <small>K E K I P　 ✦　 İKİ KİŞİLİK MACERA</small>
         <h1>Element <br />Tapınağı</h1>
-        <input type="hidden" id="char" value="gece"><input type="hidden" id="side" value="0">
+        <input type="hidden" id="char" value="gece" /><input
+          type="hidden"
+          id="side"
+          value="0"
+        />
         <div class="powers">
-        <button data-side="0" aria-pressed="true"><svg viewBox="0 0 48 48"><path d="M26 1C29 19 4 18 11 36Q14 43 22 45Q14 35 26 25Q24 32 32 35L30 44Q47 36 36 15L34 24Q31 9 26 1"/></svg>Ateş</button>
-        <button data-side="1" aria-pressed="false"><svg viewBox="0 0 48 48"><path d="M24 1C22 12 7 20 9 32C12 52 44 47 39 27Q38 21 24 1M15 33Q22 40 32 32Q26 45 15 33" fill-rule="evenodd"/></svg>Su</button>
+          <button data-side="0" aria-pressed="true">
+            <svg viewBox="0 0 48 48">
+              <path
+                d="M26 1C29 19 4 18 11 36Q14 43 22 45Q14 35 26 25Q24 32 32 35L30 44Q47 36 36 15L34 24Q31 9 26 1"
+              /></svg
+            >Ateş
+          </button>
+          <button data-side="1" aria-pressed="false">
+            <svg viewBox="0 0 48 48">
+              <path
+                d="M24 1C22 12 7 20 9 32C12 52 44 47 39 27Q38 21 24 1M15 33Q22 40 32 32Q26 45 15 33"
+                fill-rule="evenodd"
+              /></svg
+            >Su
+          </button>
         </div>
         <button class="primary" id="create">Özel oda kur</button>
         <div>
@@ -40,7 +57,11 @@
         </div>
         <button id="local">Aynı klavyede oyna</button>
         <a href="/party-lab/city.html">Şehre dön</a>
-      </article><div id="cast"><button data-char="gece" aria-pressed="true">Gece</button><button data-char="golge" aria-pressed="false">Gölge</button></div>
+      </article>
+      <div id="cast">
+        <button data-char="gece" aria-pressed="true">Gece</button
+        ><button data-char="golge" aria-pressed="false">Gölge</button>
+      </div>
     </section>
     <section hidden id="map">
       <header>
@@ -70,6 +91,7 @@
         <button id="pause">Mola</button><b id="status"></b
         ><button id="sound">Ses açık</button>
       </header>
+      <canvas hidden id="floorplan" width="720" height="350"></canvas>
       <p id="hint"></p>
       <i></i><i></i>
       <div id="pad">
@@ -81,7 +103,8 @@
       </div>
       <div id="bindings">A D　Hareket　 W　Zıpla　 Q　Atış　 E　Tut</div>
       <div id="signals">
-        <button id="ping">Buraya</button><button id="help">Yardım</button
+        <button id="atlas" aria-pressed="false">Plan</button
+        ><button id="ping">Buraya</button><button id="help">Yardım</button
         ><button id="wait">Bekle</button><button id="wave">Selam</button>
       </div>
     </section>
@@ -92,12 +115,13 @@
         <div id="detail"></div>
         <button id="action" class="primary"></button
         ><button id="quality">Grafik kalitesini değiştir</button
+        ><button id="motion">Kamera efektleri</button
         ><button id="exit">Odadan çık</button>
       </article>
     </section>
     <output></output>
     <script src="/socket.io/socket.io.js"></script>
-    <script src="engine.js"></script>
-    <script type="module" src="game.mjs"></script>
+    <script src="engine.js?v=temple3"></script>
+    <script type="module" src="game.mjs?v=temple3"></script>
   </body>
 </html>

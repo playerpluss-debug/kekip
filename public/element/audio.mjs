@@ -94,11 +94,32 @@ export function silence() {
   paused = true;
   for (const layer of [track, bed]) layer?.element.pause();
 }
-export function score(s, l) {
+let listener = 0,
+  nextAmbience = 0;
+function attenuate(x) {
+  return 1 / (1 + Math.abs(x - listener) * 0.16);
+}
+export function score(s, l, seat) {
   if (!ctx || ctx.state !== "running" || s.won) return;
   if (paused) {
     paused = false;
     for (const layer of [track, bed]) layer?.element.play().catch(() => {});
+  }
+  listener = seat == null ? (s.p[0].x + s.p[1].x) / 2 : s.p[seat].x;
+  if (ctx.currentTime >= nextAmbience) {
+    nextAmbience = ctx.currentTime + 1.1;
+    for (const [x, r, , k] of l.pools) {
+      const c = (x + r) / 2;
+      if (attenuate(c) > 0.35)
+        play(
+          k === "lava" ? 19 : k === "sand" ? 39 : 41,
+          0.12 * attenuate(c),
+          0.8,
+          k === "lava" ? 0.49 : 0.79,
+          c,
+        );
+    }
+    if (l.fall) play(39, 0.13 * attenuate(l.fall[0]), 0.87, 0.6, l.fall[0]);
   }
   const k = Temple.type(s),
     w = l.world;
@@ -113,14 +134,24 @@ export function score(s, l) {
     const v = s.p.find((x) => Math.abs(x.v) > 1.6 && x.on >= 0 && !x.down);
     if (v)
       play(
-        v.swim ? 41 : [28, 31, 30, 29, 28, 31][w],
+        v.swim
+          ? 41
+          : ({
+              lift: 31,
+              swing: 28,
+              ice: 30,
+              brittle: 30,
+              frozen: 30,
+              bridge: 28,
+            }[l.slabs[v.on]?.[3]] ?? [28, 31, 30, 29, 28, 31][w]),
         0.14,
         0.21,
         1.02 + Math.sin(s.t) * 0.08,
+        v.x,
       );
   }
 }
-async function play(id, level, duration, rate = 1) {
+async function play(id, level, duration, rate = 1, x = listener) {
   if (!ctx || ctx.state !== "running") return;
   const start = ctx.currentTime;
   if (start - (cool.get(id) ?? -1) < 0.126) return;
@@ -143,7 +174,9 @@ async function play(id, level, duration, rate = 1) {
   g.gain.value = level;
   g.gain.setValueAtTime(level, t + d * 0.58);
   g.gain.linearRampToValueAtTime(0, t + d);
-  o.connect(g).connect(bus);
+  const pan = ctx.createStereoPanner();
+  pan.pan.value = Math.tanh((x - listener) * 0.17) * 0.86;
+  o.connect(g).connect(pan).connect(bus);
   o.start(t);
   o.stop(t + d);
   voices.set(id, { g, o });
@@ -153,15 +186,16 @@ async function play(id, level, duration, rate = 1) {
     o.disconnect();
   };
 }
-export function fx(i) {
+export function fx(i, x = listener) {
   const id = [
     27, 50, 60, 63, 41, 20, 25, 28, 31, 30, 29, 39, 23, 19, 41, 64, 20, 61,
   ][i];
   if (id !== undefined)
     play(
       id,
-      i >= 7 && i <= 12 ? 0.19 : 0.37,
+      (i >= 7 && i <= 12 ? 0.19 : 0.37) * attenuate(x),
       i === 17 ? 2 : i === 6 ? 0.49 : i === 16 ? 0.85 : 0.41,
       i === 13 ? 1.22 : 1,
+      x,
     );
 }
