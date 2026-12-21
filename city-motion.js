@@ -8,6 +8,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
  // Browser background timers may be throttled for a minute; keep the party slot
  // while stopping stale movement after 1.5s in the authoritative simulation.
  const rooms=createCityRooms({now,sessionIdleMs:120000,maxPlayers:publicCity?24:8,roomFor:(id,scope)=>{if(scope==='public'&&publicCity)return 'city:public';const party=parties.motionRoom(id);return party?'party:'+party:null;} ,keepAlive:(id,key)=>{const party=parties.motionRoom(id);if(party&&key==='party:'+party)parties.motionRoom(id,true);}});
+ const islands=require('./city-islands').create({rooms,database:()=>accounts.database()});
  const sessions=new WeakMap(),resumes=new Map();
  const resumeTTL=60000,resumeLimit=64;
  function clearResumes(predicate){for(const [id,r] of resumes)if(predicate(r,id))resumes.delete(id);}
@@ -30,12 +31,16 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
  const fail=(ack,error)=>{if(typeof ack==='function')ack({ok:false,error});};
  ns.on('connection',s=>{
   const session=sessions.get(s);if(!session){s.disconnect();return;}
+  islands.bind(s,session);
+  s.on('city:suspend',()=>{if(session.joined&&rooms.islandMember(s.id)?.visit){remember(session,s.id);session.joined=false;islands.departed(session.account);}});
   s.on('city:join',(request,ack)=>{
    if(typeof ack!=='function')return;
    if(isDraining())return fail(ack,'Sunucu yeniden başlatılıyor.');
    if(request?.version!==VERSION)return fail(ack,'Şehir sürümü güncel değil.');
    if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
-   try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume,look3d:session.look3d});resumes.delete(session.account);session.joined=true;session.scope=scope;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});}
+   try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume:resume?.visit?null:resume,look3d:session.look3d});resumes.delete(session.account);session.joined=true;session.scope=scope;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});
+   if(resume?.visit&&scope==='public')void islands.handle(s.id,{op:'go',id:resume.visit.id},resume).catch(()=>{});
+   }
    catch(e){fail(ack,e.message);}
   });
   s.on('city:character',async(request,ack)=>{
@@ -102,12 +107,13 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    if(!session.joined||isDraining()||!rooms.shop(s.id,request?.action))return fail(ack,'Mağaza kapısına yaklaş.');
    const state=rooms.view(s.id);session.scene=state.scene;ack({ok:true,state});s.emit('city:state',state);
   });
-  s.on('city:leave',()=>{if(!session.joined)return;rooms.leave(s.id);session.joined=false;session.scene=null;resumes.delete(session.account);});
-  s.on('disconnect',reason=>{if(session.joined&&!isDraining()&&['transport close','transport error','ping timeout'].includes(reason))remember(session,s.id);else rooms.leave(s.id);session.joined=false;});
+  s.on('city:leave',()=>{if(!session.joined)return;rooms.leave(s.id);session.joined=false;session.scene=null;resumes.delete(session.account);islands.departed(session.account);});
+  s.on('disconnect',reason=>{if(session.joined&&!isDraining()&&['transport close','transport error','ping timeout'].includes(reason))remember(session,s.id);else rooms.leave(s.id);session.joined=false;islands.departed(session.account);});
  });
- let last=now();
+ let last=now(),lastAudit=last;
  function tick(){
   const t=now();clearResumes(r=>r.expires<=t);for(const dt of clock(t-last))rooms.tick(dt);last=t;
+  if(t-lastAudit>=5000){lastAudit=t;void islands.audit().catch(()=>{});}
   const frameCache=new Map(),sceneMeta=new Map();
   for(const s of ns.sockets.values()){
    const session=sessions.get(s);if(!session?.joined)continue;

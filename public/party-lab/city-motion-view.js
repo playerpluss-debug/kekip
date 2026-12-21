@@ -43,7 +43,7 @@
  }
  // Retain nearby loaded actors until a materially closer candidate appears.
  // Candidates outside the padded viewport do not consume native model slots.
- function chooseNativeRemotes(actors,position,previous,visible,limit=2){
+ function chooseNativeRemotes(actors,position,previous,visible,limit=2,island=false){
   const candidates=[];
   for(const a of actors){
    if(!a.motion22||!visible(a))continue;
@@ -52,7 +52,7 @@
    candidates.push({a,distance,priority:distance-(previous.has(a.id)?1.5:0)});
   }
   candidates.sort((a,b)=>a.priority-b.priority||a.distance-b.distance||a.a.id.localeCompare(b.a.id));
-  return candidates.slice(0,Math.max(0,Math.min(2,limit))).map(v=>v.a);
+  return candidates.slice(0,Math.max(0,Math.min(island?7:2,limit))).map(v=>v.a);
  }
  // Only schedule one heavy native remote model at a time, after the
  // local character has actually reached the screen. 2D remotes stay visible.

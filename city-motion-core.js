@@ -1,5 +1,6 @@
 'use strict';
 // KEKIP City 19.6.1 — independent authoritative party-scoped city simulation.
+const Land=require('./public/party-lab/city-island-land');
 const World=require('./public/party-lab/city-world-1301');
 const Regions=require('./public/party-lab/city-regions-1601');
 const Avatar22=require('./public/party-lab/city-avatar-22-adapter');
@@ -176,6 +177,13 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
    }
   }
  }
- return {join,input,tick,view,leave,detach,switchCharacter,updateLook,updateLook3d,shop,seat,chatAudience,emote,jump,fishingPosition,beginFishing,updateFishing,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
+ function travel(id,visit,spot=Land.back){
+  const p=members.get(id);if(!p)return false;
+  const target=visit?'island:'+visit.id:'city';
+  if(!p.regions.sync(target,p,spot.x,spot.y,now()))return false;
+  Object.assign(p,{visit,emote:null,seat:null,jump:null,input:{x:0,y:0,run:false},mode:'idle',phase:0,avatar22:null});
+  return true;
+ }
+ return {travel,islandMembers:()=>Array.from(members.values()),islandMember:id=>members.get(id),join,input,tick,view,leave,detach,switchCharacter,updateLook,updateLook3d,shop,seat,chatAudience,emote,jump,fishingPosition,beginFishing,updateFishing,removeAccount(account){return leave(accounts.get(account));},get size(){return members.size;}};
 }
 module.exports={VERSION,SPEED,createCityRooms};
