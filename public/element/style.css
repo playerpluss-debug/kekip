@@ -335,17 +335,130 @@ output:empty {
     top: 14%;
   }
 }
-#story{max-width:min(680px,94vw);color:#ffe0ab;font:italic clamp(13px,2.1vmin,22px) Georgia;text-shadow:0 2px 4px #140820;text-align:center}
-#bindings{position:absolute;bottom:3vh;left:2vw;font-size:11px;color:#fff3cf;text-shadow:0 2px 4px #000}
-#signals{width:auto;right:2vw}
-#status{color:#ffe9b5;letter-spacing:.035em}
-#worlds button{opacity:.92;border-radius:50px;background:#180e30ce}
-#worlds button.selected{box-shadow:0 0 22px #ffc05f55}
-#intro article{padding:3vh 2vw;border-radius:26px;background:linear-gradient(150deg,#30174b96,#160e2e33);border:1px solid #ffc47426;backdrop-filter:blur(9px)}
-#intro h1{font-weight:500;line-height:.98}
-#intro button,#intro select,#intro input{border-radius:24px}
-#intro select{color:#f9dfa7}
-#intro #side{color:#80e5ff}
-#intro button.primary{background:linear-gradient(105deg,#ffd497,#fee7a3 50%,#e19749);font-weight:800}
-@media(pointer:coarse),(max-width:710px){#bindings{display:none}#signals{right:auto;width:max-content;left:50%;transform:translateX(-50%)}#pad button{font-size:13px;padding:.35em}}
-@media(max-height:510px){#story{display:none}#intro article{padding:1vh 2vw}}
+#story {
+  max-width: min(680px, 94vw);
+  color: #ffe0ab;
+  font: italic clamp(13px, 2.1vmin, 22px) Georgia;
+  text-shadow: 0 2px 4px #140820;
+  text-align: center;
+}
+#bindings {
+  position: absolute;
+  bottom: 3vh;
+  left: 2vw;
+  font-size: 11px;
+  color: #fff3cf;
+  text-shadow: 0 2px 4px #000;
+}
+#signals {
+  width: auto;
+  right: 2vw;
+}
+#status {
+  color: #ffe9b5;
+  letter-spacing: 0.035em;
+}
+#worlds button {
+  opacity: 0.92;
+  border-radius: 50px;
+  background: #180e30ce;
+}
+#worlds button.selected {
+  box-shadow: 0 0 22px #ffc05f55;
+}
+#intro article {
+  padding: 3vh 2vw;
+  border-radius: 26px;
+  background: linear-gradient(150deg, #30174b96, #160e2e33);
+  border: 1px solid #ffc47426;
+  backdrop-filter: blur(9px);
+}
+#intro h1 {
+  font-weight: 500;
+  line-height: 0.98;
+}
+#intro button,
+#intro select,
+#intro input {
+  border-radius: 24px;
+}
+#intro select {
+  color: #f9dfa7;
+}
+#intro #side {
+  color: #80e5ff;
+}
+#intro button.primary {
+  background: linear-gradient(105deg, #ffd497, #fee7a3 50%, #e19749);
+  font-weight: 800;
+}
+@media (pointer: coarse), (max-width: 710px) {
+  #bindings {
+    display: none;
+  }
+  #signals {
+    right: auto;
+    width: max-content;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #pad button {
+    font-size: 13px;
+    padding: 0.35em;
+  }
+}
+@media (max-height: 510px) {
+  #story {
+    display: none;
+  }
+  #intro article {
+    padding: 1vh 2vw;
+  }
+}
+@media (max-aspect-ratio: 11/10) {
+  #intro {
+    align-items: end;
+    justify-items: center;
+    padding: 0 0 3vh;
+    background: linear-gradient(
+      0deg,
+      #150825 0%,
+      #1a0d3399 50%,
+      transparent 78%
+    );
+  }
+  #intro article {
+    gap: 1vh;
+    padding: 1vh 3vw;
+  }
+  #intro h1 {
+    font-size: min(10vw, 4vh);
+    margin: 0 0 1vh;
+  }
+  #intro h1 br {
+    display: none;
+  }
+  #intro small {
+    font-size: 9px;
+  }
+  #intro button,
+  #intro select,
+  #intro input {
+    padding: 0.68em;
+  }
+  #map #worlds {
+    inset: 14% 1% 40%;
+    width: 98%;
+  }
+  #story {
+    font-size: 13px;
+    padding: 0 0.8em;
+  }
+  #status {
+    max-width: 58vw;
+  }
+  #title {
+    max-width: 50vw;
+    overflow-wrap: anywhere;
+  }
+}

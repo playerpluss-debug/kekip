@@ -66,7 +66,9 @@ module.exports = function attach(io, accounts) {
     }
   }
   const clean = (rows, owner) =>
-    require("./public/element/engine").progress(rows.filter((x) => x.owner === owner).map(({ owner, ...x }) => x));
+    require("./public/element/engine").progress(
+      rows.filter((x) => x.owner === owner).map(({ owner, ...x }) => x),
+    );
   async function save(r) {
     const ids = [...r.players.map((x) => x.a.id), pair(r)];
     try {
@@ -149,6 +151,7 @@ module.exports = function attach(io, accounts) {
           socket: s,
           loaded: false,
           keys: 0,
+          edges: 0,
           pause: false,
           ready: false,
         });
@@ -174,6 +177,7 @@ module.exports = function attach(io, accounts) {
       if (++budget > 80) return;
       if (op === "input") {
         if (!Number.isInteger(n)) return;
+        v.edges = (v.edges || 0) | (n & 28 & ~v.keys);
         v.keys = n & 31;
         v.at = now;
         return;
@@ -194,7 +198,7 @@ module.exports = function attach(io, accounts) {
         s.emit("state", r.game);
       } else if (op === "pause" && r.game) {
         v.pause = !!n;
-        v.keys = 0;
+        v.keys = v.edges = 0;
       } else if (op === "save" && r.game?.won && r.saved === false) {
         r.saved = null;
         void save(r);
@@ -227,7 +231,7 @@ module.exports = function attach(io, accounts) {
         ) {
           r.game = start(r.level, r.mode);
           r.saved = null;
-          r.players.forEach((x) => (x.keys = 0));
+          r.players.forEach((x) => (x.keys = x.edges = 0));
         }
       } else return;
       r.touched = now;
@@ -237,7 +241,7 @@ module.exports = function attach(io, accounts) {
       if (v?.socket === s) {
         v.socket = null;
         v.ready = v.loaded = false;
-        v.keys = 0;
+        v.keys = v.edges = 0;
         r.touched = Date.now();
         lobby(r);
       }
@@ -257,7 +261,10 @@ module.exports = function attach(io, accounts) {
       )
         continue;
       const keys = [0, 0];
-      for (const x of r.players) if (now - x.at < 600) keys[x.seat] = x.keys;
+      for (const x of r.players) {
+        if (now - x.at < 600) keys[x.seat] = x.keys | x.edges;
+        x.edges = 0;
+      }
       tick(r.game, keys);
       r.touched = now;
       if (r.game.t % 3 === 0 || r.game.won)

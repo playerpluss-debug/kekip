@@ -1,5 +1,5 @@
-import { preview,draw, load, unload, screen, resize } from "./scene.mjs";
-import { audio, mute, score, fx,silence } from "./audio.mjs";
+import { preview, draw, load, unload, screen, resize } from "./scene.mjs";
+import { audio, mute, score, fx, silence } from "./audio.mjs";
 const { levels, worlds, start, tick, type, hints } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
@@ -81,7 +81,8 @@ function map() {
   $("overlay").hidden = true;
   const l = levels[r.level],
     host = local || r.players[0].seat === seat;
-  $("invite").hidden = local; $("story").textContent=Temple.chronicle[l.world];
+  $("invite").hidden = local;
+  $("story").textContent = Temple.chronicle[l.world];
   $("title").textContent = r.players
     .map((x) => x.name + " • " + sides[x.seat] + (x.ready ? " ✓" : ""))
     .join("　");
@@ -89,7 +90,7 @@ function map() {
     ...worlds.map((w, i) => {
       const b = document.createElement("button");
       b.textContent = (allowed(2 * i) ? "" : "🔒 ") + w;
-      if (r.records.some((x) => x.stage === i * 2 + 1)) {
+      if (r.records.some((x) => !x.legacy && x.stage === i * 2 + 1)) {
         b.textContent += " 🏆";
         b.title = trophies[i];
       }
@@ -106,7 +107,7 @@ function map() {
         b = document.createElement("span");
       b.textContent = !allowed(i)
         ? "🔒"
-        : x&&!x.legacy
+        : x && !x.legacy
           ? "★".repeat(x.stars) + (x.secrets ? " ✦" : "")
           : j + 1;
       if (i === r.level) b.className = "selected";
@@ -237,7 +238,9 @@ $("local").onclick = () => {
     ],
     level: 0,
     mode: 0,
-    records:JSON.parse(localStorage.getItem("temple-v2")||"null")||Temple.progress(JSON.parse(localStorage.getItem("temple-v1")||"[]")),
+    records:
+      JSON.parse(localStorage.getItem("temple-v2") || "null") ||
+      Temple.progress(JSON.parse(localStorage.getItem("temple-v1") || "[]")),
   };
   map();
 };
@@ -258,6 +261,9 @@ async function begin() {
     "Gece ve Gölge hazırlanıyor…",
   );
   try {
+    $("bindings").textContent = local
+      ? "A D W Q E　•　← → ↑ ↓ Enter　•　Zıpla / Atış / Tut"
+      : "A D　Hareket　 W　Zıpla　 Q　Atış　 E　Tut";
     await load(r.players, local);
     s = start(r.level, r.mode);
     ready = true;
@@ -319,7 +325,9 @@ function pause() {
     dialog(
       "MOLA",
       levels[s.id].name,
-      local ? "A D W E Q　•　← → ↑ Enter ↓" : "A D • Yürü　W • Zıpla　E • Tut　Q • Atış",
+      local
+        ? "A D W E Q　•　← → ↑ Enter ↓"
+        : "A D • Yürü　W • Zıpla　E • Tut　Q • Atış",
       "Devam et",
       pause,
     );
@@ -335,7 +343,10 @@ const layout = {
   KeyA: 1,
   KeyD: 2,
   KeyW: 4,
-  KeyE:8,KeyQ:16,ShiftRight:16,ArrowDown:16,
+  KeyE: 8,
+  KeyQ: 16,
+  ShiftRight: 16,
+  ArrowDown: 16,
   Space: 4,
   ArrowLeft: 1,
   ArrowRight: 2,
@@ -354,7 +365,10 @@ for (const name of ["keydown", "keyup"])
     if (layout[e.code] && $("overlay").hidden) {
       e.preventDefault();
       change(
-        local && (e.code.startsWith("Arrow") || e.code === "Enter"||e.code==="ShiftRight")
+        local &&
+          (e.code.startsWith("Arrow") ||
+            e.code === "Enter" ||
+            e.code === "ShiftRight")
           ? 1 - seat
           : seat,
         layout[e.code],
@@ -405,17 +419,22 @@ const messages = ["", "Buraya", "Yardım!", "Bekle", "👋"];
 );
 function events(old) {
   if (s.segment !== old.segment) {
-
     fx(6);
   }
 
   if (
-    type(s)==="hunt" &&
+    type(s) === "hunt" &&
     Temple.hazard(s).warning &&
     !Temple.hazard(old).warning
   )
     fx(5);
-  if(s.hp<old.hp)fx(16);else if(s.impact&&s.impact.t!==old.impact?.t)fx(15);else if(s.shots.some(q=>q.a<=4&&!old.shots.some(oldQ=>oldQ===q)))fx(s.shots.at(-1).i?14:13);else if (s.won) fx(17);
+  if (s.hp < old.hp) fx(16);
+  else if (s.impact && s.impact.t !== old.impact?.t) fx(15);
+  else if (
+    s.shots.some((q) => q.a <= 4 && !old.shots.some((oldQ) => oldQ === q))
+  )
+    fx(s.shots.at(-1).i ? 14 : 13);
+  else if (s.won) fx(17);
   else if (s.gems !== old.gems || s.secrets !== old.secrets) fx(1);
   else if (s.p.some((v, i) => v.down && !old.p[i].down)) fx(2);
   else if (!old.active && s.active) fx(4);
@@ -438,7 +457,8 @@ function frame(ms) {
         ? (pad.axes[0] < -0.28 || pad.buttons[14]?.pressed ? 1 : 0) |
           (pad.axes[0] > 0.28 || pad.buttons[15]?.pressed ? 2 : 0) |
           (pad.buttons[0]?.pressed ? 4 : 0) |
-          (pad.buttons[2]?.pressed ? 8 : 0)|(pad.buttons[1]?.pressed?16:0)
+          (pad.buttons[2]?.pressed ? 8 : 0) |
+          (pad.buttons[1]?.pressed ? 16 : 0)
         : 0;
       if (pads[j] !== mask) {
         pads[j] = mask;
@@ -460,8 +480,15 @@ function frame(ms) {
     }
     score(s, levels[s.id]);
   }
-  if(!ready||s?.won||!$("overlay").hidden)silence()
-  draw(s,ms/1000,dt,!$("map").hidden,levels[r?.level||0].world,local?null:seat);
+  if (!ready || s?.won || !$("overlay").hidden) silence();
+  draw(
+    s,
+    ms / 1000,
+    dt,
+    !$("map").hidden,
+    levels[r?.level || 0].world,
+    local ? null : seat,
+  );
   if (!s) return;
   const l = levels[s.id],
     k = type(s);
@@ -479,39 +506,102 @@ function frame(ms) {
     l.goal +
     " sn" +
     (s.mode === 2 ? " ♥ " + s.lives : "");
-  const touch=matchMedia("(pointer:coarse)").matches
- const button=(bit,i)=>touch?(bit===16?"Atış":"Tut"):bit===16?local&&seat!==i?"↓":"Q":local&&seat!==i?"Enter":"E"
- let tip=hints[k]
- if(k in Temple.ranged&&!s.active){
- const who=Temple.ranged[k]^Number(!!s.seal)
- tip=(s.seal?"Şimdi "+sides[who]:tip)+" • "+button(16,who)
- }else if(k==="hunt"){
- const phase=3-s.hp
- tip=[
- "Su kökü tutsun • Ateş kalbe atsın",
- "Ateş vanayı tutsun • Su ocağa atsın",
- s.seal?"Ateş • Buz zırhını parçala":"Su • Zırhı dondur",
- phase%2?"Ateş aynayı tutsun • Su atsın":"Su aynayı tutsun • Ateş atsın",
- "Ateş çapayı tutsun • Su kanada yüksekte atsın",
- "İki işaretten peş peşe atış yapın"
- ][l.world]
- if(!s.hp)tip="Mühür kırıldı • Geçide ilerleyin"
- else if(s.hurt)tip="Yeni işaretlere geçin"
- }else if(s.latched||s.active&&!["plate","forge","stream","sail","turbine","spring"].includes(k)){
- tip=s.active&&s.active<400&&!s.latched?Math.ceil(s.active/60)+" sn • Geçidi aşın":s.p.every(v=>v.x>10)?"":k==="steam"?"Buharla sağa yükselin":""
- }else if(k==="plate"&&s.active)tip="Plakada kal • Karşı kolu çek"
- else if(k==="mirror")tip+="　"+s.turn+"/3"
- else if(k==="river"&&s.valve)tip="Su • Zıplamayla yüzeye çık, karşı kolu tut"
- else if(["sail","turbine"].includes(k)&&s.active)tip="Ateş • Karşıdaki kolu çek"
- if(s.p.every(v=>v.x>13))tip=""
- if(k!=="hunt"&&s.p.some(v=>v.x<-.72)&&!(s.secrets&(1<<s.segment)))tip=s.trail?"Biriniz mührü tutarken diğeri sol zirveye çıksın":"Gizli yol • Altın mühürde tut"
- if(s.p.some(v=>v.down))tip="Yaklaş ve Tut ile arkadaşını çek"
- if(s.p.some(v=>v.hang))tip="Zıpla veya arkadaşın seni çeksin"
- $("hint").hidden=!tip;$("hint").textContent=tip
- if(k==="hunt")$("status").textContent=Temple.guardians[l.world]+"　"+"♥".repeat(s.hp)+"♡".repeat(3-s.hp)
+  const touch = matchMedia("(pointer:coarse)").matches;
+  const button = (bit, i) =>
+    touch
+      ? bit === 16
+        ? "Atış"
+        : "Tut"
+      : bit === 16
+        ? local && seat !== i
+          ? "↓"
+          : "Q"
+        : local && seat !== i
+          ? "Enter"
+          : "E";
+  let tip = hints[k];
+  if (k === "mirror" && !s.active)
+    tip = "Ateş • Aynayı çevir　" + s.turn + "/" + (3 + s.mode);
+  if (k in Temple.ranged && !s.active) {
+    const who = Temple.ranged[k] ^ Number(!!s.seal);
+    tip = (s.seal ? "Şimdi " + sides[who] : tip) + " • " + button(16, who);
+  } else if (k === "hunt") {
+    const phase = 3 - s.hp;
+    tip = [
+      "Su kökü tutsun • Ateş kalbe atsın",
+      s.heat >= 30
+        ? "Basınç hazır • Su ocağa atsın"
+        : "Ateş • Vanayı tut ve basıncı yükselt",
+      s.seal ? "Ateş • Buz zırhını parçala" : "Su • Zırhı dondur",
+      phase % 2
+        ? "Ateş aynayı tutsun • Su atsın"
+        : "Su aynayı tutsun • Ateş atsın",
+      "Ateş çapayı tutsun • Su kanada yüksekte atsın",
+      "İki işaretten peş peşe atış yapın",
+    ][l.world];
+    if (!s.hp) tip = "Mühür kırıldı • Geçide ilerleyin";
+    else if (s.hurt) tip = "Yeni işaretlere geçin";
+  } else if (
+    s.latched ||
+    (s.active &&
+      !["plate", "forge", "stream", "sail", "turbine", "spring"].includes(k))
+  ) {
+    tip =
+      s.active && s.active < 400 && !s.latched
+        ? Math.ceil(s.active / 60) + " sn • Geçidi aşın"
+        : s.p.every((v) => v.x > 10)
+          ? ""
+          : k === "steam"
+            ? "Buharla sağa yükselin"
+            : "";
+  } else if (k === "plate" && s.active) tip = "Plakada kal • Karşı kolu çek";
+  else if (k === "river" && s.valve)
+    tip = "Su • Zıplamayla yüzeye çık, karşı kolu tut";
+  else if (["sail", "turbine"].includes(k) && s.active)
+    tip = "Ateş • Karşıdaki kolu çek";
+  if (s.p.every((v) => v.x > 13)) tip = "";
+  const upper = Temple.fork(s);
+  if (
+    upper !== -1 &&
+    !s.lift &&
+    s.p.some((v) => v.x >= 12.8) &&
+    Temple.connected(s)
+  ) {
+    tip =
+      sides[upper] +
+      " yukarı zıplasın • " +
+      sides[1 - upper] +
+      " aşağı yürüsün • Birlikte tutun";
+    if (s.bond) tip = "Bağ kuruluyor…";
+  }
+  if (
+    !local &&
+    Math.abs(s.p[0].x - s.p[1].x) > 8 &&
+    s.p[seat].x > Temple.end(s) - 1.3
+  )
+    tip = "Arkadaşın geride • Buraya ile işaret ver";
+
+  if (
+    k !== "hunt" &&
+    s.p.some((v) => v.x < -0.72) &&
+    !(s.secrets & (1 << s.segment))
+  )
+    tip = s.trail
+      ? "Biriniz mührü tutarken diğeri sol zirveye çıksın"
+      : "Gizli yol • Altın mühürde tut";
+  if (s.p.some((v) => v.down)) tip = "Yaklaş ve Tut ile arkadaşını çek";
+  if (s.p.some((v) => v.hang)) tip = "Zıpla veya arkadaşın seni çeksin";
+  $("hint").hidden = !tip;
+  $("hint").textContent = tip;
+  if (k === "hunt")
+    $("status").textContent =
+      Temple.guardians[l.world] +
+      "　" +
+      "♥".repeat(s.hp) +
+      "♡".repeat(3 - s.hp);
   tags.forEach((tag, i) => {
     const v = s.p[i],
-      [x, y] = screen(v.x,v.y+1.93,0,i);
+      [x, y] = screen(v.x, v.y + 1.93, 0, i);
     const near = Math.abs(s.p[0].x - s.p[1].x) < 1.55;
     tag.style.left =
       Math.min(innerWidth - 44, Math.max(44, x + (near ? (i ? 37 : -37) : 0))) +
@@ -524,6 +614,8 @@ function frame(ms) {
 }
 requestAnimationFrame(frame);
 
-function updatePreview(){preview($("char").value,+$("side").value)}
-$("side").onchange=$("char").onchange=updatePreview
-updatePreview()
+function updatePreview() {
+  preview($("char").value, +$("side").value);
+}
+$("side").onchange = $("char").onchange = updatePreview;
+updatePreview();
