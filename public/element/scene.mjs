@@ -1,9 +1,10 @@
+import { canopy } from "./canopy.mjs?v=grove3";
 import {
   direct,
   frame as compose,
   history as stageHistory,
-} from "./direction.mjs?v=chapter2";
-import { patch, clock, motes } from "./tides.mjs?v=temple4";
+} from "./direction.mjs?v=grove3";
+import { patch, clock, motes } from "./tides.mjs?v=grove3";
 import { readCityHair } from "../party-lab/city-hair-selection.mjs";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -29,6 +30,7 @@ const renderer = new T.WebGLRenderer({
   antialias: true,
   alpha: false,
 });
+
 const back = new T.Group();
 scene.add(back);
 const sun = new T.DirectionalLight(0xffebcf, 2.45);
@@ -56,6 +58,24 @@ function group(parent, x = 0, y = 0, z = 0) {
   return o;
 }
 const materials = new Map();
+const cutaways = new WeakMap();
+// Fade only the deck intersecting a rising pawn, never cables, distant scenery or terrain state.
+function revealCrossing(deck, active) {
+  if (Boolean(deck.userData.crossing) === active) return;
+  deck.userData.crossing = active;
+  for (const part of deck.children) {
+    const solid = (part.userData.solid ??= part.material);
+    if (active && !cutaways.has(solid)) {
+      const faded = solid.clone();
+      faded.onBeforeCompile = solid.onBeforeCompile;
+      faded.transparent = true;
+      faded.opacity = 0.21;
+      faded.depthWrite = false;
+      cutaways.set(solid, faded);
+    }
+    part.material = active ? cutaways.get(solid) : solid;
+  }
+}
 function mat(c, lit = false) {
   const id = c + "-" + lit;
   if (!materials.has(id))
@@ -78,7 +98,7 @@ function mat(c, lit = false) {
         "varying vec3 cutStone;\n" +
         shader.vertexShader.replace(
           "#include <begin_vertex>",
-          "#include <begin_vertex>\ncutStone=position;",
+          "#include <begin_vertex>\ncutStone=(modelMatrix*vec4(position,1.)).xyz;",
         );
       shader.fragmentShader =
         `varying vec3 cutStone;
@@ -92,7 +112,12 @@ function mat(c, lit = false) {
      vec2 uvRock=cutStone.xy+vec2(.27,.57)*cutStone.z;
      float fleck=vein(uvRock*6.)*.5+vein(uvRock*22.)*.35+vein(uvRock*50.)*.15;
      float sediment=vein(uvRock*vec2(1.5,15.)+fleck*.55);
-     diffuseColor.rgb*=.64+.44*fleck+.30*sediment;
+     float cavity=vein(uvRock*1.68+fleck*.31);
+     float canopyShade=vein(uvRock*.61+sediment*.14);
+     diffuseColor.rgb*=.44+.54*fleck+.36*sediment;
+     diffuseColor.rgb*=.59+.57*smoothstep(.24,.71,canopyShade);
+     diffuseColor.rgb*=.76+.29*smoothstep(.14,.54,cavity);
+     diffuseColor.rgb+=vec3(.025,.045,.014)*smoothstep(.72,.9,cavity+fleck*.13);
      diffuseColor.rgb+=vec3(.042,.032,.018)*smoothstep(.68,.82,fleck);`,
         );
     };
@@ -105,7 +130,32 @@ function mesh(g, geo, c, x = 0, y = 0, z = 0, lit = false) {
   g.add(o);
   return o;
 }
-// Bake static ornaments per material, retaining independent moving assemblies.
+// Batch colour variation into three shared finishes per moving assembly.
+const finishes = new Map();
+function finish(source, geo) {
+  if (source.vertexColors || !source.color) return source;
+  const key = source.isMeshBasicMaterial
+    ? "inlay"
+    : source.metalness
+      ? "bronze"
+      : "stone";
+  if (!finishes.has(key)) {
+    const material = source.clone();
+    material.onBeforeCompile = source.onBeforeCompile;
+    material.vertexColors = true;
+    material.color.setHex(0xffffff);
+    finishes.set(key, material);
+  }
+  const rgb = new Uint8Array(geo.attributes.position.count * 3);
+  const { r, g, b } = source.color;
+  for (let j = 0; j < rgb.length; j += 3) {
+    rgb[j] = Math.round(255 * r);
+    rgb[j + 1] = Math.round(255 * g);
+    rgb[j + 2] = Math.round(255 * b);
+  }
+  geo.setAttribute("color", new T.BufferAttribute(rgb, 3, true));
+  return finishes.get(key);
+}
 function bake(g) {
   g.updateWorldMatrix(true, true);
   const inv = g.matrixWorld.clone().invert(),
@@ -115,8 +165,9 @@ function bake(g) {
     const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry;
     geo.deleteAttribute("uv");
     geo.applyMatrix4(new T.Matrix4().multiplyMatrices(inv, o.matrixWorld));
-    if (!batches.has(o.material)) batches.set(o.material, []);
-    batches.get(o.material).push(geo);
+    const surface = finish(o.material, geo);
+    if (!batches.has(surface)) batches.set(surface, []);
+    batches.get(surface).push(geo);
   });
   g.clear();
   for (const [material, list] of batches) {
@@ -128,7 +179,7 @@ function bake(g) {
 function clear(g) {
   g.traverse((o) => {
     o.geometry?.dispose();
-    if (o.isPoints) o.material.dispose();
+    if (o.isPoints && !o.userData.shared) o.material.dispose();
   });
   g.clear();
 }
@@ -147,7 +198,7 @@ function line(g, points, r, c, lit = false) {
 // Uneven, tapered rings for carved stone, foliage and faceted crystals.
 function stone(g, x, y, z, rx, h, rz, c, shape = 0, lit = false) {
   const vertices = [],
-    n = shape === 2 ? 6 : 9;
+    n = shape === 2 || (shape === 1 && rx < 0.18) ? 6 : 9;
   const profile = [
     [
       [0, 0.73],
@@ -991,6 +1042,37 @@ function grove(l, s) {
       waterways.push(patch(set, "fall", 0.65, 2.2, u, h + 0.53, -1.15));
     }
   }
+  // Boiler and wheel feeds follow the same live values used by the puzzle.
+  const junction = l.nodes.find((n) => n[0] === "steam" || n[0] === "wheel");
+  if (junction && !l.boss) {
+    const [, tx, ty] = junction;
+    l.nodes.forEach(([kind, x, y], index) => {
+      if (kind !== "heat" && kind !== "feed") return;
+      const path = [
+        [x, y, -1.61],
+        [x, y + 0.74, -1.61],
+        [x * 0.61, ty + 0.38, -1.61],
+        [tx, ty, -1.61],
+      ];
+      line(scenery, path, 0.096, 0x725045);
+      const current = line(
+        set,
+        path.map(([u, v, w]) => [u, v, w + 0.1]),
+        0.036,
+        kind === "heat" ? 0xff9b44 : 0x7bf4ff,
+        true,
+      );
+      controls.push((state) => {
+        const n = state.n[index];
+        current.visible = !state.story?.cut && n.value > 0.01;
+        const flow = n.done ? 1 : Math.min(0.98, n.value / 0.57);
+        current.geometry.setDrawRange(
+          0,
+          Math.floor((flow * current.geometry.index.count) / 3) * 3,
+        );
+      });
+    });
+  }
   const mirror = l.nodes.find((n) => n[0] === "mirror");
   const beams = [];
   if (mirror) {
@@ -1148,13 +1230,10 @@ function grove(l, s) {
   );
   bake(scenery);
   bake(flowers);
-  const dusk = new T.Color(0x271d36),
-    dawn = new T.Color(0x388487);
+
   return (state, t) => {
     const life = Math.min(1, (state.id * 5 + state.room + state.bloom) / 10);
-    sun.intensity = 1.32 + life * 1.42 + state.bloom * 0.34;
-    scene.background.copy(dusk).lerp(dawn, life);
-    scene.fog.color.copy(scene.background);
+
     flowers.visible = state.open || life > 0.56;
     if (flowers.visible)
       flowers.position.y = life > 0.56 ? 0 : -0.64 * (1 - state.bloom);
@@ -1166,11 +1245,16 @@ function grove(l, s) {
       b.visible = !!state.b?.wave;
       if (b.visible) b.position.x = (j ? 1 : -1) * state.b.wave;
     });
-    ducts.forEach(
-      (o, j) =>
-        (o.visible = waterways[j].visible =
-          state.n[0 + (state.room === 1 ? 1 : 0)].angle === j + 1),
-    );
+    ducts.forEach((o, j) => {
+      const n = state.n[l.nodes.indexOf(valve)];
+      o.visible = waterways[j].visible = n.angle === j + 1;
+      const fill = j ? state.bypass : state.flow;
+      o.geometry.setDrawRange(
+        0,
+        Math.floor(((0.09 + 0.91 * fill) * o.geometry.index.count) / 3) * 3,
+      );
+      waterways[j].scale.x = 0.14 + 0.86 * fill;
+    });
     controls.forEach((fn) => fn(state));
     beams.forEach((o) => (o.visible = !!state.beam));
     if (state.beam) {
@@ -1184,8 +1268,13 @@ function grove(l, s) {
       o.visible = !!state.b?.armor;
       o.scale.setScalar(1 + 0.055 * Math.sin(6 * t + i));
     });
-    rain.visible = state.open && (state.room === 4 || state.room === 3);
-    rain.position.y = -((t * 7) % 4);
+    rain.visible =
+      state.story?.cut === "rain" ||
+      (state.open && (state.room === 4 || state.room === 3));
+    rain.position.y =
+      state.story?.cut === "rain"
+        ? ((state.story.age * 0.045) % 4) - 2
+        : -((t * 7) % 4);
     steam.visible = !!state.gust;
     vents.visible = !!state.vent;
     if (state.gust) steam.position.set(state.gust.x, state.gust.y + 1.2, 0.3);
@@ -1193,15 +1282,25 @@ function grove(l, s) {
       const halo = glows[i],
         jet = jets[i];
       halo.visible = !i && p.hold >= 25;
-      halo.position.set(p.x, p.y + 1, 0.5);
-      halo.scale.setScalar(0.5 + (p.hold || 0) / 65);
-      jet.visible = p.hold > 14 && !p.down;
+      halo.position.set(p.x + p.face * 0.42, p.y + 1, -0.6);
+      halo.scale.setScalar(Math.min(1.35, 0.38 + (p.hold || 0) / 92));
+      jet.visible =
+        p.hold > 14 && !p.down && Number.isFinite(p.ax) && !state.story?.cut;
       if (jet.visible) {
         const dist = Math.min(
           i ? 5 : 4,
-          ...state.shots
-            .filter((q) => q.stream && q.i === i)
-            .map((q) => Math.hypot(q.x - p.x, q.y - p.y - 1) + 1.1),
+          Math.max(
+            0.68,
+            ...state.shots
+              .filter(
+                (q) =>
+                  q.stream &&
+                  q.i === i &&
+                  q.v * p.ax + q.vy * p.ay > 0 &&
+                  Math.abs((q.x - p.x) * p.ay - (q.y - p.y - 1) * p.ax) < 0.74,
+              )
+              .map((q) => Math.hypot(q.x - p.x, q.y - p.y - 1) + 0.12),
+          ),
         );
         jet.position.set(
           p.x + p.ax * (dist / 2 + 0.45),
@@ -1257,6 +1356,136 @@ function articulate(actor, p, i, t, dt, tug, box) {
   }
 }
 
+// Layer accents on top of the city mixer, then undo them before its next sample.
+function prepareRig(actor) {
+  const names = [
+    "head",
+    "neck",
+    "chest",
+    "spine",
+    "shoulder_L",
+    "elbow_L",
+    "wrist_L",
+    "shoulder_R",
+    "elbow_R",
+    "wrist_R",
+    "ankle_L",
+    "ankle_R",
+  ];
+  const joints = names
+    .map((n) => actor.root.getObjectByName(n))
+    .filter((b) => b?.isBone);
+  const frames = joints.map((b) => [b, new T.Quaternion()]);
+  const vec = new V();
+  const feet = joints.filter((b) => b.name.startsWith("ankle"));
+  const sole = () =>
+    Math.min(...feet.map((b) => b.getWorldPosition(vec).y)) -
+    actor.root.position.y;
+  const rest = sole();
+  let saved = false,
+    turn = 0,
+    velocity = 0,
+    rise = 0;
+  actor.resetAccents = () => {
+    if (saved) for (const [b, q] of frames) b.quaternion.copy(q);
+    actor.root.position.y -= rise;
+    rise = 0;
+    saved = false;
+  };
+  actor.accents = (p, i, t, dt, d, mate) => {
+    const a = d?.actors[i],
+      film = !!d?.cut;
+    const talk = a && d.who === i ? d.weight : 0;
+    const settled =
+      film || (!p.down && !p.swim && !p.hang && !p.haul && p.on >= 0);
+    const idle = settled && (a ? a.mode === "idle" : Math.abs(p.v) < 0.25);
+    const breath = Math.sin(t * (i ? 2.2 : 2.68) + i * 2.4);
+    const beat = !talk
+      ? 0
+      : talk *
+        (0.65 * Math.sin(d.elapsed * 0.23) + 0.35 * Math.sin(d.elapsed * 0.47));
+    const glance =
+      idle && !film && Math.abs(mate.x - p.x) < 4
+        ? Math.sin(t * 0.94 + i) * 0.09
+        : 0;
+    const spell = a || p.down ? 0 : Math.sin(pi * Math.min(1, p.cast / 15));
+    const landing = settled && !film ? Math.sin((pi * p.land) / 10) : 0;
+    const recover =
+      !film && p.inv > 76 && !p.haul ? Math.sin((pi * (100 - p.inv)) / 24) : 0;
+    const drop =
+      !settled && !p.swim && !p.hang && !p.haul && !p.down
+        ? T.MathUtils.clamp(-p.vy / 9, -1, 1)
+        : 0;
+    const change = T.MathUtils.clamp(
+      (velocity - p.v) * p.face * 0.065,
+      -0.27,
+      0.27,
+    );
+    turn += ((film ? 0 : change) - turn) * (1 - Math.exp(-dt * 14));
+    velocity = p.v;
+    const concern = a && ["stoop", "brace"].includes(d.action) ? d.weight : 0;
+    const startled = a && d.action === "startle" ? d.weight : 0;
+    const attention = film && d.action === "point" ? -0.17 * d.weight : 0;
+    const sway = idle ? 0.027 * Math.sin(t * 1.14 + i) : 0;
+    const hand =
+      talk && !a.reach && !a.gesture
+        ? talk * (0.22 + 0.13 * Math.sin(d.elapsed * 0.082))
+        : 0;
+    for (const [b, q] of frames) {
+      q.copy(b.quaternion);
+      const [part, side] = b.name.split("_"),
+        sign = side === "L" ? 1 : -1;
+      if (part === "chest") {
+        b.rotateX(
+          0.018 * breath +
+            0.15 * landing +
+            0.13 * recover +
+            0.09 * drop +
+            turn +
+            0.15 * concern,
+        );
+        b.rotateY(spell * (i ? -0.21 : 0.26) + sway + beat * 0.045);
+        b.rotateZ(sway + spell * (i ? 0.14 : -0.08));
+      } else if (part === "head") {
+        b.rotateX(
+          attention +
+            beat * 0.062 +
+            concern * 0.16 -
+            0.13 * startled -
+            0.05 * drop +
+            0.016 * breath,
+        );
+        b.rotateY(glance + 0.06 * Math.sin(t * 1.51 + i) * Number(idle));
+        b.rotateZ(-sway * 1.7 + 0.096 * concern * (i ? 1 : -1));
+      } else if (part === "neck") b.rotateX(-0.45 * turn + 0.054 * landing);
+      else if (part === "spine") b.rotateZ(sway * 0.68);
+      else if (part === "shoulder") {
+        b.rotateZ(
+          sign *
+            (0.018 * breath +
+              0.15 * startled +
+              0.16 * landing +
+              0.18 * Math.max(0, drop)),
+        );
+        if (side === "L")
+          b.rotateX(-hand - spell * (i ? 1.08 : 0.32) + 0.08 * recover);
+      } else if (part === "elbow" && side === "L")
+        b.rotateX(-hand * 1.36 - spell * (i ? 0.38 : 0.74) - 0.16 * concern);
+      else if (part === "wrist")
+        b.rotateZ(sign * (0.044 * breath + 0.22 * spell + 0.18 * hand));
+    }
+    saved = true;
+    if (settled && feet.length === 2) {
+      rise = T.MathUtils.clamp(
+        rest - sole(),
+        idle ? -0.09 : -0.046,
+        idle ? 0.09 : 0.046,
+      );
+      actor.root.position.y += rise;
+    }
+  };
+}
+
 function build(s) {
   clear(set);
   clear(ground);
@@ -1309,6 +1538,15 @@ function build(s) {
     return;
   }
   const forest = w === 0 ? grove(l, s) : null;
+  const environment = forest
+    ? canopy(
+        l,
+        s,
+        set,
+        { group, stone, line, ring, mesh, bake, patch, rand },
+        quality,
+      )
+    : null;
   const storySet = forest
     ? stageHistory(s, set, { group, line, ring, stone, mesh, patch, bake })
     : null;
@@ -1335,7 +1573,8 @@ function build(s) {
   const jewel = group(set, ...(l.relic || [0, 0]));
   stone(jewel, 0, 0.44, 0, 0.26, 0.76, 0.26, gold, 1, true);
   ring(jewel, 0.45, 0.022, glow, 0, 0.84);
-  const rigging = [];
+  const rigging = [],
+    facets = new Map();
   const slabs = terrain(s)
     .filter((v, j) => j < l.slabs.length || v[3] === "frozen")
     .map(([x, r, h, k, , poolIndex], j) => {
@@ -1433,7 +1672,69 @@ function build(s) {
         crystal ? 0x64ffff : metal ? gold : glow,
         true,
       );
+      if (forest && !crystal && !obsidian) {
+        const radius = width * 0.46;
+        if (k === "garden" || metal || k === "roof") {
+          for (const d of [-1, 1]) {
+            line(
+              deck,
+              [
+                [0, -1.14, 0.37],
+                [d * radius * 0.46, -0.67, 0.8],
+                [d * radius, -0.19, 0.88],
+              ],
+              metal ? 0.092 : 0.14,
+              metal ? 0x90503a : 0x37554a,
+            );
+            line(
+              deck,
+              [
+                [0, -0.85, 0.81],
+                [d * radius * 0.52, -0.44, 0.96],
+                [d * radius, -0.18, 1],
+              ],
+              0.027,
+              0xd2a660,
+            );
+          }
+          stone(deck, 0, -1.24, 0.6, 0.43, 0.94, 0.44, base, 3);
+          stone(
+            deck,
+            0,
+            -1.06,
+            1,
+            0.14,
+            0.65,
+            0.12,
+            metal ? gold : glow,
+            1,
+            true,
+          );
+        } else if (!k && h === 0) {
+          for (let i = 0; i < width - 1; i += 2.36) {
+            const u = i - width / 2 + 1;
+            line(
+              deck,
+              [
+                [u - 1, -0.23, 0.98],
+                [u - 0.36, -0.88, 1.06],
+                [u + 1, -0.27, 1],
+              ],
+              0.105,
+              0x37554a,
+            );
+            stone(deck, u, -1.24, 1, 0.24, 0.71, 0.23, 0x795f4e, 3);
+            stone(deck, u, -1.1, 1.2, 0.064, 0.39, 0.06, 0xe1ba69, 1);
+          }
+        }
+      }
+      if (forest && crystal) {
+        const pane = patch(g, "prism", width, 0.62, 0, -0.31, 1.08);
+        const drip = patch(g, "spray", 0.15, 0.38, 0, 0, 1.14);
+        facets.set(j, { pane, drip });
+      }
       bake(deck);
+      g.userData.deck = deck;
       if (k === "lift" || k === "swing") {
         for (const d of [-1, 1]) {
           const ax = d * (width / 2 - 0.09);
@@ -1449,12 +1750,54 @@ function build(s) {
           rigging.push({ cable, j, length: Math.abs(l.slabs[j][5]) + 2 });
 
           const drum = group(
-            fixed,
+            set,
             ax + (x + r) / 2 + l.slabs[j][4] * 0.5,
             h + Math.abs(l.slabs[j][5]) + 2,
             -0.6,
           );
-          ring(drum, 0.37, 0.08, gold);
+          if (forest) {
+            const { x: cx, y: cy } = drum.position;
+            line(
+              fixed,
+              [
+                [cx, cy, -0.78],
+                [cx, cy, -2.7],
+                [cx + d * 0.52, cy + 0.38, -3.1],
+              ],
+              0.18,
+              0x523a41,
+            );
+            line(
+              fixed,
+              [
+                [cx, cy, -0.86],
+                [cx - d * 0.6, cy + 0.47, -1.2],
+                [cx - ax, cy + 0.62, -1.22],
+              ],
+              0.089,
+              0x976445,
+            );
+          }
+          ring(drum, 0.37, 0.063, 0xb6753c);
+          if (forest) {
+            stone(drum, 0, -0.14, 0, 0.14, 0.28, 0.16, gold, 1);
+            for (let m = 0; m < 8; m++) {
+              const spoke = group(drum);
+              spoke.rotation.z = (m * pi) / 4;
+              stone(
+                spoke,
+                0,
+                0.07,
+                0,
+                0.046,
+                0.36,
+                0.08,
+                m % 2 ? 0x694435 : gold,
+              );
+            }
+            bake(drum);
+            rigging[rigging.length - 1].drum = drum;
+          }
         }
       }
       return g;
@@ -1582,7 +1925,7 @@ function build(s) {
           1.2 + rand() * 1.4,
           j,
           y + 0.64,
-          -0.4,
+          -0.56,
         );
         lavaTips.push([
           flame,
@@ -1593,7 +1936,7 @@ function build(s) {
           flame.scale.y = 0.95 + 0.27 * Math.sin(j * 7 + t * 3);
           flame.rotation.z = 0.18 * Math.sin(j + t * 4);
         });
-        patch(flameBed, "halo", 2.5, 2.1, j, y + 0.15, 0.8);
+        patch(flameBed, "halo", 2.5, 2.1, j, y + 0.15, -0.7);
       }
       patch(set, "smoke", width, 3, c, y + 1.35, 0);
       ambient.push(motesAt(flameBed, c, y, width, false));
@@ -1789,6 +2132,28 @@ function build(s) {
             0,
             0.21,
           ).userData.bit = 1 << i;
+    if (forest) {
+      const status = group(g, 0, 0, 0.24);
+      for (let m = 0; m < 6; m++) {
+        const petal = group(status);
+        petal.rotation.z = (m * pi) / 3;
+        stone(petal, 0, 0.21, 0, 0.08, 0.32, 0.055, glow, 1, true);
+      }
+      bake(status);
+      g.userData.seal = status;
+      if (k === "heat" || k === "vine" || k === "fire" || k === "feed") {
+        const fx = patch(
+          g,
+          k === "feed" ? "surge" : k === "fire" ? "veil" : "fire",
+          1.27,
+          1.62,
+          0,
+          0.34,
+          0.26,
+        );
+        g.userData.fx = fx;
+      }
+    }
     const sprout = group(g);
     plant(sprout, 0, -1, -0.44, 2.1, 0x76ac48);
     return { g, gear, heart, sprout };
@@ -1808,6 +2173,16 @@ function build(s) {
       );
     ring(crate, 0.23, 0.05, gold, 0, 0.5, 0.62);
   }
+  if (s.box && forest) {
+    for (const d of [-1, 1]) {
+      for (const y of [0.1, 0.89])
+        stone(crate, d * 0.41, y - 0.08, 0.5, 0.16, 0.2, 0.16, 0x96633a);
+      ring(crate, 0.16, 0.033, 0xb48850, d * 0.53, 0.55, 0.18).rotation.y =
+        pi * 0.38;
+    }
+    stone(crate, 0, 0.31, 0.63, 0.12, 0.41, 0.08, glow, 1, true);
+    bake(crate);
+  }
   const gusts = (l.wind || []).map(([x, r, h]) =>
     patch(set, "wind", r - x, h + 2, (x + r) / 2, h / 2, 0),
   );
@@ -1820,6 +2195,9 @@ function build(s) {
     patch(set, i ? "drop" : "fire", 0.67, 0.82, 0, 0, 0),
   );
   const ripples = colors.map(() => patch(set, "ripple", 2, 0.41, 0, 0, 0.91));
+  const returns = colors.map((_, i) =>
+    patch(set, i ? "ripple" : "flash", 1.58, 1.6, 0, 0, 0.43),
+  );
   const trails = [],
     bursts = [];
   boss = l.boss ? guardian(l) : null;
@@ -1831,6 +2209,14 @@ function build(s) {
       !!l.relic && !state.secrets && !(state.id === 0 && state.crack[9]);
     if (forest) {
       forest(state, t);
+      environment(
+        state,
+        t,
+        direction,
+        sun,
+        scene,
+        document.body.dataset.motion !== "0",
+      );
       portal.visible = state.open;
     }
     jewel.rotation.y = t * 2;
@@ -1848,12 +2234,13 @@ function build(s) {
         const close = state.p.some(
           (p) => Math.abs(p.x - flame.position.x) < 1 && p.y < 1,
         );
-        flame.position.y = close ? 0.14 : 0.64;
+        flame.position.y = l.pools[j][2] + (close ? 0.14 : 0.64);
       }
     waterBodies.forEach(
       (o, j) => (o.scale.y = Temple.pool(state, j)[4] / l.pools[j][4]),
     );
-    rigging.forEach(({ cable, j, length }) => {
+    rigging.forEach(({ cable, j, length, drum }) => {
+      if (drum) drum.rotation.z = (state.motion[j] * length) / 0.37;
       const [, , , k, dx, dy] = l.slabs[j];
       cable.scale.y = length - dy * state.motion[j];
       if (k === "swing") {
@@ -1877,14 +2264,38 @@ function build(s) {
     slabs.forEach((g, j) => {
       const [x, r, y, k, off] = a[j];
       g.visible = !off && !(direction?.cut === "mural" && j === 3);
-      g.position.set((x + r) / 2, y + (k === "lift" ? 0.034 : 0), 0);
+      g.position.set((x + r) / 2, y, 0);
+      if (forest && k && g.visible)
+        revealCrossing(
+          g.userData.deck,
+          !direction?.cut &&
+            state.p.some(
+              (p) =>
+                p.x > x - 0.22 &&
+                p.x < r + 0.22 &&
+                p.y < y - 0.03 &&
+                p.y > y - 2.13 &&
+                p.on !== j,
+            ),
+        );
       if (forest && k === "frozen") {
         const index = a[j][5],
           [start, end] = l.pools[index],
           cells = state.cells[index];
         const value =
           cells[Math.round(((x - start) * cells.length) / (end - start))];
-        g.scale.y = Math.min(1, 0.22 + value / 60);
+        const fresh = [550, 340, 210][state.mode] - value;
+        g.scale.y = Math.min(1, 0.28 + fresh / 10, 0.28 + value / 60);
+        const facet = facets.get(j);
+        if (facet) {
+          facet.pane.scale.y = 1 + Math.max(0, 1 - value / 85) * 0.56;
+          facet.drip.visible = value < 85;
+          facet.drip.position.set(
+            0.43 * Math.sin(j * 4 + Math.floor(t * 3)),
+            -0.42 - ((t * 3) % 1) * 0.86,
+            1.14,
+          );
+        }
       }
       if (k === "brittle")
         g.rotation.z = state.crack[j] < 0 ? 0.02 * Math.sin(45 * t) : 0;
@@ -1913,6 +2324,16 @@ function build(s) {
       }
       gear.rotation.z =
         forest && k === "wheel" ? n.angle : t * (n.done ? 2.4 : 0.15);
+      if (g.userData.seal) g.userData.seal.visible = n.done;
+      if (g.userData.fx) {
+        const fx = g.userData.fx;
+        fx.visible = open && n.value > 0.02 && (!n.done || state.t - n.at < 24);
+        fx.scale.setScalar(
+          n.done ? Math.max(0, 1 - (state.t - n.at) / 24) : n.value,
+        );
+        if (k === "fire")
+          heart.scale.setScalar(Math.max(0.12, 1 - n.value * 0.87));
+      }
       if (heart) {
         heart.children.forEach((o) => {
           if (o.userData.bit) o.visible = !(n.bits & o.userData.bit);
@@ -1928,8 +2349,20 @@ function build(s) {
     });
     shadows.forEach((g, i) => {
       const v = state.p[i];
-      g.visible = v.on >= 0;
-      g.position.set(v.x, v.y + 0.048, i ? 0.32 : -0.26);
+      const foot = direction?.actors[i]?.pos || v;
+      const floor = a.reduce(
+        (h, [x, r, y, , off]) =>
+          !off && x <= foot.x && foot.x <= r && y <= foot.y + 0.1
+            ? Math.max(y, h)
+            : h,
+        -Infinity,
+      );
+      const gap = foot.y - floor;
+      g.visible = gap < 3 && !v.swim;
+      if (g.visible) {
+        g.position.set(foot.x, floor + 0.032, foot.z ?? (i ? 0.32 : -0.26));
+        g.scale.setScalar(1 / (1 + gap * 0.38));
+      }
     });
     hands.forEach((g, i) => {
       const v = state.p[i];
@@ -1942,14 +2375,23 @@ function build(s) {
         );
       g.scale.setScalar(state.p[i].cast ? 1 : 0.54);
     });
+    returns.forEach((g, i) => {
+      const p = state.p[i];
+      g.visible = p.inv > 76 && !p.down && !direction?.cut;
+      if (g.visible) {
+        const u = (100 - p.inv) / 24;
+        g.position.set(p.x, p.y + 0.25 + u * 1.32, 0.43);
+        g.scale.setScalar(Math.sin(pi * u));
+      }
+    });
     trails.forEach((g) => (g.visible = false));
     state.shots.forEach(({ i, x, y, v, vy }, j) => {
-      const n = state.shots[j].stream ? 2 : quality < 1 ? 3 : 7;
+      const n = state.shots[j].stream ? 2 : quality < 1 ? 3 : 5;
       for (let m = 0; m < n; m++) {
         const id = j * 21 + i * 7 + m;
         const g = (trails[id] ??= patch(
           set,
-          i === 1 ? "drop" : "fire",
+          i === 1 ? (m ? "spray" : "surge") : m > 1 ? "cinder" : "fire",
           0.8,
           0.88,
           0,
@@ -1974,32 +2416,76 @@ function build(s) {
             (i === 1 ? Math.sin(t * 21 + m * 0.73) * m * 0.03 : 0),
           0.42,
         );
-        g.rotation.z = Math.atan2(vy, v) + pi / 2;
+        g.rotation.z = Math.atan2(vy, v) + (i === 1 && !m ? 0 : pi / 2);
+        if (i === 1 && !m) g.scale.x *= 1.65;
       }
     });
     bursts.forEach((g) => (g.visible = false));
     state.events.slice(-8).forEach(({ x, y, k, t: born }, j) => {
-      const water = ["splash", "wheel", "frost", "seed"].includes(k),
-        steam = ["steam", "obsidian", "rescue"].includes(k),
-        age = (state.t - born) / 36;
-      for (let m = 0; m < (steam ? 3 : 9); m++) {
-        const id = j * 27 + (steam ? 18 : water ? 9 : 0) + m;
-        const g = (bursts[id] ??= patch(
-          set,
-          steam ? "smoke" : water ? "drop" : "fire",
-          1,
-          1,
-          0,
-          0,
-          0,
-        ));
+      const water = [
+          "splash",
+          "wheel",
+          "frost",
+          "seed",
+          "feed",
+          "fire",
+          "thaw",
+        ].includes(k),
+        steam = ["steam", "obsidian", "rescue", "fire", "thaw"].includes(k),
+        stoneDust = ["land", "carry", "plate"].includes(k),
+        age = T.MathUtils.clamp((state.t - born) / 36, 0, 1);
+      const kinds = [
+        "veil",
+        "spray",
+        "cinder",
+        "flash",
+        "fire",
+        "smoke",
+        "prism",
+      ];
+      for (let m = 0; m < (quality < 1 ? 5 : 9); m++) {
+        const kind =
+          steam && m < 3
+            ? 0
+            : stoneDust
+              ? 5
+              : k === "frost" && m < 2
+                ? 6
+                : water
+                  ? 1
+                  : k === "relic" || k === "phase"
+                    ? 3
+                    : m === 0
+                      ? 4
+                      : 2;
+        if (kind === 3 && m) break;
+        if (kind === 5 && m > 2) break;
+        const id = j * 70 + kind * 10 + m;
+        const g = (bursts[id] ??= patch(set, kinds[kind], 1, 1, 0, 0, 0));
         g.visible = true;
-        g.scale.setScalar(steam ? 1 + age * 2 : (1 - age) * 0.54);
+        const plume = kind === 0 || kind === 5,
+          fan = Math.sin(m * 13.72 + born);
+        const size =
+          kind === 3
+            ? 1 + age * 3
+            : plume
+              ? (0.9 + age * 1.8) * (1 - age ** 4)
+              : kind === 4
+                ? 1.07 * (1 - age)
+                : (0.26 + 0.12 * Math.cos(m)) * (1 - age);
+        g.scale.setScalar(stoneDust ? size * 0.57 : size);
         g.position.set(
-          x + Math.cos(m * 7) * age * 2,
-          y + age * (steam ? 2 : 4 + 1.7 * Math.sin(m) - 5 * age),
-          0.64,
+          x + fan * age * (plume ? 0.82 : 1.96),
+          y +
+            age *
+              (stoneDust
+                ? 0.45
+                : plume
+                  ? 1.14 + 0.37 * m
+                  : 3.6 + 1.13 * Math.cos(m) - 4.7 * age),
+          0.65 - 0.09 * m,
         );
+        g.rotation.z = plume ? m + age : -fan * (age + 0.2);
       }
     });
     if (boss) boss(state, t);
@@ -2235,6 +2721,7 @@ export async function load(players, local) {
               },
             },
       });
+      prepareRig(actor);
       actors[seat] = actor;
       scene.add(actor.root);
     }),
@@ -2246,6 +2733,8 @@ export function unload() {
   actors.length = 0;
 }
 export function draw(s, t, dt, map = false, world = 0, seat = null) {
+  renderer.toneMapping = s?.id < 2 ? T.ACESFilmicToneMapping : T.NoToneMapping;
+  renderer.toneMappingExposure = 1.24;
   const motion = document.body.dataset.motion !== "0";
   const direction = s?.story ? direct(s) : null;
   clock.value = t;
@@ -2261,7 +2750,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
     if (s) {
       center = s.p[0].x;
       cy = s.p[0].y + 1;
-      dist = 13;
+      dist = s.id < 2 && motion ? 15 : 13;
     }
   }
   scene.fog.density = map ? 0.009 : 0.031;
@@ -2297,7 +2786,9 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
       q = s.p[seat ?? 1],
       dx = Math.abs(p.x - q.x),
       dy = Math.abs(p.y - q.y);
-    const opening = s.events.find((e) => Temple.traits[e.k] || e.k === "plate");
+    const opening = s.events.find(
+      (e) => Temple.traits[e.k] || e.k === "plate" || e.k === "relic",
+    );
     const focus =
       opening && motion ? Math.sin((pi * (s.t - opening.t)) / 36) : 0;
     center +=
@@ -2307,11 +2798,17 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
       ease;
     cy += ((p.y + q.y) * 0.5 + 1.6 - cy) * ease;
     dist +=
-      (Math.max(12 + dy * 1.3, ((dx + 9) * 1.55) / camera.aspect) - dist) *
+      (Math.max(12 + dy * 1.3, ((dx + 9) * 1.55) / camera.aspect) +
+        (s.id < 2 && motion
+          ? 2.6 * Math.max(0, 1 - (s.t - s.since) / 104) ** 2 + 0.65 * focus
+          : 0) -
+        dist) *
       ease;
     actors.forEach((actor, i) => {
       const v = s.p[i],
         o = actor.root;
+      actor.restoreReach();
+      actor.resetAccents();
       const acting = direction?.actors[i];
       const target =
         acting?.pos ||
@@ -2326,6 +2823,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
         target,
         o.position.distanceTo(target) > 3 ? 1 : 1 - Math.exp(-dt * 27),
       );
+      if (!acting && v.on >= 0 && !v.swim) o.position.y = v.y;
+      if (!acting && v.inv === 100 && !v.haul) o.position.copy(target);
       const lean = acting
         ? 0
         : v.carry
@@ -2341,14 +2840,13 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
                   : 0;
       o.rotation.z += (lean - o.rotation.z) * Math.min(1, dt * 13);
 
-      actor.restoreReach();
       actor.offsets?.forEach(({ b, base }) => b.quaternion.copy(base));
       if (direction?.cut) actor.offsets = null;
       actor.update({
         dt,
         mode: acting
           ? acting.mode
-          : v.hang || v.haul || v.down || v.swim || s.won
+          : v.hang || v.haul || v.down || v.swim || v.on < 0 || s.won
             ? "idle"
             : Math.abs(v.v) > 4
               ? "run"
@@ -2364,16 +2862,18 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
         speed: acting ? acting.speed : Math.abs(v.v),
         air: acting
           ? null
-          : v.land
-            ? { kind: "land", progress: 1 - v.land / 10 }
-            : v.swim || v.hang || v.haul
-              ? null
-              : v.on < 0
-                ? {
-                    kind: v.vy < -7 ? "fall" : "jump",
-                    progress: Math.min(1, Math.max(0, (9 - v.vy) / 18)),
-                  }
-                : null,
+          : v.down
+            ? null
+            : v.land && v.on >= 0
+              ? { kind: "land", progress: 1 - v.land / 10 }
+              : v.swim || v.hang || v.haul
+                ? null
+                : v.on < 0
+                  ? {
+                      kind: v.vy < -7 ? "fall" : "jump",
+                      progress: Math.min(1, Math.max(0, (9 - v.vy) / 18)),
+                    }
+                  : null,
         gesture: acting
           ? acting.gesture
           : s.won || v.signal
@@ -2383,11 +2883,27 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
               }
             : null,
       });
-      if (acting?.reach) actor.reach(acting.reach, acting.weight);
+
       if (!direction?.cut && s.id < 2)
         articulate(actor, v, i, t, dt, tug, s.box);
+      if (s.id < 2)
+        actor.accents(
+          v,
+          i,
+          direction?.cut ? direction.time : t,
+          dt,
+          direction,
+          s.p[1 - i],
+        );
+      if (acting?.reach) actor.reach(acting.reach, acting.weight);
       lights[i].position.copy(o.position).add(new V(v.face * 0.63, 0.92, 0.51));
-      lights[i].intensity = direction?.cut ? 0.42 : v.cast ? 9 : 2;
+      lights[i].intensity = direction?.cut
+        ? 0.68
+        : v.cast
+          ? 4 + 4 * Math.sin((pi * v.cast) / 15)
+          : v.inv > 76
+            ? 3.6
+            : 1.65;
       if (
         !acting &&
         (v.hang || v.haul || v.cast || v.swim || tug || v.carry || v.grip)
@@ -2404,7 +2920,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
             s.box.y + 0.68,
             0.31,
           );
-        if (v.cast)
+        if (v.cast && Number.isFinite(v.ax))
           lights[i].position.set(
             v.x + 0.64 * v.ax,
             v.y + 0.88 + 0.65 * v.ay,
@@ -2429,7 +2945,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
           dest,
           Math.min(
             1,
-            v.cast / 6 + (v.hang || v.haul || v.swim || tug || v.grip ? 1 : 0),
+            v.cast / 5 +
+              (v.carry || v.hang || v.haul || v.swim || tug || v.grip ? 1 : 0),
           ),
         );
       }

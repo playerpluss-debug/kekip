@@ -172,14 +172,31 @@ function framePose([who, , , shot], d, aspect, motion = true) {
     bell = shot === "bell";
   const cx = close ? lead.pos.x - side * 0.16 : x,
     h = up ? 1.66 : bell ? 1.41 : hands ? 1.12 : close ? 1.34 : 1.31;
-  const span = close ? 2.25 : hands ? 2.92 : up ? 6.8 : bell ? 5.01 : 5.8;
+  const distance = {
+    call: 7.2,
+    gate: 5.15,
+    mural: 4.83,
+    pact: 4.34,
+    rain: 6.65,
+    truth: 4.76,
+    dawn: 7.65,
+  };
+  const drift = motion ? 0.14 * Math.sin(time * 0.47) : 0;
+  const span =
+    (close ? 2.44 : hands ? 3.15 : up ? distance[d.cut] : bell ? 4.84 : 5.63) +
+    drift;
+  const orbit =
+    motion && !close
+      ? (d.cut === "truth" ? -0.33 : d.cut === "dawn" ? 0.46 : 0.24) *
+        Math.sin(time * 0.36)
+      : 0;
   return {
     q: new T.Vector3(
       cx +
-        (close ? -side * 1.12 : up ? 1.44 : hands ? -0.3 : 0) +
-        (motion ? 0.26 * Math.sin(time * 0.59) : 0),
+        (close ? -side * 0.85 : up ? 1.44 : hands ? -0.3 : 0) +
+        (motion ? orbit + 0.12 * Math.sin(time * 0.59) : 0),
       y + h + (up ? 1.15 : close ? 0.16 : 0.38),
-      Math.max(span, (close ? 1.9 : 3.65) / aspect) + 0.42,
+      Math.max(span, (close ? 1.94 : hands ? 2.8 : 3.65) / aspect) + 0.42,
     ),
     target: new T.Vector3(cx, y + h, close ? 0.4 : 0),
   };
@@ -421,6 +438,9 @@ export function history(
       sign > 0 ? mint : 0xffad52,
       0.019,
     );
+  const signs = ["fire", "drop", "veil"].map((k) =>
+    patch(tableau, k, 0.52, 0.58, 0, 0, 0.6),
+  );
   return (state, d) => {
     const active = !!d?.cut;
     if (z === 1) {
@@ -444,7 +464,27 @@ export function history(
     });
     tableau.position.set(cx, 0, 0);
     const pulse = Math.pow(Math.max(0, Math.cos(t * 4)), 6);
+    const grades = {
+      call: 0xffb65b,
+      gate: 0xf9d68a,
+      mural: 0x86ffc1,
+      pact: 0xff956b,
+      rain: 0x6ee8ff,
+      truth: 0xb1afff,
+      dawn: 0xffdc86,
+    };
     const joined = action === "join" || action === "offer";
+    signs.forEach((o, i) => {
+      o.visible = joined;
+      if (joined) {
+        o.position.set(
+          i === 2 ? 0 : (i ? 1 : -1) * (0.42 - 0.38 * weight),
+          1.07 + (i === 2 ? 0.39 : 0.08 * Math.sin(4 * t + i)),
+          0.62,
+        );
+        o.scale.setScalar(weight * (i === 2 ? 1.52 : 0.57));
+      }
+    });
     thread.visible = joined;
     thread.position.set(0, 1.12, 0.52);
     thread.scale.setScalar(weight);
@@ -459,11 +499,9 @@ export function history(
     wave.position.copy(bell.position);
     wave.scale.setScalar(out * (0.65 + 1.14 * (t % 1)));
     source.position.set(0, joined ? 0.78 : 2.18, 1.16);
-    source.color.setHex(
-      cut === "rain" || cut === "truth" ? 0x6ee8ff : 0xffbd68,
-    );
+    source.color.setHex(grades[cut]);
     source.intensity =
-      out * (0.61 + pulse * 0.72 + weight * Number(joined) * 0.13);
+      out * (0.94 + pulse * 0.58 + weight * Number(joined) * 0.76);
     sparks.forEach((o, j) => {
       const a = (j * pi) / 3 + t * 0.39,
         side = j % 2 ? -1 : 1;

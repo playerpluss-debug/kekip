@@ -6,7 +6,7 @@ import {
   unload,
   screen,
   resize,
-} from "./scene.mjs?v=chapter2";
+} from "./scene.mjs?v=grove3";
 import { audio, mute, score, fx, silence } from "./audio.mjs?v=chapter2";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
