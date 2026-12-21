@@ -1,10 +1,11 @@
+import { procession } from "./procession.mjs?v=echo5";
 import { warden } from "./warden.mjs?v=vigil4";
 import { canopy } from "./canopy.mjs?v=vigil4";
 import {
   direct,
   frame as compose,
   history as stageHistory,
-} from "./direction.mjs?v=vigil4";
+} from "./direction.mjs?v=echo5";
 import { patch, clock, motes } from "./tides.mjs?v=grove3";
 import { readCityHair } from "../party-lab/city-hair-selection.mjs";
 import * as T from "three";
@@ -1504,6 +1505,11 @@ function build(s) {
       [0xffefd5, 0xffbe93, 0xb6ecff, 0xffca8a, 0xffecd0, 0xffbcf6][w],
     );
   }
+  if (w > 0) {
+    const night = [0, 0x5d263a, 0x24447e, 0x774044, 0x655684, 0x341858];
+    scene.background.setHex(s?.arena ? night[w] : themes[w][1]);
+    scene.fog.color.copy(scene.background);
+  }
   if (!s) {
     const arc = group(set);
     links = arc;
@@ -1553,7 +1559,7 @@ function build(s) {
     : null;
   const fixed = group(ground);
   const [gx, gy] = l.exit;
-  const archway = forest && l.boss ? group(set) : fixed;
+  const archway = (forest || s.arena) && l.boss ? group(set) : fixed;
   arch(archway, gx, gy + 1, -1.4, 1.45, base, gold);
   if (archway !== fixed) bake(archway);
   const portal = patch(set, "portal", 2.8, 3.5, gx, gy + 1.38, -1);
@@ -1585,7 +1591,8 @@ function build(s) {
         width = r - x,
         deck = group(g);
       const obsidian = k === "frozen" && l.pools[poolIndex][3] === "lava";
-      const crystal = !obsidian && ["ice", "brittle", "frozen"].includes(k);
+      const crystal =
+        !obsidian && ["ice", "brittle", "floe", "frozen"].includes(k);
       const metal = k === "lift" || w === 1,
         top = obsidian
           ? 0x241d39
@@ -1738,7 +1745,7 @@ function build(s) {
       }
       bake(deck);
       g.userData.deck = deck;
-      if (k === "lift" || k === "swing") {
+      if (!s.arena && (k === "lift" || k === "swing")) {
         for (const d of [-1, 1]) {
           const ax = d * (width / 2 - 0.09);
           const cable = line(
@@ -1807,6 +1814,7 @@ function build(s) {
     });
   const ambient = [];
   for (let j = -16; j < 17; j += 6) {
+    if (s.arena && Math.abs(j) < 8) continue;
     if (w === 1) {
       const cog = group(set, j, 3 + rand() * 5, -4.7);
       ring(cog, 2.15, 0.23, 0x502f40);
@@ -2206,7 +2214,9 @@ function build(s) {
   boss = l.boss
     ? forest
       ? warden(set, { group, line, stone, ring, plant, patch, bake, effigy })
-      : guardian(l)
+      : s.arena
+        ? procession(set, l, { mesh, group, line, stone, bake, ring, patch })
+        : null
     : null;
   animate = (state, t, direction) => {
     const a = terrain(state);
@@ -2276,7 +2286,7 @@ function build(s) {
       const [x, r, y, k, off] = a[j];
       g.visible = !off && !(direction?.cut === "mural" && j === 3);
       g.position.set((x + r) / 2, y, 0);
-      if (forest && k && g.visible)
+      if ((forest || state.arena) && k && g.visible)
         revealCrossing(
           g.userData.deck,
           !direction?.cut &&
@@ -2308,7 +2318,7 @@ function build(s) {
           );
         }
       }
-      if (k === "brittle")
+      if (k === "brittle" || k === "floe")
         g.rotation.z = state.crack[j] < 0 ? 0.02 * Math.sin(45 * t) : 0;
     });
     machines.forEach(({ g, gear, heart, sprout }, j) => {
@@ -2514,6 +2524,13 @@ function build(s) {
         g.rotation.z = plume ? m + age : -fan * (age + 0.2);
       }
     });
+    if (state.arena) {
+      portal.visible = archway.visible = portal.visible && !direction?.cut;
+      if (state.b.dead)
+        sun.intensity =
+          2.45 +
+          1.25 * Math.min(1, (state.b.age + (state.story?.age || 0)) / 130);
+    }
     if (boss) boss(state, t, direction);
     if (storySet) {
       storySet(state, direction);
@@ -2538,114 +2555,6 @@ function ring(g, r, d, c, x = 0, y = 0, z = 0) {
 }
 function yPlate(n) {
   return n.done ? -0.08 : 0;
-}
-function guardian(l) {
-  const model = effigy(set, l.world),
-    core = group(set),
-    aim = group(set);
-  const roots = group(set),
-    armor = group(core);
-  for (let n = -4; n <= 4; n++) {
-    line(
-      roots,
-      [
-        [n * 0.24, 0, 0],
-        [n * 0.18, 0.83, 0.1],
-        [n * 0.24, 1.48, 0],
-      ],
-      0.17,
-      n % 2 ? 0x604342 : 0x523540,
-    );
-    plant(roots, n * 0.23, 1.32, 0, 0.32, 0x9cdc66);
-    const tip = group(armor);
-    tip.rotation.z = (n * pi) / 4.5;
-    stone(tip, 0, 0.72, 0, 0.17, 0.47, 0.15, 0xbadfff, 2, true);
-  }
-  bake(roots);
-  bake(armor);
-  const slag = patch(set, "lava", 3.2, 0.28, 0, 0, 0.75, true);
-  const irises = colors.map((c, i) => {
-    const g = group(core);
-    ring(g, 0.67, 0.042, c);
-    patch(g, i ? "drop" : "fire", 1.55, 1.62, 0, 0, 0.13);
-    return g;
-  });
-  ring(aim, 0.95, 0.054, 0xff6640).rotation.x = -pi / 2;
-  const strikes = ["vine", "lava", "ice", "sand", "bolt"].map((k, i) => {
-    const g = group(set);
-    if (!i)
-      for (let j = -2; j <= 2; j++)
-        line(
-          g,
-          [
-            [j * 0.37, 0, 0],
-            [j * 0.21, 0.85, 0.3],
-            [j * 0.38, 1.9, 0],
-          ],
-          0.13,
-          0x633e39,
-        );
-    if (i === 1) patch(g, "lava", 4, 0.9, 0, 0.4, 0, true);
-    if (i === 2) plant(g, 0, 0, 0, 1.4, 0xa4faff);
-    if (i === 3) {
-      patch(g, "sand", 1.8, 6, 0, 3, 0);
-      patch(g, "light", 3, 8, 0, 4, 0.1);
-    }
-    if (i === 4)
-      for (let j = 0; j < 4; j++)
-        line(
-          g,
-          Array.from({ length: 14 }, (_, n) => [
-            rand() * 0.8 - 0.4,
-            n * 0.66,
-            0,
-          ]),
-          0.046,
-          0xc7fcff,
-          true,
-        );
-    return g;
-  });
-  return (s, t) => {
-    const b = s.b;
-    roots.visible = !!(b?.hp && b.root);
-    if (roots.visible) roots.position.set(b.rx, b.ry, 0);
-    slag.visible = !!(b?.hp && b.slag);
-    if (slag.visible) slag.position.set(b.sx, b.sy + 0.09, 0.75);
-    armor.visible = !!b?.armor;
-    armor.rotation.z = t;
-    model.visible = !!b && !b.dead;
-    core.visible = !!b?.hp && s.id !== 1;
-    aim.visible = !!b?.warn;
-    strikes.forEach((g, i) => {
-      g.visible = !!(b?.hp && b.attack && i === b.style);
-      if (g.visible) {
-        g.position.set(b.tx, b.ty, 0);
-        g.scale.y = 0.87 + 0.13 * Math.sin(30 * t);
-      }
-    });
-    if (!b) return;
-    const k = b.hp
-      ? Math.min(1, b.phase && s.id === 1 ? 1 : b.age / 52)
-      : Math.max(0, 1 - (s.t - b.fall) / 80);
-    const shake = Math.sin(b.stun * 1.4) * b.stun * 0.012;
-    model.userData.pose(t, b);
-    model.scale.setScalar(k * (0.8 + 0.065 * b.phase));
-    model.position.set(
-      b.x + shake,
-      b.y + (s.id === 1 ? -0.48 : 1.14) + (1 - k) * 4,
-      -1.63,
-    );
-    model.rotation.z = shake + 0.09 * Math.sin(t * 3) + (1 - k) * 1.7;
-    model.rotation.y = 0.19 * Math.cos(t);
-    core.position.set(b.x, b.y, 0);
-    core.scale.setScalar(1 + shake);
-    irises.forEach((o, i) => (o.visible = b.need === i));
-    if (b.warn) {
-      aim.position.set(b.tx, b.ty + 0.06, 0);
-      aim.scale.setScalar(0.94 + 0.18 * Math.sin(t * 18));
-    }
-  };
 }
 const portraits = new Map(),
   cards = [...document.querySelectorAll("[data-char]")];
@@ -2759,7 +2668,8 @@ export function unload() {
   actors.length = 0;
 }
 export function draw(s, t, dt, map = false, world = 0, seat = null) {
-  renderer.toneMapping = s?.id < 2 ? T.ACESFilmicToneMapping : T.NoToneMapping;
+  renderer.toneMapping =
+    s?.id < 2 || s?.arena ? T.ACESFilmicToneMapping : T.NoToneMapping;
   renderer.toneMappingExposure = 1.24;
   const motion = document.body.dataset.motion !== "0";
   const direction = s?.story ? direct(s) : null;
@@ -2779,7 +2689,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
       dist = s.id < 2 && motion ? 15 : 13;
     }
   }
-  scene.fog.density = map ? 0.009 : 0.031;
+  scene.fog.density = map ? 0.009 : s?.arena ? 0.025 : 0.031;
   dust.geometry.setDrawRange(0, quality < 1 ? 80 : quality === 1 ? 180 : 350);
   const ease = 1 - Math.exp(-dt * 5);
   dust.position.set(6, Math.sin(t * 0.23) * 2, -6);
@@ -2812,7 +2722,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
       q = s.p[seat ?? 1],
       dx = Math.abs(p.x - q.x),
       dy = Math.abs(p.y - q.y);
-    const arena = s.id === 1 && s.b;
+    const arena = (s.id === 1 || s.arena) && s.b;
     const opening = s.events.find(
       (e) => Temple.traits[e.k] || e.k === "plate" || e.k === "relic",
     );
@@ -2820,15 +2730,25 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
       opening && motion ? Math.sin((pi * (s.t - opening.t)) / 36) : 0;
     center +=
       ((p.x + q.x) *
-        (arena && seat !== null && camera.aspect > 1.35 ? 0.39 : 0.5) +
+        (s.arena
+          ? 0.075
+          : arena && seat !== null && camera.aspect > 1.35
+            ? 0.39
+            : 0.5) +
         (opening ? T.MathUtils.clamp(opening.x - center, -2, 2) * focus : 0) -
         center) *
       ease;
     cy +=
-      ((p.y + q.y) * (arena ? 0.31 : 0.5) + (arena ? 2.66 : 1.6) - cy) * ease;
+      ((p.y + q.y) * (s.arena ? 0.14 : arena ? 0.31 : 0.5) +
+        (s.arena ? (s.id === 9 ? 3.34 : 2.95) : arena ? 2.66 : 1.6) -
+        cy) *
+      ease;
     dist +=
       (Math.max(
-        arena ? 16.5 + (motion && arena.mode === "shift" ? 1.6 : 0) : 0,
+        arena
+          ? (s.arena ? Math.max(18.5, 34 / camera.aspect) : 16.5) +
+              (motion && arena.mode === "shift" ? 1.6 : 0)
+          : 0,
         12 + dy * 1.3,
         ((dx + 9) * 1.55) / camera.aspect,
       ) +
@@ -2917,9 +2837,9 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
             : null,
       });
 
-      if (!direction?.cut && s.id < 2)
+      if (!direction?.cut && (s.id < 2 || s.arena))
         articulate(actor, v, i, t, dt, tug, s.box);
-      if (s.id < 2)
+      if (s.id < 2 || s.arena)
         actor.accents(
           v,
           i,
@@ -3007,6 +2927,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
     !direction?.cut &&
     s &&
     seat === null &&
+    (!s.arena || camera.aspect < 1.47) &&
     (Math.abs(s.p[0].x - s.p[1].x) > (split ? 8 : 10) ||
       Math.abs(s.p[0].y - s.p[1].y) > (split ? 5 : 7)) &&
     camera.aspect > 1.05
@@ -3020,8 +2941,9 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
         width = innerWidth * 0.5;
       c.aspect = camera.aspect * 0.5;
       c.updateProjectionMatrix();
-      const x = s.id === 1 && s.b ? v.x * 0.68 : v.x + v.face * 0.37;
-      if (s.id === 1 && s.b) {
+      const x =
+        (s.id === 1 || s.arena) && s.b ? v.x * 0.68 : v.x + v.face * 0.37;
+      if ((s.id === 1 || s.arena) && s.b) {
         c.position.set(x, v.y * 0.64 + 5.1, Math.max(16.5, 14.5 / c.aspect));
         c.lookAt(x, v.y * 0.64 + 2.66, 0);
       } else {

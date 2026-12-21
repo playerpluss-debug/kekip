@@ -2,7 +2,7 @@
 
 ## Yol haritası ve devir
 
-**Sıradaki çalışma Aşama 5, diğer beş dünya.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
+**Sıradaki çalışma Aşama 6, arayüz ve ses tasarımı.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
 
 | Aşama | Kapsam | Durum |
 | --- | --- | --- |
@@ -10,7 +10,7 @@
 | 2 | Hikâye ve karakter etkileşimleri | Ormanda oynanabilir anlatı, yedi sahne ve altı dünyanın hikâye planı uygulandı. Doğrulama kapsamı aşağıda. |
 | 3 | Görsel kalite ve animasyon | Tamamlandı. Ormanın on odasına ve yedi sahneye uygulandı. Gerçek cihaz ve kombin taraması Aşama 7 kapsamında. |
 | 4 | Boss savaşları | Aşama 4 kapsamı tamamlandı. Kök Ana oynanabilir. Diğer beş tasarımın bağımsız bulmaca kuralları hazır. |
-| 5 | Diğer beş dünya | Sırada. Beş arena, model ve hikâye entegrasyonu bu aşamada yapılacak. |
+| 5 | Diğer beş dünya | Uygulandı. Beş savaş ve on sahne otomatik girdilerle tamamlandı. İnsanlarla süre, zorluk ve cihaz doğrulaması açık. |
 | 6 | Premium arayüz ve ses tasarımı | Bekliyor. Geçici çan motifini ve sessize almayı koru. |
 | 7 | Son optimizasyon ve testler | Bekliyor. Cihaz, gecikme, performans, erişilebilirlik ve ilk oynayış sürelerini ölç. |
 
@@ -104,7 +104,7 @@ Kayıkçıların yapıları yeşil taş ve oksitlenmiş tunçtan oluşur. Bayku�
 
 ### Uygulama ve devir
 
-- `canopy.mjs` ormana özgü siluetleri, ışık profillerini ve rüzgârı üretir. Aşama 5'te her dünya için yeni siluetler ve ışık profilleri tanımlanmalı. Oda düzeni kopyalanmamalı.
+- `canopy.mjs` ormana özgü siluetleri, ışık profillerini ve rüzgârı üretir. Diğer beş arenanın siluet ve ışık çalışması için Aşama 5 bölümüne bakın.
 - `scene.mjs` sabit parçaları yüzey türüne göre birleştirir. Renkler köşe özniteliğine yazılır. Makaralar, kapı, su ve kırılgan yüzeyler sırasıyla `motion`, `open/cleared`, `Temple.pool` ve `terrain/cells` durumlarını izler. Arka kapı görsel bir parçadır. Portal erişimi doğrudan `open` ile eşleşir. Geçiş sırasında gövdeyi örten platformun yalnızca döşemesi saydamlaşır.
 - `tides.mjs` ortak saat ve paylaşılan gölgelendiricilerle alev, su şeridi, köpük, buğu, kırık buz ve sıçrama üretir. Su yansıması ve kırılma hissi prosedüreldir. Ortam gölgesi, temas gölgesi ve ışık saçılması yerel yüzey ve katman efektleridir. Tam ekran yansıma ya da hacim simülasyonu çalışmaz.
 - `prepareRig` her karakterin ayak bileği yüksekliğini başlangıç pozundan alır. Önceki karedeki el hedefini ve ek dönüşleri geri yükle, yürüyüşü örnekle, gövde ve bakış hareketlerini ekle, son olarak eli hedefe yönelt. Filmde `direction.mjs` ortak hikâye saatini kullanır. Mevcut göz kırpma korunur. Konuşma baş, omuz ve el ile anlatılır. Dudak eşlemesi eklenmedi.
@@ -120,7 +120,7 @@ Yerel Chromium ve SwiftShader ile on odadan ve yedi filmden seçilmiş kareler i
 
 ## Aşama 4 • Altı nöbetçi
 
-Yalnız Kök Ana'nın V4 karşılaşması oynanabilir. Diğer beş dünyanın mevcut eski bölümleri korunur. Aşağıdaki beş tasarımın bağımsız kuralları test edildi. Harita, çarpışma, nihai model, saldırı sahnelemesi ve sinematik bağlantıları Aşama 5'e aittir.
+Aşama 4 kapanışında Kök Ana oynanabiliyordu. Aşağıdaki beş tasarım o tarihteki plandır. Uygulamadaki mekanikler ve farklılıklar Aşama 5 bölümünde yer alıyor.
 
 ### Orman Tapınağı • Kök Ana
 
@@ -154,8 +154,31 @@ Anıları tek bir kusursuz kayıtta korumak isteyen altı parçalı canlı bir �
 
 ### Teknik devir
 
-- `guardians.js` aynı 60 Hz kuralları sunucuda ve yerelde çalıştırır. `create`, `enter`, `pattern`, `zones` ve `resolve` durum, süre, hedef, tehlike alanı ve evre geçişini yönetir. Yeni saldırı tablosu, seçim ve darbe işlevi verilebilir. Ormana özgü çevre bağlantısı `forest.js` içindedir. `trials` girdileri Aşama 5'te sunucunun doğruladığı temaslardan üretilmeli.
+- `guardians.js` aynı 60 Hz kuralları sunucuda ve yerelde çalıştırır. `create`, `enter`, `pattern`, `zones` ve `resolve` durum, süre, hedef, tehlike alanı ve evre geçişini yönetir. Yeni saldırı tablosu, seçim ve darbe işlevi verilebilir. Ormana özgü çevre bağlantısı `forest.js` içindedir. `crossings.js`, `trials` girdilerini simülasyondaki temaslardan üretir.
 - `s.b` düz veri taşır. Hedef hazırlıkta sabitlenir. Vuruş maskesi aynı saldırıdan ikinci hasarı engeller. Mevcut 20 Hz oda yayını bağlantı kaybında durur. `vigil` ve `dawn` ortak hikâye saatini ve çift onayı kullanır. Yeni kayıt veya istemci zafer komutu yoktur.
 - `warden.mjs` özgün prosedürel gövdeyi ve tehlikeleri çizer. `scene.mjs` kamera, bölünmüş görünüm ve mevcut karakterleri yönetir. `canopy.mjs` evre ışığını değiştirir. Temel ses ipuçları mevcut CC0 arşivini ve miks hattını kullanır. Yeni harici varlık veya ücretli servis eklenmedi. Three.js MIT ve ses kaynakları için Aşama 3 notları geçerlidir.
 - `node --test test/element*.test.cjs` ile önceki davranışlar, yeni giriş, hedef kilidi, hasar sınırları, evre dönüşü, tek oyuncuyla bitirememe, akor süresi ve beş bulmaca kuralı sınanır. İki gerçek Socket.IO istemcili yerel testte hesap ve veri tabanı taklit edilir, başlangıç arenaya alınır. Uyarı sırasında kopma, geri gelme, ortak final ve tek sonuç kaydı denetlenir.
 - Chromium'da otomatik oyuncu girdileriyle girişten finale kadar karşılaşma yürütüldü. İki ekran oranında seçili kareler incelendi. Ezberli sürücü normal zorlukta ara sahneler hariç yaklaşık 24 saniyede çözebiliyor. İnsanlarla 5–8 dakika hedefi doğrulanmadı. Aşama 7'de ilk deneme sürelerini, gerçek telefonları ve canlı gecikmeyi ölçün.
+
+## Aşama 5 • Kalan beş nöbetçi
+
+Aşama 4 aktarımı için `93f849e0de87414ecc87dd4c2159119ea1b57833` kaydındaki 16 dosya başlangıçtaki main ağacıyla karşılaştırıldı. Beş dünyanın on mevcut bölümü, kayıt sırası ve gizli eşyaları korundu. 3, 5, 7, 9 ve 11 numaralı bölümlerde mühürleri açıp iki oyuncuyla kemere ulaşmak aynı bölümün ikinci odasına geçirir. Bölüm süresi, kurtarmalar, düşüşler ve sırlar taşınır.
+
+| Savaş | Uygulanan çözüm |
+| --- | --- |
+| Dökümcü | Kalıbı kızdırın, çekici oraya çekin ve damgayı soğutun. Erken su ısıyı siler. Körüğü beslerken koru taşıyın. Birbirinizin rayını kaldırın ve basıncı boşaltın. Çöken lav rayında çift darbeyi bekleyin, iki çatlağı vurun. |
+| Ayaz | Buzu eritip koruyucu köprüyü kurun. Kayan ve kırılan güverteler arasında yelken ve feneri taşıyın. Üç izi ters sırada Ateş açar, Su tutar. Yanlış yankı yalnız diziyi sıfırlar. Buzu eşin atışı veya yakında Tut çözer. |
+| Kum Saati | Hareketli duvarları iki saatle durdurun. Cam ve suyu ters yönlerde taşıyın. Kadranları vurunca yalnız duvarlar ve sütunlar önceki konumlarına döner. İki kefeye en az üçer eşit yük verin ve tutulma sırasında ortada yer değiştirin. |
+| Şimşekkuş | Akımda Tut ile yükselin. Altı fenerde havada tutuş ve atış rollerini değiştirin. Yan yelkenleri ve üst halatları açın, yuvaya dönün. Düşüşte akım oyuncuyu merkeze bırakır. |
+| İlk Kıvılcım | Altı izi farklı iskelelere taşıyın. İki uçlu ipi hareket ettirin, yükselen iskelelerde gerin ve akımda yıldızı indirin. İki ortak kısa basış arasında ikiniz de bırakın. Uzun karşılığı kesintisiz tutun. Açılan çan, son vapurlar ve kapı sahnesi hikâyeyi tamamlar. |
+
+### Uygulama ve doğrulama
+
+- [x] `crossings.js` aynı 60 Hz simülasyonu kullanır. Sunucu hareket, temas, hedef, atış, tehlike, evre ve bitiş kararlarını verir. İki düşüşte geçici düzenekler temizlenir ve son evre geri kurulur. Devam noktaları mevcut oda ömrüyle sınırlıdır.
+- [x] `procession.mjs` beş gövdeyi, eklemleri ve çevreyi yerel geometriyle üretir. Hareketsiz yüzeyler parça bazında birleştirilir. Yeni model indirmesi, harici hizmet veya sunucu işi yoktur. Harita ve sahne aynı hedefleri kullanır. Halka Tut, çift halka taşıma, baklava atış işaretidir.
+- [x] `story.js` içinde `arrival1…5` ve `return1…5` ortak saat ve çift atlama oyu kullanır. Sonuç kapanıştan sonra kaydedilir. Aşama 6 için uyarı, darbe, mühür, evre geçişi ve zafer olayları hazır. Ses ve müzik revizyonu yapılmadı.
+- [x] `node --test test/element*.test.cjs` ile 53 test geçti. Önceki 34 senaryo korunurken beş eski tek hedefli savaşın girdi adımları yeni rotalarla değiştirildi. Üç zorluk, iki kişilik girdiler, JSON durumundan devam, evre sıfırlama, yanlış sıra, erken soğutma, yük dengesi, kurtarma ve kesilen final karşılığı sınandı.
+- [x] Beş arenada iki ayrı yerel Socket.IO istemcisiyle uyarı sırasında kopma, hedef ve saat korunarak geri dönme, ortak kapanış ve tek sonuç kaydı sınandı. Testler doğrudan arenada başlar. Hesap ve veri tabanı test ortamında taklit edildi.
+- [x] Yerel Chromium'da otomatik girdilerle beş girişten kapanış sonrasına gidildi. Masaüstünde ve dokunmatik ekran benzetiminde evrelerden, saldırılardan ve filmlerden seçilmiş kareler incelendi. Tüm kareler gerçek zamanda oynatılmadı. Normal zorlukta çözümü bilen sürücünün ara sahneler hariç süreleri sırasıyla yaklaşık 42, 22, 48, 20 ve 60 saniye.
+- [ ] Aşama 7'de ilk kez oynayan çiftlerle 5–8 dakika hedefini, final süresini ve ipuçlarının anlaşılırlığını ölçün. Otomatik çözümler insan süresini doğrulamaz. Özellikle Ayaz ve Şimşekkuş için erken bitirme riskini inceleyin.
+- [ ] Fiziksel telefonlar, gerçek ağ gecikmesi, Render yükü, Cloudflare önbelleği ve canlı kayıt akışı yayın sonrasında doğrulanacak. Yayın elle yapılır.

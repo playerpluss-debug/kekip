@@ -184,8 +184,15 @@ function framePose([who, , , shot], d, aspect, motion = true) {
   };
   const drift = motion ? 0.14 * Math.sin(time * 0.47) : 0;
   const span =
-    (close ? 2.44 : hands ? 3.15 : up ? distance[d.cut] : bell ? 4.84 : 5.63) +
-    drift;
+    (close
+      ? 2.44
+      : hands
+        ? 3.15
+        : up
+          ? (distance[d.cut] ?? 15)
+          : bell
+            ? 4.84
+            : 5.63) + drift;
   const orbit =
     motion && !close
       ? (d.cut === "truth" ? -0.33 : d.cut === "dawn" ? 0.46 : 0.24) *
@@ -201,7 +208,9 @@ function framePose([who, , , shot], d, aspect, motion = true) {
     ),
     target: new T.Vector3(
       cx,
-      y + h + (d.cut === "vigil" && up ? 0.98 : 0),
+      y +
+        h +
+        (up && !distance[d.cut] ? 1.75 : d.cut === "vigil" && up ? 0.98 : 0),
       close ? 0.4 : 0,
     ),
   };

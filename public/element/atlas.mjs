@@ -96,6 +96,23 @@ export function chart(s) {
       4,
     );
   });
+  if (s.arena)
+    for (const o of Crossings.targets(s)) {
+      const u = x(o.x),
+        v = y(o.y),
+        r = 10;
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = palette[o.i] || "#aaa";
+      ctx.beginPath();
+      if (o.kind === "shot") {
+        ctx.moveTo(u - r, v);
+        ctx.lineTo(u, v - r);
+        ctx.lineTo(u + r, v);
+        ctx.lineTo(u, v + r);
+        ctx.closePath();
+      } else ctx.arc(u, v, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
   for (const [i, p] of s.p.entries()) {
     const u = p.x + (i ? 0.22 : -0.22);
     path(
@@ -115,7 +132,8 @@ export function chart(s) {
   ctx.font = "600 19px system-ui";
   ctx.textAlign = "center";
   ctx.fillText(
-    (s.id === 1 && s.b ? TempleGuardians.goal(s) : null) ||
+    (s.arena && Crossings.goal(s)) ||
+      (s.id === 1 && s.b ? TempleGuardians.goal(s) : null) ||
       (s.id < 2
         ? s.open
           ? "Kemerde buluşun"

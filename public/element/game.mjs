@@ -1,4 +1,4 @@
-import { chart } from "./atlas.mjs?v=vigil4";
+import { chart } from "./atlas.mjs?v=echo5";
 import {
   preview,
   draw,
@@ -6,8 +6,8 @@ import {
   unload,
   screen,
   resize,
-} from "./scene.mjs?v=vigil4";
-import { audio, mute, score, fx, silence } from "./audio.mjs?v=vigil4";
+} from "./scene.mjs?v=echo5";
+import { audio, mute, score, fx, silence } from "./audio.mjs?v=echo5";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
@@ -372,7 +372,9 @@ function finish() {
       " • " +
       (s.id === 1
         ? "İki kısa, bir uzun. Bu kez karşı kıyıdan çekiç sesi geldi."
-        : levels[s.id].echo[2]),
+        : s.arena
+          ? TempleStory.films["return" + (s.id >> 1)].at(-1)[1]
+          : levels[s.id].echo[2]),
     saved ? "Haritaya dön" : "Kaydediliyor…",
     () => {
       if (local) {
@@ -439,7 +441,7 @@ function showLines(state) {
   if (!line.hidden) {
     const [who, text] = beat.line;
     line.dataset.who = who;
-    const label = ["Ateş", "Su", "Kök Ana"][who];
+    const label = ["Ateş", "Su", Temple.guardians[state.id >> 1]][who];
     if (
       line.lastChild.textContent !== text ||
       line.firstChild.textContent !== label
@@ -679,7 +681,8 @@ function frame(ms) {
                   100 * (b.mode === "weak" || b.relay ? b.bond : s.balance),
                 )
               : "")
-          : sides[b.need])
+          : Crossings.goal(s) +
+            (b.progress ? " %" + Math.floor(100 * b.progress) : ""))
       : s.id < 2
         ? s.room + 1 + "/5 · " + l.name + (s.open ? " · Kemer açık" : "")
         : l.name + "   " + n + "/" + l.nodes.length + (s.secrets ? "  ✦" : "");
@@ -725,6 +728,10 @@ function frame(ms) {
   }
   if (s.id === 1 && b && !b.dead && !s.p.some((v) => v.down))
     $("hint").textContent = TempleGuardians.hint(s);
+  if (s.arena) {
+    if (!s.p.some((p) => p.down)) $("hint").textContent = Crossings.hint(s);
+    if (b.dead) $("status").textContent = Crossings.goal(s);
+  }
   $("hint").hidden =
     !$("hint").textContent || (!$("lines").hidden && !(s.id === 1 && b?.warn));
   tags.forEach((tag, i) => {

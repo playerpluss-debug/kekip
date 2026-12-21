@@ -11,10 +11,10 @@
   const chronicle = [
     "İki kısa, bir uzun. Yıllardır susan iskele çanı, iki kardeşi evden çağırıyor.",
     "Ormanın çağrısına dökümhaneden bir çekiç cevap verdi. Kim hâlâ nöbette?",
-    "Buzun içinde iki el izi var. Mühür, kardeşleri birbirinden korumak için vurulmuş.",
-    "Kum saati geri akıyor. Hatırla… Yıldızı söndürmeseydiniz şehir yanacaktı.",
-    "Bulutların ötesinde kayıp kalp hâlâ atıyor. İki ritmi de duyabiliyor musun?",
-    "Tapınak bir kilit. Kardeşlerin ayırdığı güçleri bu defa birlikte taşıyın.",
+    "Boş kalıbın ardında iki avuç izi ve donmuş bir vapur bileti var.",
+    "Annenin son cümlesi yarım. Kum takvimi o sabah iki ayrı saat gösteriyor.",
+    "Göğe bakın. Altı tanığın altı cevabı hâlâ fırtınada asılı.",
+    "Çanın içinde tek bir ses için yer var. Geri kalanını kime emanet edeceksiniz?",
   ];
   function progress(rows) {
     let open = 0;
@@ -77,6 +77,8 @@
   ];
   // Coordinates in metres. Slabs [left,right,top,material,travelX,travelY,circuit].
   // Nodes [material,x,y,prerequisite]. Pools [left,right,surface,kind,depth].
+  const C =
+    typeof module !== "undefined" ? require("./crossings.js") : root.Crossings;
   const F =
     typeof module !== "undefined" ? require("./forest.js") : root.TempleForest;
   const levels = [
@@ -139,7 +141,7 @@
         ["wheel", 11, 0, "1"],
       ],
       echo: [
-        "Su • Dökümcü zırhını soğutuyor.",
+        "Su • Aynı üç vuruş. Dökümcü annemi duymuş olmalı.",
         "Ateş • Kalbini körüğe zincirlemişler.",
         "Zincir koptu. Kuzeyde bir buzul çatladı.",
       ],
@@ -170,8 +172,8 @@
       ],
       echo: [
         "Ateş • Gölde iki gölge, kıyıda tek ayak izi.",
-        "Su • Ayaz diğer izi buzun altına sakladı.",
-        "Buzu eritince kardeşlerin yeminini duyduk.",
+        "Su • O vapuru hatırladım. Son yolcusu annemdi.",
+        "Pruvada bir kelime duruyor. Tersten okuyunca «önce».",
       ],
     },
     {
@@ -256,7 +258,7 @@
       ],
       echo: [
         "Ateş • İki gölge, aynı öğlen.",
-        "Su • Kum Saati zamanı durdurup şehri kurtardı.",
+        "Su • Bu halatı ben çektim. Ama o sırada sen…",
         "Saat işlemeye başlayınca gök yarıldı.",
       ],
     },
@@ -287,8 +289,8 @@
         ["vine", -8, 12, "3"],
       ],
       echo: [
-        "Su • Kanatlara su taşıyorlar.",
-        "Ateş • Rüzgârı tersine çevirebiliriz.",
+        "Su • Şu kanatlarda annemin el yazısı var.",
+        "Ateş • Altı ayrı mühür… Neden hepsi yarım?",
         "Bulutlar açıldı. Fırtınanın içinde bir yuva var.",
       ],
     },
@@ -320,8 +322,8 @@
       ],
       echo: [
         "Ateş • Her yıldırımda aynı anı görüyorum.",
-        "Su • Şimşekkuş son yumurtasını ateşten korudu.",
-        "Yuvada bir yıldız parçası var. Altıncı ses bizim.",
+        "Su • Her fener başka bir seferi gösteriyor.",
+        "Altı ses, altı iskele. Defterde hepsine yer var.",
       ],
     },
     {
@@ -408,7 +410,11 @@
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     abs = Math.abs;
   function layout(s) {
-    return s.id < 2 ? F.layout(s) : levels[s.id];
+    return s.id < 2
+      ? F.layout(s)
+      : s.room === 1 && s.id % 2
+        ? C.layout(s)
+        : levels[s.id];
   }
   function start(id, mode = 0, room = 0) {
     const l = layout({ id, room }),
@@ -460,6 +466,7 @@
       stars: 0,
     };
     if (id < 2) F.init(s);
+    else if (room === 1 && id % 2) C.init(s);
     return s;
   }
   const live = (s, link) => !link || [...link].every((i) => s.n[i].done);
@@ -544,10 +551,23 @@
     }
   }
   function shoot(s, p, i, key, blast = false) {
-    const angle =
+    let angle =
       key & 128
         ? ((key >>> 8) * Math.PI) / 128
         : Math.atan2(!!(key & 64) - !!(key & 32), p.face);
+    // The digital pad has just three pitches. Keep pointer bearings exact.
+    if (s.arena && !(key & 128)) {
+      const goal = C.targets(s).find(
+        (o) =>
+          o.i === i &&
+          o.kind === "shot" &&
+          (s.id !== 5 || s.b.phase !== 2 || o.lit),
+      );
+      if (goal) {
+        const aim = Math.atan2(goal.y - p.y - 1, goal.x - p.x);
+        if (Math.cos(aim - angle) > 0.9) angle = aim;
+      }
+    }
     const dx = Math.cos(angle),
       dy = Math.sin(angle);
     if (abs(dx) > 0.01) p.face = Math.sign(dx);
@@ -559,6 +579,7 @@
     if (s.id < 2) p.cd = blast ? 23 : stream ? 4 : i ? 13 : 12;
     p.cast = 14;
     s.shots.push({
+      ...(s.arena ? { air: p.on < 0 } : {}),
       i,
       x: p.x + 0.35 * dx,
       y: p.y + 1 + 0.3 * dy,
@@ -595,6 +616,7 @@
           }
       } else {
         if (s.id === 1 && s.b && F.heart(s, q, burst)) return false;
+        if (s.arena && C.projectile(s, q, burst)) return false;
         const other = s.shots.find(
           (z) =>
             z.i === 1 - i && z.life > 0 && Math.hypot(z.x - x, z.y - y) < 0.35,
@@ -612,19 +634,7 @@
               p.vy = 12;
           return false;
         }
-        if (s.id >= 2 && hitBoss(s, q)) return false;
-        if (
-          s.b?.hp &&
-          s.b.slag &&
-          i === 1 &&
-          abs(x - s.b.sx) < 1.7 &&
-          abs(y - s.b.sy) < 0.63
-        ) {
-          s.b.slag = 0;
-          s.b.stun = 50;
-          burst(s, x, y, "obsidian");
-          return false;
-        }
+
         for (let j = 0; j < l.nodes.length; j++) {
           const [k, u, v, link] = l.nodes[j];
           if (s.id < 2) {
@@ -682,7 +692,12 @@
       if (
         a.some(
           ([u, r, h, k, gone]) =>
-            !gone && x >= u && x <= r && y < h && y > h - 0.47,
+            !gone &&
+            !(s.arena && h > 0) &&
+            x >= u &&
+            x <= r &&
+            y < h &&
+            y > h - 0.47,
         )
       ) {
         if (q.blast) return detonate(s, q);
@@ -693,6 +708,12 @@
     return true;
   }
   function machines(s) {
+    if (s.arena) {
+      s.ice.forEach((v, i) => {
+        if (v) s.ice[i]--;
+      });
+      return C.step(s, burst, hurt);
+    }
     const l = layout(s);
     if (s.id < 2) {
       F.update(s, burst, hurt);
@@ -779,7 +800,9 @@
         p.y = h;
         p.on = j;
         p.vy = 0;
-      } else if (!["lift", "swing", "bridge", "garden", "frozen"].includes(k)) {
+      } else if (
+        !["lift", "swing", "bridge", "garden", "frozen", "floe"].includes(k)
+      ) {
         const base = h - (k === "box" ? 1 : 0.46);
         if (old + body <= base + 0.001 && p.y + body >= base && p.vy > 0) {
           p.y = base - body;
@@ -831,6 +854,10 @@
     a.push([b.x - 0.5, b.x + 0.5, b.y + 1, "box"]);
   }
   function move(s, p, i, key, a) {
+    if (s.arena && s.b.chill[i] > 132) {
+      key = 0;
+      p.v = p.buffer = 0;
+    }
     const l = layout(s),
       mate = s.p[1 - i],
       jump = key & 4 && !(p.keys & 4),
@@ -963,18 +990,10 @@
     if (p.swim && abs(p.v) > 1 && s.t % 11 === 0)
       burst(s, p.x, p.y + 1.32, "splash");
     if (p.swim !== !!before) burst(s, p.x, p.y + 1, "splash");
-    if (
-      s.b?.hp &&
-      s.b.slag &&
-      i &&
-      abs(p.x - s.b.sx) < 1.6 &&
-      abs(p.y - s.b.sy) < 0.21
-    )
-      hurt(s, p);
     if (p.down) return;
     p.v +=
       (dir * (p.cold ? 2 : p.carry ? 3.4 : p.swim ? 4.4 : 5.6) - p.v) *
-      (slide ? 0.045 : p.on >= 0 ? 0.45 : 0.22);
+      (slide ? (s.arena ? 0.14 : 0.045) : p.on >= 0 ? 0.45 : 0.22);
     const boost =
       mate.grip &&
       !mate.down &&
@@ -998,17 +1017,21 @@
       )
     )
       p.vy = Math.min(8, p.vy + 1);
+    if (s.arena && C.wind(s, p.x) && p.grip && p.y < 6.6) {
+      p.vy = Math.min(6, p.vy + 1.65);
+      p.on = -1;
+    }
     p.vy = Math.max(-17, p.vy - (p.swim ? 0.14 : 0.4));
     integrate(p, a, 0.24, 1.43);
     if (
       p.on >= 0 &&
-      a[p.on][3] === "brittle" &&
+      ["brittle", "floe"].includes(a[p.on][3]) &&
       --s.crack[p.on] < -[100, 50, 24][s.mode]
     ) {
       s.crack[p.on] = 180;
       burst(s, p.x, p.y, "thaw");
     }
-    if (p.vy < 0 && !p.release && dir && !p.swim)
+    if (!s.arena && p.vy < 0 && !p.release && dir && !p.swim)
       for (const [x, r, h, k, gone] of a) {
         const delta = dir > 0 ? x - p.x : p.x - r;
         if (
@@ -1034,152 +1057,26 @@
       const cells = s.cells[poolIndex];
       cells[cell] = Math.max(0, cells[cell] - (p.land === 10 ? 24 : i ? 0 : 2));
     }
+    if (s.arena) {
+      const edge =
+        s.id === 7 && !s.b.dead
+          ? 10 - (5 * s.b.tide) / 160
+          : s.id === 5 && !s.b.relay && !s.b.phase && !s.b.timers[0]
+            ? 5
+            : 11.65;
+      p.x = clamp(p.x, -edge, edge);
+      if (s.id === 7 && p.on === 0 && !s.b.dead && !s.b.wait)
+        p.v -= (Math.sign(p.x) * s.b.tide) / 400;
+      if (p.y > 9) {
+        p.y = 9;
+        p.vy = 0;
+      }
+    }
     if (s.id < 2 && p.y > 14) {
       p.y = 14;
       p.vy = Math.min(p.vy, 0);
     }
     if (p.y < Math.min(-6, l.spawn[1] - 7)) hurt(s, p);
-  }
-  // Each exposed core changes polarity on impact. A warning locks the target
-  // before the attack, so moving after the cue always works.
-  function hitBoss(s, q) {
-    const b = s.b;
-    if (!b || !b.hp || b.age < 55 || Math.hypot(q.x - b.x, q.y - b.y) > 0.89)
-      return false;
-    if (b.need === q.i && !b.stun) {
-      if (b.armor > 0) {
-        b.armor--;
-        burst(s, b.x, b.y, "thaw");
-        b.stun = 10;
-        return true;
-      }
-      b.hp--;
-      b.stun = 18;
-      b.need ^= 1;
-      burst(s, b.x, b.y, b.hp ? "shock" : "charge");
-      if (!b.hp) {
-        b.fall = s.t;
-        s.shots.forEach((v) => {
-          if (v.i === 2) v.life = 0;
-        });
-      }
-    } else burst(s, q.x, q.y, "spark");
-    return true;
-  }
-  function bossTick(s) {
-    const l = layout(s),
-      w = l.world,
-      [cx, cy] = l.exit;
-    if (!s.b) {
-      if (!s.p.every((p) => Math.abs(p.y - cy) < 3 && Math.abs(p.x - cx) < 8))
-        return;
-      const max = [8, 10, 10, 12, 12, 16][w] + s.mode * 2;
-      s.b = {
-        x: cx,
-        y: cy + 2,
-        max,
-        hp: max,
-        need: w % 2,
-        age: 0,
-        stun: 0,
-        wait: 105,
-        round: 0,
-        phase: 0,
-      };
-    }
-    const b = s.b;
-    if (!b.hp) {
-      b.dead = s.t - b.fall > 80;
-      return;
-    }
-    if (b.stun) b.stun--;
-    const phase = Math.min(2, Math.floor((1 - b.hp / b.max) * 3));
-    if (phase !== b.phase) {
-      b.phase = phase;
-      b.armor = w === 2 ? 1 + phase : w === 5 ? 2 : 0;
-      b.stun = 32;
-      burst(s, b.x, b.y, "phase");
-    }
-    if (b.root) b.root--;
-    if (b.slag) b.slag--;
-    b.age++;
-    const t = (b.orbit = (b.orbit || 0) + 1 / (53 - b.phase * 6)),
-      style = w === 5 ? b.round % 5 : w;
-    b.style = style;
-    b.x = cx + [3, 2, 3.3, 2.7, 4][style] * Math.sin(t);
-    b.y =
-      cy + 1.45 + [0.46, 0.37, 1.36, 0.68, 1.62][style] * Math.cos(t * 1.65);
-    if (style === 4) b.y = Math.max(cy + 1, b.y + 1);
-    if (b.wait > 0) {
-      if (--b.wait === 0) {
-        const v = s.p[(b.round + b.need) % 2];
-        b.tx = v.x + v.v * 0.16;
-        b.ty = v.y;
-        b.warn = 62 - s.mode * 10 - b.phase * 6;
-        burst(s, b.tx, b.ty, "warning");
-      }
-      return;
-    }
-    if (b.warn > 0) {
-      if (!--b.warn) {
-        b.attack = 30 + b.phase * 7;
-        if (style === 0) {
-          b.root = 175;
-          b.rx = b.tx;
-          b.ry = cy;
-        }
-        if (style === 1) {
-          b.slag = 160;
-          b.sx = b.tx;
-          b.sy = cy;
-        }
-        if (style === 2)
-          for (let j = 0; j < l.slabs.length; j++)
-            if (l.slabs[j][3] === "brittle") s.crack[j] = 160;
-        burst(
-          s,
-          b.tx,
-          b.ty,
-          ["vine", "charge", "frost", "sand", "bolt"][style],
-        );
-        if (style === 2 || style === 1 || b.phase === 2) {
-          const angle = Math.atan2(b.ty + 0.7 - b.y, b.tx - b.x);
-          for (let j = -b.phase; j <= b.phase; j++)
-            s.shots.push({
-              x: b.x,
-              y: b.y,
-              i: 2,
-              v: Math.cos(angle + j * 0.46) * 6,
-              vy: Math.sin(angle + j * 0.46) * 6,
-              life: 150,
-            });
-        }
-      }
-      return;
-    }
-    if (style === 3) b.tx += (b.round % 2 ? 1 : -1) * 0.058;
-    if (style === 4) {
-      b.x += (b.tx - b.x) * Math.sin((Math.PI * b.attack) / (30 + b.phase * 7));
-      b.y = cy + 1 + abs(b.attack - 15) * 0.1;
-    }
-    for (const p of s.p) {
-      const dx = abs(p.x - b.tx),
-        dy = p.y - b.ty;
-      if (style === 3 && dx < 5) p.v += Math.sign(b.tx - p.x) * 1.8;
-      if (style === 4 && dx < 5) p.v += Math.sign(p.x - b.tx) * 1.1;
-      if (style === 2 && dx < 2) p.cold = 80;
-      if (style === 1 && p === s.p[0]) continue;
-      if (
-        dx < (style === 1 ? 2 : 1.04) &&
-        dy >= -1 &&
-        dy < [1.6, 0.8, 0.46, 6, 8][style]
-      )
-        hurt(s, p);
-    }
-    if (!--b.attack) {
-      b.round++;
-      b.wait = 85 - 15 * b.phase - s.mode * 9;
-    }
   }
   function tick(s, keys) {
     if (s.won) return;
@@ -1218,7 +1115,24 @@
       if (!s.open) return;
     } else {
       if (!s.n.every((n) => n.done)) return;
-      if (l.boss) bossTick(s);
+      if (
+        l.boss &&
+        !s.arena &&
+        s.p.every(
+          (p) => !p.down && Math.hypot(p.x - l.exit[0], p.y - l.exit[1]) < 1.7,
+        )
+      ) {
+        const { t, secrets, deaths, rescues } = s;
+        Object.assign(s, start(s.id, s.mode, 1), {
+          t,
+          since: t,
+          secrets,
+          deaths,
+          rescues,
+          clue: 0,
+        });
+        return;
+      }
     }
     if (
       (!l.boss || s.b?.dead) &&

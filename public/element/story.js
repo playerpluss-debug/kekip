@@ -1,6 +1,121 @@
 // Shared fixed-step direction. Only cue identifiers, clocks and flags cross the wire.
 (function (root) {
   const films = {
+    arrival1: [
+      [1, "Anne? O vuruşu bir daha yap!", "knock", "hands"],
+      [
+        2,
+        "Nöbet defteri, son satır. İki küçük el. Bir boş kalıp.",
+        "point",
+        "sky",
+      ],
+      [0, "Bize cevap vermiyor. Aynı geceyi dövüyor.", "stoop", "face"],
+    ],
+    return1: [
+      [2, "İşte o gece. Demir soğur, iz kalır.", "offer", "sky"],
+      [0, "Bu benim avucum. Çanı ben çaldım.", "stoop", "hands"],
+      [
+        1,
+        "Yanında benimki var. Eksik vuruşu vapurla saraya göndermişler.",
+        "join",
+        "wide",
+      ],
+    ],
+    arrival2: [
+      [2, "Son sefer. Buzun altında kelimeler ters sırada.", "point", "sky"],
+      [1, "O cümleyi biliyorum. Lütfen, dinlemeyelim.", "stoop", "face"],
+      [0, "Sen ne zamandır biliyorsun?", "startle", "wide"],
+    ],
+    return2: [
+      [2, "Kayıkçının sesi… «Önce benim adımı silin.»", "offer", "sky"],
+      [
+        1,
+        "Yıldız düşmeden söylemişti. Kendini suçlarsın diye sakladım.",
+        "stoop",
+        "face",
+      ],
+      [
+        0,
+        "Beni de susturdun. Devamını kum takviminde arayacağım.",
+        "point",
+        "wide",
+      ],
+    ],
+    arrival3: [
+      [0, "İki güneş. Aynı halatın iki ayrı gölgesi.", "point", "wide"],
+      [
+        2,
+        "Biriniz ipi çekti. Biriniz çanı vurdu. Hangisi doğru?",
+        "startle",
+        "sky",
+      ],
+      [1, "Bu kez ikisini de dinle.", "offer", "face"],
+    ],
+    return3: [
+      [1, "Seni kaybetmemek için halatı erken çektim.", "stoop", "face"],
+      [0, "Ben de cevabı beklemedim.", "join", "hands"],
+      [
+        2,
+        "Adını sabaha kadar verdi. Altı iskeleye haber saldı. Göğe bakın.",
+        "point",
+        "sky",
+      ],
+    ],
+    arrival4: [
+      [
+        2,
+        "Altı fener, altı tanık. Hangisine annem diyeceksiniz?",
+        "point",
+        "sky",
+      ],
+      [0, "Ben sesini hatırlıyorum.", "knock", "hands"],
+      [1, "Ben yüzünü. Ama defterimde daha genç.", "offer", "face"],
+    ],
+    return4: [
+      [
+        2,
+        "Birinin aklında kahkahası, diğerinde solaklığı kaldı.",
+        "cheer",
+        "sky",
+      ],
+      [1, "Tek bir resim seçersem beşini sileceğim.", "stoop", "hands"],
+      [0, "Defteri aç. Altısının da dönmesini bekleyelim.", "join", "wide"],
+    ],
+    arrival5: [
+      [
+        2,
+        "Son konuşmanızı sakladım. İsterseniz o sabah evde olacak.",
+        "offer",
+        "sky",
+      ],
+      [1, "Peki o günden sonra tanıdığımız insanlar?", "startle", "face"],
+      [2, "Hiç yaşanmamış bir günü kim hatırlar?", "stoop", "sky"],
+      [
+        0,
+        "Su… Kaydı bırak. Her iskeleye bir parçasını yollayalım.",
+        "join",
+        "hands",
+      ],
+    ],
+    return5: [
+      [
+        2,
+        "Kalıpta bir isim için yer vardı. Şimdi bin el izi var.",
+        "offer",
+        "sky",
+      ],
+      [1, "Artık şehir kimsenin adını almadan uyanabilir.", "cheer", "wide"],
+      [0, "Kapıda biri var… İki kısa.", "knock", "hands"],
+      [1, "Bir uzun. İçeriden. Beraber.", "join", "hands"],
+      [
+        0,
+        "Son vapurun yolcuları! Hepsi annemden bir hikâye getirmiş.",
+        "point",
+        "sky",
+      ],
+      [1, "Girin. Sırayla anlatın. Vaktimiz var.", "wave", "wide"],
+    ],
+
     call: [
       [0, "Su, duydun mu? İskele çanı!", "point", "sky"],
       [1, "O çanın dili yok. Annemle birlikte kayboldu.", "startle", "bell"],
@@ -220,7 +335,7 @@
     r.queue = [];
   }
   function start(s) {
-    if (s.id < 2) {
+    if (s.id < 2 || s.arena) {
       s.story = {
         cut: null,
         age: 0,
@@ -234,7 +349,7 @@
         checkpoint: zone(s),
         risk: 0,
       };
-      begin(s.story, entries[zone(s)]);
+      begin(s.story, s.arena ? "arrival" + (s.id >> 1) : entries[zone(s)]);
     }
     return s;
   }
@@ -257,10 +372,14 @@
   }
   function step(s, keys, physics) {
     const r = s.story;
-    if (!r || s.won) return physics(s, keys);
+    if (!r || s.won) {
+      physics(s, keys);
+      if (!r && s.arena) start(s);
+      return;
+    }
     if (r.cut) {
       if (++r.age >= lengths[r.cut] || r.votes === 3) {
-        const end = r.cut === "dawn";
+        const end = r.cut === "dawn" || r.cut.startsWith("return");
         r.done.push(r.cut);
         r.cut = null;
         r.age = r.votes = 0;
@@ -276,6 +395,13 @@
       mark = s.rainmark,
       old = s.rescues;
     physics(s, keys);
+    if (s.arena) {
+      if (s.won) {
+        s.won = false;
+        begin(r, "return" + (s.id >> 1));
+      }
+      return;
+    }
     if (s.won && s.id === 1 && !r.done.includes("dawn")) {
       s.won = false;
       begin(r, "dawn");

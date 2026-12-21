@@ -175,7 +175,7 @@ function run(id, m = 0) {
     for (let a = 0; a < 300; a++) {
       const p = s.p[i],
         d = dirs(p, x);
-      if (!d && !p.down) break;
+      if (s.arena || (!d && !p.down)) break;
       let k = d | (!a && jump ? 4 : 0) | hold;
       t(i ? 0 : k, i ? k : 0);
     }
@@ -183,11 +183,15 @@ function run(id, m = 0) {
   };
   const shot = (i, j) => {
     const [, x, y] = l.nodes[j];
-    for (let n = 0; n < 135 && !s.n[j].done && !(s.n[j].bits & (1 << i)); n++) {
+    for (
+      let n = 0;
+      n < 135 && !s.arena && !s.n[j].done && !(s.n[j].bits & (1 << i));
+      n++
+    ) {
       let k = aim(s.p[i], x, y);
       t(i ? 0 : k, i ? k : 0);
     }
-    if (!s.n[j].done && !(s.n[j].bits & (1 << i)))
+    if (!s.arena && !s.n[j].done && !(s.n[j].bits & (1 << i)))
       throw Error("shot " + i + " to " + j);
   };
   const duo = (j) => {
@@ -371,17 +375,22 @@ function run(id, m = 0) {
         break;
     }
     if (l.boss) {
-      pair(l.exit[0]);
-      for (let j = 0; j < 3000 && !s.won; j++) {
-        const b = s.b;
-        const keys = s.p.map((p, i) => {
-          let k = dirs(p, l.exit[0] + (b?.hp ? (i ? 1 : -1) : 0));
-          if (b?.warn && b.warn === 13 && Math.abs(b.tx - p.x) < 1.5) k |= 4;
-          if (b?.need === i) k |= aim(p, b.x, b.y);
-          return k;
-        });
-        t(...keys);
+      if (id === 5 && s.p[1].down) {
+        t(8);
+        wait(32);
       }
+      if (!s.arena) pair(l.exit[0]);
+      const pilot = require("./crossing-pilot.cjs");
+      let inputs;
+      for (let j = 0; j < 18000 && !s.won; j++) {
+        if (!s.arena) {
+          t(...s.p.map((p) => dirs(p, l.exit[0])));
+          continue;
+        }
+        if (!inputs || s.t % 3 === 0) inputs = s.p.map((_, i) => pilot(s, i));
+        t(...inputs);
+      }
+      assert.ok(s.arena);
     }
     assert.ok(s.won, info());
     if (l.boss) assert.ok(s.b.dead);
