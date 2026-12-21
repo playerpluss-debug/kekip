@@ -222,6 +222,45 @@ function plant(g, x, y, z, size, c) {
       1,
     ).rotation.z = i * 0.52;
 }
+// Each crossing has a distinct silhouette above and below the playable ledge.
+function terrace(g,width,w,variant){
+ const [,,base,leaf,glow]=themes[w],r=width*.5
+ if(w===0){
+ for(let j=0;j<5;j++){
+ line(g,[[-r,-.12,j*.4-.82],[0,-.145,j*.4-.8],[r,-.12,j*.4-.78]],.145,j%2?0x724733:0x573746)
+ }
+ for(const d of [-1,1]){
+ for(let j=0;j<3;j++)line(g,[[d*r,-.08,-.78+j*.57],[d*.72,-.78-j*.28,0],[d*.42,-1.7-j*.32,.2]],.104,0x553842)
+ plant(g,d,-.02,-.74,.67,leaf)
+ }
+ line(g,[[-r,-.22,.91],[-.88,-.83,.94],[.33,-.47,.95],[r,-.3,.91]],.047,0x81b463)
+ }else if(w===1){
+ for(let j=-3;j<=3;j++)stone(g,j*width/7,-.3,0,.34,.3,1.24,base)
+ for(const d of [-1,1]){
+ line(g,[[-r,-.37,d*.83],[0,-.34,d*.83],[r,-.37,d*.83]],.085,gold)
+ line(g,[[d*1.21,-.42,.2],[d*.96,-.82,.17],[d*.43,-1.34,.24]],.15,base)
+ for(let j=0;j<4;j++)stone(g,d*(.22+.31*j),-.39,.9,.075,.11,.05,glow,1,true)
+ }
+ stone(g,0,-1.51,0,.86,.83,.7,base);stone(g,0,-1.24,.7,.34,.57,.1,glow,1,true)
+ }else if(w===2){
+ stone(g,0,-.44,0,r*1.09,.44,1.31,0xa2efff)
+ for(let i=-5;i<=5;i++)stone(g,i*r/6,-.18,0,.28,.68+rand()*1.85,.77,i%3===0?glow:leaf,2).rotation.z=pi+i*.057
+ }else if(w===3){
+ for(let j=0;j<5;j++)stone(g,0,-(j+1)*.34,0,r*(1.14-j*.083),.35,1.21,j%2?base:leaf)
+ for(const d of [-1,1]){
+ line(g,[[d*r,-.19,.85],[d*.94,-.8,1],[0,-1.23,1]],.046,gold)
+ stone(g,d*.63,-1.05,1.06,.11,.56,.12,glow,1,true)
+ }
+ }else if(w===4){
+ stone(g,0,-.37,0,r*1.15,.37,1.1,leaf)
+ for(const d of [-1,1])for(let j=0;j<6;j++)stone(g,d*(.1+j*.2),-.6-j*.157,0,.22,1.21,.66,j%2?0xffecd6:0xa499e4,1).rotation.z=-d*.89
+ for(const d of [-1,1])line(g,[[0,-1.3,.15],[d*.6,-.6,.51],[d*r,-.3,.7]],.058,gold)
+ }else{
+ stone(g,0,-.32,0,r*1.15,.32,1.3,base)
+ for(let j=-4;j<=4;j++)stone(g,j*.32,-.2,0,.31,.7+1.3*Math.cos(j*.33),.56,j%2===0?leaf:colors[variant%2],2).rotation.z=pi+j*.081
+ }
+ return bake(g)
+}
 function island(g, width, w, bridge = false) {
   const [, , base, leaf, glow] = themes[w],
     n = Math.ceil(width / 0.78);
@@ -358,7 +397,7 @@ const dust = new T.Points(
   mist,
 );
 scene.add(dust);
-let runes, altar, beam, spray;
+let runes, altar, beam, spray,links,stand;
 let key = "",
   boss,
   wheel,
@@ -482,11 +521,28 @@ function landscape(g, w) {
       for (let j = 0; j < 5; j++)
         stone(bg, x + j, -3 + rand(), z + 9, 3, 2.3, 3, 0xffebdf, 1);
     }
-    if (i % 2 === 0) arch(bg, x, y - 1, z + 3, 2.65, base, leaf);
+    if (w===2&&i%2===0) arch(bg, x, y - 1, z + 3, 2.65, base, leaf);
   }
   for (const d of [-1, 1]) {
     const x = 7 + d * 10;
-    arch(bg, x, 3, -5, 2.65, base, gold);
+    if(w===0||w===2)arch(bg,x,3,-5,2.65,base,gold)
+ if(w===1)for(let i=-2;i<=2;i++){
+ const a=x+i*3
+ line(bg,[[a,-9,-6],[a,2,-6],[a+1,3,-6],[a+2,4,-6],[a+2,12,-6]],.39,base)
+ for(let j=-2;j<=2;j++)stone(bg,a,j*1.32-1,-6,.56,.22,.54,gold)
+ }
+ if(w===3){
+ for(let j=0;j<4;j++)stone(bg,x,-5+j*2.4,-6,2-j*.24,2.4,1.56,base)
+ for(let j=0;j<17;j++)stone(bg,x,2.5-j*.38,-4.39,.122,.26,.1,glow,1,true).rotation.z=Math.sin(j)*.72
+ }
+ if(w===4)for(let i=-3;i<=3;i++){
+ line(bg,[[x+i,5,-6],[x+i*.5,7,-6],[x+i,11,-6]],.035,gold)
+ stone(bg,x+i,4.62,-6,.38,.68,.4,base,1)
+ }
+ if(w===5)for(let j=0;j<5;j++){
+ const r=2.2+j*.25
+ line(bg,Array.from({length:32},(_,i)=>[x+r*Math.sin(.21*i),2+r*Math.cos(.21*i),-5+Math.sin(i*.21+j)*1.4]),.06,j%2?gold:glow,true)
+ }
     for (let j = 0; j < 8; j++)
       stone(
         bg,
@@ -681,9 +737,9 @@ function build(s) {
  sun.color.setHex([0xffefd5,0xffbe93,0xb6ecff,0xffca8a,0xffecd0,0xffbcf6][w])
  }
   if(!s){
- const arc=group(set)
+ const arc=group(set);links=arc;stand=group(set);island(stand,3.2,0)
  for(let i=1;i<6;i++){
- const a=i===3?2:i===4?1:i===5?0:i-1,b=i===3?2:i===4?1:i===5?0:i
+ const a=i===3?2:i===4?0:i===5?1:i-1,b=i===3?0:i===4?1:i===5?2:i
  const x=(a-1)*5.2,y=(b-1)*5.2,h=i<=3?3:-1.5
  line(arc,[[x,h,-2],[(x+y)/2,h-.84,-1.2],[y,i<3?3:-1.5,-2]],.044,gold,true)
  }
@@ -971,7 +1027,23 @@ function build(s) {
     return bake(o);
   });
 }
+let pending,portrait,choice=0,rev=0
+export async function preview(ch,side){
+ choice=side
+ if(portrait?.character===ch)return
+ pending?.abort()
+ const token=++rev,controller=new AbortController()
+ pending=controller
+ try{
+ const candidate=await loadBoardActor({THREE:T,loader:new GLTFLoader(),character:ch,signal:controller.signal,useAccount:true,previewOnly:true,appearance:{character:ch,preview:{hair:readCityHair(ch)||{style:ch==="gece"?"bunsNatural":"naturalLayers",color:"original",fit:[1,1,1,0,0]}}}})
+ if(token!==rev){candidate.dispose();return}
+ portrait?.dispose()
+ portrait=candidate
+ scene.add(portrait.root)
+ }catch(e){if(!controller.signal.aborted)console.warn(e)}
+}
 export async function load(players, local) {
+ rev++;pending?.abort();portrait?.dispose();portrait=null
   const loader = new GLTFLoader();
   await Promise.all(
     players.map(async ({ seat, ch, look }) => {
@@ -1003,12 +1075,12 @@ export function unload() {
   actors.forEach((a) => a.dispose());
   actors.length = 0;
 }
-export function draw(s, t, dt, map = false, world = 0) {
+export function draw(s,t,dt,map=false,world=0,seat=null) {
   const k = s ? type(s) : "",
     id = s ? s.id + "-" + s.segment : "map";
   if(key!==id){
  if(s&&key===s.id+"-"+(s.segment-1)){
- center-=13;cy-=boost[levels[s.id].seq[s.segment-1]]||0
+ center-=s.lastEnd;cy-=boost[levels[s.id].seq[s.segment-1]]||0
  }else if (s) {
       center = k==="hunt" ? 7 : 2;
       cy = k==="hunt" ? 2.8 : 1.65;
@@ -1020,11 +1092,15 @@ export function draw(s, t, dt, map = false, world = 0) {
     build(s);
     key = id;
   }
-  const ease = 1 - Math.exp(-dt * 4);
+  const ease = 1 - Math.exp(-dt * 5);
   dust.position.set(6, Math.sin(t * 0.23) * 2, -6);
   dust.rotation.z = t * 0.03;
+  if(portrait)portrait.root.visible=!map&&!s
+  if(map)lights.forEach(l=>l.intensity=0)
   if (!s) {
+    stand.visible=!map&&!!portrait;links.visible=map
     mini.forEach((o, i) => {
+      o.visible=map||i===1||i===4
       o.rotation.y = Math.sin(t * 0.5 + i) * 0.27;
       o.position.y = (i < 3 ? 3 : -1.5) + Math.sin(t + i) * 0.22;
       o.scale.setScalar(i === world ? 1.1 : 0.84);
@@ -1032,6 +1108,21 @@ export function draw(s, t, dt, map = false, world = 0) {
     center = map ? 0 : 4;
     cy = 1.6;
     dist = Math.max(15, 24 / camera.aspect);
+    if(!map&&portrait){
+ const narrow=camera.aspect<1.15
+ const x=narrow?1.15:2+camera.aspect*1.32
+ center=narrow?1.1:2;cy=narrow?-.23:1.27;dist=narrow?8.6:6.8
+ const o=portrait.root
+ o.position.set(x,narrow?1.1:-.33,0);stand.position.copy(o.position)
+ o.scale.setScalar(narrow?.93:1.69)
+ portrait.update({dt,mode:"idle",heading:Math.sin(t*.8)*.36-.24})
+ lights[choice].position.set(x+(narrow?.39:.72),narrow?2:1.21,.45)
+ lights[choice].intensity=3
+ lights[1-choice].intensity=0
+ portrait.reach(lights[choice].position,.9)
+ mini.forEach(a=>a.visible=false)
+ }
+
   } else {
     const l = levels[s.id],
       w = l.world,
@@ -1039,7 +1130,7 @@ export function draw(s, t, dt, map = false, world = 0) {
       a = terrain(s),
       b = hazard(s);
     a.forEach(([x, r, y], i) => {
-      const identity = [(r - x).toFixed(3), x < -2].join(":");
+      const identity = [(r-x).toFixed(3),x< -2,x>15.59].join(":");
       if (tiles[i] && tiles[i].userData.shape !== identity) {
         clear(tiles[i]);
         tiles[i].removeFromParent();
@@ -1047,7 +1138,7 @@ export function draw(s, t, dt, map = false, world = 0) {
       }
       if (!tiles[i]) {
         const o = group(ground);
-        if (i > 1 && ["ice", "obsidian", "frost"].includes(k)) {
+        if(x>15.59&&r-x<4)terrace(o,r-x,w,i);else if (i > 1 && ["ice","brittle","obsidian","frost"].includes(k)) {
           for (let j = 0; j < Math.ceil((r - x) * 2); j++)
             stone(
               o,
@@ -1064,7 +1155,7 @@ export function draw(s, t, dt, map = false, world = 0) {
         } else island(o, r - x, w, i > 1 && y === 0 && r - x >= 6);
         tiles[i] = o;
         o.userData.shape = identity;
-        if (["vine", "pendulum"].includes(k) && i >= 2)
+        if (["vine", "pendulum"].includes(k) && i >= 2&&i<=3)
           for (let d of [-1, 1])
             line(
               o,
@@ -1078,7 +1169,7 @@ export function draw(s, t, dt, map = false, world = 0) {
             );
       }
       tiles[i].position.set((r + x) / 2, y, 0);
-      tiles[i].visible = !(i === 2 && ["river", "lava"].includes(k));
+      tiles[i].visible=!(i===2&&k==="lava");
     });
     tiles.forEach((o, i) => {
       if (i >= a.length) o.visible = false;
@@ -1132,40 +1223,46 @@ export function draw(s, t, dt, map = false, world = 0) {
       ["hunt","cargo","buried","vine","tide","pendulum","river","lava"].includes(k)
     );
     const [a0, a1] = s.p;
+  if(boss&&s.hp&&s.age<110)boss.position.z-=3*Math.max(0,1-s.age/110)**2
     if (s.won && boss) {
       boss.scale.multiplyScalar(0.35);
       boss.rotation.z = 0.85;
     }
+    const separation=Math.abs(a0.x-a1.x)
+    const isolate=seat!==null&&!boss&&separation>8
+    const focus=s.p[seat??0]
     center +=
-      ((boss
+      ((isolate?focus.x+focus.face*1.65:boss
         ? 7
         : (a0.x + a1.x) / 2 +
           (s.trail && Math.min(a0.x, a1.x) < -1 ? -1 : 1.35)) -
         center) *
       ease;
-    cy += ((boss ? 2.8 + h * 0.45 : 1.6 + (a0.y + a1.y) * 0.5) - cy) * ease;
+    cy += ((isolate?focus.y+1.45:boss ? 2.8 + h * 0.45 : 1.6 + (a0.y + a1.y) * 0.5) - cy) * ease;
     dist +=
       (Math.max(
         boss ? Math.max(15, 28 / camera.aspect) : 10.6 + Math.abs(a0.y - a1.y),
-        ((Math.abs(a0.x - a1.x) + 9) * 1.64) / camera.aspect,
+        (((isolate?0:separation) + 9) * 1.64) / camera.aspect,
       ) -
         dist) *
       ease;
     actors.forEach((actor, i) => {
       const v = s.p[i],
         o = actor.root;
-      const target = new V(v.x, v.y, i ? 0.32 : -0.26);
+      const target = new V(v.x,v.y,i?.32:-.26)
+     const tug=s.p[1-i].haul
+     if(tug&&v.grip)o.rotation.z+=(v.face*.21-o.rotation.z)*ease
       o.position.lerp(
         target,
         o.position.distanceTo(target) > 3 ? 1 : 1 - Math.exp(-dt * 27),
       );
       const lean=v.down?1.17:v.swim?-.98*v.face:v.haul?-.35*v.face:v.cast?-.092*v.face:0
  o.rotation.z+=(lean-o.rotation.z)*Math.min(1,dt*13)
- o.position.y+=v.swim?.23:0
+ o.position.y+=v.swim?.25+Math.sin(t*7)*.04:0
       actor.update({
         dt,
         mode:v.hang||v.haul||v.down||s.won?"idle":Math.abs(v.v)>4?"run":Math.abs(v.v)>.4?"walk":"idle",
- choreography:{brace:v.grip?.85:0,pitch:v.cast?.16:0,twist:v.cd?Math.sin(v.cd*.15)*.25:0},
+ choreography:{brace:v.hang?1:v.haul?1-v.haul/26:v.grip?.85:0,pitch:v.cast?.16:0,twist:v.cd?Math.sin(v.cd*.15)*.25:0},
         heading: s.won ? 0 : v.face * 1.38,
         speed: Math.abs(v.v),
         air:
@@ -1183,19 +1280,20 @@ export function draw(s, t, dt, map = false, world = 0) {
               }
             : null,
       });
-      lights[i].position.copy(o.position).add(new V(v.face * 0.49, 1, 0.55));
+      lights[i].position.copy(o.position).add(new V(v.face * 0.63, .92, .51));
       lights[i].intensity = v.cast ? 9 : 2;
-      if(v.hang||v.haul||v.cast){
+      if(v.hang||v.haul||v.cast||v.swim){
  const dest=lights[i].position
  dest.y+=v.hang||v.haul?.63:v.cd?.17:-.08
- dest.x+=v.face*.19
- actor.reach(dest,Math.min(1,v.cast/6+(v.hang||v.haul?1:0)))
+ dest.x+=v.face*.095
+ if(v.swim){dest.x+=Math.sin(t*8)*.51;dest.y+=Math.cos(t*8)*.41}
+ actor.reach(dest,Math.min(1,v.cast/6+(v.hang||v.haul||v.swim?1:0)))
  }
     });
   }
-  weather(s,t,k,lights)
+  weather(s,t,k,lights,!s&&!map&&portrait?choice:null)
  if(s){
- back.position.x=-((s.segment*13+center)*.34)%14+center-6
+ back.position.x=center-6-Math.sin(((s.distance||0)+center)*.045)*7
  if(boss)dist+=Math.max(0,1-s.age/95)*dt*4
  }
  else back.position.x=0
@@ -1205,9 +1303,28 @@ export function draw(s, t, dt, map = false, world = 0) {
     dist,
   );
   camera.lookAt(center, cy, 0);
-  renderer.render(scene, camera);
+  split=!!(s&&seat===null&&Math.abs(s.p[0].x-s.p[1].x)>12&&camera.aspect>1.15&&!boss)
+ if(split){
+ renderer.setScissorTest(true)
+ for(let i=0;i<2;i++){
+ const c=views[i],v=s.p[i],width=innerWidth*.5
+ c.aspect=camera.aspect*.5;c.updateProjectionMatrix()
+ const x=v.x+v.face*.74
+ c.position.set(x,v.y+3.3,Math.max(10,10/c.aspect))
+ c.lookAt(x,v.y+1.4,0)
+ renderer.setViewport(width*i,0,width,innerHeight)
+ renderer.setScissor(width*i,0,width,innerHeight)
+ renderer.render(scene,c)
+ }
+ renderer.setScissorTest(false);renderer.setViewport(0,0,innerWidth,innerHeight)
+ }else renderer.render(scene,camera);
 }
-export function screen(x, y, z = 0) {
+const views=[camera.clone(),camera.clone()]
+ let split=false
+ export function screen(x,y,z=0,i=0){
+ if(split){
+ const p=new V(x,y,z).project(views[i]);return [(i+(p.x+1)/2)*innerWidth*.5,(1-p.y)*innerHeight*.5]
+ }
   const v = new V(x, y, z).project(camera);
   return [((1 + v.x) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2];
 }

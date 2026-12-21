@@ -29,7 +29,7 @@
  ["Fırtına Gözü","turbine mist wind pendulum sail portal spring vine steam wind hunt"],
  ["Kırık Yıldız","river lava obsidian frost buried mirror cargo turbine wind clock prism portal"],
  ["Tek Kalp","smelt brittle portal sail root shock mist pendulum tide prism steam obsidian hunt"]
- ].map(([name,seq],i)=>({name,seq:seq.split(" "),world:i>>1,boss:!!(i%2),goal:seq.split(" ").length*10+(i%2?55:15)}))
+ ].map(([name,seq],i)=>({name,seq:seq.split(" "),world:i>>1,boss:!!(i%2),goal:seq.split(" ").length*15+(i%2?55:15)}))
  // V1 rows and records are retained. Legacy progress unlocks routes, never V2 times.
  function progress(rows){
  let open=0
@@ -115,6 +115,34 @@
   }
   const type = (s) => levels[s.id].seq[s.segment];
   const boost = { steam: 4, wind: 3, forge: 3, frost: 2 };
+// A shared landing connects successive landmarks. Numbers are terrace heights.
+ const paths=[
+ ["120","210","1210","01210","110","1010","12321","210","1210"],
+ ["1210","21210","120","12321","101","210","123210","120","1010"],
+ ["1010","010","12121","12321","210","012","1210","101","210"],
+ ["121","01210","120","10121","212","1010","12321","210","1210"],
+ ["1210","1010","210","01210","12321","101","210","01210","121","123210"],
+ ["012","12121","1010","120","210","1210","10121","12321","1010","1210"],
+ ["1010","210","101","01210","120","10121","210","12321","1210"],
+ ["210","1010","12321","121","012","1210","10121","101","123210"],
+ ["12321","1010","1210","212","120","01210","12321","101","1210"],
+ ["12121","123210","210","012","1210","101","12321","210","1010","12321"],
+ ["101","12321","1210","10121","123210","120","210","121","01210","101","1210"],
+ ["12321","01210","121","210","1010","12121","123210","120","10121","210","12321","1210"]
+ ]
+ function path(s){
+ const seq=paths[s.id][s.segment]||"",h=boost[type(s)]||0
+ return Array.from(seq,(c,j)=>[18.1+j*4.25,h+Number(c)*.69])
+ }
+ function end(s){
+ const a=path(s)
+ return a.length?a.at(-1)[0]+4.25:13
+ }
+ function connected(s){
+ const k=type(s)
+ return (!(k in ranged)||s.active||s.latched)&&
+ (s.latched||!["river","lava","plate","sail","spring","turbine","cargo","buried"].includes(k))
+ }
   function terrain(s) {
     const k = type(s),
       u = s.age * dt,
@@ -122,7 +150,7 @@
       h = boost[k] || 0;
     const a = [
       [-2, 3, 0],
-      [11, 17, h],
+      [11, 15.6, h],
     ];
     function step(x, y, w = 2) {
       a.push([x - w / 2, x + w / 2, y]);
@@ -189,7 +217,13 @@
       step(-3.65, 1.12, 2.4);
       step(-6.65, 2.28, 2.5);
     }
-    return a;
+    const steps=path(s)
+ if(steps.length){
+ for(const [x,y] of steps)step(x,y,3.12)
+ const edge=end(s)
+ a.push([edge-2,edge+3,h])
+ }
+ return a;
   }
   const dual = ["steam", "shock", "obsidian", "mist", "prism", "portal"];
   const timed = { mist: 320, clock: 245, obsidian: 350, frost: 360 };
@@ -379,7 +413,8 @@
             Object.assign(s, start(s.id, s.mode));
             return;
           }
-          Object.assign(v, start(s.id).p[i], { shield: 90 });
+          const bank=v.x>14.5&&connected(s)
+          Object.assign(v, start(s.id).p[i], { shield: 90 },bank?{x:13+i*.65,y:boost[k]||0,on:1}:{});
           continue;
         }
         continue;
@@ -432,7 +467,7 @@
       }
       if (k === "plate" && !s.latched && v.x > 10.9 && v.on === 1 && v.keys & 8)
         s.latched = true;
-      v.x = Math.max(s.trail ? -7.5 : -1.5, Math.min(15, v.x + v.v * dt));
+      v.x = Math.max(s.trail ? -7.5 : -1.5, Math.min(connected(s)?end(s)+2:14.65,v.x+v.v*dt));
       if (
         ["clock", "shock", "melt", "mist"].includes(k) &&
         !s.active &&
@@ -504,7 +539,7 @@
       )
         s.secrets |= 1 << s.segment;
     }
-    if(p.every(v=>v.on===1&&!v.down&&!v.haul&&v.x>=13)&&
+    if(p.every(v=>v.on===(path(s).length?a.length-1:1)&&!v.down&&!v.haul&&v.x>=end(s))&&
  (k!=="hunt"||!s.hp&&!s.hurt)&&
  (!(k in ranged)||s.active||s.latched)&&
  (s.latched||!["river","lava","plate","sail","spring","turbine","cargo","buried"].includes(k))){
@@ -518,9 +553,9 @@
       }
       Object.assign(s, {
         age: 0,
-        segment: s.segment + 1,
+        lastEnd:end(s),distance:(s.distance||0)+end(s),segment:s.segment+1,
         trail: false,
-        p:p.map(v=>({...v,x:v.x-13,y:0,on:0,tile:-2,swim:false})),
+        p:p.map(v=>({...v,x:v.x-end(s),y:0,on:0,tile:-2,swim:false})),
         shots:[],impact:null,seal:0,crack:0,valve:false,mark:0,
 
         active: 0,
@@ -539,7 +574,7 @@
     terrain,
     hints,
     hazard,
-    counter,chronicle,guardians,ranged,project,target,progress,
+    end,path,connected,counter,chronicle,guardians,ranged,project,target,progress,
     boost,
   };
   if (typeof module !== "undefined") module.exports = api;

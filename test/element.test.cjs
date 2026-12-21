@@ -6,15 +6,27 @@ const {
   tick,
   terrain,
   type,
-  counter,
+  counter,path,end,connected,
 } = require("../public/element/engine");
 function pilot(s, i) {
   const k = type(s),
     v = s.p[i],
     x = v.x,
     move = (target) => (x < target - 0.16 ? 2 : x > target + 0.16 ? 1 : 0);
-  if (v.down) return 0;
+  if(v.down)return 0;
   if(v.hang)return 4
+ if(x>=12.65&&path(s).length&&connected(s)){
+ if(v.on>=0){
+ const tile=terrain(s)[v.on]
+ if(tile&&tile[0]<end(s)-2.1){
+ const mid=v.on===1?13.6:(tile[0]+tile[1])*.5
+ if(x>mid+.45)return 1
+ if(x<mid-.3)return 2
+ return 6
+ }
+ }
+ return 2
+ }
  if(k==="hunt"&&s.hp){
  const pos=counter(s)[i]
  if((pos===4||pos===10)&&v.y<1&&v.on>=0)return move(pos)|4
@@ -34,7 +46,7 @@ function pilot(s, i) {
   if (!s.latched) {
     if (k === "plate" && !i) return move(1.8);
     if ((k === "river" && !i) || (k === "lava" && i)) return 0;
-    if (["plate","river","lava","turbine","sail","turbine"].includes(k) && x > 11)
+    if (["plate","river","lava","turbine","sail"].includes(k) && x > 11)
       return move(12) | 8;
     if (!s.active) {
       if (
@@ -67,7 +79,7 @@ function pilot(s, i) {
               : 0
             : 1.9;
         if (k === "portal" && i && x > 2.5 && v.on === 0) return 6;
-        return move(target) | (k === "mirror" && s.age % 6 !== 0 ? 0 : 8);
+        return move(target) | (k === "mirror" && s.age % 12 < 6 ? 0 : 8);
       }
       if (k === "cart") return 10;
     }
@@ -87,8 +99,8 @@ function pilot(s, i) {
     ) {
       const t = terrain(s)[2];
       if (
-        ["turbine","sail", "stream","turbine"].includes(k) &&
-        (t[0] < 4 || t[0] > 6 || Math.cos((s.age * 1.55) / 60) < 0)
+        ["turbine","sail","stream"].includes(k) &&
+        (t[0] < 4 || t[0] > 6 || Math.cos((s.age * (k==="turbine"?1.42:1.55)) / 60) < 0)
       )
         return 0;
       if (k === "forge" && t[2] > 1.3) return 0;
@@ -110,10 +122,10 @@ function pilot(s, i) {
     ].includes(k)
   ) {
     const tile = terrain(s)[v.on];if(!tile)return 2;
-    if (["stream", "sail"].includes(k) && tile[0] < 6) return 0;
+    if (["stream","sail","turbine"].includes(k) && tile[0] < 6) return 0;
     if (k === "forge" && tile[2] < 1.8) return 0;
     if (["tide", "frost"].includes(k)) return 6;
-    if (x > tile[1] - 0.6 || ["turbine","sail", "stream","turbine"].includes(k)) return 6;
+    if (x > tile[1] - 0.6 || ["turbine","sail","stream"].includes(k)) return 6;
   }
   return 2;
 }

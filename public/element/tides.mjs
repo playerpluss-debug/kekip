@@ -123,14 +123,18 @@ export function atmosphere(scene){
  surface.rotation.x=-Math.PI*.5
  return main
  })
+ const steam=Array.from({length:6},()=>patch(g,'smoke',2.7,3,0,0,0))
+ const riverSpray=motes(g,80,false)
  const flow=[patch(g,'fall',2.38,16,-1.8,1,-3.4),patch(g,'fall',3.9,17,10,1,-7.5)]
  const under=new T.PointLight(0xff5419,11,8);under.position.set(7,.42,1);g.add(under)
  let wake=0
- return (s,t,k,light)=>{
+ return (s,t,k,light,preview)=>{
+ const cameo=preview!=null
+ if(cameo)s={id:0,age:0,shots:[],p:[{},{}]}
  clock.value=t;g.visible=!!s
  if(!s)return
  const w=Temple.levels[s.id].world
- flow.forEach(o=>o.visible=w===0||w===2)
+ flow.forEach((o,i)=>{o.visible=w===0||w===2;o.position.x=(i?10:-1.8)+Math.sin(((s.p[0].x||0)+(s.distance||0))*.15)*1.8+(s.p[0].x||0)*.65})
  const hot=['lava','obsidian','tide','smelt'].includes(k)
  const cold=['river','stream','wheel','douse'].includes(k)
  pool[0].visible=cold;pool[1].visible=hot
@@ -138,15 +142,16 @@ export function atmosphere(scene){
  pool[1].position.y=k==='tide'?Math.sin(s.age/60*1.65)*1.1-.1:k==='lava'?.02:-.51
  under.visible=hot||cold;under.color.setHex(hot?0xff5016:0x25ceff)
  fire.visible=smoke.visible=(k==='douse'&&!s.active)||(k==='torch'&&!!s.active)||k==='smelt'&&!s.seal&&!s.active||k==='forge'&&!!s.active
- fire.position.set(k==='forge'?2:6,1.66,.17);smoke.position.copy(fire.position);smoke.position.y+=1.12
+ fire.position.set(k==='forge'?2:6,1.66,-.58);smoke.position.copy(fire.position);smoke.position.y+=1.12
  missiles.flat().forEach(o=>o.visible=false)
  let idx=[0,1]
  for(const q of s.shots){
  const track=missiles[idx[q.i]];idx[q.i]+=2
  if(!track)continue
  track.forEach((o,j)=>{
- const [x,y]=Temple.project({...q,a:Math.max(0,q.a-j*1.35)})
- o.visible=true;o.scale.setScalar((1-j*.18)*(q.i?.87:1.42));o.position.set(x,y,.59)
+ const [x,y]=Temple.project({...q,a:Math.max(0,q.a-j*.91)})
+ o.visible=true;o.rotation.z=(q.to>q.x?1:-1)*1.39
+ o.scale.set((q.i?.68:.93)*(1-j*.16),(q.i?.89:1.04)*(1-j*.12),1);o.position.set(x,y,.59)
  })
  }
  burst.forEach((o,i)=>{
@@ -156,11 +161,18 @@ export function atmosphere(scene){
  })
  hands.forEach((o,i)=>{
  const v=s.p[i],p=light[i].position
- o.position.copy(p);o.position.y+=i?.04:.21;o.scale.setScalar(v.cast?1.35:.94)
- embers[i](p.x,p.y-.11,.46,t,.75,v.cast?1:.71)
+ o.visible=!cameo||preview===i;o.position.copy(p);o.position.y+=i?.04:.21;o.scale.setScalar(v.cast?1.17:.86)
+ embers[i](p.x,o.visible?p.y-.11:-25,.46,t,.75,v.cast?1:.71)
  })
  const v=s.p[1]
  if(v.swim)wake=t+.52
- splash(v.x, t<wake?.03:-30,.66,t*2,1.6,1.85)
+ riverSpray(7,hot?pool[1].position.y:-35,.28,t*.94,6.2,.96)
+ steam.forEach((o,j)=>{
+ o.visible=(k==="steam"||k==="mist"||k==="obsidian")&&!!s.active
+ const u=(t*.54+j/6)%1
+ o.position.set(k==="steam"?2.4+Math.sin(j*5+t)*.69:3.7+j*1.28,u*(k==="steam"?5:2.5),.5)
+ o.scale.setScalar(Math.sin(u*Math.PI)*1.3)
+ })
+ splash(v.x??0, t<wake?.03:-30,.66,t*2,1.6,1.85)
  }
 }

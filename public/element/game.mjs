@@ -1,5 +1,5 @@
-import { draw, load, unload, screen, resize } from "./scene.mjs";
-import { audio, mute, score, fx } from "./audio.mjs";
+import { preview,draw, load, unload, screen, resize } from "./scene.mjs";
+import { audio, mute, score, fx,silence } from "./audio.mjs";
 const { levels, worlds, start, tick, type, hints } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
@@ -415,7 +415,7 @@ function events(old) {
     !Temple.hazard(old).warning
   )
     fx(5);
-  if(s.hp<old.hp)fx(16);else if(s.impact&&s.impact.t!==old.impact?.t)fx(15);else if(s.shots.some(q=>q.a<=4&&!old.shots.some(oldQ=>oldQ===q)))fx(s.shots.at(-1).i?14:13);else if (s.won) fx(6);
+  if(s.hp<old.hp)fx(16);else if(s.impact&&s.impact.t!==old.impact?.t)fx(15);else if(s.shots.some(q=>q.a<=4&&!old.shots.some(oldQ=>oldQ===q)))fx(s.shots.at(-1).i?14:13);else if (s.won) fx(17);
   else if (s.gems !== old.gems || s.secrets !== old.secrets) fx(1);
   else if (s.p.some((v, i) => v.down && !old.p[i].down)) fx(2);
   else if (!old.active && s.active) fx(4);
@@ -460,6 +460,7 @@ function frame(ms) {
     }
     score(s, levels[s.id]);
   }
+  if(!ready||s?.won||!$("overlay").hidden)silence()
   draw(s,ms/1000,dt,!$("map").hidden,levels[r?.level||0].world,local?null:seat);
   if (!s) return;
   const l = levels[s.id],
@@ -502,6 +503,7 @@ function frame(ms) {
  else if(k==="mirror")tip+="　"+s.turn+"/3"
  else if(k==="river"&&s.valve)tip="Su • Zıplamayla yüzeye çık, karşı kolu tut"
  else if(["sail","turbine"].includes(k)&&s.active)tip="Ateş • Karşıdaki kolu çek"
+ if(s.p.every(v=>v.x>13))tip=""
  if(k!=="hunt"&&s.p.some(v=>v.x<-.72)&&!(s.secrets&(1<<s.segment)))tip=s.trail?"Biriniz mührü tutarken diğeri sol zirveye çıksın":"Gizli yol • Altın mühürde tut"
  if(s.p.some(v=>v.down))tip="Yaklaş ve Tut ile arkadaşını çek"
  if(s.p.some(v=>v.hang))tip="Zıpla veya arkadaşın seni çeksin"
@@ -509,7 +511,7 @@ function frame(ms) {
  if(k==="hunt")$("status").textContent=Temple.guardians[l.world]+"　"+"♥".repeat(s.hp)+"♡".repeat(3-s.hp)
   tags.forEach((tag, i) => {
     const v = s.p[i],
-      [x, y] = screen(v.x, v.y + 1.93);
+      [x, y] = screen(v.x,v.y+1.93,0,i);
     const near = Math.abs(s.p[0].x - s.p[1].x) < 1.55;
     tag.style.left =
       Math.min(innerWidth - 44, Math.max(44, x + (near ? (i ? 37 : -37) : 0))) +
@@ -521,3 +523,7 @@ function frame(ms) {
   });
 }
 requestAnimationFrame(frame);
+
+function updatePreview(){preview($("char").value,+$("side").value)}
+$("side").onchange=$("char").onchange=updatePreview
+updatePreview()
