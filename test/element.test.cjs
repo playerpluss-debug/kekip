@@ -7,6 +7,10 @@ const {
   terrain,
   type,
   counter,
+  fork,
+  path,
+  end,
+  connected,
 } = require("../public/element/engine");
 function pilot(s, i) {
   const k = type(s),
@@ -14,16 +18,73 @@ function pilot(s, i) {
     x = v.x,
     move = (target) => (x < target - 0.16 ? 2 : x > target + 0.16 ? 1 : 0);
   if (v.down) return 0;
+  if (v.hang) return 4;
+  if (x >= 12.65 && path(s).length && connected(s)) {
+    if (fork(s) !== -1 && x < 20) {
+      if (s.lift && s.lift < 1.55) return move(18.1);
+      if (!s.lift) {
+        if (i === fork(s) && v.on === 1) return x > 13.63 ? 6 : 2;
+        if (
+          i === fork(s) &&
+          v.on > 1 &&
+          v.y < (require("../public/element/engine").boost[k] || 0)
+        )
+          return 5;
+        return move(18.1) | 8;
+      }
+    }
+    if (v.on >= 0) {
+      const tile = terrain(s)[v.on];
+      if (tile && tile[0] < end(s) - 2.1) {
+        const mid = v.on === 1 ? 13.6 : (tile[0] + tile[1]) * 0.5;
+        if (x > mid + 0.45) return 1;
+        if (x < mid - 0.3) return 2;
+        return 6;
+      }
+    }
+    return 2;
+  }
+  if (k === "hunt" && s.hp) {
+    const pos = counter(s)[i];
+    if (levels[s.id].world === 1 && v.on >= 0 && v.y < 0.3) {
+      const period = 232 - (3 - s.hp) * 16,
+        phase = s.age % period;
+      if (
+        (phase >= period - 12 && x < 4.2) ||
+        (s.age >= period &&
+          phase < 45 &&
+          x > 4.2 &&
+          Math.abs(phase * 0.24 + 5 - x) < 0.6)
+      )
+        return move(pos) | 4;
+    }
+    if ((pos === 4 || pos === 10) && v.y < 1 && v.on >= 0) return move(pos) | 4;
+    return move(pos) | (Math.abs(x - pos) < 0.8 ? 24 : 0);
+  }
+  if (k === "buried" && !s.latched) return move(i ? 9 : 5) | 8;
+  if (k === "buried" && s.latched && v.on !== 1 && v.on >= 0) return 6;
+  if (k === "cargo" && !s.latched)
+    return Math.abs(v.x - s.cart) < 1.1 &&
+      s.p.every((u) => Math.abs(u.x - s.cart) < 1.1)
+      ? 10
+      : move(s.cart) | 8;
+  if (k === "river" && i && !s.latched && x < 11) return x > 8.95 ? 6 : 10;
+  if (k === "spring" && !s.latched && !i) return move(1.5) | 8;
+  if (k === "spring" && !s.latched && i) {
+    if (x > 11) return move(12) | 8;
+    if ((v.on === 0 && x >= 2.3) || (v.on === 2 && x > 7.5)) return 6;
+    return 2;
+  }
   if (
-    levels[s.id].boss &&
-    v.on === 1 &&
-    (s.latched || !["river", "lava", "plate", "sail"].includes(k))
+    k in require("../public/element/engine").ranged &&
+    !s.active &&
+    !s.latched
   )
-    return move(counter(s)[i]) | 8;
+    return move(1.6) | 16;
   if (!s.latched) {
     if (k === "plate" && !i) return move(1.8);
     if ((k === "river" && !i) || (k === "lava" && i)) return 0;
-    if (["plate", "river", "lava", "sail"].includes(k) && x > 11)
+    if (["plate", "river", "lava", "turbine", "sail"].includes(k) && x > 11)
       return move(12) | 8;
     if (!s.active) {
       if (
@@ -43,6 +104,7 @@ function pilot(s, i) {
           "frost",
           "clock",
           "stream",
+          "turbine",
           "sail",
           "portal",
         ].includes(k)
@@ -56,7 +118,7 @@ function pilot(s, i) {
               : 0
             : 1.9;
         if (k === "portal" && i && x > 2.5 && v.on === 0) return 6;
-        return move(target) | (k === "mirror" && s.age % 6 !== 0 ? 0 : 8);
+        return move(target) | (k === "mirror" && s.age % 12 < 6 ? 0 : 8);
       }
       if (k === "cart") return 10;
     }
@@ -70,14 +132,17 @@ function pilot(s, i) {
         "tide",
         "frost",
         "forge",
+        "turbine",
         "sail",
         "stream",
       ].includes(k)
     ) {
       const t = terrain(s)[2];
       if (
-        ["sail", "stream"].includes(k) &&
-        (t[0] < 4 || t[0] > 6 || Math.cos((s.age * 1.55) / 60) < 0)
+        ["turbine", "sail", "stream"].includes(k) &&
+        (t[0] < 4 ||
+          t[0] > 6 ||
+          Math.cos((s.age * (k === "turbine" ? 1.42 : 1.55)) / 60) < 0)
       )
         return 0;
       if (k === "forge" && t[2] > 1.3) return 0;
@@ -94,22 +159,25 @@ function pilot(s, i) {
       "tide",
       "frost",
       "forge",
+      "turbine",
       "sail",
       "stream",
     ].includes(k)
   ) {
     const tile = terrain(s)[v.on];
-    if (["stream", "sail"].includes(k) && tile[0] < 6) return 0;
+    if (!tile) return 2;
+    if (["stream", "sail", "turbine"].includes(k) && tile[0] < 6) return 0;
     if (k === "forge" && tile[2] < 1.8) return 0;
     if (["tide", "frost"].includes(k)) return 6;
-    if (x > tile[1] - 0.6 || ["sail", "stream"].includes(k)) return 6;
+    if (x > tile[1] - 0.6 || ["turbine", "sail", "stream"].includes(k))
+      return 6;
   }
   return 2;
 }
 for (const [id, l] of levels.entries())
   test(l.name, () => {
     const s = start(id);
-    for (let i = 0; i < 12000 && !s.won; i++)
+    for (let i = 0; i < 32000 && !s.won; i++)
       tick(s, [pilot(s, 0), pilot(s, 1)]);
     assert.ok(
       s.won,
@@ -123,7 +191,7 @@ for (const [id, l] of levels.entries())
 
 test(
   "Two authenticated seats, late load, reconnect, server results and progression",
-  { timeout: 20000 },
+  { timeout: 145000 },
   async (t) => {
     const server = require("node:http").createServer(),
       io = new (require("socket.io").Server)(server);
@@ -170,7 +238,7 @@ test(
     }
     const delay = (n) => new Promise((r) => setTimeout(r, n));
     async function wait(fn) {
-      for (let n = 0; n < 500; n++) {
+      for (let n = 0; n < 6100; n++) {
         if (fn()) return;
         await delay(20);
       }
@@ -207,7 +275,7 @@ test(
     const play = setInterval(() => {
       for (const c of [a, back])
         c.emit("control", "input", pilot(a.game, c.room.seat));
-    }, 70);
+    }, 22);
     t.after(() => clearInterval(play));
     await wait(() => a.room.saved);
     assert.ok(a.game.won);
@@ -238,14 +306,15 @@ test("Checkpoints, limited lives, restart and partner rescue", () => {
   assert.equal(s.deaths, 0);
 });
 test("One element cannot open steam gate, lava and water protect opposite partners", () => {
-  const s = start(3);
+  const s = start(0);
+  s.segment = levels[0].seq.indexOf("steam");
   s.p[0].x = 2;
   tick(s, [8, 0]);
   assert.equal(s.active, 0);
   tick(s, [8, 8]);
   assert.ok(s.active);
   for (const i of [0, 1]) {
-    const g = start(2);
+    const g = start(10);
     g.segment = i;
     g.p.forEach((v) => (v.x = 5));
     tick(g, [0, 0]);
@@ -276,4 +345,63 @@ test("Secret route needs an anchor and a climbing partner", () => {
   }
   assert.ok(s.trail);
   assert.equal(s.secrets, 1);
+});
+
+test("V1 stars never substitute for V2 time or unlock unrelated worlds", () => {
+  const { progress } = require("../public/element/engine");
+  const saved = [
+    { stage: 4, stars: 3, ticks: 250 },
+    { stage: 100, stars: 2, ticks: 7444 },
+  ];
+  const rows = progress(saved);
+  assert.equal(rows.find((x) => x.stage === 0).ticks, 7444);
+  assert.equal(rows.find((x) => x.stage === 1).legacy, true);
+  assert.equal(
+    rows.some((x) => x.stage === 2),
+    false,
+  );
+  assert.equal(saved[0].ticks, 250);
+});
+test("No expedition can be finished by running right and holding powers", () => {
+  for (let id = 0; id < levels.length; id++) {
+    const s = start(id);
+    for (let j = 0; j < 7200; j++) tick(s, [26, 26]);
+    assert.equal(s.won, false);
+  }
+});
+test("A short rescue follows an arc, and ledge recovery consumes jump", () => {
+  const s = start(0);
+  Object.assign(s.p[0], { x: 2, y: -2, down: 32 });
+  tick(s, [0, 8]);
+  assert.equal(s.p[0].y, -2);
+  tick(s, [0, 8]);
+  assert.ok(s.p[0].y > -2 && s.p[0].y < 0);
+  for (let j = 0; j < 26; j++) tick(s, [0, 0]);
+  assert.equal(s.p[0].haul, 0);
+  assert.equal(s.p[0].y, 0);
+  Object.assign(s.p[0], { x: 10.7, y: -0.3, vy: -1, face: 1, on: -1 });
+  tick(s, [0, 0]);
+  assert.ok(s.p[0].hang);
+  tick(s, [4, 0]);
+  assert.ok(s.p[0].haul);
+});
+test("Seals need one player on each route. Hard mode reverses the roles", () => {
+  const s = start(0);
+  s.segment = 2;
+  s.latched = true;
+  const lane = fork(s);
+  assert.ok(lane >= 0);
+  assert.notEqual(fork({ ...s, mode: 2 }), lane);
+  s.p.forEach((v) => Object.assign(v, { x: 18.1, y: 1.25 }));
+  for (let n = 0; n < 28; n++) tick(s, [8, 8]);
+  assert.equal(s.lift, 0);
+  Object.assign(s.p[1 - lane], { y: -1.22, on: -1, tile: null });
+  for (let n = 0; n < 60; n++) tick(s, [8, 8]);
+  assert.equal(s.lift, 1.55);
+});
+test("The core ignores solo attacks and a shot outside its rune", () => {
+  const s = start(11);
+  s.segment = levels[11].seq.length - 1;
+  for (let j = 0; j < 400; j++) tick(s, [16, 16]);
+  assert.equal(s.hp, 3);
 });

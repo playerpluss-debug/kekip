@@ -1,5 +1,5 @@
-import { draw, load, unload, screen, resize } from "./scene.mjs";
-import { audio, mute, score, fx } from "./audio.mjs";
+import { preview, draw, load, unload, screen, resize } from "./scene.mjs";
+import { audio, mute, score, fx, silence } from "./audio.mjs";
 const { levels, worlds, start, tick, type, hints } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
@@ -82,31 +82,32 @@ function map() {
   const l = levels[r.level],
     host = local || r.players[0].seat === seat;
   $("invite").hidden = local;
+  $("story").textContent = Temple.chronicle[l.world];
   $("title").textContent = r.players
     .map((x) => x.name + " • " + sides[x.seat] + (x.ready ? " ✓" : ""))
     .join("　");
   $("worlds").replaceChildren(
     ...worlds.map((w, i) => {
       const b = document.createElement("button");
-      b.textContent = (allowed(5 * i) ? "" : "🔒 ") + w;
-      if (r.records.some((x) => x.stage === i * 5 + 4)) {
+      b.textContent = (allowed(2 * i) ? "" : "🔒 ") + w;
+      if (r.records.some((x) => !x.legacy && x.stage === i * 2 + 1)) {
         b.textContent += " 🏆";
         b.title = trophies[i];
       }
-      b.disabled = !host || !allowed(5 * i);
-      b.onclick = () => select(i * 5);
+      b.disabled = !host || !allowed(2 * i);
+      b.onclick = () => select(i * 2);
       if (i === l.world) b.className = "selected";
       return b;
     }),
   );
   $("route").replaceChildren(
-    ...Array.from({ length: 5 }, (_, j) => {
-      const i = l.world * 5 + j,
+    ...Array.from({ length: 2 }, (_, j) => {
+      const i = l.world * 2 + j,
         x = r.records.find((y) => y.stage === i),
         b = document.createElement("span");
       b.textContent = !allowed(i)
         ? "🔒"
-        : x
+        : x && !x.legacy
           ? "★".repeat(x.stars) + (x.secrets ? " ✦" : "")
           : j + 1;
       if (i === r.level) b.className = "selected";
@@ -121,10 +122,10 @@ function map() {
     1 +
     " • " +
     l.name +
-    (record ? "　" + (record.ticks / 60).toFixed(1) + " sn" : "") +
-    (team ? "　İkili " + (team.ticks / 60).toFixed(1) + " sn" : "");
+    (record?.ticks ? "　" + (record.ticks / 60).toFixed(1) + " sn" : "") +
+    (team?.ticks ? "　İkili " + (team.ticks / 60).toFixed(1) + " sn" : "");
   $("prev").disabled = !host || !r.level;
-  $("next").disabled = !host || !allowed(r.level + 1) || r.level === 29;
+  $("next").disabled = !host || !allowed(r.level + 1) || r.level === 11;
   $("mode").disabled = !host;
   $("mode").selectedIndex = r.mode;
   $("ready").textContent = local
@@ -228,16 +229,18 @@ $("local").onclick = () => {
   seat = +$("side").value;
   r = {
     players: [
-      { name: "A D W E", seat, ch },
+      { name: "A D W E Q", seat, ch },
       {
-        name: "← → ↑ Enter",
+        name: "← → ↑ Enter ↓",
         seat: 1 - seat,
         ch: ch === "gece" ? "golge" : "gece",
       },
     ],
     level: 0,
     mode: 0,
-    records: JSON.parse(localStorage.getItem("temple-v1") || "[]"),
+    records:
+      JSON.parse(localStorage.getItem("temple-v2") || "null") ||
+      Temple.progress(JSON.parse(localStorage.getItem("temple-v1") || "[]")),
   };
   map();
 };
@@ -258,6 +261,9 @@ async function begin() {
     "Gece ve Gölge hazırlanıyor…",
   );
   try {
+    $("bindings").textContent = local
+      ? "A D W Q E　•　← → ↑ ↓ Enter　•　Zıpla / Atış / Tut"
+      : "A D　Hareket　 W　Zıpla　 Q　Atış　 E　Tut";
     await load(r.players, local);
     s = start(r.level, r.mode);
     ready = true;
@@ -285,7 +291,7 @@ function finish() {
       secrets: (a?.secrets || 0) | s.secrets,
       stars: Math.max(a?.stars || 0, s.stars),
     });
-    localStorage.setItem("temple-v1", JSON.stringify(r.records));
+    localStorage.setItem("temple-v2", JSON.stringify(r.records));
   }
   const saved = local || r.saved;
   dialog(
@@ -305,7 +311,7 @@ function finish() {
       if (local) {
         const n = s.id;
         reset();
-        select(Math.min(n + 1, 29));
+        select(Math.min(n + 1, 11));
       } else ctrl("back");
     },
   );
@@ -319,7 +325,9 @@ function pause() {
     dialog(
       "MOLA",
       levels[s.id].name,
-      local ? "A D W E　•　← → ↑ Enter" : "A D • Yürü　W • Zıpla　E • Güç",
+      local
+        ? "A D W E Q　•　← → ↑ Enter ↓"
+        : "A D • Yürü　W • Zıpla　E • Tut　Q • Atış",
       "Devam et",
       pause,
     );
@@ -336,6 +344,9 @@ const layout = {
   KeyD: 2,
   KeyW: 4,
   KeyE: 8,
+  KeyQ: 16,
+  ShiftRight: 16,
+  ArrowDown: 16,
   Space: 4,
   ArrowLeft: 1,
   ArrowRight: 2,
@@ -354,7 +365,10 @@ for (const name of ["keydown", "keyup"])
     if (layout[e.code] && $("overlay").hidden) {
       e.preventDefault();
       change(
-        local && (e.code.startsWith("Arrow") || e.code === "Enter")
+        local &&
+          (e.code.startsWith("Arrow") ||
+            e.code === "Enter" ||
+            e.code === "ShiftRight")
           ? 1 - seat
           : seat,
         layout[e.code],
@@ -371,7 +385,7 @@ function steer(e) {
   stick.firstChild.style.transform = "translateX(" + x * 29 + "px)";
   const mask = x < -0.16 ? 1 : x > 0.16 ? 2 : 0;
   if ((keys[seat] & 3) !== mask) {
-    keys[seat] = (keys[seat] & 12) | mask;
+    keys[seat] = (keys[seat] & 28) | mask;
     if (!local) ctrl("input", keys[seat]);
   }
 }
@@ -405,17 +419,22 @@ const messages = ["", "Buraya", "Yardım!", "Bekle", "👋"];
 );
 function events(old) {
   if (s.segment !== old.segment) {
-    $("wipe").animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 460 });
     fx(6);
   }
 
   if (
-    levels[s.id].boss &&
+    type(s) === "hunt" &&
     Temple.hazard(s).warning &&
     !Temple.hazard(old).warning
   )
     fx(5);
-  if (s.won) fx(6);
+  if (s.hp < old.hp) fx(16);
+  else if (s.impact && s.impact.t !== old.impact?.t) fx(15);
+  else if (
+    s.shots.some((q) => q.a <= 4 && !old.shots.some((oldQ) => oldQ === q))
+  )
+    fx(s.shots.at(-1).i ? 14 : 13);
+  else if (s.won) fx(17);
   else if (s.gems !== old.gems || s.secrets !== old.secrets) fx(1);
   else if (s.p.some((v, i) => v.down && !old.p[i].down)) fx(2);
   else if (!old.active && s.active) fx(4);
@@ -438,7 +457,8 @@ function frame(ms) {
         ? (pad.axes[0] < -0.28 || pad.buttons[14]?.pressed ? 1 : 0) |
           (pad.axes[0] > 0.28 || pad.buttons[15]?.pressed ? 2 : 0) |
           (pad.buttons[0]?.pressed ? 4 : 0) |
-          (pad.buttons[2]?.pressed ? 8 : 0)
+          (pad.buttons[2]?.pressed ? 8 : 0) |
+          (pad.buttons[1]?.pressed ? 16 : 0)
         : 0;
       if (pads[j] !== mask) {
         pads[j] = mask;
@@ -460,7 +480,15 @@ function frame(ms) {
     }
     score(s, levels[s.id]);
   }
-  draw(s, ms / 1000, dt, !$("map").hidden, levels[r?.level || 0].world);
+  if (!ready || s?.won || !$("overlay").hidden) silence();
+  draw(
+    s,
+    ms / 1000,
+    dt,
+    !$("map").hidden,
+    levels[r?.level || 0].world,
+    local ? null : seat,
+  );
   if (!s) return;
   const l = levels[s.id],
     k = type(s);
@@ -478,51 +506,102 @@ function frame(ms) {
     l.goal +
     " sn" +
     (s.mode === 2 ? " ♥ " + s.lives : "");
-  $("hint").textContent = s.p.some((x) => x.down)
-    ? "Kurtarmak için yaklaş ve güç kullan"
-    : s.latched
-      ? "Birlikte geçide ilerleyin"
-      : s.active && s.active < 400 && k !== "plate"
-        ? Math.ceil(s.active / 60) + " sn"
-        : s.active && !["plate", "sail", "forge", "stream"].includes(k)
-          ? "Geçide ilerleyin"
-          : hints[k] +
-            (k === "mirror" ? " " + s.turn + "/3" : "") +
-            (s.id === 0 && !matchMedia("(pointer:coarse)").matches
-              ? local
-                ? "　•　A D W E　/　← → ↑ Enter"
-                : "　•　A D　W　E"
-              : "");
-  if (
-    l.boss &&
-    s.p.every((v) => v.x > 10.9 && !v.down) &&
-    (k !== "sail" || s.latched)
+  const touch = matchMedia("(pointer:coarse)").matches;
+  const button = (bit, i) =>
+    touch
+      ? bit === 16
+        ? "Atış"
+        : "Tut"
+      : bit === 16
+        ? local && seat !== i
+          ? "↓"
+          : "Q"
+        : local && seat !== i
+          ? "Enter"
+          : "E";
+  let tip = hints[k];
+  if (k === "mirror" && !s.active)
+    tip = "Ateş • Aynayı çevir　" + s.turn + "/" + (3 + s.mode);
+  if (k in Temple.ranged && !s.active) {
+    const who = Temple.ranged[k] ^ Number(!!s.seal);
+    tip = (s.seal ? "Şimdi " + sides[who] : tip) + " • " + button(16, who);
+  } else if (k === "hunt") {
+    const phase = 3 - s.hp;
+    tip = [
+      "Su kökü tutsun • Ateş kalbe atsın",
+      s.heat >= 30
+        ? "Basınç hazır • Su ocağa atsın"
+        : "Ateş • Vanayı tut ve basıncı yükselt",
+      s.seal ? "Ateş • Buz zırhını parçala" : "Su • Zırhı dondur",
+      phase % 2
+        ? "Ateş aynayı tutsun • Su atsın"
+        : "Su aynayı tutsun • Ateş atsın",
+      "Ateş çapayı tutsun • Su kanada yüksekte atsın",
+      "İki işaretten peş peşe atış yapın",
+    ][l.world];
+    if (!s.hp) tip = "Mühür kırıldı • Geçide ilerleyin";
+    else if (s.hurt) tip = "Yeni işaretlere geçin";
+  } else if (
+    s.latched ||
+    (s.active &&
+      !["plate", "forge", "stream", "sail", "turbine", "spring"].includes(k))
   ) {
-    const [f, w] = Temple.counter(s);
-    $("hint").textContent =
-      (f === w
-        ? "Ortada birleşin"
-        : f < w
-          ? "Ateş solda, Su sağda"
-          : "Su solda, Ateş sağda") + " • Aynı anda güç kullanın";
-  }
-  if (!s.p.some((v) => v.down) && s.active && k === "plate" && !s.latched)
-    $("hint").textContent = "Plakayı tutun • Karşıdaki kolu güçle çekin";
-  if (!s.active && !s.latched && k === "prism")
-    $("hint").textContent = "Ateş solda, Su sağda • Aynı anda güç kullanın";
-  if (s.active && k === "steam" && s.p.some((v) => v.x < 4))
-    $("hint").textContent = "Buhara girin ve sağa doğru süzülün";
+    tip =
+      s.active && s.active < 400 && !s.latched
+        ? Math.ceil(s.active / 60) + " sn • Geçidi aşın"
+        : s.p.every((v) => v.x > 10)
+          ? ""
+          : k === "steam"
+            ? "Buharla sağa yükselin"
+            : "";
+  } else if (k === "plate" && s.active) tip = "Plakada kal • Karşı kolu çek";
+  else if (k === "river" && s.valve)
+    tip = "Su • Zıplamayla yüzeye çık, karşı kolu tut";
+  else if (["sail", "turbine"].includes(k) && s.active)
+    tip = "Ateş • Karşıdaki kolu çek";
+  if (s.p.every((v) => v.x > 13)) tip = "";
+  const upper = Temple.fork(s);
   if (
-    !l.boss &&
+    upper !== -1 &&
+    !s.lift &&
+    s.p.some((v) => v.x >= 12.8) &&
+    Temple.connected(s)
+  ) {
+    tip =
+      sides[upper] +
+      " yukarı zıplasın • " +
+      sides[1 - upper] +
+      " aşağı yürüsün • Birlikte tutun";
+    if (s.bond) tip = "Bağ kuruluyor…";
+  }
+  if (
+    !local &&
+    Math.abs(s.p[0].x - s.p[1].x) > 8 &&
+    s.p[seat].x > Temple.end(s) - 1.3
+  )
+    tip = "Arkadaşın geride • Buraya ile işaret ver";
+
+  if (
+    k !== "hunt" &&
     s.p.some((v) => v.x < -0.72) &&
     !(s.secrets & (1 << s.segment))
   )
-    $("hint").textContent = s.trail
-      ? "Biriniz altın mührü tutarken diğeri sol zirveye çıksın"
-      : "Altın mühürde güç kullan • Gizli yol";
+    tip = s.trail
+      ? "Biriniz mührü tutarken diğeri sol zirveye çıksın"
+      : "Gizli yol • Altın mühürde tut";
+  if (s.p.some((v) => v.down)) tip = "Yaklaş ve Tut ile arkadaşını çek";
+  if (s.p.some((v) => v.hang)) tip = "Zıpla veya arkadaşın seni çeksin";
+  $("hint").hidden = !tip;
+  $("hint").textContent = tip;
+  if (k === "hunt")
+    $("status").textContent =
+      Temple.guardians[l.world] +
+      "　" +
+      "♥".repeat(s.hp) +
+      "♡".repeat(3 - s.hp);
   tags.forEach((tag, i) => {
     const v = s.p[i],
-      [x, y] = screen(v.x, v.y + 1.93);
+      [x, y] = screen(v.x, v.y + 1.93, 0, i);
     const near = Math.abs(s.p[0].x - s.p[1].x) < 1.55;
     tag.style.left =
       Math.min(innerWidth - 44, Math.max(44, x + (near ? (i ? 37 : -37) : 0))) +
@@ -534,3 +613,9 @@ function frame(ms) {
   });
 }
 requestAnimationFrame(frame);
+
+function updatePreview() {
+  preview($("char").value, +$("side").value);
+}
+$("side").onchange = $("char").onchange = updatePreview;
+updatePreview();

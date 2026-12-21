@@ -1,18 +1,22 @@
-# KEKIP • Element Tapınağı
+# KEKIP • Element Tapınağı V2
 
-İlk oynanabilir sürümün geliştirme dalı `element-temple`. Render yayını kullanıcıda. Oyun Merkezi kartı `/element/index.html` yolunu açar. Yerel modda A/D/W/E ile oklar ve Enter kullanılır. Çevrimiçi modda iki oturum açmış hesap gerekir. Oda sahibinin açtığı bölümler seçilebilir. Davet bağlantısını alan oyuncu Katıl'a basar. İki oyuncu da Hazırım'a bastıktan ve modeller yüklendikten sonra süre başlar.
+Oyun Merkezi kartı /element/index.html yolunu açar. Altı dünyada ikişer macera vardır. İkinci maceralar muhafız karşılaşmasıyla biter. Render yayını kullanıcıya aittir.
 
-## Kod ve kayıtlar
+## Birlikte oynama
 
-- `public/element/engine.js` 60 adımlık ortak simülasyonu, 30 rotayı, altı dünyayı, etkileşimleri, gizli yolu ve muhafız kurallarını içerir. Yeni bir mekanik için terrain, tick, hints, sahne ve test sürücüsünü birlikte güncelle.
-- `element-live.js` sadece /element ad alanına bağlanır. İstemci hareket ve eylem gönderir. Sonucu sunucu hesaplar. Kopan oyuncu 15 dakika içinde aynı hesapla yeniden katılabilir. Etkin oda bellektedir, sunucu yeniden başlarsa son tamamlanmış bölümün kayıtları kalır.
-- İlk çevrimiçi katılımda oluşturulan kekip_temple tablosu kişi ve ikili için en yüksek yıldızı, en kısa süreyi ve bulunan sırların birleşimini tutar. Yerel oyun temple-v1 anahtarını kullanır. Kupalar oyun içinde görünür. Ortak City bakiyesini ve mağazayı değiştirmez.
-- `public/element/scene.mjs` mevcut Gece ve Gölge yükleyicisini, gardırop ve hareket modüllerini kullanır. Sahne modelleri prosedüreldir. Web Audio motifleri ve efektler özgündür. Yeni üçüncü taraf oyun varlığı veya paket eklenmedi.
+Yerel modda birinci oyuncu A ve D ile yürür, W ile zıplar, Q ile ateş eder, E ile mekanizmayı tutar. İkinci oyuncu sol ve sağ oklarla yürür, yukarı okla zıplar, aşağı okla atış yapar ve Enter ile tutar. Ayrı yollara çıkınca yerel kamera bölünür.
 
-## Doğrulama
+Çevrimiçi modda iki ayrı hesap gerekir. Oda sahibinin ilerlemesi bölüm seçimini belirler. Davetli bağlantıyı açıp Katıl'ı seçer. İki oyuncu da hazır olup yükleme tamamlandığında oyun başlar. Her cihaz kendi oyuncusunu takip eder.
 
-`node --test test/element.test.cjs test/game-center-games.test.mjs` komutuyla 39 test geçti. 30 rota sadece tuş girdileriyle bitirildi. Socket.IO sınamasında iki istemci, geç yükleme, üçüncü oyuncunun reddi, yeniden bağlanma ve sonuç yazımı denendi. Hesap ve veritabanı için test karşılıkları kullanıldı. Kayıt sorguları ayrıca PGlite üzerinde sınandı. Chromium üzerinde yerel oyun ve iki ayrı çevrimiçi görünümle ilk sahne açıldı. Mobil görünüm 740 × 360 boyutunda emüle edildi. Altı muhafız sahnesi de görsel olarak incelendi.
+## Simülasyon ve kayıtlar
 
-## Sonraki kalite çalışması
+- public/element/engine.js saniyede 60 adım ilerler. Rota veya mekanik değiştiğinde ipuçlarını, sahneyi ve test sürücüsünü birlikte kontrol et.
+- element-live.js /element ad alanında girdileri işler ve sonucu sunucuda hesaplar. Aynı hesapla yeniden bağlanılabilir. Etkin odalar bellektedir. Hareketsiz odalar 15 dakika sonra temizlenir. Sunucu yeniden başladığında tamamlanan çevrimiçi bölümlerin veritabanı kayıtları korunur.
+- kekip_temple tablosunda 0–29 eski sürüme, 100–111 yeni sürüme aittir. Eski ilerleme dünya başına iki bölüme eşlenir. Açılan yollar korunurken süre, yıldız ve sırlar yeni rotalarda tekrar kazanılır. Yerel kayıt ilk geçişte temple-v1 verisini okur ve temple-v2 anahtarına yazar.
+- public/element/scene.mjs mevcut Gece ve Gölge modellerini kullanır. Hareketler mevcut animasyonlara eklenen prosedürel pozlarla desteklenir. public/element/tides.mjs akışkan yüzeylerini ve parçacıkları çizer. Ses kaynakları ve lisansları public/element/credits.md içinde listelenir.
 
-Gerçek hesaplar, kayıtlı premium kombinler, gerçek mobil GPU ve yüksek gecikme henüz sınanmadı. Odalar ortak platform ve mekanizma ailelerini kullanıyor. Her bölümün özgün mimarisini, ara sahneleri, çevre seslerini ve özel tırmanma, tutunma ve kurtarma animasyonlarını geliştirmek gerekiyor. City için ayrı KA ve kozmetik ödülleri eklenmedi. Testlerde yerel kurulum veya canlı dağıtım gerekmiyor.
+## Kontroller
+
+`node --test test/element.test.cjs test/game-center-games.test.mjs` komutuyla 26 test geçti. Girdi sürücüsü 12 rotayı tamamladı. Yalnızca sağa yürüyüp güçleri basılı tutmak hiçbir rotayı tamamlamadı. İki istemcili bağlantı testinde hesap ve kayıt hizmetleri taklit edildi.
+
+Chromium'da klavye ve dokunmatik emülasyonuyla oda, hazır olma ve atış akışları kontrol edildi. Gerçek telefonlarda performans, üretim ağı gecikmesi ve iki insan oyuncuyla zorluk dengesi ayrıca değerlendirilmelidir.

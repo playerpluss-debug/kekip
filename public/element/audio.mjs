@@ -1,70 +1,167 @@
+// Existing KEKIP CC0 bank. See credits.md.
+const bank = {
+  19: "../party-lab/kekipoly-audio/audio/r2-combat-part-earth-spell-impact-1_s07-fx-c8d021f.mp3",
+  20: "../party-lab/kekipoly-audio/audio/r2-combat-part-earth-spell-impact-3_s07-fx-fa5bb43.mp3",
+  23: "../party-lab/kekipoly-audio/audio/bigsoundbank-ice-33fbcff.mp3",
+  25: "../party-lab/kekipoly-audio/audio/r3-fsheal-fx-74af612.mp3",
+  27: "../party-lab/kekipoly-audio/audio/r3-fsbounce-fx-9d8def6.mp3",
+  28: "../party-lab/kekipoly-audio/audio/oga-footsteps_wood01-1128dc4.mp3",
+  29: "../party-lab/kekipoly-audio/audio/r2-field-gravel-fx-0f3cea1.mp3",
+  30: "../party-lab/kekipoly-audio/audio/r2-field-snow1-fx-4a98948.mp3",
+  31: "../party-lab/kekipoly-audio/audio/r3-fsstone2-fx-9f0e7ae.mp3",
+  39: "../party-lab/kekipoly-audio/audio/r2-general2-sfx100v2_air_01-fx-9f5d604.mp3",
+  41: "../party-lab/kekipoly-audio/audio/oga-rpg-pack_rpg_sound_pack_inventory_bubble2-0f4207a.mp3",
+  50: "../party-lab/kekipoly-audio/audio/oga-levelup-powerup_coin01-1cb5288.mp3",
+  56: "../party-lab/kekipoly-audio/audio/r3-jumpland-fx-e448878.mp3",
+  60: "../party-lab/kekipoly-audio/audio/impact-sounds_impactsoft_heavy_003-405bc6e.mp3",
+  61: "../party-lab/kekipoly-audio/audio/r3-best-fx-29264fb.mp3",
+  63: "../party-lab/kekipoly-audio/audio/oga-rpg-pack_rpg_sound_pack_battle_swing-7d4bf68.mp3",
+  64: "../party-lab/kekipoly-audio/audio/r4-fs-369328-2b90e03.mp3",
+  66: "../party-lab/kekipoly-audio/audio/r3-fssea-amb-d41ad1f.mp3",
+  67: "../party-lab/kekipoly-audio/audio/field-forest3-c1e502d.mp3",
+  69: "../party-lab/kekipoly-audio/audio/r3-dungeon-amb-0d8c9fb.mp3",
+  70: "../party-lab/kekipoly-audio/audio/r3-cave2-amb-0d1b9dc.mp3",
+  72: "../party-lab/kekipoly-audio/audio/r5-fs-739142-86b365e.mp3",
+  73: "../party-lab/kekipoly-audio/audio/r5-fs-791046-acde442.mp3",
+  75: "../party-lab/kekipoly-audio/audio/music-elf-f8594e0.mp3",
+  76: "../party-lab/kekipoly-audio/audio/music-darkelf-11150fd.mp3",
+  79: "../party-lab/kekipoly-audio/audio/music-tribe-765b3c0.mp3",
+  82: "../party-lab/kekipoly-audio/audio/r2-field-danger-music-9538b89.mp3",
+  83: "../party-lab/kekipoly-audio/audio/music-shaman-faa5ecc.mp3",
+  84: "../party-lab/kekipoly-audio/audio/r2-field-fight-music-dfe9833.mp3",
+  85: "../party-lab/kekipoly-audio/audio/music-battle-85190a6.mp3",
+};
 let ctx,
   bus,
-  next = 0,
-  index = 0;
+  bed,
+  track,
+  lastStep = 0,
+  paused = false;
+const clips = new Map(),
+  cool = new Map(),
+  voices = new Map();
+function getClip(id) {
+  if (!clips.has(id))
+    clips.set(
+      id,
+      fetch(bank[id])
+        .then((r) => {
+          if (!r.ok) throw Error(r.status);
+          return r.arrayBuffer();
+        })
+        .then((b) => ctx.decodeAudioData(b))
+        .catch(() => null),
+    );
+  return clips.get(id);
+}
 export function audio() {
   if (!ctx) {
     ctx = new AudioContext();
     bus = ctx.createGain();
-    bus.gain.value = 0.23;
+    bus.gain.value = 0.53;
     bus.connect(ctx.createDynamicsCompressor()).connect(ctx.destination);
+    for (const id of [28, 27, 63, 41, 60]) getClip(id);
   }
   ctx.resume();
 }
 export function mute(off) {
-  if (ctx) bus.gain.setTargetAtTime(off ? 0 : 0.23, ctx.currentTime, 0.03);
+  if (ctx) bus.gain.setTargetAtTime(off ? 0 : 0.53, ctx.currentTime, 0.035);
 }
-function tone(f, d = 0.24, volume = 0.24, wave = "sine", end = f) {
+function loop(id, prev, level) {
+  if (prev?.id === id) return prev;
+  if (prev) {
+    prev.volume.setTargetAtTime(0, ctx.currentTime, 0.05);
+    setTimeout(() => {
+      prev.element.pause();
+      prev.element.removeAttribute("src");
+      prev.element.load();
+      prev.node.disconnect();
+      prev.gain.disconnect();
+    }, 270);
+  }
+  const element = new Audio(bank[id]),
+    node = ctx.createMediaElementSource(element),
+    volume = ctx.createGain();
+  volume.gain.value = 0;
+  volume.gain.setTargetAtTime(level, ctx.currentTime, 0.35);
+  node.connect(volume).connect(bus);
+  element.loop = true;
+  element.play().catch(() => {});
+  return { element, node, volume: volume.gain, id, gain: volume };
+}
+export function silence() {
+  if (paused) return;
+  paused = true;
+  for (const layer of [track, bed]) layer?.element.pause();
+}
+export function score(s, l) {
+  if (!ctx || ctx.state !== "running" || s.won) return;
+  if (paused) {
+    paused = false;
+    for (const layer of [track, bed]) layer?.element.play().catch(() => {});
+  }
+  const k = Temple.type(s),
+    w = l.world;
+  track = loop(k === "hunt" ? 85 : [75, 84, 76, 79, 83, 82][w], track, 0.25);
+  bed = loop(
+    ["river", "stream", "douse"].includes(k) ? 66 : [67, 69, 70, 73, 72, 66][w],
+    bed,
+    0.19,
+  );
+  if (s.t - lastStep > 16 || lastStep > s.t) {
+    lastStep = s.t;
+    const v = s.p.find((x) => Math.abs(x.v) > 1.6 && x.on >= 0 && !x.down);
+    if (v)
+      play(
+        v.swim ? 41 : [28, 31, 30, 29, 28, 31][w],
+        0.14,
+        0.21,
+        1.02 + Math.sin(s.t) * 0.08,
+      );
+  }
+}
+async function play(id, level, duration, rate = 1) {
   if (!ctx || ctx.state !== "running") return;
-  const o = ctx.createOscillator(),
-    g = ctx.createGain(),
-    t = ctx.currentTime;
-  o.type = wave;
-  o.frequency.value = f;
-  o.frequency.exponentialRampToValueAtTime(end, t + d);
-  g.gain.setValueAtTime(0.001, t);
-  g.gain.exponentialRampToValueAtTime(volume, t + 0.022);
-  g.gain.exponentialRampToValueAtTime(0.001, t + d);
+  const start = ctx.currentTime;
+  if (start - (cool.get(id) ?? -1) < 0.126) return;
+  cool.set(id, start);
+  const buffer = await getClip(id);
+  if (!buffer || ctx.currentTime - start > 0.27 || cool.get(id) !== start)
+    return;
+  const t = ctx.currentTime,
+    old = voices.get(id);
+  if (old) {
+    old.g.gain.cancelScheduledValues(t);
+    old.g.gain.setTargetAtTime(0, t, 0.012);
+    old.o.stop(t + 0.065);
+  }
+  const o = ctx.createBufferSource(),
+    g = ctx.createGain();
+  o.buffer = buffer;
+  o.playbackRate.value = rate;
+  const d = Math.min(duration, buffer.duration / rate);
+  g.gain.value = level;
+  g.gain.setValueAtTime(level, t + d * 0.58);
+  g.gain.linearRampToValueAtTime(0, t + d);
   o.connect(g).connect(bus);
   o.start(t);
-  o.stop(t + d + 0.02);
-}
-const motifs = [
-  [0, 7, 14, 16, 12, 9, 7, 4],
-  [0, 3, 7, 0, 10, 7, 3, 5],
-  [12, 19, 23, 16, 14, 9, 12, 7],
-  [0, 1, 4, 7, 8, 4, 1, 7],
-  [0, 9, 16, 19, 21, 16, 14, 7],
-  [0, 7, 15, 19, 14, 7, 10, 5],
-];
-export function score(s, l) {
-  if (!ctx || ctx.currentTime < next || s.won) return;
-  const f = [196, 123, 294, 165, 220, 147][l.world];
-  next = ctx.currentTime + (l.boss ? 0.28 : 0.47);
-  tone(f * 2 ** (motifs[l.world][index % 8] / 12), 1.3, 0.13);
-  if (index++ % 4 === 0) tone(f / 2, 1.8, 0.13, "triangle");
+  o.stop(t + d);
+  voices.set(id, { g, o });
+  o.onended = () => {
+    if (voices.get(id)?.o === o) voices.delete(id);
+    g.disconnect();
+    o.disconnect();
+  };
 }
 export function fx(i) {
-  const [a, b] = [
-    [250, 670],
-    [750, 1500],
-    [250, 62],
-    [120, 480],
-    [390, 880],
-    [70, 42],
-    [440, 1320],
-    [142, 85],
-    [115, 57],
-    [710, 389],
-    [184, 94],
-    [334, 570],
-    [410, 198],
+  const id = [
+    27, 50, 60, 63, 41, 20, 25, 28, 31, 30, 29, 39, 23, 19, 41, 64, 20, 61,
   ][i];
-  tone(
-    a,
-    i >= 7 ? 0.112 : i === 6 ? 0.84 : 0.28,
-    i >= 7 ? 0.15 : 0.28,
-    i === 5 ? "triangle" : "sine",
-    b,
-  );
+  if (id !== undefined)
+    play(
+      id,
+      i >= 7 && i <= 12 ? 0.19 : 0.37,
+      i === 17 ? 2 : i === 6 ? 0.49 : i === 16 ? 0.85 : 0.41,
+      i === 13 ? 1.22 : 1,
+    );
 }
