@@ -113,8 +113,28 @@ test(
     await assert.rejects(run('b', 'accept', { id }));
     await run('a', 'invite', { username: 'B' });
     await run('b', 'accept', { id });
+    await db.exec(
+      "CREATE TABLE kekip_city_house_leases(tenant_id text,ends_at timestamptz);INSERT INTO kekip_city_house_leases VALUES ('a',now()+interval '1 hour')",
+    );
+    Object.assign(rooms.islandMember('a'), { x: 17, y: 16 });
+    await assert.rejects(run('a', 'go'));
+    await run('a', 'go', { home: true });
+    await run('a', 'back');
+    await db.exec("UPDATE kekip_city_house_leases SET ends_at=now()-interval '1 second'");
+    Object.assign(rooms.islandMember('a'), { x: 17, y: 16 });
+    await assert.rejects(run('a', 'go', { home: true }));
+    Object.assign(rooms.islandMember('a'), L.hub);
     await run('a', 'go');
+    await assert.rejects(run('a', 'enter'));
+    Object.assign(rooms.islandMember('a'), L.entry);
+    await assert.rejects(run('a', 'back'));
+    await run('a', 'enter');
+    assert.ok(L.cabin(rooms.view('a').scene));
     await run('b', 'go', { id });
+    assert.equal(rooms.view('a').players.length, 1);
+    assert.deepEqual(rooms.chatAudience('a').recipients, ['a']);
+    await assert.rejects(run('a', 'back'));
+    await run('a', 'exit');
     assert.equal(rooms.view('a').players.length, 2);
     assert.equal(rooms.view('c').players.length, 1);
     assert.deepEqual(rooms.chatAudience('a').recipients, ['a', 'b']);
@@ -143,4 +163,29 @@ test('island accepts seven visible native guests without increasing the city bud
   const args = [peers, { x: 0, y: 0 }, new Set(), () => true, 7];
   assert.equal(view.chooseNativeRemotes(...args).length, 2);
   assert.equal(view.chooseNativeRemotes(...args, true).length, 7);
+});
+
+test('Shared resource footprints, door targets, dock and level field corners', () => {
+  assert.equal(new Set(L.resources.map((o) => o.id)).size, L.resources.length);
+  for (const o of L.obstacles) assert.equal(L.free(o.x, o.y), false);
+  for (const o of L.furniture) assert.equal(L.insideFree(o.x, o.y), false);
+  assert.equal(L.target(L.entry).id, 'enter');
+  assert.equal(L.target(L.exit, true).id, 'exit');
+  assert.equal(L.target({ x: 18.5, y: 21 }).id, 'board');
+  assert.equal(L.target({ x: 15, y: 15 }), null);
+  const w = L.world(City);
+  const p = { x: 20, y: 31 };
+  w.move(p, 0, 15);
+  assert.ok(p.y > 39.8 && p.y <= 40);
+  assert.ok(!L.cell(20, 34).tillable);
+  for (let x = 0; x <= 40; x++)
+    for (let y = 0; y <= 40; y++) {
+      if (!L.cell(x, y).tillable) continue;
+      assert.equal(L.floor(x, y), 0);
+      for (const dx of [-0.5, 0.5])
+        for (const dy of [-0.5, 0.5]) {
+          assert.equal(L.elevation(x + dx, y + dy), 0);
+          assert.ok(L.free(x + dx, y + dy), x + ',' + y);
+        }
+    }
 });

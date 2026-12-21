@@ -10,6 +10,9 @@ export function createView() {
   const sun = new T.DirectionalLight(0xffedc4, 2.05);
   sun.position.set(-16, 26, 10);
   scene.add(sun, new T.HemisphereLight(0xfffafa, 0xa79cce, 1.88));
+  const exterior = new T.Group(),
+    interior = new T.Group();
+  scene.add(exterior, interior);
   let seed = 7733;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const pick = (a) => a[Math.floor(rand() * a.length)];
@@ -63,8 +66,8 @@ export function createView() {
       k = L.coast(x, z),
       q = L.pond(x, z);
     const noise = Math.sin(x * 2 + Math.sin(z)) * Math.cos(z * 0.95) * 0.04 + rand() * 0.06;
-    const h = Math.min(0, (k - 0.8) * 0.46, (q - 1.2) * 2);
-    pos.setY(i, h + noise * 0.12);
+    const h = L.elevation(x, z);
+    pos.setY(i, h);
     const c = new T.Color(0x84bf6a).lerp(
       new T.Color(0xc6d980),
       0.38 + 0.21 * Math.sin(0.83 * x + z * 0.46) + 0.17 * Math.sin(z * 1.6 - x * 0.7),
@@ -76,7 +79,7 @@ export function createView() {
   }
   grid.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   grid.computeVertexNormals();
-  scene.add(new T.Mesh(grid, new T.MeshLambertMaterial({ vertexColors: true })));
+  exterior.add(new T.Mesh(grid, new T.MeshLambertMaterial({ vertexColors: true })));
   const sea = new T.Mesh(
     new T.PlaneGeometry(170, 170),
     new T.ShaderMaterial({
@@ -84,7 +87,7 @@ export function createView() {
       vertexShader: `varying vec2 p;void main(){vec4 v=modelMatrix*vec4(position,1.);p=v.xz;gl_Position=projectionMatrix*viewMatrix*v;}`,
       fragmentShader: `uniform float t;varying vec2 p;
  void main(){
- vec2 uv=(p-20.)/vec2(18.,16.);float a=atan(uv.y,uv.x);
+ vec2 uv=(p-20.)/vec2(19.6,17.4);float a=atan(uv.y,uv.x);
  float k=16.*(1.+.06*sin(5.*a)+.046*cos(9.*a)+.036*cos(3.*a)-length(uv));
  float pond=length((p-vec2(28.,16.))/vec2(3.6,2.5))+.05*sin(3.*p.x+p.y);
  float dist=min(k,(pond-1.)*3.);
@@ -101,7 +104,7 @@ export function createView() {
   );
   sea.rotation.x = -Math.PI / 2;
   sea.position.set(20, -0.32, 20);
-  scene.add(sea);
+  exterior.add(sea);
   const oak = 0x955130,
     cedar = 0xb57140,
     edge = 0x59344b,
@@ -122,9 +125,9 @@ export function createView() {
       add(
         'stone',
         pick([0x80768f, 0x978998, 0x6e7386, 0xb5a8a2]),
-        o.x + (j ? rand() - 0.5 : 0),
+        o.x + (j ? (rand() - 0.5) * o.r : 0),
         s * 0.19,
-        o.y + (j ? rand() - 0.5 : 0),
+        o.y + (j ? (rand() - 0.5) * o.r : 0),
         s,
         s * 0.9,
         s * 0.9,
@@ -285,19 +288,37 @@ export function createView() {
       add('pole', oak, bx, 0.02, bz, 0.24, 1.6, 0.24);
       for (let j = 0; j < 3; j++) add('pole', cream, bx, 0.48 + j * 0.082, bz, 0.27, 0.07, 0.27);
     }
-  for (const [bx, bz] of [
-    [18.8, 39.8],
-    [21.2, 39.8],
-    [16.5, 22.3],
-    [23.5, 25.3],
-    [18, 30],
-    [23, 19],
-  ])
-    lamp(bx, bz);
+  const sign = L.board;
+  box(oak, sign.x, 0.55, sign.y, 0.13, 1.1, 0.13);
+  box(edge, sign.x, 1.12, sign.y, 1.1, 0.79, 0.16, 0, Math.PI / 4);
+  box(cream, sign.x + 0.07, 1.12, sign.y + 0.07, 0.94, 0.64, 0.06, 0, Math.PI / 4);
+  for (let j = 0; j < 3; j++)
+    box(cedar, sign.x + 0.1, 1.24 - 0.13 * j, sign.y + 0.1, 0.62 - j * 0.08, 0.044, 0.04, 0, Math.PI / 4);
+  box(0x734172, sign.x, 1.56, sign.y, 1.27, 0.14, 0.42, 0, Math.PI / 4);
+  add('stone', gold, sign.x, 1.72, sign.y, 0.19, 0.28, 0.19);
+  for (const o of L.lamps) lamp(o.x, o.y);
+  for (const { x, y } of L.weeds)
+    for (let j = 0; j < 9; j++) {
+      const a = (j * tau) / 9;
+      add(
+        'leaf',
+        j % 2 ? 0x557345 : 0x95ba42,
+        x + 0.16 * Math.cos(a),
+        0.22,
+        y - 0.16 * Math.sin(a),
+        0.19,
+        0.54,
+        0.18,
+        -0.52,
+        a,
+        'wind',
+      );
+    }
   for (let j = 0; j < 88; j++) {
     const u = j / 87,
       bz = 20.7 + 11 * u,
-      bx = 15 + Math.min(5, u * 14) + 0.48 * Math.sin(u * 6);
+      bx = L.pathX(bz);
+    if (Math.hypot(bx - L.gate.x, bz - L.gate.y) < 1.23) continue;
     add(
       'disk',
       pick([0xe1bc88, 0xe9cb99, 0xe5c294]),
@@ -327,6 +348,8 @@ export function createView() {
     const bx = 3 + rand() * 34,
       bz = 5 + rand() * 30;
     if (
+      Math.hypot(bx - L.gate.x, bz - L.gate.y) < 2 ||
+      L.cell(Math.round(bx), Math.round(bz)).tillable ||
       (bz > 31 && Math.abs(bx - 20) < 1.6) ||
       !L.free(bx, bz) ||
       L.coast(bx, bz) < 1.85 ||
@@ -340,6 +363,7 @@ export function createView() {
       const xx = bx + rand() * 0.74,
         zz = bz + rand() * 0.55,
         h = 0.12 + rand() * 0.24;
+      if (L.cell(Math.round(xx), Math.round(zz)).tillable) continue;
       add(
         'leaf',
         pick([0x57964c, 0x6ba74b, 0x97bd4d]),
@@ -363,26 +387,145 @@ export function createView() {
     add('disk', 0x419765, bx, -0.29, bz, 0.52, 0.03, 0.38, 0, j);
     if (j % 3 === 0) add('stone', 0xff91b9, bx, -0.18, bz, 0.26, 0.23, 0.26);
   }
-  for (const { type, material, items } of groups.values()) {
-    const m = new T.InstancedMesh(shapes[type], mats[material], items.length);
-    items.forEach(([matrix, color], i) => {
-      m.setMatrixAt(i, matrix);
-      m.setColorAt(i, color);
-    });
-    m.computeBoundingSphere();
-    scene.add(m);
+  function commit(parent) {
+    for (const { type, material, items } of groups.values()) {
+      const m = new T.InstancedMesh(shapes[type], mats[material], items.length);
+      items.forEach(([matrix, color], i) => {
+        m.setMatrixAt(i, matrix);
+        m.setColorAt(i, color);
+      });
+      m.computeBoundingSphere();
+      parent.add(m);
+    }
+    groups.clear();
   }
-  groups.clear();
-  // Reuse the projected frame at rest without throttling avatar animation or the HUD.
-  const still = document.createElement('canvas'),
-    buffer = still.getContext('2d', { alpha: false });
-  let lastX,
-    lastY,
-    lastScale,
-    lastPaint = -Infinity;
+  commit(exterior);
+  // Open-front lodge. Leave the back left and east bays free for later stations.
+  for (let i = 0; i < 18; i++)
+    box(i % 2 ? 0xbe7751 : 0xd38c59, 20, -0.09, 17 + (i + 0.5) / 3, 7, 0.18, 0.328);
+  for (let j = 0; j < 15; j++) {
+    const wood = j % 2 ? 0xca8559 : 0xe5a873;
+    box(wood, 20, 0.1 + j * 0.2, 17, 7, 0.195, 0.18);
+    box(wood, 16.5, 0.1 + j * 0.2, 20, 0.18, 0.195, 6);
+  }
+  for (const x of [16.5, 20, 23.5]) box(edge, x, 1.52, 17.08, 0.18, 3.12, 0.22);
+  for (const h of [0.16, 2.95]) {
+    box(oak, 20, h, 17.12, 7.15, 0.2, 0.24);
+    box(oak, 16.6, h, 20, 0.24, 0.2, 6);
+  }
+  for (const x of [18.3, 21.9]) {
+    box(edge, x, 1.85, 17.16, 1.65, 1.68, 0.15);
+    box(0xffd27a, x, 1.85, 17.25, 1.46, 1.48, 0.06, 0, 0, 'bright');
+    box(oak, x, 1.85, 17.31, 0.09, 1.48, 0.08);
+    box(oak, x, 1.85, 17.31, 1.46, 0.09, 0.08);
+    box(cream, x, 1, 17.36, 1.85, 0.12, 0.36);
+  }
+  const [bed, desk, plant] = L.furniture;
+  box(oak, bed.x, 0.22, bed.y, bed.w, 0.44, bed.h);
+  box(cream, bed.x, 0.52, bed.y, 1.48, 0.2, 2.49);
+  box(0x755695, bed.x, 0.63, 18.39, 1.52, 0.18, 1.62);
+  box(gold, bed.x, 0.73, 18.94, 1.52, 0.03, 0.09);
+  add('pebble', 0xfff1ca, bed.x, 0.7, 17.48, 1.31, 0.35, 0.69);
+  box(cedar, desk.x, 0.43, desk.y, desk.w, 0.86, desk.h);
+  box(oak, desk.x, 0.89, desk.y, 2.1, 0.1, 1.08);
+  for (let i = 0; i < 3; i++)
+    box([0x39676a, edge, 0x98354d][i], 21.43, 0.98 + i * 0.1, 17.65, 0.52, 0.09, 0.37, 0, i * 0.14);
+  add('pole', 0xbd6049, plant.x, 0.31, plant.y, 0.59, 0.62, 0.59);
+  for (let i = 0; i < 8; i++) add('leaf', 0x538463, plant.x, 0.85, plant.y, 0.28, 1, 0.26, 0.63, i * 0.8);
+  for (const [i, color] of [edge, gold, 0x5e437b, 0x865f99].entries())
+    add('disk', color, 20, 0.01 + i * 0.006, 20, 3.7 - i * 0.24, 0.009, 2.88 - i * 0.24);
+  for (let i = 0; i < 12; i++)
+    add(
+      'stone',
+      cream,
+      20 + 1.15 * Math.cos((i * tau) / 12),
+      0.041,
+      20 + 0.82 * Math.sin((i * tau) / 12),
+      0.15,
+      0.025,
+      0.15,
+    );
+  box(edge, 20, 0.035, 22.65, 1.9, 0.06, 0.64);
+  for (const side of [-1, 1]) {
+    box(gold, 20 + side * 0.14, 0.075, 22.65, 0.38, 0.02, 0.07, 0, side * 0.62);
+    lamp(20 + side * 1.25, 22.93);
+  }
+  commit(interior);
+  for (const o of L.furniture) shade(o.x, o.y, o.w * 1.44, o.h * 1.32);
+  commit(interior);
+  const light = new T.PointLight(0xffaf5c, 8, 7);
+  light.position.set(20, 2.8, 19);
+  interior.add(light);
+  // City painters use the existing 2D context. Capture only their local rectangles.
+  // Vertical pixels project at cos(30°). Below the feet, fold shadows onto the floor.
+  const unit = 48 * Math.SQRT2,
+    rise = unit * Math.sqrt(0.75);
+  function card(width, top, bottom, local = false) {
+    const canvas = document.createElement('canvas'),
+      ctx = canvas.getContext('2d');
+    const map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    map.generateMipmaps = false;
+    map.minFilter = T.LinearFilter;
+    const geo = new T.PlaneGeometry(width / unit, 1, 1, 2);
+    for (let i = 0; i < 6; i++) {
+      const row = i >> 1;
+      geo.attributes.position.setY(i, row === 0 ? top / rise : 0);
+      geo.attributes.position.setZ(i, row === 2 ? (bottom * 2) / unit : 0);
+      geo.attributes.uv.setY(i, row === 0 ? 1 : row === 1 ? bottom / (top + bottom) : 0);
+    }
+    // Transparent sorting uses the ground contact, independent of sprite height.
+    geo.boundingSphere = new T.Sphere(
+      new T.Vector3(),
+      Math.hypot(width / (2 * unit), top / rise, (bottom * 2) / unit),
+    );
+    const mat = new T.MeshBasicMaterial({ map, transparent: true, depthWrite: false, alphaTest: 0.012 });
+    const mesh = new T.Mesh(geo, mat);
+    mesh.rotation.y = Math.PI / 4;
+    scene.add(mesh);
+    if (local) {
+      // Only fragments rejected by opaque scenery receive a soft silhouette.
+      // The original depth buffer and every other avatar remain untouched.
+      const reveal = mat.clone();
+      reveal.depthFunc = T.GreaterDepth;
+      reveal.onBeforeCompile = (s) => {
+        s.fragmentShader = s.fragmentShader.replace(
+          '#include <alphatest_fragment>',
+          'diffuseColor.a *= .67 * smoothstep(.09,.23,vMapUv.y);\n#include <alphatest_fragment>',
+        );
+      };
+      mesh.add(new T.Mesh(geo, reveal));
+    }
+    return {
+      mesh,
+      ctx,
+      update(x, y, h, scale) {
+        const w = Math.ceil(scale * width),
+          b = Math.ceil(scale * (top + bottom));
+        if (canvas.width !== w || canvas.height !== b) {
+          canvas.width = w;
+          canvas.height = b;
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, w, b);
+        ctx.setTransform(w / width, 0, 0, b / (top + bottom), w / 2, (b * top) / (top + bottom));
+        mesh.position.set(x, h + 0.018, y);
+        mesh.visible = true;
+        map.needsUpdate = true;
+      },
+      dispose() {
+        scene.remove(mesh);
+        map.dispose();
+        geo.dispose();
+        mesh.traverse((o) => o.material.dispose());
+      },
+    };
+  }
+  const portal = card(155, 124, 38),
+    slots = [];
   return {
-    draw({ g, width, height, zoom, P, dpr, t, quality }) {
-      const scale = 48 * Math.SQRT2 * zoom,
+    draw({ g, width, height, zoom, P, dpr, t, quality, actors, p, local, remote, drawPortal, inside }) {
+      const scale = unit * zoom,
         ratio = Math.min(dpr, width < 600 || quality === 0 ? 1 : 1.35);
       const w = Math.round(width * ratio),
         h = Math.round(height * ratio);
@@ -392,24 +535,6 @@ export function createView() {
         dy = (height / 2 - oy) / (24 * zoom);
       const cx = (dx + dy) / 2,
         cz = (dy - dx) / 2;
-      if (
-        w === still.width &&
-        h === still.height &&
-        lastScale === scale &&
-        Math.hypot(lastX - cx, lastY - cz) * scale < 0.25 &&
-        t - lastPaint < (width < 600 ? 65 : 42)
-      ) {
-        g.drawImage(still, 0, 0, width, height);
-        return;
-      }
-      if (w !== still.width || h !== still.height) {
-        still.width = w;
-        still.height = h;
-      }
-      lastX = cx;
-      lastY = cz;
-      lastScale = scale;
-      lastPaint = t;
       cam.position.set(cx + 60, Math.sqrt(2400), cz + 60);
       cam.lookAt(cx, 0, cz);
       cam.right = width / (2 * scale);
@@ -418,12 +543,54 @@ export function createView() {
       cam.bottom = -cam.top;
       cam.updateProjectionMatrix();
       clock.value = t * 0.001;
+      exterior.visible = portal.mesh.visible = !inside;
+      interior.visible = inside;
+      renderer.setClearColor(inside ? 0x31213e : 0x239fb1);
+      if (!inside) {
+        portal.update(L.gate.x, L.gate.y, 0.065, 1.5);
+        drawPortal(portal.ctx, 0, 0, t, 0.64);
+      }
+      let count = 0;
+      for (const a of [p, ...actors]) {
+        const [x, y] = P(a.x, a.y);
+        if (
+          a !== p &&
+          (x < -125 * zoom || x > width + 125 * zoom || y < -24 * zoom || y > height + 180 * zoom)
+        )
+          continue;
+        const slot = (slots[count] ??= card(250, 180, 24, a === p));
+        count++;
+        slot.update(
+          a.x,
+          a.y,
+          inside ? 0.065 : Math.max(L.floor(a.x, a.y), Math.hypot(a.x - 20, a.y - 24) < 0.95 ? 0.11 : -1),
+          Math.min(2, zoom * ratio),
+        );
+        const left = x - 125 * zoom,
+          up = y - 180 * zoom;
+        g.save();
+        g.clearRect(left - 1, up - 1, 250 * zoom + 2, 204 * zoom + 2);
+        if (a === p) local();
+        else remote(a);
+        g.restore();
+        slot.ctx.drawImage(
+          g.canvas,
+          left * dpr,
+          up * dpr,
+          250 * zoom * dpr,
+          204 * zoom * dpr,
+          -125,
+          -180,
+          250,
+          204,
+        );
+      }
+      for (let i = count; i < slots.length; i++) slots[i].mesh.visible = false;
       renderer.render(scene, cam);
-      buffer.drawImage(renderer.domElement, 0, 0);
-      g.drawImage(still, 0, 0, width, height);
+      g.drawImage(renderer.domElement, 0, 0, width, height);
     },
     dispose() {
-      still.width = still.height = 1;
+      for (const slot of [portal, ...slots]) slot.dispose();
       scene.traverse((o) => {
         o.dispose?.();
         o.geometry?.dispose();
