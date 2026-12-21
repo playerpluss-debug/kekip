@@ -1,3 +1,4 @@
+import {atmosphere} from "./tides.mjs";
 import { readCityHair } from "../party-lab/city-hair-selection.mjs";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -23,6 +24,7 @@ const renderer = new T.WebGLRenderer({
   antialias: true,
   alpha: false,
 });
+const weather=atmosphere(scene),back=new T.Group();scene.add(back)
 const sun = new T.DirectionalLight(0xffebcf, 2.45);
 sun.position.set(-6, 10, 6);
 scene.add(new T.HemisphereLight(0xfffaff, 0xb78cd8, 1.65), sun);
@@ -344,6 +346,7 @@ const mist = new T.PointsMaterial({
   transparent: true,
   opacity: 0.83,
 });
+mist.depthWrite=false;mist.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace("#include <opaque_fragment>","diffuseColor.a *= 1.0 - smoothstep(0.09,0.49,length(gl_PointCoord-0.5));\n#include <opaque_fragment>")}
 const dust = new T.Points(
   new T.BufferGeometry().setAttribute(
     "position",
@@ -355,7 +358,7 @@ const dust = new T.Points(
   mist,
 );
 scene.add(dust);
-let runes, altar, flame, beam, spray, trail, glints;
+let runes, altar, beam, spray;
 let key = "",
   boss,
   wheel,
@@ -366,7 +369,7 @@ let key = "",
   cart,
   barrier,
   ray,
-  water,
+
   mini = [],
   center = 7,
   cy = 2,
@@ -496,18 +499,6 @@ function landscape(g, w) {
         leaf,
         2,
       ).rotation.z = d * rand() * 0.42;
-    if (w === 0 || w === 2)
-      for (let j = 0; j < 12; j++)
-        line(
-          bg,
-          [
-            [x + j * 0.1, 6, -4],
-            [x + j * 0.1, 3, -3.6],
-            [x + 0.5 + j * 0.1, -7, -3.5],
-          ],
-          0.095,
-          j % 2 ? glow : 0x66c7de,
-        );
   }
   bake(bg);
 }
@@ -685,9 +676,18 @@ function build(s) {
   const l = levels[s?.id || 0],
     w = l.world,
     [, , base, leaf, glow] = themes[w];
-  landscape(set, w);
-  if (!s) {
-    for (let i = 0; i < 6; i++) {
+  if(lastWorld!==w){
+ clear(back);landscape(back,w);lastWorld=w
+ sun.color.setHex([0xffefd5,0xffbe93,0xb6ecff,0xffca8a,0xffecd0,0xffbcf6][w])
+ }
+  if(!s){
+ const arc=group(set)
+ for(let i=1;i<6;i++){
+ const a=i===3?2:i===4?1:i===5?0:i-1,b=i===3?2:i===4?1:i===5?0:i
+ const x=(a-1)*5.2,y=(b-1)*5.2,h=i<=3?3:-1.5
+ line(arc,[[x,h,-2],[(x+y)/2,h-.84,-1.2],[y,i<3?3:-1.5,-2]],.044,gold,true)
+ }
+ for(let i=0;i<6;i++){
       const o = group(set, ((i % 3) - 1) * 5.2, i < 3 ? 3 : -1.5, -2);
       island(group(o), 3.8, i);
       const b = group(o);
@@ -701,7 +701,7 @@ function build(s) {
   const k = type(s),
     h = boost[k] || 0;
   const decor = group(set);
-  arch(decor, 14, h + 1.94, -0.7, 1.12, base, gold);
+  if(s.segment===l.seq.length-1){arch(decor, 14, h + 1.94, -0.7, 1.12, base, gold);
   for (let i = 0; i < 9; i++)
     line(
       decor,
@@ -717,7 +717,19 @@ function build(s) {
     stone(decor, 14 + d * 1.4, h, -0.3, 0.3, 1.2, 0.3, base);
     stone(decor, 14 + d * 1.4, h + 1.1, -0.3, 0.17, 0.62, 0.17, glow, 1, true);
   }
-  if (["plate", "river", "lava", "sail", "portal", "prism"].includes(k)) {
+  }else{
+ for(const d of [-1,1]){
+ const x=13+d*.85
+ line(decor,[[x,h,-1],[x,h+1.4,-1],[x+d*.2,h+2,-1]],.07,gold)
+ stone(decor,x+d*.2,h+1.85,-1,.16,.51,.17,glow,1,true)
+ }
+ }
+ if(k==="river")for(let j=0;j<8;j++){
+ const pivot=group(decor,7,-1.25,.25);pivot.rotation.z=j*pi/4
+ line(pivot,[[0,0,0],[0,.43,0],[.32,.32,0]],.053,gold,true)
+ }
+ if(k==="buried")for(const d of [-1,1])arch(decor,7+d*2,-.05,-1,.73,base,d===-1?colors[0]:colors[1])
+ if(["plate","river","lava","sail","spring","turbine","portal","prism"].includes(k)) {
     const x = k === "portal" ? 5 : k === "prism" ? 0 : 12;
     line(
       decor,
@@ -732,7 +744,7 @@ function build(s) {
     stone(decor, x + 0.35, 1.5, -0.55, 0.18, 0.45, 0.16, glow, 1, true);
   }
   bake(decor);
-  boss = l.boss ? serpent(set, w) : null;
+  boss = k==="hunt" ? serpent(set, w) : null;
   wheel = group(set, 2, 1, -0.82);
   for (let i = 0; i < 10; i++) {
     const a = (i * pi) / 5,
@@ -763,11 +775,12 @@ function build(s) {
   stone(wheel, 0, -0.29, 0.16, 0.29, 0.58, 0.25, glow, 1, true);
   bake(wheel);
   wheel.visible = ["wheel", "stream", "sail", "forge", "clock"].includes(k);
+  if(k==="wheel"||k==="turbine"){wheel.position.x=6;wheel.visible=true;wheel.scale.setScalar(1.32)}
   altar = group(set, 2, 0, -0.61);
   if (
     !wheel.visible &&
     [
-      "torch",
+      "torch","smelt","douse","root",
       "thorn",
       "melt",
       "steam",
@@ -793,21 +806,11 @@ function build(s) {
         -i * 0.64;
   }
   bake(altar);
-  flame = group(set, 2, 1.1, -0.63);
-  for (let i = -1; i <= 1; i++)
-    stone(
-      flame,
-      i * 0.145,
-      0,
-      0,
-      0.139,
-      0.75 - Math.abs(i) * 0.23,
-      0.13,
-      i === 0 ? 0xffed91 : 0xff6127,
-      1,
-      true,
-    ).rotation.z = -i * 0.21;
-  bake(flame);
+  if(["root","douse","torch","smelt"].includes(k)){
+ altar.position.x=6
+ line(altar,[[0,-3,0],[-.35,-1,0],[0,0,0]],.26,base)
+ if(k==="root")for(let j=-1;j<=1;j++)line(altar,[[0,0,0],[j,.94,.3],[j*.71,2,.22]],.13,leaf)
+ }
   beam = group(set, 2, 1.47, -0.58);
   if (["mirror", "prism"].includes(k)) {
     stone(beam, 0, -0.51, 0, 0.46, 1, 0.2, 0xa7faff, 1, true);
@@ -825,7 +828,7 @@ function build(s) {
   }
   if (k === "portal") arch(beam, 3, 0.63, 0, 0.76, base, 0x56fff4);
   bake(beam);
-  runes = l.boss
+  runes = k==="hunt"
     ? Temple.counter(s).map((x, i) => {
         const o = group(set, x, h + 0.06, i ? 0.65 : -0.5);
         for (let j = -1; j <= 1; j++)
@@ -860,40 +863,6 @@ function build(s) {
     ).rotation.z = x * 0.32;
   }
   bake(spray);
-  trail = colors.map((c) => {
-    const o = group(set);
-    for (let i = 0; i < 12; i++)
-      stone(
-        o,
-        -rand() * 0.85,
-        rand() * 0.49,
-        rand() * 0.35,
-        0.038,
-        0.116,
-        0.034,
-        c,
-        1,
-        true,
-      );
-    return bake(o);
-  });
-  glints = colors.map((c) => {
-    const o = group(set);
-    for (let i = 0; i < 6; i++)
-      stone(
-        o,
-        Math.sin(i) * 0.095,
-        -0.1,
-        Math.cos(i) * 0.095,
-        0.072,
-        0.32,
-        0.072,
-        c,
-        1,
-        true,
-      ).rotation.z = Math.sin(i) * 0.66;
-    return bake(o);
-  });
   gate = group(set, 14, h + 1.6, -0.48);
   stone(gate, 0, -1.5, 0, 0.88, 3, 0.17, glow, 1, true);
   mark = group(set, 2, 0, 0);
@@ -902,7 +871,7 @@ function build(s) {
   gem = stone(set, 12, h + 1, 0, 0.25, 0.61, 0.25, glow, 1, true);
   secret = stone(set, -1.28, 1.55, 0, 0.18, 0.48, 0.18, gold, 2, true);
   cart = group(set, 2, 0, 0.1);
-  if (k === "cart") {
+  if (k === "cart"||k==="cargo") {
     stone(cart, 0, 0.12, 0, 0.69, 0.25, 0.65, 0x73442d);
     stone(cart, 0, 0.36, 0, 0.48, 0.6, 0.47, base);
     for (const d of [-1, 1]) {
@@ -927,7 +896,7 @@ function build(s) {
     stone(cart, 0, 0.43, 0.43, 0.16, 0.39, 0.09, glow, 1, true);
     bake(cart);
   }
-  cart.visible = k === "cart";
+  cart.visible = k === "cart"||k==="cargo";
   barrier = group(set, 7, 0, 0);
   if (k === "clock") {
     arch(barrier, 0, 2, -0.3, 1, base, gold);
@@ -1001,21 +970,6 @@ function build(s) {
       );
     return bake(o);
   });
-  water = group(set, 7, -0.12, 0);
-  for (let j = 0; j < 5; j++)
-    line(
-      water,
-      Array.from({ length: 20 }, (_, i) => [
-        i * 0.44 - 4.2,
-        Math.sin(i + j) * 0.046,
-        j * 0.5 - 0.9,
-      ]),
-      0.26,
-      k === "river" ? 0x27cfff : 0xff592a,
-      true,
-    );
-  water.visible = ["tide", "river", "lava", "obsidian"].includes(k);
-  bake(water);
 }
 export async function load(players, local) {
   const loader = new GLTFLoader();
@@ -1052,13 +1006,15 @@ export function unload() {
 export function draw(s, t, dt, map = false, world = 0) {
   const k = s ? type(s) : "",
     id = s ? s.id + "-" + s.segment : "map";
-  if (key !== id) {
-    if (s) {
-      center = levels[s.id].boss ? 7 : 2;
-      cy = levels[s.id].boss ? 2.8 : 1.65;
+  if(key!==id){
+ if(s&&key===s.id+"-"+(s.segment-1)){
+ center-=13;cy-=boost[levels[s.id].seq[s.segment-1]]||0
+ }else if (s) {
+      center = k==="hunt" ? 7 : 2;
+      cy = k==="hunt" ? 2.8 : 1.65;
       dist = Math.max(
         16,
-        levels[s.id].boss ? 28 / camera.aspect : 17 / camera.aspect,
+        k==="hunt" ? 28 / camera.aspect : 17 / camera.aspect,
       );
     }
     build(s);
@@ -1127,45 +1083,43 @@ export function draw(s, t, dt, map = false, world = 0) {
     tiles.forEach((o, i) => {
       if (i >= a.length) o.visible = false;
     });
+    if(k==="brittle"&&tiles[2]&&s.crack<80)tiles[2].rotation.z=Math.sin(t*30)*s.crack*.00045
     if (boss) {
-      boss.scale.setScalar(0.73);
+      boss.scale.setScalar(s.hp?.87+(s.hurt/64)*.12:.87*s.hurt/64)
+ boss.visible=!!(s.hp||s.hurt)
+ boss.rotation.y=Math.sin(t*.83)*.27
+ boss.position.z=-3.6+Math.sin(t*1.75)*.35
       boss.position.y =
-        3.75 + h * 0.55 + Math.sin(t * 1.5) * 0.29 - (b.hit ? 0.56 : 0);
+        3.05 + (s.hurt/64)*1.12 + Math.sin(t * 1.5) * 0.29 - (b.hit ? 0.56 : 0);
       boss.rotation.z = Math.sin(t) * 0.13;
-      boss.position.x += (b.x - boss.position.x) * ease * 0.35;
+      boss.position.x += (7-boss.position.x)*ease;
     }
     ray.forEach((o, i) => {
-      o.visible = l.boss && (b.warning || b.hit) && i < b.zones.length;
+      o.visible = !!boss && !!s.hp && !s.hurt && (b.warning || b.hit) && i < b.zones.length;
       o.position.x = b.zones[i] ?? 0;
       o.scale.x = b.hit ? b.radius * 2.3 : 0.48 + 0.23 * Math.sin(t * 19);
       o.scale.y = b.hit && b.attack === 1 ? 0.125 : 1;
     });
-    flame.visible = ["torch", "thorn", "melt"].includes(k) && !!s.active;
-    flame.scale.y = 1 + Math.sin(t * 13) * 0.2;
     spray.visible =
       k === "wind" || (["mist", "steam"].includes(k) && !!s.active);
     spray.position.y = Math.sin(t * 4) * 0.5;
     if (k === "mirror")
       beam.rotation.z += (0.32 * (3 - s.turn) - beam.rotation.z) * ease;
-    runes.forEach(
-      (o, i) => (o.position.y = h + 0.11 + 0.072 * Math.sin(t * 4 + i)),
-    );
-
-    water.position.y =
-      k === "obsidian"
-        ? -0.74
-        : k === "tide"
-          ? Math.sin((s.age / 60) * 1.65) * 1.1 - 0.36
-          : -0.21 + Math.sin(t * 4) * 0.04;
+    runes.forEach((o,i)=>{
+ const x=Temple.counter(s)[i]
+ o.visible=!!s.hp
+ o.position.x=x;o.position.y=(x===4||x===10?1.4:0)+.13+.072*Math.sin(t*4+i)
+ o.scale.setScalar(1.42)
+ })
     if (s.active || s.latched) wheel.rotation.z -= dt * 2;
     else wheel.rotation.z = -s.turn * 1.1;
-    gate.scale.x = 0.75 + Math.sin(t * 4) * 0.14;
+    gate.visible=s.segment===l.seq.length-1&&(!boss||!s.hp);gate.scale.x = 0.75 + Math.sin(t * 4) * 0.14;
     gem.visible = !(s.gems & (1 << s.segment));
     gem.rotation.y = t * 2;
     gem.position.y = h + 1 + Math.sin(t * 3) * 0.12;
     secret.visible = !(s.secrets & (1 << s.segment));
     secret.position.x = s.trail ? -6.72 : -1.28;
-    secret.position.y = s.trail ? 3.25 : l.boss ? 1.55 : 0.35;
+    secret.position.y = s.trail ? 3.25 : k==="hunt" ? 1.55 : 0.35;
     secret.rotation.y = -t * 2;
     cart.position.x = s.cart;
     barrier.scale.y +=
@@ -1175,7 +1129,7 @@ export function draw(s, t, dt, map = false, world = 0) {
     mark.visible = !(
       s.active ||
       s.latched ||
-      ["vine", "tide", "pendulum", "river", "lava"].includes(k)
+      ["hunt","cargo","buried","vine","tide","pendulum","river","lava"].includes(k)
     );
     const [a0, a1] = s.p;
     if (s.won && boss) {
@@ -1205,14 +1159,17 @@ export function draw(s, t, dt, map = false, world = 0) {
         target,
         o.position.distanceTo(target) > 3 ? 1 : 1 - Math.exp(-dt * 27),
       );
-      o.rotation.z = v.down ? 1.29 : 0;
+      const lean=v.down?1.17:v.swim?-.98*v.face:v.haul?-.35*v.face:v.cast?-.092*v.face:0
+ o.rotation.z+=(lean-o.rotation.z)*Math.min(1,dt*13)
+ o.position.y+=v.swim?.23:0
       actor.update({
         dt,
-        mode: Math.abs(v.v) > 0.45 ? "run" : "idle",
+        mode:v.hang||v.haul||v.down||s.won?"idle":Math.abs(v.v)>4?"run":Math.abs(v.v)>.4?"walk":"idle",
+ choreography:{brace:v.grip?.85:0,pitch:v.cast?.16:0,twist:v.cd?Math.sin(v.cd*.15)*.25:0},
         heading: s.won ? 0 : v.face * 1.38,
         speed: Math.abs(v.v),
         air:
-          v.on < 0
+          v.land?{kind:"land",progress:1-v.land/10}:v.swim||v.hang||v.haul?null:v.on < 0
             ? {
                 kind: v.vy < -7 ? "fall" : "jump",
                 progress: Math.min(1, Math.max(0, (9 - v.vy) / 18)),
@@ -1228,16 +1185,21 @@ export function draw(s, t, dt, map = false, world = 0) {
       });
       lights[i].position.copy(o.position).add(new V(v.face * 0.49, 1, 0.55));
       lights[i].intensity = v.cast ? 9 : 2;
-      trail[i].visible = Math.abs(v.v) > 1 && !v.down;
-      trail[i].position.copy(o.position);
-      trail[i].scale.x = v.face;
-      glints[i].position.copy(lights[i].position);
-      glints[i].rotation.y = t * 4;
-      glints[i].scale.setScalar(v.cast ? 1.6 : 0.45);
-      if (v.cast) actor.reach(lights[i].position, 1);
+      if(v.hang||v.haul||v.cast){
+ const dest=lights[i].position
+ dest.y+=v.hang||v.haul?.63:v.cd?.17:-.08
+ dest.x+=v.face*.19
+ actor.reach(dest,Math.min(1,v.cast/6+(v.hang||v.haul?1:0)))
+ }
     });
   }
-  camera.position.set(
+  weather(s,t,k,lights)
+ if(s){
+ back.position.x=-((s.segment*13+center)*.34)%14+center-6
+ if(boss)dist+=Math.max(0,1-s.age/95)*dt*4
+ }
+ else back.position.x=0
+ camera.position.set(
     center + Math.sin(t * 0.26) * 0.43,
     cy + dist * 0.18,
     dist,

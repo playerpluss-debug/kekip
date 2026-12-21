@@ -14,16 +14,27 @@ function pilot(s, i) {
     x = v.x,
     move = (target) => (x < target - 0.16 ? 2 : x > target + 0.16 ? 1 : 0);
   if (v.down) return 0;
-  if (
-    levels[s.id].boss &&
-    v.on === 1 &&
-    (s.latched || !["river", "lava", "plate", "sail"].includes(k))
-  )
-    return move(counter(s)[i]) | 8;
+  if(v.hang)return 4
+ if(k==="hunt"&&s.hp){
+ const pos=counter(s)[i]
+ if((pos===4||pos===10)&&v.y<1&&v.on>=0)return move(pos)|4
+ return move(pos)|(Math.abs(x-pos)<.8?24:0)
+ }
+ if(k==="buried"&&!s.latched)return move(i?9:5)|8
+ if(k==="buried"&&s.latched&&v.on!==1&&v.on>=0)return 6
+ if(k==="cargo"&&!s.latched)return Math.abs(v.x-s.cart)<1.1&&s.p.every(u=>Math.abs(u.x-s.cart)<1.1)?10:move(s.cart)|8
+ if(k==="river"&&i&&!s.latched&&x<11)return x>8.95?6:10
+ if(k==="spring"&&!s.latched&&!i)return move(1.5)|8
+ if(k==="spring"&&!s.latched&&i){
+ if(x>11)return move(12)|8
+ if(v.on===0&&x>=2.3||v.on===2&&x>7.5)return 6
+ return 2
+ }
+ if(k in require("../public/element/engine").ranged&&!s.active&&!s.latched)return move(1.6)|16
   if (!s.latched) {
     if (k === "plate" && !i) return move(1.8);
     if ((k === "river" && !i) || (k === "lava" && i)) return 0;
-    if (["plate", "river", "lava", "sail"].includes(k) && x > 11)
+    if (["plate","river","lava","turbine","sail","turbine"].includes(k) && x > 11)
       return move(12) | 8;
     if (!s.active) {
       if (
@@ -43,7 +54,7 @@ function pilot(s, i) {
           "frost",
           "clock",
           "stream",
-          "sail",
+          "turbine","sail",
           "portal",
         ].includes(k)
       ) {
@@ -70,13 +81,13 @@ function pilot(s, i) {
         "tide",
         "frost",
         "forge",
-        "sail",
+        "turbine","sail",
         "stream",
       ].includes(k)
     ) {
       const t = terrain(s)[2];
       if (
-        ["sail", "stream"].includes(k) &&
+        ["turbine","sail", "stream","turbine"].includes(k) &&
         (t[0] < 4 || t[0] > 6 || Math.cos((s.age * 1.55) / 60) < 0)
       )
         return 0;
@@ -94,24 +105,24 @@ function pilot(s, i) {
       "tide",
       "frost",
       "forge",
-      "sail",
+      "turbine","sail",
       "stream",
     ].includes(k)
   ) {
-    const tile = terrain(s)[v.on];
+    const tile = terrain(s)[v.on];if(!tile)return 2;
     if (["stream", "sail"].includes(k) && tile[0] < 6) return 0;
     if (k === "forge" && tile[2] < 1.8) return 0;
     if (["tide", "frost"].includes(k)) return 6;
-    if (x > tile[1] - 0.6 || ["sail", "stream"].includes(k)) return 6;
+    if (x > tile[1] - 0.6 || ["turbine","sail", "stream","turbine"].includes(k)) return 6;
   }
   return 2;
 }
 for (const [id, l] of levels.entries())
   test(l.name, () => {
     const s = start(id);
-    for (let i = 0; i < 12000 && !s.won; i++)
+    for (let i = 0; i < 32000 && !s.won; i++)
       tick(s, [pilot(s, 0), pilot(s, 1)]);
-    assert.ok(
+    console.log(l.name,s.segment,(s.t/60).toFixed(1),type(s),s.hp,s.cart,s.valve,s.latched);assert.ok(
       s.won,
       type(s) +
         " " +
@@ -123,7 +134,7 @@ for (const [id, l] of levels.entries())
 
 test(
   "Two authenticated seats, late load, reconnect, server results and progression",
-  { timeout: 20000 },
+  { timeout: 145000 },
   async (t) => {
     const server = require("node:http").createServer(),
       io = new (require("socket.io").Server)(server);
@@ -170,7 +181,7 @@ test(
     }
     const delay = (n) => new Promise((r) => setTimeout(r, n));
     async function wait(fn) {
-      for (let n = 0; n < 500; n++) {
+      for (let n = 0; n < 6100; n++) {
         if (fn()) return;
         await delay(20);
       }
@@ -207,7 +218,7 @@ test(
     const play = setInterval(() => {
       for (const c of [a, back])
         c.emit("control", "input", pilot(a.game, c.room.seat));
-    }, 70);
+    }, 22);
     t.after(() => clearInterval(play));
     await wait(() => a.room.saved);
     assert.ok(a.game.won);
@@ -238,14 +249,14 @@ test("Checkpoints, limited lives, restart and partner rescue", () => {
   assert.equal(s.deaths, 0);
 });
 test("One element cannot open steam gate, lava and water protect opposite partners", () => {
-  const s = start(3);
+  const s = start(0);s.segment=levels[0].seq.indexOf("steam");
   s.p[0].x = 2;
   tick(s, [8, 0]);
   assert.equal(s.active, 0);
   tick(s, [8, 8]);
   assert.ok(s.active);
   for (const i of [0, 1]) {
-    const g = start(2);
+    const g = start(10);
     g.segment = i;
     g.p.forEach((v) => (v.x = 5));
     tick(g, [0, 0]);

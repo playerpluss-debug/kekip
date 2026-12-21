@@ -9,7 +9,7 @@ async function records(db, owners, result) {
     await db.query(
       `INSERT INTO kekip_temple AS old SELECT x,$2,$3,$4,$5 FROM unnest($1::text[]) x ORDER BY x
  ON CONFLICT(owner,stage) DO UPDATE SET stars=greatest(old.stars,excluded.stars), ticks=least(old.ticks,excluded.ticks),secrets=old.secrets|excluded.secrets`,
-      [owners, result.id, result.stars, result.t, result.secrets],
+      [owners, 100 + result.id, result.stars, result.t, result.secrets],
     );
   }
   return (
@@ -66,7 +66,7 @@ module.exports = function attach(io, accounts) {
     }
   }
   const clean = (rows, owner) =>
-    rows.filter((x) => x.owner === owner).map(({ owner, ...x }) => x);
+    require("./public/element/engine").progress(rows.filter((x) => x.owner === owner).map(({ owner, ...x }) => x));
   async function save(r) {
     const ids = [...r.players.map((x) => x.a.id), pair(r)];
     try {
@@ -174,7 +174,7 @@ module.exports = function attach(io, accounts) {
       if (++budget > 80) return;
       if (op === "input") {
         if (!Number.isInteger(n)) return;
-        v.keys = n & 15;
+        v.keys = n & 31;
         v.at = now;
         return;
       }
