@@ -33,6 +33,16 @@
         { duration: 490 },
       );
   }
+  function releaseWhenAway() {
+    clearTimeout(disposeTimer);
+    disposeTimer = setTimeout(() => {
+      if (!L.isScene(scene)) {
+        view?.dispose();
+        loading = view = null;
+        failed = false;
+      }
+    }, 12000);
+  }
   function state(next) {
     if (next === scene) return;
     const was = L.isScene(scene);
@@ -45,13 +55,7 @@
     } else if (was) {
       dialog?.close();
       pulse();
-      disposeTimer = setTimeout(() => {
-        if (!L.isScene(scene)) {
-          view?.dispose();
-          loading = view = null;
-          failed = false;
-        }
-      }, 12000);
+      releaseWhenAway();
     }
     if (home && scene === 'city') {
       home = false;
@@ -112,7 +116,10 @@
     return result;
   }
   async function go(id) {
+    notice.textContent = 'Kıyı hazırlanıyor…';
     await prepare();
+    releaseWhenAway();
+    if (!dialog.open) return;
     if (!view) throw Error('3D ada yüklenemedi. WebGL desteğini kontrol et.');
     await call('go', { id });
     dialog.close();

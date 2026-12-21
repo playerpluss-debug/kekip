@@ -136,3 +136,11 @@ test(
     );
   },
 );
+
+test('island accepts seven visible native guests without increasing the city budget', () => {
+  const view = require('../public/party-lab/city-motion-view');
+  const peers = Array.from({ length: 9 }, (_, i) => ({ id: String(i), x: i, y: 0, motion22: {} }));
+  const args = [peers, { x: 0, y: 0 }, new Set(), () => true, 7];
+  assert.equal(view.chooseNativeRemotes(...args).length, 2);
+  assert.equal(view.chooseNativeRemotes(...args, true).length, 7);
+});
