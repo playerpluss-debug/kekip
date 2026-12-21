@@ -1,4 +1,5 @@
 'use strict';
+const Farm = require('./city-farm');
 const Land = require('./public/party-lab/city-island-land');
 class TravelError extends Error {}
 function check(ok, message = 'Bu adaya giriş iznin yok.') {
@@ -26,6 +27,7 @@ async function migrate(db) {
  guest text REFERENCES kekip_football_accounts(id) ON DELETE CASCADE,
  status text NOT NULL CHECK(status IN ('pending','accepted','blocked')),
  issued timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(owner,guest),CHECK(owner<>guest))`);
+  await Farm.migrateHelpers(db);
   await db.query('CREATE INDEX IF NOT EXISTS island_guest_idx ON kekip_island_visits(guest,owner)');
 }
 const relation = ` FROM kekip_islands i JOIN kekip_football_accounts a ON a.id=i.owner
@@ -85,6 +87,7 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
       op = r?.op;
     if (['enter', 'exit', 'back'].includes(op)) {
       check(p.visit && Land.target(p, !!p.visit.cabin)?.id === op, 'Kapıya biraz daha yaklaş.');
+      p.farmTool = '';
       if (op === 'back') check(rooms.travel(id, null));
       else
         check(
@@ -94,6 +97,52 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
     }
     const db = await connection();
     const query = async (sql, ...params) => (await db.query(sql, params)).rows;
+    if (op === 'farm') {
+      const visit = p.visit,
+        scene = p.regions.current;
+      const validate = () =>
+        check(
+          visit && !visit.cabin && p.visit === visit && rooms.islandMember(id) === p && r.scene === scene,
+          'Ada oturumu değişti.',
+        );
+      validate();
+      if (visit.owner !== user) check(permits(await access(db, user, visit.id), user, online(visit.owner)));
+      const peers = () => all().filter((q) => q.regions.current === scene);
+      const result = await Farm.operate(db, p, r, check, validate, () =>
+        Object.fromEntries(peers().map((q) => [q.id, q.farmTool || ''])),
+      );
+      if (result.tool !== undefined) {
+        p.farmTool = result.tool;
+        if (r.kind !== 'equip') p.nextFarm = Date.now() + 540;
+        const event = {
+          scene,
+          actor: id,
+          kind: r.kind,
+          tool: result.tool,
+          delta: result.delta,
+          version: result.version,
+          now: result.now,
+          reward: result.reward,
+        };
+        if (result.delta) {
+          event.x = r.x;
+          event.y = r.y;
+        }
+        for (const q of peers()) if (q !== p) q.sendFarm?.(event);
+        if (result.reward)
+          for (const q of all())
+            if (q.account === visit.owner && q !== p) q.sendFarm?.({ kind: 'inventory' });
+      }
+      return result;
+    }
+    if (op === 'farmRights') {
+      const guest = await Farm.setRights(db, user, r, check);
+      for (const q of all())
+        if (q.account === guest && q.visit?.owner === user)
+          q.sendFarm?.({ kind: 'rights', scene: q.regions.current });
+      return {};
+    }
+    if (op === 'farmFriends') return { friends: await Farm.list(db, user) };
     // Provision lazily for both old and new accounts, never touch leases or balances.
     await query('INSERT INTO kekip_islands(owner) VALUES($1) ON CONFLICT(owner) DO NOTHING', user);
     const [mine] = await query('SELECT id,name,mode,offline FROM kekip_islands WHERE owner=$1', user);
@@ -133,6 +182,7 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
             })).find(
               (s) => Land.free(s.x, s.y) && group.every((q) => Math.hypot(s.x - q.x, s.y - q.y) > 0.6),
             ) || Land.arrival;
+      p.farmTool = '';
       check(
         rooms.travel(
           id,
@@ -214,6 +264,8 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
           op === 'invite' ? 'pending' : 'blocked',
         );
         enforce(user, a.id);
+        if (op !== 'invite')
+          await query('DELETE FROM kekip_city_farm_helpers WHERE owner=$1 AND guest=$2', user, a.id);
       }
       return {};
     }
@@ -260,6 +312,8 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
       busy = true;
       last = Date.now();
       try {
+        const member = rooms.islandMember(s.id);
+        if (member && !member.sendFarm) member.sendFarm = (event) => s.emit('city:farm', event);
         ack(await serial(() => handle(s.id, r)));
       } catch (e) {
         ack({ error: e instanceof TravelError ? e.message : 'Ada kaydı açılamadı. Tekrar dene.' });

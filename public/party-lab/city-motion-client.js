@@ -89,6 +89,7 @@
      report('online');send(true);timer=schedule(()=>send(),50);
     });
    });
+   s.on('city:farm',event=>{if(socket===s&&status==='online')globalThis.CityFarm?.event(event)});
    s.on('city:state',v=>{if(status==='online')accept(v,s);});
    s.on('city:chat',v=>{
     if(socket!==s||status!=='online'||!state||!v||typeof v.sender!=='string'||!['message','typing'].includes(v.kind))return;

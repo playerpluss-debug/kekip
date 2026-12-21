@@ -666,7 +666,7 @@ head.append(headFx,brand,close);
  // Optional local illustrated atlas, cropped from the approved reference. If it has not yet been uploaded, preserve the existing artwork.
  const atlas=node('img');atlas.onload=()=>{dialog.classList.add('ki-atlas-ready');worldBar.classList.add('ki-atlas-ready');};atlas.src='./city-art/inventory-v4-atlas.webp';
  const selectedItem=()=>items.find(x=>x.id===selected)||hotbar.find(x=>x.id===selected);
- function image(d){const v=node('div','ki-image'+(d.fishId?' ki-fish-image':'')+(d.category==='equipment'?' ki-equipment-image':''));const fit=inventoryIconFit(d.itemKey);v.style.setProperty('--ki-icon-scale',String(fit.scale));v.style.setProperty('--ki-icon-offset-y',fit.y+'px');if(d.fishId||d.category==='fish'){mountFishPortrait(v,d.fishId||d.itemKey,getPortrait);return v;}let src;try{src=cityItemIcon(d.itemKey);}catch{}if(src){const img=node('img');img.src=src;img.alt='';img.draggable=false;img.decoding='async';v.append(img);img.onerror=()=>v.replaceChildren(node('span','',d.icon));}else v.textContent=d.icon;return v;}
+ function image(d){const v=node('div','ki-image'+(d.fishId?' ki-fish-image':'')+(d.category==='equipment'?' ki-equipment-image':''));const fit=inventoryIconFit(d.itemKey);v.style.setProperty('--ki-icon-scale',String(fit.scale));v.style.setProperty('--ki-icon-offset-y',fit.y+'px');if(d.fishId||d.category==='fish'){mountFishPortrait(v,d.fishId||d.itemKey,getPortrait);return v;}let src;try{src=globalThis.CityFarm?.icon(d.itemKey)||cityItemIcon(d.itemKey);}catch{}if(src){const img=node('img');img.src=src;img.alt='';img.draggable=false;img.decoding='async';v.append(img);img.onerror=()=>v.replaceChildren(node('span','',d.icon));}else v.textContent=d.icon;return v;}
  function decorate(b,item){const d=describeInventoryItem(item);b.append(image(d));if(item.stackable||Number(item.quantity)>1)b.append(node('span','ki-qty',tr(item.quantity)));if(item.metadata?.rarity){const dot=node('span','ki-rarity');dot.style.setProperty('--item-color',d.color);b.style.setProperty('--item-color',d.color);b.dataset.rarity=item.metadata.rarity;b.append(dot);}b.title=d.name+((item.stackable||item.quantity>1)?' × '+tr(item.quantity):'');b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(selected===item.id));}
  function choose(item){hideMenu();hideTip();selected=item.id;assigning=false;moving=null;splitting=null;hint.textContent='Eşyayı seç, ardından hızlı erişim yuvasına yerleştir.';renderItems();renderQuick();renderDetail();}
  const CORE_TABS=new Set(['equipment','fish','ingredients']);
@@ -770,7 +770,7 @@ head.append(headFx,brand,close);
  }
  function selectWorld(i){
   if(dialog.open||document.querySelector('dialog[open]')||gearBusy||saving||!canOpen()||!Number.isInteger(i)||i<0||i>9)return false;
-  activeSlot=i;worldMessage='';renderWorld();return true;
+  activeSlot=i;worldMessage='';renderWorld();globalThis.CityFarm?.quick(hotbar.find(x=>Number(x.index)===i)?.itemKey);return true;
  }
  function useSelectedWorld(){
   if(dialog.open||document.querySelector('dialog[open]')||gearBusy||saving||!canOpen())return false;

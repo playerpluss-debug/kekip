@@ -1,4 +1,5 @@
 // One transparent offscreen WebGL surface, reused for sequential city canvas draws.
+import {workshop} from './city-farm-tools.mjs';
 import {renderPose} from './city-living-motion.mjs?v=2';
 import {portraitKey,portraitLighting,withThreads} from './city-living-portrait.mjs?v=1';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -21,6 +22,7 @@ export function remoteFishingPose(net,profiles){
 }
 export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null,golgeFactory=null,runningFactory=null,jumpingFactory=null,idleTurnFactory=null,seatingFactory=null,fishingFactory=null,localHairFactory=null,localFaceFactory=null,localClothingFactory=null}={}){
  if(!Number.isInteger(resolution)||resolution<64||resolution>512||!Number.isInteger(maxActors)||maxActors<1)throw new RangeError('Invalid renderer limits');
+ const farmGear=workshop(T);
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);
  camera.position.set(0,4.65,6);camera.lookAt(0,1.05,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
@@ -196,6 +198,14 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  }
  const speechAnchors=new WeakMap();
  function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,seatGround=null,animationFrame=null,dt=0,fishingState=null,living=null,portraitEnv=null}={}){
+  const farm=globalThis.CityFarm?.pose(id);
+  if(farm){
+   cacheKey=farm.kind||cacheKey==null?null:cacheKey+':'+farm.tool;
+   if(Number.isFinite(farm.yaw)){
+    const u=Math.min(1,farm.phase*6,(1-farm.phase)*6),delta=farm.yaw-yaw;
+    yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*u*u*(3-2*u);
+   }
+  }
   if(living)({lighting,weather,ambient,wetGround}=living);
   if(disposed||renderer.getContext().isContextLost()||!ctx||!pose||![yaw,x,y,height].every(Number.isFinite)||height<=0)return false;
   character=character==='gece'?'gece':'golge';
@@ -296,7 +306,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    renderer.setRenderTarget(null);renderer.clear(true,true,true);
    const rasterStarted=performance.now();
    illuminate(portrait,night,()=>withThreads(rig,env,portrait,()=>
-    renderPose(T,rig,fishActive||seatAnchor?null:living,yaw,animationFrame,()=>renderer.render(scene,camera))));
+    renderPose(T,rig,fishActive||seatAnchor?null:living,yaw,animationFrame,()=>farmGear.render(scene,rig,farm,yaw,()=>renderer.render(scene,camera),camera,76*sizeFactor))));
    stats.renders++;
    if(id==='local'&&stats.localFirstRenderMs===undefined)stats.localFirstRenderMs=performance.now()-rasterStarted;
    // Synchronize the WebGL readback before copying the first frame after a resize.
@@ -369,7 +379,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function getEyeStyle(id){return actors.get(id)?.getEyeStyle?.()??null;}
  function prepareRemote(id,character='gece',look=null,revision=0){if(disposed||id==='local')return false;character=character==='golge'?'golge':'gece';const key=character+':'+(Number.isSafeInteger(revision)?revision:0)+':'+JSON.stringify(look??null);let rig=actors.get(id);if((rig&&rig.character!==character)||(remoteLooks.has(id)&&remoteLooks.get(id).key!==key)){remove(id);rig=null;}remoteLooks.set(id,{key,look:look??null});if(rig?.geceGLB||rig?.golgeGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof nativeFactory(character)==='function'?createWaitingRig(character):createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}if(character==='gece')requestGece(id);else requestGolge(id);return false;}
  function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof geceFactory==='function'?createWaitingRig('gece'):createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
- function dispose(){if(disposed)return;disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();disposeParked(parkedLocal);parkedLocal=null;renderer.dispose();renderer.forceContextLoss();}
+ function dispose(){if(disposed)return;farmGear.dispose();disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();disposeParked(parkedLocal);parkedLocal=null;renderer.dispose();renderer.forceContextLoss();}
  function getFishing(character){const a=actors.get('local');return a?.character===character&&!a.fishingError?a.fishing??null:null;}
  function getFishingStatus(character){const a=actors.get('local');if(!a||a.character!==character)return {status:'loading'};if(a.fishingError)return {status:'error',error:a.fishingError};return {status:a.fishing?'ready':'loading'};}
  function getFishingVisual(id='local'){return actors.get(id)?.fishingVisual??null;}

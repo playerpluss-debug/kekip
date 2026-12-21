@@ -1,0 +1,264 @@
+// Tools live in the avatar pass so the fingers, body and tool share depth.
+// All temporary bone rotations are restored before the next City frame.
+export function workshop(T) {
+  const cache = new Map(),
+    V = T.Vector3,
+    Q = T.Quaternion;
+  function build(key) {
+    const group = new T.Group();
+    const gold = 0xffbc51,
+      wood = 0xb36135,
+      steel = 0x95b5da,
+      teal = 0x26c1b6;
+    function mesh(geometry, color, x = 0, y = 0, z = 0) {
+      const m = new T.Mesh(
+        geometry,
+        new T.MeshStandardMaterial({
+          color,
+          roughness: 0.52,
+          metalness: color === gold || color === steel ? 0.36 : 0.03,
+        }),
+      );
+      m.position.set(x, y, z);
+      group.add(m);
+      return m;
+    }
+    function tube(points, r, color) {
+      return mesh(
+        new T.TubeGeometry(new T.CatmullRomCurve3(points.map((p) => new V(...p))), 14, r, 8, false),
+        color,
+      );
+    }
+    const ring = (r, y, color) => {
+      mesh(new T.TorusGeometry(r, 0.014, 7, 22), color, 0, y).rotation.x = Math.PI / 2;
+    };
+    if (key === 'farm_hoe') {
+      mesh(new T.CylinderGeometry(0.029, 0.038, 1.03, 12), wood, 0, 0.28);
+      for (let j = 0; j < 7; j++)
+        mesh(
+          new T.CylinderGeometry(0.036, 0.037, 0.036, 12),
+          j % 2 ? 0x693150 : 0x864459,
+          0,
+          -0.17 + j * 0.046,
+        );
+      for (const h of [-0.187, 0.14, 0.69, 0.79])
+        mesh(new T.CylinderGeometry(0.041, 0.041, 0.033, 12), gold, 0, h);
+      const blade = new T.Shape();
+      blade.moveTo(-0.048, 0);
+      blade.bezierCurveTo(-0.05, 0.09, -0.133, 0.12, -0.157, 0.26);
+      blade.quadraticCurveTo(0, 0.305, 0.157, 0.26);
+      blade.bezierCurveTo(0.13, 0.12, 0.049, 0.09, 0.048, 0);
+      blade.closePath();
+      mesh(
+        new T.ExtrudeGeometry(blade, {
+          depth: 0.028,
+          bevelThickness: 0.012,
+          bevelSize: 0.009,
+          bevelSegments: 2,
+        }),
+        steel,
+        0,
+        0.767,
+      ).rotation.x = 1.87;
+      tube(
+        [
+          [-0.146, 0.676, 0.254],
+          [0, 0.666, 0.277],
+          [0.146, 0.676, 0.254],
+        ],
+        0.012,
+        0xeffaff,
+      );
+      mesh(new T.CylinderGeometry(0.065, 0.059, 0.11, 12), 0x483d63, 0, 0.745);
+    } else if (key === 'farm_can') {
+      const profile = [
+        [0, -0.345],
+        [0.152, -0.345],
+        [0.182, -0.31],
+        [0.175, -0.15],
+        [0.146, -0.105],
+        [0.126, -0.105],
+        [0.123, -0.132],
+        [0, -0.132],
+      ];
+      mesh(
+        new T.LatheGeometry(
+          profile.map((p) => new T.Vector2(...p)),
+          24,
+        ),
+        teal,
+      );
+      ring(0.17, -0.312, gold);
+      ring(0.148, -0.104, gold);
+      tube(
+        [
+          [0, -0.149, -0.147],
+          [0, -0.026, -0.114],
+          [0, 0, 0],
+          [0, -0.026, 0.114],
+          [0, -0.149, 0.147],
+        ],
+        0.021,
+        gold,
+      );
+      tube(
+        [
+          [0, -0.14, -0.145],
+          [0, -0.124, -0.269],
+          [0, -0.23, -0.287],
+          [0, -0.29, -0.137],
+        ],
+        0.022,
+        0x227882,
+      );
+      tube(
+        [
+          [0, -0.273, 0.1],
+          [0, -0.224, 0.236],
+          [0, -0.034, 0.47],
+        ],
+        0.039,
+        teal,
+      );
+      mesh(new T.CylinderGeometry(0.092, 0.04, 0.098, 14), gold, 0, -0.019, 0.487).rotation.x = 0.88;
+      mesh(new T.CylinderGeometry(0.084, 0.084, 0.012, 14), steel, 0, 0.018, 0.53).rotation.x = 0.88;
+      for (const side of [-1, 1])
+        for (let j = 0; j < 4; j++) {
+          const petal = mesh(
+            new T.SphereGeometry(0.025, 7, 5),
+            0xffedaa,
+            side * 0.176,
+            -0.218 + 0.036 * Math.sin(j * 1.57),
+            0.036 * Math.cos(j * 1.57),
+          );
+          petal.scale.x = 0.43;
+        }
+    } else {
+      mesh(
+        new T.LatheGeometry(
+          [
+            [0, -0.2],
+            [0.098, -0.17],
+            [0.11, -0.097],
+            [0.045, -0.02],
+            [0.077, 0.04],
+          ].map((p) => new T.Vector2(...p)),
+          12,
+        ),
+        0xd8955a,
+      );
+      ring(0.052, -0.018, gold);
+    }
+    cache.set(key, group);
+    return group;
+  }
+  function render(scene, rig, pose, yaw, draw, camera, pixels) {
+    if (!pose || !rig.model) return draw();
+    const bone = (name) => rig.model.getObjectByName(name);
+    const wrist = bone('wrist_R'),
+      elbow = bone('elbow_R'),
+      shoulder = bone('shoulder_R'),
+      spine = bone('spine');
+    if (!wrist || !elbow || !shoulder || !spine) return draw();
+    const kind = pose.kind,
+      hoe = pose.tool === 'farm_hoe',
+      can = pose.tool === 'farm_can',
+      t = pose.phase;
+    const pulse = (center, span) => {
+      const d = Math.min(1, Math.abs(t - center) / span);
+      return (1 + Math.cos(Math.PI * d)) / 2;
+    };
+    const swing = kind === 'till' || kind === 'restore',
+      lift = swing ? pulse(0.21, 0.21) : 0;
+    const hit = swing ? pulse(0.52, 0.32) : 0,
+      tip = kind === 'water' ? pulse(0.55, 0.44) : 0,
+      dip = kind === 'fill' ? pulse(0.46, 0.45) : 0;
+    const pluck = kind === 'harvest' ? pulse(0.41, 0.37) : 0,
+      sow = kind === 'sow' ? pulse(0.49, 0.43) : 0;
+    const bend = hit * 0.47 + dip * 0.63 + pluck * 0.71 + sow * 0.39;
+    const front = new V(Math.sin(yaw), 0, Math.cos(yaw)),
+      side = new V(Math.cos(yaw), 0, -Math.sin(yaw)),
+      up = new V(0, 1, 0);
+    const saved = [];
+    function rotate(b, delta, weight = 1) {
+      saved.push([b, b.quaternion.clone()]);
+      const parent = b.parent.getWorldQuaternion(new Q());
+      const local = parent.clone().invert().multiply(delta).multiply(parent).multiply(b.quaternion);
+      b.quaternion.slerp(local, weight);
+      b.updateMatrixWorld(true);
+    }
+    function aim(b, end, f, y, out, w) {
+      const from = end.getWorldPosition(new V()).sub(b.getWorldPosition(new V())).normalize();
+      const to = front
+        .clone()
+        .multiplyScalar(f)
+        .addScaledVector(up, y)
+        .addScaledVector(side, out)
+        .normalize();
+      rotate(b, new Q().setFromUnitVectors(from, to), w);
+    }
+    let held;
+    try {
+      rig.avatar.updateMatrixWorld(true);
+      rotate(spine, new Q().setFromAxisAngle(side, bend - lift * 0.13));
+      const reach = hit + dip + pluck + sow + tip;
+      const weight = kind === 'harvest' ? Math.sin(t * Math.PI) : 1;
+      aim(
+        shoulder,
+        elbow,
+        0.32 + lift * 0.62 + reach * 0.62,
+        -0.86 + lift * 1.61 + tip * 0.65,
+        kind === 'sow' ? 0.13 * Math.sin(t * 9) : -0.19,
+        weight,
+      );
+      aim(elbow, wrist, 0.88, -0.25 + lift + tip * 0.55 - 0.46 * reach + pluck * 0.33, 0.18, weight);
+      if (kind && bone('elbow_L') && bone('wrist_L')) {
+        const assist = Math.sin(Math.PI * t);
+        aim(bone('shoulder_L'), bone('elbow_L'), 0.58, -0.76 + lift, 0.18, assist);
+        aim(bone('elbow_L'), bone('wrist_L'), 0.84, 0.09 - bend, -0.39, assist);
+      }
+      if (hoe || can || pose.tool?.startsWith('seed_')) {
+        const type = hoe || can ? pose.tool : 'packet';
+        held = cache.get(type) || build(type);
+        const pivot = wrist.getWorldPosition(new V());
+        const hand = bone('hand_R');
+        if (hand) pivot.lerp(hand.getWorldPosition(new V()), 0.75);
+        else pivot.addScaledVector(pivot.clone().sub(elbow.getWorldPosition(new V())).normalize(), 0.074);
+        held.position.copy(pivot);
+        held.rotation.set(
+          hoe ? 0.93 - lift * 0.98 + hit * 1.49 : can ? tip * 0.98 - dip * 0.74 : sow * 1.58,
+          yaw + (can ? 0.9 : hoe ? 0.68 : 0) * (1 - Math.min(1, tip + dip + hit + lift)),
+          hoe ? -0.21 : 0,
+          'YXZ',
+        );
+        scene.add(held);
+        if (can && pose.nozzle) {
+          // Map the projected spout into the island's 48 × 24 isometric basis.
+          const point = held.localToWorld(new V(0, 0.018, 0.53));
+          const h = Math.max(0.14, point.y * 0.74);
+          const ground = new V().project(camera);
+          point.project(camera);
+          const lateral = (point.x * pixels) / 192;
+          const depth = (((ground.y - point.y) * pixels) / 2 + h * 48 * Math.sqrt(1.5)) / 48;
+          Object.assign(pose.nozzle, { x: depth + lateral, y: depth - lateral, h });
+        }
+      }
+      return draw();
+    } finally {
+      held?.removeFromParent();
+      for (const [b, q] of saved) b.quaternion.copy(q);
+      rig.avatar.updateMatrixWorld(true);
+    }
+  }
+  return {
+    render,
+    dispose() {
+      for (const group of cache.values())
+        group.traverse((o) => {
+          o.material?.dispose();
+          o.geometry?.dispose();
+        });
+      cache.clear();
+    },
+  };
+}

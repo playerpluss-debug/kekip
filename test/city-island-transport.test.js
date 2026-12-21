@@ -37,7 +37,7 @@ test(
       await db.close();
     });
     await db.exec(
-      "CREATE TABLE kekip_football_accounts(id text PRIMARY KEY,username text);CREATE TABLE kekip_friendships(low_id text,high_id text,status text);INSERT INTO kekip_football_accounts VALUES ('A','A'),('B','B'),('C','C');INSERT INTO kekip_friendships VALUES ('A','B','accepted')",
+      "CREATE TABLE kekip_coin_ledger(account_id text,source_kind text,source_id text,label text,amount int,unique(account_id,source_kind,source_id));CREATE TABLE kekip_football_accounts(id text PRIMARY KEY,username text);CREATE TABLE kekip_friendships(low_id text,high_id text,status text);INSERT INTO kekip_football_accounts VALUES ('A','A'),('B','B'),('C','C');INSERT INTO kekip_friendships VALUES ('A','B','accepted')",
     );
     await new Promise((r) => server.listen(0, '127.0.0.1', r));
     async function join(user) {
@@ -93,13 +93,44 @@ test(
     assert.equal(a.snapshot.players.find((p) => p.id === b.id).character, 'golge');
     await b.timeout(3000).emitWithAck('city:chat', { kind: 'message', channel: 'nearby', text: 'Selam' });
     await until(() => a.messages.includes('Selam'));
+    const farm = (c, kind, args) => op(c, 'farm', { scene: 'island:' + id, kind, ...args });
+    const events = [],
+      outside = [];
+    b.on('city:farm', (event) => events.push(event));
+    other.on('city:farm', (event) => outside.push(event));
+    assert.equal((await farm(a, 'read')).fresh, true);
+    assert.deepEqual((await farm(b, 'read')).allowed, []);
+    await farm(a, 'equip', { tool: 'farm_hoe' });
+    await until(() => events.some((x) => x.actor === a.id && x.tool === 'farm_hoe'));
+    const changes = [];
+    a.on('city:farm', (event) => changes.push(event));
+    const patch = { x: 23, y: 24 };
+    await op(a, 'farmRights', { username: 'B', rights: ['till', 'sow'] });
+    const dug = await farm(b, 'till', { ...patch, rev: 0 });
+    await until(() => changes.some((e) => e.actor === b.id && e.delta?.cell.soil));
+    await delay(550);
+    const planted = await farm(b, 'sow', { ...patch, rev: dug.version, crop: 'lettuce' });
+    await until(() => changes.some((e) => e.delta?.cell.crop === 'lettuce'));
+    await op(a, 'farmRights', { username: 'B', rights: ['water'] });
+    await until(() => events.some((x) => x.kind === 'rights'));
     b.emit('city:suspend');
     await delay(150);
     b.close();
     b = await join('B');
     await until(() => b.snapshot.scene === 'island:' + id);
+    const restored = await farm(b, 'read');
+    assert.equal(restored.fresh, false);
+    assert.equal(restored.equipped[a.id], 'farm_hoe');
+    assert.deepEqual(restored.allowed, ['water']);
+    assert.equal(restored.cells['23,24'].rev, planted.version);
+    assert.equal(restored.inventory.seed_lettuce, 5);
+    assert.deepEqual(outside, []);
     a.close();
     await until(() => b.snapshot.players.length === 1);
+    await delay(550);
+    const watered = await farm(b, 'water', { ...patch, rev: planted.version });
+    assert.equal(watered.water, 17);
+    assert.deepEqual(outside, []);
     await op(b, 'back');
     await op(b, 'go', { id });
     assert.deepEqual(other.messages, []);

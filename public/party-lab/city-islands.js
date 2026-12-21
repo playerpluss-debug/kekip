@@ -15,7 +15,7 @@
   let fromHome = false;
   let home = new URLSearchParams(location.search).get('islandHome') === '1';
   const prepare = () =>
-    (loading ??= import('./city-island-view.mjs?v=2')
+    (loading ??= import('./city-island-view.mjs?v=farm2')
       .then((m) => (view = m.createView()))
       .catch(() => {
         failed = true;
@@ -48,6 +48,7 @@
     if (next === scene) return;
     const was = L.isScene(scene);
     scene = next;
+    window.CityFarm?.state(next);
     if (L.isScene(next)) {
       fromHome = false;
       clearTimeout(disposeTimer);
@@ -223,12 +224,31 @@
         button(list, 'Davetler için erişimi düzenle', () => refresh('manage'));
       for (const username of visitors)
         button(row(username, 'Şu anda adanda'), 'Çıkar ve engelle', () => mutate('kick', { username }));
+      const { friends } = await call('farmFriends');
+      if (!list.isConnected) return;
+      element(list, 'small', 'Tarım izinleri • Tohumu eken harcar. Hasat ada sahibine gider.');
       for (const { username, status, friend } of contacts) {
         const item = row(
           username,
           { pending: 'Davet gönderildi', blocked: 'Engelli', accepted: 'Davet kabul edildi' }[status] ||
             'Arkadaş',
         );
+        if (friend && status !== 'blocked' && mine.name) {
+          const rights = new Set(friends.find((f) => f.username === username)?.rights || []);
+          const field = element(list, 'div', null, 'farmRights');
+          for (const [id, label] of Object.entries(FarmCatalog.rights)) {
+            const b = button(field, label, async () => {
+              const next = new Set(rights);
+              if (next.has(id)) next.delete(id);
+              else next.add(id);
+              await call('farmRights', { username, rights: [...next] });
+              if (rights.has(id)) rights.delete(id);
+              else rights.add(id);
+              b.setAttribute('aria-pressed', String(rights.has(id)));
+            });
+            b.setAttribute('aria-pressed', String(rights.has(id)));
+          }
+        }
         const action = (op, label) => button(item, label, () => mutate(op, { username }));
         if (status === 'blocked') action('allow', 'Engeli kaldır');
         else if (status === 'pending') action('cancel', 'İptal et');
