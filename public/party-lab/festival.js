@@ -525,6 +525,7 @@
     // Empty seats have a short reconnect window. Idle players cannot win survival by standing still.
     const inactive = (p) => t - (p.lastMotion || 0) > 18000;
 
+    let noiseBudget = 0;
     function world(a) {
       const s = t / 1000;
       switch (k) {
@@ -808,10 +809,17 @@
           const o = all('beast')[0],
             q = near(o, a);
           if (!q) break;
-          meta.wake = clamp(meta.wake - (o.awake || meta.wake >= 100 ? 0 : 0.045), 0, 100);
-          if (!o.awake && t >= 43500 && meta.wake >= 100) {
+          // Cap the combined sound per 50 ms step, independent of room size.
+          noiseBudget = 0.85;
+          if (o.awake && t >= o.awake + 16500) {
+            Object.assign(o, { awake: 0, mode: 'sleep', impact: 0, priority: 0, target: null, culprit: null });
+            meta.wake = 0;
+          }
+          if (!o.awake && meta.wake < 100) meta.wake = max(0, meta.wake - 0.1);
+          if (!o.awake && meta.wake >= 100) {
             o.awake = t;
-            meta.endAt = min(duration, t + 16500);
+            // Early chases end without cutting the match short.
+            if (t + 16500 >= 60000) meta.endAt = min(duration, t + 16500);
             meta.wake = 100;
             fx('roar', o);
             o.next = t + 3500;
@@ -848,6 +856,7 @@
             o.mode = meta.wake < 25 ? 'sleep' : meta.wake < 60 ? 'alert' : 'search';
             if (o.mode !== 'sleep' && t % 5000 === 0) fx('growl', o);
             if (o.mode === 'search' && o.target) walk(o, o.target, 1.4);
+            else if (o.mode === 'sleep') walk(o, { x: 0, z: 0 }, 2.8);
           }
           o.h = Math.atan2(q.x - o.x, q.z - o.z);
           if (o.mode === 'rage' && d(o, q) < 1.8 && hit(q, o, 11, 600)) {
@@ -869,7 +878,9 @@
       const actual = min(v, p.allowance ?? 12);
       if (actual <= 0) return;
       p.allowance = (p.allowance ?? 12) - actual;
-      meta.wake = min(100, meta.wake + actual / n);
+      const heard = min(actual, noiseBudget);
+      noiseBudget -= heard;
+      meta.wake = min(100, meta.wake + heard);
       p.noise = min(100, (p.noise || 0) + actual * 3);
       if (p.noise > 25 && !(p.rustle > t)) {
         p.rustle = t + 1800;
@@ -935,7 +946,7 @@
       if (k === 'vault') speed -= p.bag * 0.21;
       if (k === 'den') {
         p.noise = max(0, (p.noise || 0) - 0.22);
-        p.allowance = min(12, (p.allowance ?? 12) + 0.15);
+        p.allowance = min(12, (p.allowance ?? 12) + 0.6);
         p.quiet = !!(valid && c.keys & 1);
         p.risk = !!all('chime').find((o) => inside(p, o)) || d(p, all('beast')[0]) < 4.25;
         speed = (p.quiet ? 2.65 : 5.65) - p.bag * 0.15;
