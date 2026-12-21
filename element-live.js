@@ -1,3 +1,4 @@
+const Story = require("./public/element/story");
 const { randomBytes } = require("node:crypto");
 const { levels, start, tick } = require("./public/element/engine");
 const pair = (room) => JSON.stringify(room.players.map((v) => v.a.id).sort());
@@ -181,6 +182,14 @@ module.exports = function attach(io, accounts) {
         budget = 0;
       }
       if (++budget > 80) return;
+      if (r.game?.story?.cut) {
+        if (
+          op === "skip" &&
+          r.players.every((x) => x.socket && x.loaded && !x.pause)
+        )
+          Story.vote(r.game, v.seat, n);
+        if (["input", "skip", "signal"].includes(op)) return;
+      }
       if (op === "input") {
         if (!Number.isInteger(n)) return;
         if (n & 16 && !(v.keys & 16)) v.bearing = n & 65408;
@@ -236,7 +245,7 @@ module.exports = function attach(io, accounts) {
           r.players.length === 2 &&
           r.players.every((x) => x.socket && x.ready)
         ) {
-          r.game = start(r.level, r.mode);
+          r.game = Story.start(start(r.level, r.mode));
           r.saved = null;
           r.players.forEach((x) => (x.keys = x.edges = 0));
         }
@@ -275,9 +284,16 @@ module.exports = function attach(io, accounts) {
         }
         x.edges = 0;
       }
-      tick(r.game, keys);
+      const cut = r.game.story?.cut;
+      Story.step(r.game, keys, tick);
+      const changed = cut !== r.game.story?.cut;
+      if (changed) for (const v of r.players) v.keys = v.edges = 0;
       r.touched = now;
-      if (r.game.t % 3 === 0 || r.game.won)
+      if (
+        changed ||
+        (r.game.story?.cut ? r.game.story.age : r.game.t) % 3 === 0 ||
+        r.game.won
+      )
         for (const x of r.players) x.socket.emit("state", r.game);
       if (r.game.won) void save(r);
     }

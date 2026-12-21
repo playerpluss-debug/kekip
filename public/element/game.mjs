@@ -1,4 +1,4 @@
-import { chart } from "./atlas.mjs?v=temple4";
+import { chart } from "./atlas.mjs?v=chapter2";
 import {
   preview,
   draw,
@@ -6,8 +6,8 @@ import {
   unload,
   screen,
   resize,
-} from "./scene.mjs?v=temple4";
-import { audio, mute, score, fx, silence } from "./audio.mjs?v=temple4";
+} from "./scene.mjs?v=chapter2";
+import { audio, mute, score, fx, silence } from "./audio.mjs?v=chapter2";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
@@ -304,6 +304,7 @@ $("local").onclick = () => {
 };
 $("ready").onclick = () => (local ? begin() : ctrl("ready"));
 function reset() {
+  showLines(null);
   if (s) unload();
   ready = paused = loading = false;
   s = null;
@@ -328,6 +329,7 @@ async function begin() {
       : "A D　Hareket　 W　Zıpla　 Q　Atış　 E　Tut";
     await load(r.players, local);
     s = start(r.level, r.mode);
+    if (local) TempleStory.start(s);
     ready = true;
     loading = false;
     acc = 0;
@@ -368,7 +370,9 @@ function finish() {
       " düşüş • ✦ " +
       s.secrets.toString(2).replaceAll("0", "").length +
       " • " +
-      levels[s.id].echo[2],
+      (s.id === 1
+        ? "İki kısa, bir uzun. Bu kez karşı kıyıdan çekiç sesi geldi."
+        : levels[s.id].echo[2]),
     saved ? "Haritaya dön" : "Kaydediliyor…",
     () => {
       if (local) {
@@ -398,7 +402,55 @@ function pause() {
   else if (local) $("overlay").hidden = true;
 }
 $("pause").onclick = pause;
+function skip(i) {
+  if (!s?.story?.cut || !ready || !$("overlay").hidden) return;
+  if (local) TempleStory.vote(s, i, s.story.cut);
+  else ctrl("skip", s.story.cut);
+}
+$("voteA").onclick = () => skip(seat);
+$("voteB").onclick = () => skip(1 - seat);
+function showLines(state) {
+  const r = state?.story,
+    film = !!r?.cut,
+    beat = TempleStory.read(state);
+  $("game").classList.toggle("film", film);
+  $("votes").hidden = !film;
+  if (film) {
+    keys.fill(0);
+    tapped.fill(0);
+    $("floorplan").hidden = true;
+    $("atlas").setAttribute("aria-pressed", "false");
+    for (const [j, id] of ["voteA", "voteB"].entries()) {
+      const i = j ? 1 - seat : seat,
+        ok = !!(r.votes & (1 << i));
+      $(id).hidden = !!j && !local;
+      $(id).disabled = ok;
+      $(id).textContent =
+        (local ? (j ? "Enter" : "E") + " · " : "") +
+        (ok ? "Onaylandı" : r.votes ? "Atla 1/2" : "Atla");
+    }
+  }
+  const line = $("lines");
+  line.hidden =
+    !beat ||
+    state.won ||
+    !$("floorplan").hidden ||
+    (!film && (state.p.some((p) => p.down) || (state.clue && !state.secrets)));
+  if (!line.hidden) {
+    const [who, text] = beat.line;
+    line.dataset.who = who;
+    const label = ["Ateş", "Su", "Kök Ana"][who];
+    if (
+      line.lastChild.textContent !== text ||
+      line.firstChild.textContent !== label
+    ) {
+      line.firstChild.textContent = label;
+      line.lastChild.textContent = text;
+    }
+  }
+}
 function change(i, b, on) {
+  if (s?.story?.cut) return;
   if (!ready) return;
   if (on && local) tapped[i] |= b & 28;
   keys[i] = on ? keys[i] | b : keys[i] & ~b;
@@ -431,6 +483,13 @@ for (const name of ["keydown", "keyup"])
       $("overlay").hidden === !paused
     )
       pause();
+    if (s?.story?.cut) {
+      if (name === "keydown" && (e.code === "Enter" || e.code === "KeyE")) {
+        e.preventDefault();
+        skip(local && e.code === "Enter" ? 1 - seat : seat);
+      }
+      return;
+    }
     if (layout[e.code] && $("overlay").hidden) {
       e.preventDefault();
       change(
@@ -567,13 +626,17 @@ function frame(ms) {
       const old = { ...s, p: s.p.map((x) => ({ ...x })) };
       acc += dt;
       while (acc >= 1 / 60) {
-        tick(s, [keys[0] | pads[0] | tapped[0], keys[1] | pads[1] | tapped[1]]);
+        TempleStory.step(
+          s,
+          [keys[0] | pads[0] | tapped[0], keys[1] | pads[1] | tapped[1]],
+          tick,
+        );
         tapped.fill(0);
         acc -= 1 / 60;
       }
       events(old);
       if (s.won) finish();
-    } else if (ms > sendAt) {
+    } else if (!s.story?.cut && ms > sendAt) {
       ctrl("input", keys[seat] | pads[seat]);
       sendAt = ms + 160;
     }
@@ -589,6 +652,7 @@ function frame(ms) {
     local ? null : seat,
   );
   if (!s) return;
+  showLines(s);
   const l = Temple.layout(s),
     n = s.n.filter((v) => v.done).length;
   const b = s.b;
@@ -642,32 +706,15 @@ function frame(ms) {
               : "";
   if (s.id < 2 && !s.p.some((p) => p.down) && !(s.clue && !s.secrets)) {
     const age = s.t - s.since;
-    $("hint").textContent =
-      b && !b.dead && s.t - b.changed < 230
-        ? b.phase === 1
-          ? "Kök Ana • Ağırlığınızı iki dala bölün."
-          : "Ateş • Korun çevresine su ver. Birlikte yükseleceğiz."
-        : s.rainmark && !s.open
-          ? "Ateş • Öbür göz açıldı. Işığı karşı kıyıya alıyorum."
-          : s.bypass > 0.5
-            ? "Su • Taş duvarın ardında başka bir iz var!"
-            : s.vent
-              ? "Basınç tahliye edildi"
-              : s.events.some((e) => e.k === "rescue")
-                ? "Elini bırakmam."
-                : s.open
-                  ? l.echo[2]
-                  : age < 285
-                    ? l.echo[0]
-                    : recent
-                      ? l.echo[1]
-                      : age < 550 && s.room === 0
-                        ? "Atışı tutarak püskürt • Ateş dolunca bırak • Plan için M"
-                        : age > 1200 && age % 900 < 360 && s.mode !== 2
-                          ? l.hint
-                          : "";
+    $("hint").textContent = s.vent
+      ? "Basınç tahliye edildi"
+      : age < 360 && s.room === 0
+        ? "Atışı tutarak püskürt • Ateş dolunca bırak • Planı açarak ipuçlarına bak"
+        : age > 1200 && age % 900 < 340 && s.mode !== 2
+          ? l.hint
+          : "";
   }
-  $("hint").hidden = !$("hint").textContent;
+  $("hint").hidden = !$("hint").textContent || !$("lines").hidden;
   tags.forEach((tag, i) => {
     const v = s.p[i],
       [x, y] = screen(v.x, v.y + 1.93, 0, i);
@@ -720,7 +767,7 @@ function aim(e, origin) {
   change(seat, 16, true);
 }
 canvas.onpointerdown = (e) => {
-  if (!ready || !$("overlay").hidden) return;
+  if (!ready || s?.story?.cut || !$("overlay").hidden) return;
   canvas.setPointerCapture(e.pointerId);
   aim(e);
 };

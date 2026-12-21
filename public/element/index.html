@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>KEKIP • Element Tapınağı</title>
-    <link rel="stylesheet" href="style.css?v=temple4" />
+    <link rel="stylesheet" href="style.css?v=chapter2" />
     <script type="importmap">
       {
         "imports": {
@@ -92,6 +92,8 @@
         ><button id="sound">Ses açık</button>
       </header>
       <canvas hidden id="floorplan" width="720" height="350"></canvas>
+      <div id="lines" hidden role="status"><strong></strong><span></span></div>
+      <div id="votes" hidden><button id="voteA"></button><button id="voteB"></button></div>
       <p id="hint"></p>
       <i></i><i></i>
       <div id="pad">
@@ -121,8 +123,9 @@
     </section>
     <output></output>
     <script src="/socket.io/socket.io.js"></script>
-    <script src="forest.js?v=temple4"></script>
-    <script src="engine.js?v=temple4"></script>
-    <script type="module" src="game.mjs?v=temple4"></script>
+    <script src="story.js?v=chapter2"></script>
+    <script src="forest.js?v=chapter2"></script>
+    <script src="engine.js?v=chapter2"></script>
+    <script type="module" src="game.mjs?v=chapter2"></script>
   </body>
 </html>

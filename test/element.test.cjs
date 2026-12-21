@@ -91,7 +91,12 @@ test(
     await delay(130);
     assert.equal(a.game.t, 0);
     b.emit("control", "loaded");
-    await wait(() => a.game.t >= 6);
+    await wait(() => a.game.story.age > 5);
+    assert.equal(a.game.story.cut, "call");
+    a.emit("control", "skip", "call");
+    a.emit("control", "skip", "call");
+    await wait(() => b.game.story.votes === 1);
+    assert.equal(b.game.t, 0);
     b.disconnect();
     await wait(() => !a.room.players[1].online);
     const held = a.game.t;
@@ -101,9 +106,20 @@ test(
     await wait(() => back.room);
     back.emit("control", "loaded");
     await wait(() => back.game);
+    assert.equal(back.game.story.cut, "call");
+    assert.equal(back.game.story.votes, 1);
+    back.emit("control", "skip", "gate");
+    await delay(120);
+    assert.equal(a.game.t, 0);
+    back.emit("control", "skip", "call");
+    await wait(() => a.game.t >= 6);
     a.emit("control", "win", 3);
     assert.equal(rows.length, 0);
     const play = setInterval(() => {
+      if (a.game.story.cut) {
+        for (const c of [a, back]) c.emit("control", "skip", a.game.story.cut);
+        return;
+      }
       for (const c of [a, back])
         c.emit("control", "input", pilot(a.game, c.room.seat));
     }, 22);

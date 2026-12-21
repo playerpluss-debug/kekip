@@ -9,8 +9,8 @@
     "Elementlerin Kalbi",
   ];
   const chronicle = [
-    "İlk yağmurda iki kardeş bir yıldızı söndürdü. Şimdi küllerinden orman büyüyor.",
-    "Dökümhanede yıldızın kabuğu hâlâ sıcak. Kalbi altı parçaya kim ayırdı?",
+    "İki kısa, bir uzun. Yıllardır susan iskele çanı, iki kardeşi evden çağırıyor.",
+    "Ormanın çağrısına dökümhaneden bir çekiç cevap verdi. Kim hâlâ nöbette?",
     "Buzun içinde iki el izi var. Mühür, kardeşleri birbirinden korumak için vurulmuş.",
     "Kum saati geri akıyor. Hatırla… Yıldızı söndürmeseydiniz şehir yanacaktı.",
     "Bulutların ötesinde kayıp kalp hâlâ atıyor. İki ritmi de duyabiliyor musun?",

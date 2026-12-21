@@ -743,3 +743,25 @@ output {
     font-size: 10px;
   }
 }
+#lines {
+  --ink:#ffb47b;
+  position:absolute; z-index:2; left:50%; transform:translateX(-50%);
+  max-width:min(90vw,700px); width:max-content; bottom:76px;
+  padding:9px 18px; border-radius:13px; border:1px solid #ffedd329;
+  background:linear-gradient(105deg,#16162df5,#0b172aeb);
+  color:#fff9ee; font:500 clamp(14px,1.55vw,19px)/1.4 system-ui;
+  box-shadow:0 4px 22px #09072566;text-align:center;
+}
+#lines[data-who="1"]{--ink:#83edff}
+#lines[data-who="2"]{--ink:#bff698}
+#lines strong{color:var(--ink);margin-right:.75em;font-size:.92em}
+#votes{position:absolute;right:2vw;bottom:2vh;z-index:3}
+#votes button{font-size:13px;padding:7px 12px;margin-left:4px}
+#votes button:disabled{opacity:.7}
+#game.film{background:linear-gradient(#07121c 0 5%,transparent 5% 95%,#07121c 95%)}
+#game.film :is(#status,#pad,#signals,#hint,#bindings,i,#floorplan){display:none!important}
+#game.film #lines{bottom:max(13vh,56px)}
+@media(pointer:coarse),(max-height:530px){
+ #game:not(.film) #lines{bottom:auto;top:51px;}
+ #lines{font-size:14px;padding:5px 11px;max-width:94vw}
+}

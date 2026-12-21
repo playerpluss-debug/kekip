@@ -1,3 +1,8 @@
+import {
+  direct,
+  frame as compose,
+  history as stageHistory,
+} from "./direction.mjs?v=chapter2";
 import { patch, clock, motes } from "./tides.mjs?v=temple4";
 import { readCityHair } from "../party-lab/city-hair-selection.mjs";
 import * as T from "three";
@@ -1076,6 +1081,7 @@ function grove(l, s) {
             : kind === "valve"
               ? (n.angle * 2 * pi) / 3
               : 2.4 - 4.8 * n.value;
+      if (state.story?.cut) g.visible = false;
     });
   });
   // The same six-point inlay appears in the cracked basalt and later in the guardian's crown.
@@ -1172,6 +1178,7 @@ function grove(l, s) {
       beams[1].rotation.z = Math.atan2(y, x);
       beams[1].scale.x = len;
     }
+    inlay.visible = !state.story?.cut;
     inlay.rotation.z = (state.bloom * pi) / 3;
     shield.forEach((o, i) => {
       o.visible = !!state.b?.armor;
@@ -1302,6 +1309,9 @@ function build(s) {
     return;
   }
   const forest = w === 0 ? grove(l, s) : null;
+  const storySet = forest
+    ? stageHistory(s, set, { group, line, ring, stone, mesh, patch, bake })
+    : null;
   const fixed = group(ground);
   const [gx, gy] = l.exit;
   arch(fixed, gx, gy + 1, -1.4, 1.45, base, gold);
@@ -1813,7 +1823,7 @@ function build(s) {
   const trails = [],
     bursts = [];
   boss = l.boss ? guardian(l) : null;
-  animate = (state, t) => {
+  animate = (state, t, direction) => {
     const a = terrain(state);
     portal.visible =
       state.n.every((n) => n.done) && (!l.boss || !!state.b?.dead);
@@ -1866,7 +1876,7 @@ function build(s) {
     ambient.forEach((fn) => fn(t));
     slabs.forEach((g, j) => {
       const [x, r, y, k, off] = a[j];
-      g.visible = !off;
+      g.visible = !off && !(direction?.cut === "mural" && j === 3);
       g.position.set((x + r) / 2, y + (k === "lift" ? 0.034 : 0), 0);
       if (forest && k === "frozen") {
         const index = a[j][5],
@@ -1993,6 +2003,17 @@ function build(s) {
       }
     });
     if (boss) boss(state, t);
+    if (storySet) {
+      storySet(state, direction);
+      const film = !!direction?.cut;
+      if (film) portal.visible = false;
+      hands.forEach((g) => (g.visible = !film));
+      machines.forEach(({ g }, j) => {
+        if (film) g.visible = false;
+        else if (!state.b && (mirrorIndex < 0 || j <= mirrorIndex))
+          g.visible = true;
+      });
+    }
   };
 }
 let animate;
@@ -2226,6 +2247,7 @@ export function unload() {
 }
 export function draw(s, t, dt, map = false, world = 0, seat = null) {
   const motion = document.body.dataset.motion !== "0";
+  const direction = s?.story ? direct(s) : null;
   clock.value = t;
   const id = s ? s.id + "-" + s.room : "map";
   if (!s || s.id >= 2) sun.intensity = 2.45;
@@ -2290,71 +2312,86 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
     actors.forEach((actor, i) => {
       const v = s.p[i],
         o = actor.root;
-      const target = new V(
-        v.x,
-        v.y + (v.swim ? 0.25 + Math.sin(t * 7) * 0.04 : 0),
-        i ? 0.32 : -0.26,
-      );
+      const acting = direction?.actors[i];
+      const target =
+        acting?.pos ||
+        new V(
+          v.x,
+          v.y + (v.swim ? 0.25 + Math.sin(t * 7) * 0.04 : 0),
+          i ? 0.32 : -0.26,
+        );
       const tug = s.p[1 - i].haul;
       if (tug && v.grip) o.rotation.z += (v.face * 0.21 - o.rotation.z) * ease;
       o.position.lerp(
         target,
         o.position.distanceTo(target) > 3 ? 1 : 1 - Math.exp(-dt * 27),
       );
-      const lean = v.carry
-        ? -0.18 * Math.sign(s.box.x - v.x)
-        : v.down
-          ? 1.17
-          : v.swim
-            ? -0.98 * v.face
-            : v.haul
-              ? -0.35 * v.face
-              : v.cast
-                ? -0.092 * v.face
-                : 0;
+      const lean = acting
+        ? 0
+        : v.carry
+          ? -0.18 * Math.sign(s.box.x - v.x)
+          : v.down
+            ? 1.17
+            : v.swim
+              ? -0.98 * v.face
+              : v.haul
+                ? -0.35 * v.face
+                : v.cast
+                  ? -0.092 * v.face
+                  : 0;
       o.rotation.z += (lean - o.rotation.z) * Math.min(1, dt * 13);
 
       actor.restoreReach();
       actor.offsets?.forEach(({ b, base }) => b.quaternion.copy(base));
+      if (direction?.cut) actor.offsets = null;
       actor.update({
         dt,
-        mode:
-          v.hang || v.haul || v.down || v.swim || s.won
+        mode: acting
+          ? acting.mode
+          : v.hang || v.haul || v.down || v.swim || s.won
             ? "idle"
             : Math.abs(v.v) > 4
               ? "run"
               : Math.abs(v.v) > 0.4
                 ? "walk"
                 : "idle",
-        choreography: {
+        choreography: acting?.choreo || {
           brace: v.hang ? 1 : v.haul ? 1 - v.haul / 26 : v.grip ? 0.85 : 0,
           pitch: v.cast ? (i ? 0.07 : 0.24) * Math.sin((v.cast * pi) / 15) : 0,
           twist: v.cd ? Math.sin(v.cd * 0.24) * (i ? 0.31 : 0.47) : 0,
         },
-        heading: s.won ? 0 : v.face * 1.38,
-        speed: Math.abs(v.v),
-        air: v.land
-          ? { kind: "land", progress: 1 - v.land / 10 }
-          : v.swim || v.hang || v.haul
-            ? null
-            : v.on < 0
-              ? {
-                  kind: v.vy < -7 ? "fall" : "jump",
-                  progress: Math.min(1, Math.max(0, (9 - v.vy) / 18)),
-                }
-              : null,
-        gesture:
-          s.won || v.signal
+        heading: acting ? acting.heading : s.won ? 0 : v.face * 1.38,
+        speed: acting ? acting.speed : Math.abs(v.v),
+        air: acting
+          ? null
+          : v.land
+            ? { kind: "land", progress: 1 - v.land / 10 }
+            : v.swim || v.hang || v.haul
+              ? null
+              : v.on < 0
+                ? {
+                    kind: v.vy < -7 ? "fall" : "jump",
+                    progress: Math.min(1, Math.max(0, (9 - v.vy) / 18)),
+                  }
+                : null,
+        gesture: acting
+          ? acting.gesture
+          : s.won || v.signal
             ? {
                 kind: s.won ? "cheer" : "wave",
                 age: s.won ? t % 2 : (110 - v.signal) / 60,
               }
             : null,
       });
-      if (s.id < 2) articulate(actor, v, i, t, dt, tug, s.box);
+      if (acting?.reach) actor.reach(acting.reach, acting.weight);
+      if (!direction?.cut && s.id < 2)
+        articulate(actor, v, i, t, dt, tug, s.box);
       lights[i].position.copy(o.position).add(new V(v.face * 0.63, 0.92, 0.51));
-      lights[i].intensity = v.cast ? 9 : 2;
-      if (v.hang || v.haul || v.cast || v.swim || tug || v.carry || v.grip) {
+      lights[i].intensity = direction?.cut ? 0.42 : v.cast ? 9 : 2;
+      if (
+        !acting &&
+        (v.hang || v.haul || v.cast || v.swim || tug || v.carry || v.grip)
+      ) {
         if (v.haul)
           lights[i].position.set(
             v.x + (s.p[1 - i].x - v.x) * 0.44,
@@ -2397,7 +2434,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
         );
       }
     });
-    animate(s, t);
+    animate(s, t, direction);
   }
   back.position.x = s ? center * 0.39 : 0;
   dust.position.x = center;
@@ -2412,7 +2449,9 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
     dist,
   );
   camera.lookAt(center + shake, cy + shake, 0);
+  compose(camera, direction, center, cy, motion);
   split = !!(
+    !direction?.cut &&
     s &&
     seat === null &&
     (Math.abs(s.p[0].x - s.p[1].x) > (split ? 8 : 10) ||

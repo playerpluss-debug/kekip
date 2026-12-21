@@ -100,8 +100,55 @@ let streams = [0, 0],
 function attenuate(x) {
   return 1 / (1 + Math.abs(x - listener) * 0.16);
 }
+// Two short taps, then one sustained answer. Trigger on crossings, never catch
+// up a whole phrase on reconnect. The existing mix bus owns mute and gain.
+let phrase = null,
+  mark = -1;
+function chime(story) {
+  const cut = story?.cut;
+  if (!cut) {
+    phrase = null;
+    return;
+  }
+  const age = story.age;
+  if (cut !== phrase || age < mark) {
+    phrase = cut;
+    mark = age - 1;
+  }
+  const beats = {
+    call: [18, 43, 79],
+    pact: [562, 586, 624],
+    dawn: [14, 40, 79],
+  }[cut];
+  beats?.forEach((beat, i) => {
+    if (mark >= beat || age < beat || age - beat > 9) return;
+    const start = ctx.currentTime,
+      len = i === 2 ? 1.85 : 0.32;
+    for (const [factor, amp] of [
+      [1, 0.15],
+      [2.01, 0.048],
+      [2.73, 0.021],
+    ]) {
+      const tone = ctx.createOscillator(),
+        env = ctx.createGain();
+      tone.frequency.value = (cut === "dawn" ? 392 : 294) * factor;
+      env.gain.setValueAtTime(0.0001, start);
+      env.gain.exponentialRampToValueAtTime(amp, start + 0.009);
+      env.gain.exponentialRampToValueAtTime(0.0001, start + len);
+      tone.connect(env).connect(bus);
+      tone.onended = () => {
+        tone.disconnect();
+        env.disconnect();
+      };
+      tone.start(start);
+      tone.stop(start + len + 0.02);
+    }
+  });
+  mark = age;
+}
 export function score(s, l, seat) {
   if (!ctx || ctx.state !== "running" || s.won) return;
+  chime(s.story);
   if (paused) {
     paused = false;
     for (const layer of [track, bed]) layer?.element.play().catch(() => {});
