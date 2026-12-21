@@ -6375,7 +6375,13 @@ function renderFrame(t){if(t===frameStamp)return;
   }
   if(change){cam.x=tx;cam.y=ty;}
  }
- cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);if(W.sceneId==='game-center-interior'){const bg=g.createRadialGradient(width*.52,height*.43,0,width*.52,height*.48,Math.max(width,height)*.72);bg.addColorStop(0,'#67438b');bg.addColorStop(.58,'#42265d');bg.addColorStop(1,'#251936');g.fillStyle=bg;}else g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='game-center-interior'&&root.CityGameCenterInterior){
+ cam.x+=(tx-cam.x)*a;cam.y+=(ty-cam.y)*a;g.setTransform(dpr,0,0,dpr,0,0);if(root.IslandLand?.isScene(W.sceneId)){
+ const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
+ remoteBuilds=0;actorEnvironment.scene=W.sceneId;actorEnvironment.origin=p;actorEnvironment.others=actors;
+ root.CityIslands.paint({g,P,p,t,width,height,zoom,dpr,quality,actors,local:()=>paintActor(t,p.x-px,p.y-py,dt,null),remote:o=>paintRemoteActor(o,t)});
+ const near=W.nearby(p);updateCityInteraction(t,near);document.getElementById('district').textContent='Özel Ada';return;
+ }
+ if(W.sceneId==='game-center-interior'){const bg=g.createRadialGradient(width*.52,height*.43,0,width*.52,height*.48,Math.max(width,height)*.72);bg.addColorStop(0,'#67438b');bg.addColorStop(.58,'#42265d');bg.addColorStop(1,'#251936');g.fillStyle=bg;}else g.fillStyle='#76558f';g.fillRect(0,0,width,height);lightStats.groundLights=lightStats.waterStrips=lightStats.wetGlints=0;buildingClimateStats.snowDraws=buildingClimateStats.wetDraws=buildingClimateStats.dripDraws=0;if(W.sceneId==='game-center-interior'&&root.CityGameCenterInterior){
  const actors=root.CityOnline?.remotes(dt)||[];if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(actors);
  root.CityGameCenterInterior.paint({g,P,W,zoom,p,actors,drawPlayer:()=>paintActor(t,p.x-px,p.y-py,dt,null),drawRemote:o=>paintRemoteActor(o,t)});
  const station=W.nearby(p),district=document.getElementById('district');if(district)district.textContent='Oyun Merkezi';
@@ -6610,6 +6616,7 @@ for(const o of view.ponds)paintPond(o,t);paintWaterReflections(t,lighting);paint
 const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const seatLayer=seat?.kind==='cafeSeat'?W.objects.find(o=>o.id===seat.tableId):seat;const actor={id:'@actor',x:p.x,y:p.y};paintStreetContactShadows(t,lighting,frameLamps,actor,!!seat);
 root.CityLivingWorld?.footfall(t,quality,fxReduced,weatherFrame);
 if(tracing){traceParts[3]=performance.now()-traceAt;traceAt=performance.now();}root.CityHouseDeeds?.beginFrame(W);const visible=sceneVisualLayers(objQuery.items,bedQuery.items,visiblePiers,actor,seatLayer,o=>lightVisible(P(o.x,o.y),width,height,(o.kind==='flowerbed'?65:objectMargin(o))*zoom));root.CityLivingWorld?.gardensInView(visible,quality);
+if(W.sceneId==='city')root.CityIslands?.hub(g,P,t,zoom,p);
 const remote=root.CityOnline?.renderRemotes(dt)||[];
 if(root.CityLivingWorld){
  actorEnvironment.sun=lighting;
@@ -6783,7 +6790,7 @@ function miniMapLayout(world,width,height){
 }
 const miniMapBuildingIcons={'grocery-shop':'basket','butcher-shop':'cleaver','fishing-shop':'fish',cinema:'cinema',shop:'shop',games:'game',library:'book',townhall:'civic',cafe:'cafe','market-stall':'shop'};
 const miniMapBuildingNames={'grocery-shop':'KEKIP Bakkal','butcher-shop':'KEKIP Kasap','fishing-shop':'KEKIP Balıkçı',cinema:'KEKIP Sinema',shop:'KEKIP Mağaza',games:'Oyun Merkezi',library:'Kütüphane',townhall:'Belediye',cafe:'Kafe','market-stall':'KEKIP Pazarı'};
-const miniMapRegionIcons={'civic-square':'square',park:'tree',pond:'water',culture:'tree',homes:'home','north-homes':'home','central-homes':'home','southern-homes':'home','neighborhood-court':'square','pond-meadow':'tree','garden-west':'tree','garden-east':'tree',harbor:'water',botanical:'tree'};
+const miniMapRegionIcons={'island-hub':'water','civic-square':'square',park:'tree',pond:'water',culture:'tree',homes:'home','north-homes':'home','central-homes':'home','southern-homes':'home','neighborhood-court':'square','pond-meadow':'tree','garden-west':'tree','garden-east':'tree',harbor:'water',botanical:'tree'};
 const miniMapGlyphs={
  basket:[[[-4,-1],[4,-1],[3,4],[-3,4],[-4,-1]],[[-2,-1],[0,-4],[2,-1]],[[-1,0],[-1,3]],[[1,0],[1,3]]],
  cleaver:[[[-4,-3],[3,-3],[3,1],[-1,1],[-4,-3]],[[-1,1],[-1,4],[1,4],[1,1]]],
@@ -6809,6 +6816,7 @@ function miniMapLocations(world,layout,markerScale=1,includeOverlapping=false){
   const name=region?item.name:miniMapBuildingNames[item.id];
   locations.push({id:item.id,name,icon,x,y,region});
  };
+ if(root.IslandLand&&(world.sceneId==='city'||root.IslandLand.isScene(world.sceneId)))add({id:'island-hub',name:'Ada Yolculuk Merkezi',...(world.sceneId==='city'?root.IslandLand.hub:root.IslandLand.gate)},miniMapRegionIcons,true);
  for(const item of world.objects)add(item,miniMapBuildingIcons,false);
  for(const item of world.lifePlaces||[])add(item,miniMapRegionIcons,true);
  return locations;

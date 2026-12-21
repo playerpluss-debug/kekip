@@ -3,6 +3,7 @@
  'use strict';
  function clearSegment(world,a,b){const n=Math.max(1,Math.ceil(Math.hypot(b.x-a.x,b.y-a.y)/.16));for(let i=0;i<=n;i++)if(!world.free(a.x+(b.x-a.x)*i/n,a.y+(b.y-a.y)*i/n))return false;if(typeof world.move==='function'){const probe={...a};world.move(probe,b.x-a.x,b.y-a.y);if(Math.hypot(probe.x-b.x,probe.y-b.y)>1e-6)return false;}return true;}
  function destination(world,id){
+  if(id==='island-hub'&&globalThis.IslandLand)return world.sceneId==='city'?globalThis.IslandLand.hub:globalThis.IslandLand.gate;
   const o=(world.objects||[]).find(a=>a.id===id),l=(world.lifePlaces||[]).find(a=>a.id===id);
   if(!o&&!l)return null;
   if(o?.entry&&world.free(o.entry.x,o.entry.y))return {...o.entry};

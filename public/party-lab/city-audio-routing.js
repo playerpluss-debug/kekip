@@ -25,7 +25,7 @@ function create(config={},options={}){
   const {scene:next,phase,x,y,t,pond}=snapshot;if(!force&&Number.isFinite(t)&&t-lastUpdate<80)return;lastUpdate=t||0;
   if(Number.isFinite(x)&&Number.isFinite(y))engine.setListener(x,y);
   if(scene!==next){const old=scene;scene=next;actors.clear();revision++;if(old!==null){void event(next==='city'||next==='forest'?'door.close':'door.open',{cooldown:.65});lastFish=null;lastBite=false;lastResult=null}}
-  const k=sceneKey(next,phase),light=phaseKey(phase),outside=next==='city'||next==='forest';
+  const island=next?.startsWith('island:'),k=sceneKey(island?'forest':next,phase),light=phaseKey(phase),outside=island||next==='city'||next==='forest';
   if(outside&&lastPhase!==null&&lastPhase!==light&&light==='night')void event('day.night',{cooldown:3});lastPhase=light;
   void layer('music','music.'+k,{fade:2,loop:true});
   void layer('ambience','ambience.'+k,{fade:2,loop:true});
@@ -33,7 +33,7 @@ function create(config={},options={}){
   const clock=Number.isFinite(t)?t:root.performance.now();if(outside&&light!=='night'&&clock>=birdAt){birdAt=clock+18000+Math.random()*14000;void event('ambience.birds',{cooldown:12})}
   if(next==='cafe-interior'&&snapshot.cafe&&clock>=cafeAt){cafeAt=clock+35000+Math.random()*30000;void event('cafe.pour',{volume:.3,position:{x:snapshot.cafe.x,z:snapshot.cafe.y,near:1,far:7},cooldown:25});}
   const f=snapshot.fishing;if(f){if(f.phase!==lastFish){if(f.phase==='cast')void event('fish.cast');if(lastFish==='cast'&&f.phase==='idle')void event('fish.splash');if(f.phase==='failed'||f.phase==='disappointed'){if(!['failed','disappointed'].includes(lastFish))void event('fish.fail')}lastFish=f.phase}if(f.bite&&!lastBite)void event('fish.bite');lastBite=!!f.bite;if(f.resultKind==='success'&&['display','done'].includes(f.phase)&&lastResult!=='success'){lastResult='success';void event(['legendary','mythic'].includes(f.rarity)?'reward.special':['rare','epic'].includes(f.rarity)?'fish.rare':'fish.success')}if(f.phase==='cast')lastResult=null;void layer('reel',f.phase==='reel'?'ambience.reel':'none',{fade:.12,loop:true})}else{lastFish=null;lastBite=false;lastResult=null;void layer('reel','none',{fade:.12})}
-  if(next==='city'&&pond&&Number.isFinite(pond.x)&&Number.isFinite(pond.y)){
+  if((island||next==='city')&&pond&&Number.isFinite(pond.x)&&Number.isFinite(pond.y)){
    const key='ambience.pond.'+phaseKey(phase),fallback=ids(key).length?key:'ambience.pond';
    void layer('pond',fallback,{fade:1.5,loop:true,position:{x:pond.x,z:pond.y,near:2,far:14}});
   }else{if(active.has('pond')){active.delete('pond');engine.stopLayer('pond',1.2)}}

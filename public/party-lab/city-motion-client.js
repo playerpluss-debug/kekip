@@ -8,7 +8,7 @@
   function report(next,message=''){status=next;onStatus({status:next,message});}
   function stopTimer(){if(timer!==null){unschedule(timer);timer=null;}}
   function resetTransport(){generation++;stopTimer();state=null;input=zero();lastSent=-Infinity;lastInput=null;visualYaw=null;}
-  function valid(v,s){return v?.version===VERSION&&v.self===s.id&&['city','forest','shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(v.scene)&&Number.isSafeInteger(v.ack)&&Array.isArray(v.players)&&v.players.length<=24&&v.players.some(p=>p.id===v.self)&&v.players.every(p=>typeof p.id==='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y));}
+  function valid(v,s){return v?.version===VERSION&&v.self===s.id&&(globalThis.IslandLand?.isScene(v.scene)||['city','forest','shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(v.scene))&&Number.isSafeInteger(v.ack)&&Array.isArray(v.players)&&v.players.length<=24&&v.players.some(p=>p.id===v.self)&&v.players.every(p=>typeof p.id==='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y));}
   function accept(v,s){if(socket!==s||!valid(v,s))return false;state=v;onState(v);return true;}
   function send(force=false){
    if(!socket?.connected||status!=='online')return;
@@ -108,7 +108,15 @@
    s.io.on('reconnect_failed',()=>{if(socket===s)close('error','Yeniden bağlantı kurulamadı. Tekrar deneyebilirsin.');});
    s.connect();
   }
-  return {connect,disconnect,setInput,setFacing,setCharacter,shop,seat,chat,emote,jump,get state(){return state;},get status(){return status;}};
+  function islands(request){
+   return new Promise((resolve,reject)=>{
+    if(!socket?.connected||status!=='online')return reject(Error('Şehre bağlanmayı bekle.'));
+    socket.timeout(12000).emit('city:islands',request,(error,result)=>{
+     if(error||result?.error)reject(Error(result?.error||'Bağlantı zaman aşımına uğradı.'));else resolve(result);
+    });
+   });
+  }
+  return {islands,suspend(){if(globalThis.IslandLand?.isScene(state?.scene))socket?.emit('city:suspend');disconnect();},connect,disconnect,setInput,setFacing,setCharacter,shop,seat,chat,emote,jump,get state(){return state;},get status(){return status;}};
  }
  return {VERSION,create};
 });

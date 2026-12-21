@@ -409,6 +409,9 @@ function create(city){
  if(['shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(current.id)&&moved&&p.y>12.9&&Math.abs(p.x-8)<1.4&&t>=blockedUntil){requestShopExit();return advance(p,t,false);}
  if(!moved||!Number.isFinite(t)||t<blockedUntil)return null;const gate=current.gates.find(g=>bounds(p.x,p.y,g));if(!gate)return null;const target=scenes.get(gate.to);if(!target||!target.world.free(gate.spawn.x,gate.spawn.y))return null;const from=current.id;current=target;p.x=gate.spawn.x;p.y=gate.spawn.y;arrivalAt=t;blockedUntil=t+900;return {from,to:current.id,label:current.name};}
  function sync(scene,p,x,y,t){
+ const land=typeof module!=='undefined'&&module.exports?require('./city-island-land'):root.IslandLand;
+ if(land?.isScene(scene)&&!scenes.has(scene))register({id:scene,name:'Özel Ada',world:land.world(city),gates:[]});
+ if(land?.isScene(current.id)&&scene!==current.id&&scenes.has(scene))scenes.delete(current.id);
  const target=scenes.get(scene);if(!target||!target.world.free(x,y))return null;
  const changed=current!==target,from=current.id;
  // Client may lose its party connection indoors. Retain an accessible
