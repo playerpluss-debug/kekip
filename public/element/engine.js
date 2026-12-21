@@ -101,6 +101,7 @@
       rescues: 0,
       gems: 0,
       secrets: 0,
+      trail: false,
       cart: 2,
       turn: 0,
       active: 0,
@@ -170,6 +171,11 @@
         if (open) step(7, 0, 8);
     }
     if (s.latched && ["lava", "river", "portal"].includes(k)) step(7, 0.5, 8);
+    // A side trail opens when one partner holds the rune at the rear.
+    if (s.trail) {
+      step(-3.65, 1.12, 2.4);
+      step(-6.65, 2.28, 2.5);
+    }
     return a;
   }
   const dual = ["steam", "shock", "obsidian", "mist", "prism", "portal"];
@@ -212,7 +218,7 @@
     s.t++;
     s.age++;
     if (s.active > 0) s.active--;
-    const at = (v, x) => Math.abs(v.x - x) < 1.25 && v.on >= 0;
+    const at = (v, x) => !v.down && Math.abs(v.x - x) < 1.25 && v.on >= 0;
     p.forEach((v, i) => {
       const b = inputs[i] & 15;
       if (b & 4 && !(v.keys & 4)) v.buffer = 9;
@@ -262,6 +268,8 @@
       )
         s.latched = true;
     }
+    if (!l.boss && p.some((v) => v.x < -0.82 && v.on === 0 && v.cast))
+      s.trail = true;
     const a = terrain(s),
       blast = hazard(s);
     for (const [i, v] of p.entries()) {
@@ -306,7 +314,12 @@
       if (v.on >= 0) {
         v.grace = 7;
         const tile = a[v.on];
-        if (tile && v.tile != null && tile[1] - tile[0] < 5) {
+        if (
+          tile &&
+          v.tile != null &&
+          tile[1] - tile[0] < 5 &&
+          Math.abs(tile[0] - v.tile) < 0.4
+        ) {
           v.x += tile[0] - v.tile;
           v.y = tile[2];
         }
@@ -332,7 +345,7 @@
       }
       if (k === "plate" && !s.latched && v.x > 10.9 && v.on === 1 && v.keys & 8)
         s.latched = true;
-      v.x = Math.max(-1.5, Math.min(15, v.x + v.v * dt));
+      v.x = Math.max(s.trail ? -7.5 : -1.5, Math.min(15, v.x + v.v * dt));
       if (
         ["clock", "shock", "melt", "mist"].includes(k) &&
         !s.active &&
@@ -383,7 +396,17 @@
         Math.abs(v.y - (boost[k] || 0) - 1.3) < 0.85
       )
         s.gems |= 1 << s.segment;
-      if (!v.down && v.x < -1 && v.y > 1.1) s.secrets |= 1 << s.segment;
+      if (
+        !v.down &&
+        (l.boss
+          ? v.x < -1 && v.y > 1.1
+          : v.x < -6 &&
+            v.y > 2 &&
+            p.some(
+              (u) => u !== v && u.x < -0.65 && u.x > -2.15 && u.cast && !u.down,
+            ))
+      )
+        s.secrets |= 1 << s.segment;
     }
     if (
       p.every(
@@ -407,6 +430,7 @@
       Object.assign(s, {
         age: 0,
         segment: s.segment + 1,
+        trail: false,
         p: start(s.id).p,
         active: 0,
         latched: false,

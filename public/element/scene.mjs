@@ -901,10 +901,77 @@ function build(s) {
     stone(mark, i * 0.39, 0, 0.7, 0.24, 0.11, 0.29, gold, 0, true);
   gem = stone(set, 12, h + 1, 0, 0.25, 0.61, 0.25, glow, 1, true);
   secret = stone(set, -1.28, 1.55, 0, 0.18, 0.48, 0.18, gold, 2, true);
-  cart = stone(set, 2, 0, 0.1, 0.49, 0.91, 0.52, gold);
+  cart = group(set, 2, 0, 0.1);
+  if (k === "cart") {
+    stone(cart, 0, 0.12, 0, 0.69, 0.25, 0.65, 0x73442d);
+    stone(cart, 0, 0.36, 0, 0.48, 0.6, 0.47, base);
+    for (const d of [-1, 1]) {
+      stone(cart, d * 0.48, 0.2, 0, 0.12, 0.54, 0.54, gold);
+      const axle = group(cart, d * 0.41, 0.18, 0.56);
+      for (let j = 0; j < 6; j++) {
+        const spoke = group(axle);
+        spoke.rotation.z = (j * pi) / 3;
+        stone(spoke, 0, 0, 0, 0.056, 0.19, 0.06, gold);
+      }
+      line(
+        axle,
+        Array.from({ length: 13 }, (_, i) => [
+          0.19 * Math.cos((i * pi) / 6),
+          0.19 * Math.sin((i * pi) / 6),
+          0,
+        ]),
+        0.048,
+        base,
+      );
+    }
+    stone(cart, 0, 0.43, 0.43, 0.16, 0.39, 0.09, glow, 1, true);
+    bake(cart);
+  }
   cart.visible = k === "cart";
   barrier = group(set, 7, 0, 0);
-  if (["clock", "shock", "melt", "mist"].includes(k))
+  if (k === "clock") {
+    arch(barrier, 0, 2, -0.3, 1, base, gold);
+    for (let j = -3; j <= 3; j++)
+      stone(
+        barrier,
+        j * 0.265,
+        0,
+        0,
+        0.12,
+        3.1 - Math.abs(j) * 0.19,
+        0.14,
+        gold,
+        2,
+      );
+  } else if (k === "mist") {
+    stone(barrier, 0, 0.1, -0.21, 0.71, 2.2, 0.55, base, 3);
+    stone(barrier, 0, 2, -0.21, 0.88, 0.84, 0.65, base);
+    for (const d of [-1, 1]) {
+      stone(
+        barrier,
+        d * 0.26,
+        2.28,
+        0.42,
+        0.085,
+        0.32,
+        0.092,
+        0xff8345,
+        1,
+        true,
+      ).rotation.z = -d * 0.78;
+      stone(
+        barrier,
+        d * 0.51,
+        2.63,
+        -0.3,
+        0.24,
+        0.81,
+        0.25,
+        gold,
+        2,
+      ).rotation.z = -d * 0.56;
+    }
+  } else if (["shock", "melt"].includes(k))
     for (let j = -2; j <= 2; j++)
       stone(
         barrier,
@@ -1016,6 +1083,12 @@ export function draw(s, t, dt, map = false, world = 0) {
       a = terrain(s),
       b = hazard(s);
     a.forEach(([x, r, y], i) => {
+      const identity = [(r - x).toFixed(3), x < -2].join(":");
+      if (tiles[i] && tiles[i].userData.shape !== identity) {
+        clear(tiles[i]);
+        tiles[i].removeFromParent();
+        tiles[i] = null;
+      }
       if (!tiles[i]) {
         const o = group(ground);
         if (i > 1 && ["ice", "obsidian", "frost"].includes(k)) {
@@ -1034,6 +1107,7 @@ export function draw(s, t, dt, map = false, world = 0) {
           bake(o);
         } else island(o, r - x, w, i > 1 && y === 0 && r - x >= 6);
         tiles[i] = o;
+        o.userData.shape = identity;
         if (["vine", "pendulum"].includes(k) && i >= 2)
           for (let d of [-1, 1])
             line(
@@ -1090,12 +1164,31 @@ export function draw(s, t, dt, map = false, world = 0) {
     gem.rotation.y = t * 2;
     gem.position.y = h + 1 + Math.sin(t * 3) * 0.12;
     secret.visible = !(s.secrets & (1 << s.segment));
+    secret.position.x = s.trail ? -6.72 : -1.28;
+    secret.position.y = s.trail ? 3.25 : l.boss ? 1.55 : 0.35;
     secret.rotation.y = -t * 2;
     cart.position.x = s.cart;
-    barrier.visible = !(s.active || s.latched);
-    mark.visible = !s.active;
+    barrier.scale.y +=
+      ((s.active || s.latched ? 0.001 : 1) - barrier.scale.y) *
+      Math.min(1, dt * 12);
+    barrier.visible = barrier.scale.y > 0.02;
+    mark.visible = !(
+      s.active ||
+      s.latched ||
+      ["vine", "tide", "pendulum", "river", "lava"].includes(k)
+    );
     const [a0, a1] = s.p;
-    center += ((boss ? 7 : (a0.x + a1.x) / 2 + 1.35) - center) * ease;
+    if (s.won && boss) {
+      boss.scale.multiplyScalar(0.35);
+      boss.rotation.z = 0.85;
+    }
+    center +=
+      ((boss
+        ? 7
+        : (a0.x + a1.x) / 2 +
+          (s.trail && Math.min(a0.x, a1.x) < -1 ? -1 : 1.35)) -
+        center) *
+      ease;
     cy += ((boss ? 2.8 + h * 0.45 : 1.6 + (a0.y + a1.y) * 0.5) - cy) * ease;
     dist +=
       (Math.max(

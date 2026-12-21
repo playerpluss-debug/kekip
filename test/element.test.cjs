@@ -265,3 +265,15 @@ test("Jump grace and buffered landing", () => {
   tick(s, [0, 0]);
   assert.ok(v.vy > 0);
 });
+test("Secret route needs an anchor and a climbing partner", () => {
+  const s = start(0);
+  for (let j = 0; j < 260; j++) {
+    const [a, b] = s.p;
+    tick(s, [
+      a.x < -0.95 ? 8 : 1,
+      b.x < -6.5 ? 0 : b.x < -1.25 && b.on >= 0 ? 5 : 1,
+    ]);
+  }
+  assert.ok(s.trail);
+  assert.equal(s.secrets, 1);
+});

@@ -68,6 +68,14 @@ function select(n, m = r.mode) {
     map();
   } else ctrl("select", n, m);
 }
+const trophies = [
+  "Kök Bekçisi",
+  "Köz Ustası",
+  "Buz Kanadı",
+  "Kum Bilgesi",
+  "Gök Yolcusu",
+  "İkiz Ruh",
+];
 function map() {
   show("map");
   $("overlay").hidden = true;
@@ -81,6 +89,10 @@ function map() {
     ...worlds.map((w, i) => {
       const b = document.createElement("button");
       b.textContent = (allowed(5 * i) ? "" : "🔒 ") + w;
+      if (r.records.some((x) => x.stage === i * 5 + 4)) {
+        b.textContent += " 🏆";
+        b.title = trophies[i];
+      }
       b.disabled = !host || !allowed(5 * i);
       b.onclick = () => select(i * 5);
       if (i === l.world) b.className = "selected";
@@ -277,14 +289,17 @@ function finish() {
   }
   const saved = local || r.saved;
   dialog(
-    s.id === 29 ? "TAPINAK UYANDI" : levels[s.id].name,
+    levels[s.id].boss
+      ? "🏆 " + trophies[levels[s.id].world]
+      : levels[s.id].name,
     "★".repeat(s.stars) + "☆".repeat(3 - s.stars),
     (s.t / 60).toFixed(1) +
       " sn • " +
       s.rescues +
       " kurtarma • " +
       s.deaths +
-      " düşüş",
+      " düşüş • ✦ " +
+      s.secrets.toString(2).replaceAll("0", "").length,
     saved ? "Haritaya dön" : "Kaydediliyor…",
     () => {
       if (local) {
@@ -394,10 +409,19 @@ function events(old) {
     fx(6);
   }
 
+  if (
+    levels[s.id].boss &&
+    Temple.hazard(s).warning &&
+    !Temple.hazard(old).warning
+  )
+    fx(5);
   if (s.won) fx(6);
   else if (s.gems !== old.gems || s.secrets !== old.secrets) fx(1);
   else if (s.p.some((v, i) => v.down && !old.p[i].down)) fx(2);
   else if (!old.active && s.active) fx(4);
+  else if (s.rescues > old.rescues) fx(6);
+  else if (s.p.some((v, i) => v.on >= 0 && old.p[i].on < 0))
+    fx(7 + levels[s.id].world);
   else if (s.p.some((v, i) => v.vy > 6 && old.p[i].on >= 0)) fx(0);
   else if (s.p.some((v, i) => v.cast && !old.p[i].cast))
     fx(s.p[0].cast ? 3 : 4);
@@ -469,7 +493,11 @@ function frame(ms) {
                 ? "　•　A D W E　/　← → ↑ Enter"
                 : "　•　A D　W　E"
               : "");
-  if (l.boss && s.p.some((v) => v.x > 12)) {
+  if (
+    l.boss &&
+    s.p.every((v) => v.x > 10.9 && !v.down) &&
+    (k !== "sail" || s.latched)
+  ) {
     const [f, w] = Temple.counter(s);
     $("hint").textContent =
       (f === w
@@ -480,8 +508,18 @@ function frame(ms) {
   }
   if (!s.p.some((v) => v.down) && s.active && k === "plate" && !s.latched)
     $("hint").textContent = "Plakayı tutun • Karşıdaki kolu güçle çekin";
-  if (!s.latched && k === "prism")
+  if (!s.active && !s.latched && k === "prism")
     $("hint").textContent = "Ateş solda, Su sağda • Aynı anda güç kullanın";
+  if (s.active && k === "steam" && s.p.some((v) => v.x < 4))
+    $("hint").textContent = "Buhara girin ve sağa doğru süzülün";
+  if (
+    !l.boss &&
+    s.p.some((v) => v.x < -0.72) &&
+    !(s.secrets & (1 << s.segment))
+  )
+    $("hint").textContent = s.trail
+      ? "Biriniz altın mührü tutarken diğeri sol zirveye çıksın"
+      : "Altın mühürde güç kullan • Gizli yol";
   tags.forEach((tag, i) => {
     const v = s.p[i],
       [x, y] = screen(v.x, v.y + 1.93);
