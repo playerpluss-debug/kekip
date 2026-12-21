@@ -17,6 +17,16 @@ float grain(vec2 p){
 float field(vec2 p){return .56*grain(p)+.28*grain(2.12*p+3.2)+.16*grain(4.7*p-1.4);}
 `;
 const fragments = {
+  jet: `
+ float n=field(vec2(st.x*8.-time*9.,st.y*6.));
+ float d=abs(st.y-.5+.13*st.x*st.x+.09*(n-.5));
+ float rim=1.-smoothstep(.11,.24,d);
+ gl_FragColor=vec4(mix(vec3(.06,.52,.94),vec3(.85,1.,1.),n+.26*rim),rim*(1.-smoothstep(.72,1.,st.x)));`,
+  torch: `
+ float n=field(vec2(st.x*6.-time*5.,st.y*5.));
+ float d=abs(st.y-.5-.12*st.x+.18*(n-.5));
+ float f=1.-smoothstep(.04,.12+.3*st.x+.14*n,d);
+ gl_FragColor=vec4(mix(vec3(1.,.13,.01),vec3(1.,.94,.51),f*n+.35*f),f*(1.-smoothstep(.56,1.,st.x)));`,
   wind: `
   float a=field(vec2(st.x*12.+sin(st.y*7.-time*2.),st.y*3.-time*3.));
   float w=sin(st.y*3.14159)*sin(st.x*3.14159);
@@ -96,7 +106,7 @@ const fragments = {
  float glint=grain(vec2(st.x*42.+n*2.,st.y*2.+time));
  col+=vec3(.42,.73,.9)*smoothstep(.56,.82,glint)*pow(st.y,3.);
  col+=vec3(.66)*smoothstep(.91,1.,st.y+n*.044);
- gl_FragColor=vec4(col,.48+.44*st.y);
+ gl_FragColor=vec4(col,.24+.20*st.y+.21*smoothstep(.9,1.,st.y));
  `,
   lava: `
  vec2 q=st*vec2(9.,4.)+vec2(time*.28,-time*.55);

@@ -9,7 +9,13 @@ async function records(db, owners, result) {
     await db.query(
       `INSERT INTO kekip_temple AS old SELECT x,$2,$3,$4,$5 FROM unnest($1::text[]) x ORDER BY x
  ON CONFLICT(owner,stage) DO UPDATE SET stars=greatest(old.stars,excluded.stars), ticks=least(old.ticks,excluded.ticks),secrets=old.secrets|excluded.secrets`,
-      [owners, 200 + result.id, result.stars, result.t, result.secrets],
+      [
+        owners,
+        (result.id < 2 ? 300 : 200) + result.id,
+        result.stars,
+        result.t,
+        result.secrets,
+      ],
     );
   }
   return (

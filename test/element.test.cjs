@@ -1,41 +1,24 @@
 const test = require("node:test"),
   assert = require("node:assert/strict");
 const { levels, tick, terrain, start } = require("../public/element/engine");
-// Only movement, jump, and cast inputs. No direct writes to room state.
-function pilot(s, i) {
-  const p = s.p[i],
-    d = i ? -1 : 1;
-  const walk = (x) => (p.x < x - 0.2 ? 2 : p.x > x + 0.2 ? 1 : 0);
-  if (!s.n[5 + i].done) {
-    const x = d * p.x;
-    return (
-      walk(d * 9) | (x > 0.35 && x < 6 ? 16 : 0) | (x > 5 && x < 7 ? 4 : 0)
-    );
-  }
-  if (p.y < 3) {
-    const x = d * p.x;
-    return walk(d * 0.66) | (x < 6 && x > 3 ? 4 : 0);
-  }
-  if (p.on === 5 && p.y < 4.99) return 0;
-  if (!s.n[3].done || (i === 0 && !s.n[4].bits)) {
-    return walk(d * 3.1) | 16;
-  }
-  if (!s.n[4].done)
-    return (
-      walk(i ? 4.8 : 3.1) | (i ? 16 : 0) | (p.x < -0.95 && p.x > -3.5 ? 4 : 0)
-    );
-  return walk(10) | (p.x > 4.9 && p.x < 7 ? 4 : 0);
-}
-test("First rain: two banks, return, lift, upper seals and exit", () => {
-  for (const mode of [0, 1, 2]) {
-    const s = start(0, mode);
-    let keys;
-    for (let t = 0; t < 2400 && !s.won; t++) {
-      if (t % 3 === 0) keys = [pilot(s, 0), pilot(s, 1)];
-      tick(s, keys);
+const pilot = require("./forest-pilot.cjs");
+test("Forest chapters • ten rooms, all difficulties from inputs alone", () => {
+  for (const id of [0, 1])
+    for (const mode of [0, 1, 2]) {
+      const s = start(id, mode),
+        seen = new Set(),
+        phases = new Set();
+      let keys;
+      for (let t = 0; t < 9000 && !s.won; t++) {
+        if (t % 3 === 0) keys = [pilot(s, 0), pilot(s, 1)];
+        tick(s, keys);
+        seen.add(s.room);
+        if (s.b) phases.add(s.b.phase);
+      }
+      assert.ok(s.won, JSON.stringify(s));
+      assert.equal(seen.size, 5);
+      if (id) assert.equal(phases.size, 4);
     }
-    assert.ok(s.won, JSON.stringify(s));
-  }
 });
 test(
   "Two authenticated seats, late load, reconnect, server results and progression",
@@ -128,7 +111,7 @@ test(
     await wait(() => a.room.saved);
     assert.ok(a.game.won);
     assert.equal(rows.length, 3);
-    assert.equal(rows[0].stage, 200);
+    assert.equal(rows[0].stage, 300);
     assert.equal(rows[0].ticks, a.game.t);
   },
 );
@@ -390,7 +373,7 @@ function run(id, m = 0) {
     throw new Error(e.message + " " + info());
   }
 }
-for (let i = 1; i < 12; i++)
+for (let i = 2; i < 12; i++)
   test(levels[i].name + " · complete all three modes", () => {
     for (let m = 0; m < 3; m++) run(i, m);
   });
@@ -420,7 +403,7 @@ test("Independent bearings, projectile collision, steam, phase change", () => {
   tick(a, [0, aim(a.p[1], 4, -0.1)]);
   for (let i = 0; i < 24; i++) tick(a, [0, 0]);
   assert.ok(a.ice[1]);
-  assert.ok(!terrain(a).at(-1)[4]);
+  assert.equal(terrain(a).filter((x) => x[3] === "frozen" && !x[4]).length, 1);
   tick(a, [aim(a.p[0], 4, -0.1), 0]);
   for (let i = 0; i < 30; i++) tick(a, [0, 0]);
   assert.equal(a.ice[1], 0);
@@ -438,15 +421,62 @@ test("Rescue is a continuous pull. Shoulder assist increases jump height", () =>
   tick(a, [8, 4]);
   assert.ok(a.p[1].vy > 12);
 });
-test("V2 unlocks and medals survive; V3 times stay independent", () => {
+test("V2 unlocks and medals survive; V4 times stay independent", () => {
   const old = { stage: 101, stars: 3, secrets: 1, ticks: 412 };
   const result = E.progress([
     old,
-    { stage: 201, stars: 1, ticks: 2407, secrets: 0 },
+    { stage: 301, stars: 1, ticks: 2407, secrets: 0 },
   ]);
   assert.deepEqual(result, [
     { stage: 1, stars: 3, secrets: 1, ticks: 2407, previousTicks: 412 },
   ]);
   assert.equal(old.stage, 101);
   assert.equal(E.progress([old])[0].ticks, null);
+});
+
+test("Only the loaded plate drives the opposite lift and it returns after release", () => {
+  const s = start(1, 1, 1);
+  for (let t = 0; t < 90; t++) tick(s, [dirs(s.p[0], -6), 0]);
+  assert.ok(s.n[0].done && s.motion[1] > 0.05);
+  assert.equal(s.motion[3], 0);
+  for (let t = 0; t < 140; t++) tick(s, [2, 0]);
+  assert.equal(s.n[0].done, false);
+  assert.equal(s.motion[1], 0);
+});
+test("Dry boiler vents safely, then accepts water and heat", () => {
+  const s = start(0, 1, 3);
+  let vent = false;
+  for (let t = 0; t < 170; t++) {
+    tick(s, [aim(s.p[0], 4, 1), 0]);
+    vent ||= s.vent > 0;
+  }
+  assert.ok(vent && !s.open);
+  for (let t = 0; t < 150; t++) tick(s, [0, 0]);
+  for (let t = 0; t < 440 && !s.open; t++) tick(s, [pilot(s, 0), pilot(s, 1)]);
+  assert.ok(s.open);
+});
+test("A dry bypass, a working canal and a closed valve are distinct states", () => {
+  const s = start(0, 1);
+  for (const angle of [1, 2, 0]) {
+    tick(s, [0, aim(s.p[1], -9, 1.8)]);
+    for (let i = 0; i < 80; i++) tick(s, [0, 0]);
+    assert.equal(s.n[0].angle, angle);
+    assert.equal(s.flow, 0);
+    if (angle === 2) assert.ok(s.bypass > 0.5);
+  }
+  assert.equal(s.open, false);
+});
+test("V3 medals carry to V4 without comparing course times or resetting other worlds", () => {
+  const a = E.progress([
+    { stage: 200, ticks: 540, stars: 3, secrets: 1 },
+    { stage: 202, ticks: 1200, stars: 2, secrets: 0 },
+  ]);
+  assert.equal(a.find((r) => r.stage === 0).ticks, null);
+  assert.equal(a.find((r) => r.stage === 0).previousTicks, 540);
+  assert.equal(a.find((r) => r.stage === 2).ticks, 1200);
+  const b = E.progress([
+    { stage: 200, ticks: 540, stars: 3, secrets: 1 },
+    { stage: 300, ticks: 2400, stars: 1, secrets: 0 },
+  ])[0];
+  assert.deepEqual([b.stars, b.secrets, b.ticks], [3, 1, 2400]);
 });

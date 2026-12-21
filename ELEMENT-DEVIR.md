@@ -1,24 +1,37 @@
-# KEKIP • Element Tapınağı V3
+# KEKIP Element Tapınağı V4
 
-Oyun Merkezi giriş yolu /element/index.html. Yayını kullanıcı elle yapar.
+Giriş yolu `/element/index.html`. Yayın elle yapılır.
 
 ## Oynanış
 
-- İlk Yağmur’da su tarafındaki tohum ve lav tarafındaki kök, iki kıyıdaki plakalara bağlı. İki plaka çalışınca başlangıçtaki asansöre dönün. Üst katta yangını söndürün, ocağı yakın ve kazanı iki elementle doldurun.
-- İlk oyuncu A/D, W, Q ve E ile hareket eder, zıplar, ateş eder ve tutar. R/F çapraz nişandır. Fareyle sahneyi hedefleyebilir. İkinci oyuncu sol/sağ, yukarı, aşağı ve Enter kullanır. / ve . çapraz nişandır. Mobilde hedefe dokunun veya Atış düğmesini sürükleyin.
-- Plan düğmesi veya M, etkin mühürleri gösterir. Kazan iki atışı da ister. Aynada önce Ateş, sonra Su gerekir. Zorlu modda basınç daha hızlı kaybolur. Tut tuşu yakındaki eşe omuz desteği, kurtarma ve yük taşıma sağlar.
-- Her bölümde bitiş, yeniden doğmadan tamamlama ve birlikte gizli mühür toplama ayrı yıldız kazandırır. İkinci bölümlerde muhafız, iki oyuncu çıkışa yaklaşınca uyanır.
+Gece ve Gölge her iki rolü de seçebilir. Yerel oyunda ilk oyuncu A/D ile yürür, W ile sıçrar, Q ile atış yapar, E ile tutar. R/F çapraz nişandır. İkinci oyuncu sol/sağ, yukarı, aşağı, Enter ve çapraz nişan için / ile . tuşlarını kullanır. Fareyle hedefe basılabilir. Dokunmatik ekranda Atış düğmesi sürüklenebilir. Plan düğmesi veya M ile açılan haritada hareketli yüzeyler ve mekanizmalar görünür.
 
-## Teknik durum
+Ormanda kısa atış, basılı püskürtme ve Ateş dolunca bırakılan patlama farklı davranır. Vanalar ve aynalar Su darbeleriyle kademe değiştirir. Ateş lavda yürür. Su yüzerken zıplamayı basılı tutarak yükselir. Buz ve obsidyen parçaları yerel olarak erir. Tut ile omuz verilebilir, kenardaki veya düşen eş çekilebilir ve yük taşınabilir.
 
-engine.js sabit 60 Hz simülasyonu ve 12 koordinat haritasını içerir. Harita elemanlarındaki bağlantılar gereken düğüm indisleridir. Hareketli zeminler ve su üstü kabukları hem scene.mjs hem atlas.mjs tarafından terrain üzerinden okunur. element-live.js sonuçları sunucuda hesaplar. 20 Hz durum paketlerinde istemci konumları ara değerlerle gösterir. /element oda ve yeniden bağlantı akışı korunur.
+## Bölüm akışı ve çözüm notları
 
-V1 için 0–29 ve V2 için 100–111 satırları korunur. V3 yalnızca 200–211 aralığına yazar. Eski kilitler, yıldızlar ve koleksiyonlar taşınır. Farklı haritaların süreleri karşılaştırılmaz. Yerel kayıt temple-v3 kullanır, temple-v1 ve temple-v2 silinmez. Yeni harici oyun varlığı eklenmedi. Ses lisansları public/element/credits.md içindedir.
+İlk Yağmur
 
-## Kontrol
+1. Kör savakta Su vanayı çevirir, Ateş mili ısıtır. İkinci kanal gizli mührün basamağını açar. Mühür alınırken eş zeminde Tut kullanır. Çarkın ilk kanaldan aldığı su orta asansörü çalıştırır.
+2. Kabuğun iki yüzünde sağdaki kök açılınca Su dalıp vanaya erişir. Sağ platform yükselirken soldaki su çekilir. İki kıyıdaki plakalara birlikte basıp ortaya dönün.
+3. Taşın hafızasında ağırlığı plakaya götürün. Zorluk yükseldiğinde ikinizin gücü gerekir. Üstteki yangını söndürün.
+4. Nefes odasında kazanı besleyin. Kuru ısıtma basınç tahliyesine, yüksek zorlukta fazla su basınç kaybına yol açar.
+5. Yağmur merceğinde sol üst ve sağ alt plakaları sırayla kullanın. Ayna ışığı önce sağ, sonra sol göze gönderir.
 
-node --test test/element.test.cjs test/game-center-games.test.mjs
+Uyuyan Koruluk
 
-Girdi sürücüsü 12 bölümün üç zorluğunu tamamladı. İki Socket.IO istemcisiyle ilk bölüm, bağlantı kesilmesi, dönüş ve sonuç kaydı denendi. Chromium’da ilk bölüm klavye girdileriyle bitirildi. Bu tekrar testinde kare saati denetlendi ve çizim sıklığı düşürüldü. Ayrıca normal tarayıcı akışında giriş, seçim, hareket, bölünmüş ekran, dokunmatik arayüz, davet, plan ve ortak mola kontrol edildi. On iki sahne ve altı muhafız için doğrudan sahne görüntüleri incelendi.
+1. Aşı bahçesinde alt dalları büyütüp karşıya geçin. Üst dallar çıkışa basamak olur.
+2. İkiz terazide alt sol ve üst sağ plaka karşı asansörü taşır. İki üst hazneyi eş zamanlı çalıştırın.
+3. Kor yatağında üst rota veya geçici obsidyenle karşıya geçin. Kabuğu patlatıp üst tohumu büyütün.
+4. Özsu kuyusunda kanalı kazana bağlayın. Üstte ışık düzenini ters yönde çözün.
+5. Kök Ana, son koru korumak için suyu çekmiştir. Kök darbesini kıyıya çekip sıyrılın. Diken ve tohumu çözün. Dalga sırasında iki yükselen dalda denge kurun. Son evrede kazanı besleyip buharla iki karakteri de yükseltin. Kemerin altında buluşun.
 
-Gerçek hesap ve veritabanı yerine yerel test servisleri kullanıldı. Sonraki kontrol gerçek mobil donanım, iki insanla denge, yük altında ağ gecikmesi, kayıtlı kombinler, ses miksajı ve kalan bölümlerin baştan sona tarayıcı oynanışıdır.
+## Teknik sınırlar
+
+`forest.js` yapılandırmayı ve ormandaki devreleri içerir. `engine.js` aynı 60 Hz simülasyonu hem yerelde hem sunucuda çalıştırır. Bölüm kimliği sabittir. Sahne, plan ve ses için `Temple.layout(state)`, güncel su için `Temple.pool(state,index)` kullanılır. Oda numarası, basınç, yerel yüzeyler ve kontrol noktaları mevcut 20 Hz durum paketindedir. Oda geçişinde eski konum örnekleri karıştırılmaz. Kontrol noktaları aktif oturum içindir.
+
+Ormanın sonuçları 300 ve 301 numaralı satırlara yazılır. Diğer dünyalar 202–211 aralığını kullanmayı sürdürür. Önceki kilitler, yıldızlar ve koleksiyonlar korunur. Değişen rotalarda V3 süreleri geçmiş kayıt olarak tutulur. Yerelde temple-v4 kullanılır. Önceki anahtarlar silinmez.
+
+## Tekrar kontrolü
+
+`node --test test/element.test.cjs` komutu iki orman bölümünü ve diğer on bölümü üç zorlukta girdilerle sınar. Socket.IO testi yerel hesap ve veritabanı taklitleriyle geç katılımı, kopmayı, geri dönüşü ve sunucu sonucunu denetler. Otomatik sürücünün çözüm süresi ilk kez oynayan iki insanın süresini ölçmez. 8–12 dakika hedefi, gerçek cihaz performansı ve canlı gecikme koşulları için ayrıca insan testi gerekir.

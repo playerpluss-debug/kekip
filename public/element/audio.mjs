@@ -94,7 +94,8 @@ export function silence() {
   paused = true;
   for (const layer of [track, bed]) layer?.element.pause();
 }
-let listener = 0,
+let streams = [0, 0],
+  listener = 0,
   nextAmbience = 0;
 function attenuate(x) {
   return 1 / (1 + Math.abs(x - listener) * 0.16);
@@ -121,6 +122,13 @@ export function score(s, l, seat) {
     }
     if (l.fall) play(39, 0.13 * attenuate(l.fall[0]), 0.87, 0.6, l.fall[0]);
   }
+  if (s.id < 2)
+    s.p.forEach((p, i) => {
+      if (p.hold > 14 && (!streams[i] || ctx.currentTime > streams[i])) {
+        streams[i] = ctx.currentTime + 0.32;
+        play(i ? 66 : 39, 0.19 * attenuate(p.x), 0.46, i ? 1.55 : 0.64, p.x);
+      }
+    });
   const k = Temple.type(s),
     w = l.world;
   track = loop(k === "hunt" ? 85 : [75, 84, 76, 79, 83, 82][w], track, 0.25);

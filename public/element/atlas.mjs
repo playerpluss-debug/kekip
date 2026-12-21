@@ -1,5 +1,8 @@
 // The floor plan uses the very same moving bounds as the simulation.
 const labels = {
+  valve: "Vana • Su darbesi",
+  feed: "Hazne",
+  lens: "Işık gözü",
   steam: "Basınç kazanı • İki element",
   charge: "Patlayıcı fitil",
   mirror: "Ayna • Önce ateş, sonra su",
@@ -16,7 +19,7 @@ const palette = ["#ff9c59", "#69ebff", "#ffda82"];
 export function chart(s) {
   const canvas = document.getElementById("floorplan");
   if (canvas.hidden) return;
-  const l = Temple.levels[s.id],
+  const l = Temple.layout(s),
     ctx = canvas.getContext("2d");
   const x = (u) => 360 + u * 21,
     y = (v) => 280 - v * 17;
@@ -29,7 +32,7 @@ export function chart(s) {
     for (const [u, v] of coords) ctx.lineTo(x(u), y(v));
     ctx.stroke();
   }
-  for (const [u, r, h, k, d] of l.pools) {
+  for (const [u, r, h, k, d] of l.pools.map((_, i) => Temple.pool(s, i))) {
     ctx.fillStyle =
       k === "water" ? "#226f90" : k === "lava" ? "#a64131" : "#b67535";
     ctx.fillRect(x(u), y(h), 21 * (r - u), 17 * d);
@@ -64,9 +67,23 @@ export function chart(s) {
   l.nodes.forEach(([k, u, v, link], j) => {
     const n = s.n[j],
       open = Temple.live(s, link);
-    if (n.done) return;
+    if (
+      s.open ||
+      n.done ||
+      (s.b &&
+        s.id === 1 &&
+        (s.b.phase === 0
+          ? j >= 2
+          : s.b.phase === 1
+            ? j !== 2 && j !== 3
+            : j < 4))
+    )
+      return;
+    const mi = l.nodes.findIndex((z) => z[0] === "mirror");
+    if (s.id < 2 && mi >= 0 && j > mi && j > mi + 2 !== !!s.rainmark) return;
     const bits = (Temple.traits[k] || 3) & ~n.bits;
-    if (open) hints.add(labels[k]);
+    if (open)
+      hints.add(s.id < 2 && k === "mirror" ? "Ayna • Su darbesi" : labels[k]);
     path(
       [
         [u, v + 0.46],
@@ -98,7 +115,14 @@ export function chart(s) {
   ctx.font = "600 19px system-ui";
   ctx.textAlign = "center";
   ctx.fillText(
-    [...hints].join("    /    ") ||
+    (s.id < 2
+      ? s.open
+        ? "Kemerde buluşun"
+        : s.t - s.since > 600
+          ? l.hint
+          : ""
+      : null) ||
+      [...hints].join("    /    ") ||
       (s.b?.hp ? Temple.guardians[l.world] : "Kemerin altında buluşun"),
     360,
     31,

@@ -1,4 +1,4 @@
-import { chart } from "./atlas.mjs?v=temple3";
+import { chart } from "./atlas.mjs?v=temple4";
 import {
   preview,
   draw,
@@ -6,8 +6,8 @@ import {
   unload,
   screen,
   resize,
-} from "./scene.mjs?v=temple3";
-import { audio, mute, score, fx, silence } from "./audio.mjs?v=temple3";
+} from "./scene.mjs?v=temple4";
+import { audio, mute, score, fx, silence } from "./audio.mjs?v=temple4";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
@@ -185,6 +185,7 @@ $("mode").onchange = (e) => select(r.level, e.target.selectedIndex);
 $("swap").onclick = () => {
   if (local) {
     r.players.forEach((v) => (v.seat = 1 - v.seat));
+    seat = 1 - seat;
     map();
   } else ctrl("swap");
 };
@@ -286,7 +287,13 @@ $("local").onclick = () => {
     level: 0,
     mode: 0,
     records:
-      JSON.parse(localStorage.getItem("temple-v3") || "null") ||
+      JSON.parse(localStorage.getItem("temple-v4") || "null") ||
+      (localStorage.getItem("temple-v3") &&
+        JSON.parse(localStorage.getItem("temple-v3")).map((r) =>
+          r.stage < 2
+            ? { ...r, previousTicks: r.ticks ?? r.previousTicks, ticks: null }
+            : r,
+        )) ||
       (localStorage.getItem("temple-v2") &&
         Temple.migrate(
           JSON.parse(localStorage.getItem("temple-v2") || "[]"),
@@ -347,7 +354,7 @@ function finish() {
       secrets: (a?.secrets || 0) | s.secrets,
       stars: Math.max(a?.stars || 0, s.stars),
     });
-    localStorage.setItem("temple-v3", JSON.stringify(r.records));
+    localStorage.setItem("temple-v4", JSON.stringify(r.records));
   }
   const saved = local || r.saved;
   dialog(
@@ -521,7 +528,7 @@ function events(old) {
 }
 let previous, received;
 function displayState(ms) {
-  if (!s || local || !previous || s.won) return s;
+  if (!s || local || !previous || previous.room !== s.room || s.won) return s;
   const u = Math.min(1, Math.max(0, (ms - received) / 50));
   const blend = (a, b) => a + (b - a) * u;
   const position = (p, q) =>
@@ -570,7 +577,7 @@ function frame(ms) {
       ctrl("input", keys[seat] | pads[seat]);
       sendAt = ms + 160;
     }
-    score(s, levels[s.id], local ? null : seat);
+    score(s, Temple.layout(s), local ? null : seat);
   }
   if (!ready || s?.won || !$("overlay").hidden) silence();
   draw(
@@ -582,7 +589,7 @@ function frame(ms) {
     local ? null : seat,
   );
   if (!s) return;
-  const l = levels[s.id],
+  const l = Temple.layout(s),
     n = s.n.filter((v) => v.done).length;
   const b = s.b;
   $("status").textContent =
@@ -593,8 +600,16 @@ function frame(ms) {
         "/" +
         b.max +
         "  •  " +
-        sides[b.need]
-      : l.name + "   " + n + "/" + l.nodes.length + (s.secrets ? "  ✦" : "");
+        (s.id === 1
+          ? [
+              b.armor ? "Kökleri kıyıya çek" : "Bağları çöz",
+              "Denge %" + Math.round(100 * s.balance),
+              s.n[6].done ? "Buhara girin" : "Kalbi besle",
+            ][b.phase]
+          : sides[b.need])
+      : s.id < 2
+        ? s.room + 1 + "/5 · " + l.name + (s.open ? " · Kemer açık" : "")
+        : l.name + "   " + n + "/" + l.nodes.length + (s.secrets ? "  ✦" : "");
   chart(s);
   $("status").dataset.boss = String(!!b && !b.dead);
   if (b) {
@@ -625,6 +640,33 @@ function frame(ms) {
             : s.t < 390
               ? "Plan • Etkin mühürleri gör"
               : "";
+  if (s.id < 2 && !s.p.some((p) => p.down) && !(s.clue && !s.secrets)) {
+    const age = s.t - s.since;
+    $("hint").textContent =
+      b && !b.dead && s.t - b.changed < 230
+        ? b.phase === 1
+          ? "Kök Ana • Ağırlığınızı iki dala bölün."
+          : "Ateş • Korun çevresine su ver. Birlikte yükseleceğiz."
+        : s.rainmark && !s.open
+          ? "Ateş • Öbür göz açıldı. Işığı karşı kıyıya alıyorum."
+          : s.bypass > 0.5
+            ? "Su • Taş duvarın ardında başka bir iz var!"
+            : s.vent
+              ? "Basınç tahliye edildi"
+              : s.events.some((e) => e.k === "rescue")
+                ? "Elini bırakmam."
+                : s.open
+                  ? l.echo[2]
+                  : age < 285
+                    ? l.echo[0]
+                    : recent
+                      ? l.echo[1]
+                      : age < 550 && s.room === 0
+                        ? "Atışı tutarak püskürt • Ateş dolunca bırak • Plan için M"
+                        : age > 1200 && age % 900 < 360 && s.mode !== 2
+                          ? l.hint
+                          : "";
+  }
   $("hint").hidden = !$("hint").textContent;
   tags.forEach((tag, i) => {
     const v = s.p[i],
@@ -638,7 +680,15 @@ function frame(ms) {
       ? messages[v.msg]
       : (x < 0 ? "‹ " : x > innerWidth ? "› " : "") +
         (v.down ? "Yardım" : sides[i]) +
-        (v.cd ? " · " + (Math.ceil(v.cd / 6) / 10).toFixed(1) + "sn" : "") +
+        (s.id < 2 && v.hold > 12
+          ? i
+            ? " · Akış"
+            : v.hold >= 50
+              ? " · Bırak"
+              : " · " + Math.floor(2 * v.hold) + "%"
+          : v.cd
+            ? " · " + (Math.ceil(v.cd / 6) / 10).toFixed(1) + "sn"
+            : "") +
         (!local && seat === i ? " • Sen" : "");
   });
 }

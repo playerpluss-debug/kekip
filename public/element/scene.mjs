@@ -1,4 +1,4 @@
-import { patch, clock, motes } from "./tides.mjs?v=temple3";
+import { patch, clock, motes } from "./tides.mjs?v=temple4";
 import { readCityHair } from "../party-lab/city-hair-selection.mjs";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -121,7 +121,10 @@ function bake(g) {
   return g;
 }
 function clear(g) {
-  g.traverse((o) => o.geometry?.dispose());
+  g.traverse((o) => {
+    o.geometry?.dispose();
+    if (o.isPoints) o.material.dispose();
+  });
   g.clear();
 }
 function line(g, points, r, c, lit = false) {
@@ -852,13 +855,408 @@ function effigy(g, w) {
   };
   return root;
 }
+// Water lines run behind the walkable deck. Gauge needles and reflected rays
+// use the exact values sampled by the fixed-step simulation.
+function grove(l, s) {
+  const scenery = group(set),
+    flowers = group(set),
+    branches = [],
+    controls = [],
+    swells = [];
+  const cave = s.room === 1 || s.room === 3;
+  for (const side of [-1, 1]) {
+    const x = side * 10;
+    for (let j = 0; j < 6; j++) {
+      const z = -4 - j * 0.32;
+      line(
+        scenery,
+        [
+          [x + side * j, -4, z],
+          [x - side * j * 0.48, 2, z],
+          [x + side * 0.7, 6, z],
+          [x - side * (j + 1), 10 + j * 0.65, z],
+        ],
+        0.16 + j * 0.073,
+        cave ? 0x433346 : 0x553743,
+      );
+      if (cave)
+        stone(
+          scenery,
+          x - side * j,
+          10 + j * 0.38,
+          z,
+          1.6,
+          1 + rand(),
+          1.5,
+          0x292639,
+          2,
+        );
+      else
+        for (let k = 0; k < 3; k++)
+          stone(
+            scenery,
+            x - side * j + rand() * 2,
+            10 + j * 0.5 + rand() * 2,
+            z,
+            2,
+            1,
+            1,
+            0x29605b,
+            2,
+          );
+    }
+    const wave = group(set);
+    swells.push(wave);
+    for (let j = -2; j <= 2; j++)
+      line(
+        wave,
+        [
+          [j * 0.25, -0.25, 0],
+          [j * 0.14, 0.22, 0.22],
+          [j * 0.17 + 0.28, 0.7, 0],
+        ],
+        0.085,
+        0xbd5743,
+      );
+    bake(wave);
+  }
+  for (const [x, r, h, k] of l.slabs) {
+    if (k === "lift" || k === "roof" || k === "garden") continue;
+    for (let u = x + 0.4; u < r; u += 1.4 + rand()) {
+      plant(flowers, u, h, -0.76, 0.48 + rand() * 0.54, 0x65cf81);
+      for (let j = 0; j < 5; j++)
+        stone(
+          flowers,
+          u + 0.1 * Math.sin(j * 1.257),
+          h + 0.49 + 0.1 * Math.cos(j * 1.257),
+          -0.57,
+          0.083,
+          0.11,
+          0.073,
+          j % 2 ? 0xffbd77 : 0xff8096,
+          1,
+          true,
+        );
+    }
+  }
+  if (s.id === 1 && !s.room) {
+    for (const x of [-5, 5]) {
+      const b = group(set, x, 0, -0.4);
+      branches.push(b);
+      for (let k = 0; k < 4; k++)
+        line(
+          b,
+          [
+            [k * 0.23, 0, 0],
+            [-0.44 + k * 0.24, 0.36, 0.23],
+            [0.36 - k * 0.27, 0.7, 0],
+            [(k - 1.5) * 0.86, 1, 0],
+          ],
+          0.13,
+          0x669647,
+        );
+      bake(b);
+    }
+  }
+  const ducts = [],
+    waterways = [];
+  const valve = l.nodes.find((n) => n[0] === "valve");
+  if (valve) {
+    const [, x, y] = valve;
+    for (const [u, h] of [
+      [s.room === 1 ? 9 : 0, s.room === 1 ? 1 : 3],
+      [-11, -1],
+    ]) {
+      const path = [
+        [x, y, -1.2],
+        [x, y + 1, -1.4],
+        [(x + u) / 2, h + 1.8, -1.4],
+        [u, h + 1.5, -1.4],
+      ];
+      line(scenery, path, 0.125, 0x87584b);
+      ducts.push(
+        line(
+          set,
+          path.map(([v, w, z]) => [v, w, z + 0.13]),
+          0.058,
+          0x66ffff,
+          true,
+        ),
+      );
+      waterways.push(patch(set, "fall", 0.65, 2.2, u, h + 0.53, -1.15));
+    }
+  }
+  const mirror = l.nodes.find((n) => n[0] === "mirror");
+  const beams = [];
+  if (mirror) {
+    const side = s.id ? 1 : -1;
+    beams.push(
+      line(
+        set,
+        [
+          [side * 8, mirror[2], -0.25],
+          [0, mirror[2], -0.25],
+        ],
+        0.04,
+        0xffdf86,
+        true,
+      ),
+    );
+    const out = line(
+      set,
+      [
+        [0, 0, 0],
+        [1, 0, 0],
+      ],
+      0.055,
+      0xffeb96,
+      true,
+    );
+    out.position.y = mirror[2];
+    beams.push(out);
+  }
+  l.nodes.forEach(([kind, x, y], j) => {
+    if (kind === "plate") return;
+    const g = group(set, x, y, 0.29);
+    const needle = group(g);
+    if (kind === "lens") {
+      for (let j = 0; j < 8; j++) {
+        const petal = group(needle);
+        petal.rotation.z = (j * pi) / 4;
+        stone(petal, 0, 0.67, 0.05, 0.18, 0.39, 0.07, 0xf5bc62, 1, true);
+      }
+      bake(needle);
+    } else if (kind === "wheel") {
+      for (let z = 0; z < 10; z++) {
+        const o = group(needle);
+        o.rotation.z = (z * pi) / 5;
+        line(
+          o,
+          [
+            [0, 0.14, 0],
+            [0, 1.11, 0],
+          ],
+          0.037,
+          0x875134,
+        );
+        stone(o, 0, 1.08, 0, 0.27, 0.1, 0.13, 0xb47a49);
+      }
+      ring(needle, 1, 0.06, 0xdf974b);
+      bake(needle);
+    } else if (kind === "mirror" || kind === "valve") {
+      line(
+        needle,
+        [
+          [-0.68, 0, 0],
+          [0.68, 0, 0],
+        ],
+        0.085,
+        kind === "mirror" ? 0xe1ffff : gold,
+        true,
+      );
+      stone(needle, 0.57, 0, 0, 0.18, 0.18, 0.14, 0xfef2aa, 1, true);
+    } else {
+      ring(g, 0.83, 0.034, 0x573244);
+      stone(needle, 0, 0.83, 0, 0.09, 0.16, 0.09, 0xffe284, 1, true);
+    }
+    controls.push((state) => {
+      const n = state.n[j];
+      g.visible =
+        !state.b ||
+        (state.b.phase === 0 && j < 2) ||
+        (state.b.phase === 2 && j >= 4);
+      if (kind === "lens" && mirror)
+        g.visible =
+          n.done || j > l.nodes.indexOf(mirror) + 2 === !!state.rainmark;
+      needle.rotation.z =
+        kind === "wheel"
+          ? n.angle
+          : kind === "mirror"
+            ? ((s.id ? -1 : 1) * n.angle * pi) / 8
+            : kind === "valve"
+              ? (n.angle * 2 * pi) / 3
+              : 2.4 - 4.8 * n.value;
+    });
+  });
+  // The same six-point inlay appears in the cracked basalt and later in the guardian's crown.
+  const inlay = group(set, 0, s.room === 2 ? 2.9 : 4, -3.5);
+  if (s.room === 2 || s.room === 3 || l.boss) {
+    for (let j = 0; j < 6; j++) {
+      const a = (j * pi) / 3,
+        x = Math.sin(a),
+        y = Math.cos(a);
+      line(
+        inlay,
+        [
+          [x * 0.44, y * 0.44, 0],
+          [x * 1.21, y * 1.21, 0],
+          [x * 1.73, y * 1.73, 0],
+        ],
+        0.036,
+        0xcfa36c,
+        true,
+      );
+      stone(
+        inlay,
+        x * 1.73,
+        y * 1.73,
+        0,
+        0.14,
+        0.32,
+        0.12,
+        j ? 0x927865 : 0xffbf65,
+        1,
+        true,
+      ).rotation.z = -a;
+    }
+    ring(inlay, 1.24, 0.042, 0xaa875d);
+    ring(inlay, 1.39, 0.017, 0xf7c076);
+    bake(inlay);
+  }
+  const shield = [-1, 1].map((sign) =>
+    ring(set, 1.25, 0.066, 0xffbd62, sign * 9.4, 1, 0.17),
+  );
+  const rain = group(set);
+  for (let j = 0; j < 65; j++) {
+    const x = rand() * 25 - 12.5,
+      y = rand() * 15 - 3;
+    line(
+      rain,
+      [
+        [x, y, -1],
+        [x - 0.07, y - 0.34, -1],
+      ],
+      0.012,
+      0xaeefff,
+      true,
+    );
+  }
+  bake(rain);
+  const steam = patch(set, "wind", 3, 6, 0, 0, 0.4);
+  const vents = patch(set, "smoke", 5, 4, 0, 4, 0);
+  const falls = patch(set, "fall", 1.1, 4, 0, 5, -1.8);
+  const glows = colors.map(() => patch(set, "halo", 2.5, 2.5, 0, 0, 0.25));
+  const rays = patch(set, "light", 12, 16, 0, 6, -3);
+  const jets = colors.map((_, i) =>
+    patch(set, i ? "jet" : "torch", 1, 1, 0, 0, 0.39),
+  );
+  bake(scenery);
+  bake(flowers);
+  const dusk = new T.Color(0x271d36),
+    dawn = new T.Color(0x388487);
+  return (state, t) => {
+    const life = Math.min(1, (state.id * 5 + state.room + state.bloom) / 10);
+    sun.intensity = 1.32 + life * 1.42 + state.bloom * 0.34;
+    scene.background.copy(dusk).lerp(dawn, life);
+    scene.fog.color.copy(scene.background);
+    flowers.visible = state.open || life > 0.56;
+    if (flowers.visible)
+      flowers.position.y = life > 0.56 ? 0 : -0.64 * (1 - state.bloom);
+    rays.scale.x = 0.32 + 0.68 * life;
+    falls.visible = !!valve && state.flow > 0.05 && state.room !== 1;
+    falls.scale.x = 0.15 + state.flow;
+    branches.forEach((b, j) => (b.scale.y = 4 * state.motion[j + 1]));
+    swells.forEach((b, j) => {
+      b.visible = !!state.b?.wave;
+      if (b.visible) b.position.x = (j ? 1 : -1) * state.b.wave;
+    });
+    ducts.forEach(
+      (o, j) =>
+        (o.visible = waterways[j].visible =
+          state.n[0 + (state.room === 1 ? 1 : 0)].angle === j + 1),
+    );
+    controls.forEach((fn) => fn(state));
+    beams.forEach((o) => (o.visible = !!state.beam));
+    if (state.beam) {
+      const [x, y, len] = state.beam;
+      beams[1].rotation.z = Math.atan2(y, x);
+      beams[1].scale.x = len;
+    }
+    inlay.rotation.z = (state.bloom * pi) / 3;
+    shield.forEach((o, i) => {
+      o.visible = !!state.b?.armor;
+      o.scale.setScalar(1 + 0.055 * Math.sin(6 * t + i));
+    });
+    rain.visible = state.open && (state.room === 4 || state.room === 3);
+    rain.position.y = -((t * 7) % 4);
+    steam.visible = !!state.gust;
+    vents.visible = !!state.vent;
+    if (state.gust) steam.position.set(state.gust.x, state.gust.y + 1.2, 0.3);
+    state.p.forEach((p, i) => {
+      const halo = glows[i],
+        jet = jets[i];
+      halo.visible = !i && p.hold >= 25;
+      halo.position.set(p.x, p.y + 1, 0.5);
+      halo.scale.setScalar(0.5 + (p.hold || 0) / 65);
+      jet.visible = p.hold > 14 && !p.down;
+      if (jet.visible) {
+        const dist = Math.min(
+          i ? 5 : 4,
+          ...state.shots
+            .filter((q) => q.stream && q.i === i)
+            .map((q) => Math.hypot(q.x - p.x, q.y - p.y - 1) + 1.1),
+        );
+        jet.position.set(
+          p.x + p.ax * (dist / 2 + 0.45),
+          p.y + 1 + p.ay * (dist / 2 + 0.45),
+          0.36,
+        );
+        jet.rotation.z = Math.atan2(p.ay, p.ax);
+        jet.scale.set(dist, i ? 0.58 : 1.03, 1);
+      }
+    });
+  };
+}
+
+// Restore offsets before the actor mixer samples its next pose.
+function articulate(actor, p, i, t, dt, tug, box) {
+  if (!actor.offsets) {
+    actor.offsets = [];
+    actor.root.traverse((b) => {
+      if (b.isBone && /^(shoulder|elbow|hip|knee|ankle)_[LR]$/.test(b.name))
+        actor.offsets.push({ b, base: b.quaternion.clone(), angle: 0 });
+    });
+  }
+  for (const j of actor.offsets) {
+    const { b, base } = j,
+      [part, side] = b.name.split("_"),
+      d = side === "L" ? 1 : -1;
+    const wave = Math.sin(t * 6.5 + (d * pi) / 2);
+    const bend = p.down ? 1 : p.carry || tug ? 0.52 : p.hold > 12 ? 0.22 : 0;
+    let pose = { knee: bend, hip: -bend * 0.72, elbow: -bend * 0.55 };
+    if (p.swim)
+      pose = {
+        hip: wave * 0.48,
+        knee: 0.43 - 0.35 * wave,
+        ankle: 0.28,
+        shoulder: -1.6 + wave * 1.24,
+        elbow: -0.54 - 0.44 * Math.cos(t * 6.5 + (d * pi) / 2),
+      };
+    else if (p.hang || p.haul || p.climb)
+      pose = {
+        shoulder: -2.76,
+        elbow: p.hang ? -0.28 : -1.04,
+        hip: d > 0 ? -1.06 : -0.42,
+        knee: d > 0 ? 1.18 : 0.8,
+      };
+    else if (p.carry || tug)
+      pose.shoulder = tug ? -1.2 : p.face * (box.x - p.x) > 0 ? -0.88 : -0.45;
+    else if (p.hold > 12)
+      pose.shoulder = i ? -1.23 : -0.74 - 0.45 * Math.min(1, p.hold / 50);
+    else if (p.down) pose.shoulder = -0.7 + d * 0.36;
+    base.copy(b.quaternion);
+    j.angle += ((pose[part] || 0) - j.angle) * (1 - Math.exp(-dt * 16));
+    b.rotateX(j.angle);
+  }
+}
+
 function build(s) {
   clear(set);
   clear(ground);
 
   mini = [];
-  seed = 42 + (s?.id || 0) * 110;
-  const l = levels[s?.id || 0],
+  seed = 42 + (s?.room || 0) * 17 + (s?.id || 0) * 110;
+  const l = s ? Temple.layout(s) : levels[0],
     w = l.world,
     [, , base, leaf, glow] = themes[w];
   if (lastWorld !== w) {
@@ -903,151 +1301,154 @@ function build(s) {
     }
     return;
   }
+  const forest = w === 0 ? grove(l, s) : null;
   const fixed = group(ground);
   const [gx, gy] = l.exit;
   arch(fixed, gx, gy + 1, -1.4, 1.45, base, gold);
   const portal = patch(set, "portal", 2.8, 3.5, gx, gy + 1.38, -1);
-  const shrine = group(fixed, ...l.relic, -0.72);
-  for (const d of [-1, 1]) {
-    line(
-      shrine,
-      [
-        [d * 0.71, 0, 0],
-        [d * 0.8, 0.7, 0],
-        [d * 0.46, 1.42, 0],
-        [0, 1.72, 0],
-      ],
-      0.085,
-      leaf,
-    );
-    stone(shrine, d * 0.71, 0, 0, 0.22, 0.5, 0.2, base);
-  }
-  const jewel = group(set, ...l.relic);
+  const shrine = group(fixed, ...(l.relic || [0, 0]), -0.72);
+  if (l.relic)
+    for (const d of [-1, 1]) {
+      line(
+        shrine,
+        [
+          [d * 0.71, 0, 0],
+          [d * 0.8, 0.7, 0],
+          [d * 0.46, 1.42, 0],
+          [0, 1.72, 0],
+        ],
+        0.085,
+        leaf,
+      );
+      stone(shrine, d * 0.71, 0, 0, 0.22, 0.5, 0.2, base);
+    }
+  const jewel = group(set, ...(l.relic || [0, 0]));
   stone(jewel, 0, 0.44, 0, 0.26, 0.76, 0.26, gold, 1, true);
   ring(jewel, 0.45, 0.022, glow, 0, 0.84);
   const rigging = [];
-  const slabs = terrain(s).map(([x, r, h, k], j) => {
-    const g = group(set),
-      width = r - x,
-      deck = group(g);
-    const obsidian =
-      k === "frozen" && l.pools[j - l.slabs.length][3] === "lava";
-    const crystal = !obsidian && ["ice", "brittle", "frozen"].includes(k);
-    const metal = k === "lift" || w === 1,
-      top = obsidian
-        ? 0x241d39
-        : crystal
-          ? 0xb7faff
-          : metal
-            ? 0xbb7658
-            : k === "swing"
-              ? 0xaf7250
-              : leaf;
-    const count = Math.ceil(width / 0.83);
-    for (let i = 0; i < count; i++) {
-      const a = width * ((i + 0.5) / count - 0.5),
-        span = width / count;
-      stone(
-        deck,
-        a,
-        -0.46,
-        0,
-        span * 0.69,
-        0.39,
-        1.02,
-        metal ? 0x442f40 : base,
-        3,
-      );
-      stone(deck, a, -0.17, 0, span * 0.68, 0.17, 1.07, top);
-      if (crystal) stone(deck, a, -0.42, 0.86, 0.25, 0.32, 0.21, 0x69ceff, 1);
-      else if (metal || w === 3)
-        stone(deck, a, -0.34, 0.94, 0.08, 0.16, 0.1, gold, 1, true);
-      else if (w === 0 && rand() < 0.72) {
-        plant(
+  const slabs = terrain(s)
+    .filter((v, j) => j < l.slabs.length || v[3] === "frozen")
+    .map(([x, r, h, k, , poolIndex], j) => {
+      const g = group(set),
+        width = r - x,
+        deck = group(g);
+      const obsidian = k === "frozen" && l.pools[poolIndex][3] === "lava";
+      const crystal = !obsidian && ["ice", "brittle", "frozen"].includes(k);
+      const metal = k === "lift" || w === 1,
+        top = obsidian
+          ? 0x241d39
+          : crystal
+            ? 0xb7faff
+            : metal
+              ? 0xbb7658
+              : k === "swing"
+                ? 0xaf7250
+                : leaf;
+      const count = Math.ceil(width / 0.83);
+      for (let i = 0; i < count; i++) {
+        const a = width * ((i + 0.5) / count - 0.5),
+          span = width / count;
+        stone(
           deck,
           a,
+          -0.46,
           0,
-          -0.7,
-          0.35 + rand() * 0.5,
-          rand() < 0.6 ? 0x79b852 : 0x31997a,
+          span * 0.69,
+          0.39,
+          1.02,
+          metal ? 0x442f40 : base,
+          3,
         );
-        const len = 0.5 + rand() * 0.66;
-        line(
-          deck,
-          [
-            [a, -0.1, 1],
-            [a + 0.1, -0.46, 1],
-            [a - 0.1, -len, 1],
-          ],
-          0.026,
-          0x497e43,
-        );
-        for (let n = 0; n < 5; n++)
-          stone(
+        stone(deck, a, -0.17, 0, span * 0.68, 0.17, 1.07, top);
+        if (crystal) stone(deck, a, -0.42, 0.86, 0.25, 0.32, 0.21, 0x69ceff, 1);
+        else if (metal || w === 3)
+          stone(deck, a, -0.34, 0.94, 0.08, 0.16, 0.1, gold, 1, true);
+        else if (w === 0 && rand() < 0.72) {
+          plant(
             deck,
-            a + 0.1 * Math.sin(n),
-            (-len * n) / 5 - 0.18,
-            1,
-            0.08,
-            0.21,
-            0.06,
-            0x86b348,
-            1,
-          ).rotation.z = n % 2 ? 0.8 : -0.8;
-      }
-      if (!k && h <= 0 && l.spawn[1] >= 0) {
-        const height = w === 4 ? 1.5 + rand() * 2.5 : 4.8 + rand();
-        for (let row = 0; row < 4; row++)
-          stone(
-            fixed,
-            a + (x + r) / 2,
-            h - ((row + 1) * height) / 4 - 0.28,
+            a,
             0,
-            span * (0.8 + rand() * 0.22),
-            height / 4 + 0.16,
-            1.04,
-            row % 2 === 0 ? base : themes[w][0],
-            w === 4 ? 3 : 0,
+            -0.7,
+            0.35 + rand() * 0.5,
+            rand() < 0.6 ? 0x79b852 : 0x31997a,
           );
+          const len = 0.5 + rand() * 0.66;
+          line(
+            deck,
+            [
+              [a, -0.1, 1],
+              [a + 0.1, -0.46, 1],
+              [a - 0.1, -len, 1],
+            ],
+            0.026,
+            0x497e43,
+          );
+          for (let n = 0; n < 5; n++)
+            stone(
+              deck,
+              a + 0.1 * Math.sin(n),
+              (-len * n) / 5 - 0.18,
+              1,
+              0.08,
+              0.21,
+              0.06,
+              0x86b348,
+              1,
+            ).rotation.z = n % 2 ? 0.8 : -0.8;
+        }
+        if (!k && h <= 0 && l.spawn[1] >= 0) {
+          const height = w === 4 ? 1.5 + rand() * 2.5 : 4.8 + rand();
+          for (let row = 0; row < 4; row++)
+            stone(
+              fixed,
+              a + (x + r) / 2,
+              h - ((row + 1) * height) / 4 - 0.28,
+              0,
+              span * (0.8 + rand() * 0.22),
+              height / 4 + 0.16,
+              1.04,
+              row % 2 === 0 ? base : themes[w][0],
+              w === 4 ? 3 : 0,
+            );
+        }
       }
-    }
-    line(
-      deck,
-      [
-        [-width / 2, -0.18, 1],
-        [0, -0.21, 1],
-        [width / 2, -0.18, 1],
-      ],
-      0.027,
-      crystal ? 0x64ffff : metal ? gold : glow,
-      true,
-    );
-    bake(deck);
-    if (k === "lift" || k === "swing") {
-      for (const d of [-1, 1]) {
-        const ax = d * (width / 2 - 0.09);
-        const cable = line(
-          g,
-          [
-            [ax, 0, -0.48],
-            [ax, 1, -0.48],
-          ],
-          0.035,
-          0xc39755,
-        );
-        rigging.push({ cable, j, length: Math.abs(l.slabs[j][5]) + 2 });
+      line(
+        deck,
+        [
+          [-width / 2, -0.18, 1],
+          [0, -0.21, 1],
+          [width / 2, -0.18, 1],
+        ],
+        0.027,
+        crystal ? 0x64ffff : metal ? gold : glow,
+        true,
+      );
+      bake(deck);
+      if (k === "lift" || k === "swing") {
+        for (const d of [-1, 1]) {
+          const ax = d * (width / 2 - 0.09);
+          const cable = line(
+            g,
+            [
+              [ax, 0, -0.48],
+              [ax, 1, -0.48],
+            ],
+            0.035,
+            0xc39755,
+          );
+          rigging.push({ cable, j, length: Math.abs(l.slabs[j][5]) + 2 });
 
-        const drum = group(
-          fixed,
-          ax + (x + r) / 2 + l.slabs[j][4] * 0.5,
-          h + Math.abs(l.slabs[j][5]) + 2,
-          -0.6,
-        );
-        ring(drum, 0.37, 0.08, gold);
+          const drum = group(
+            fixed,
+            ax + (x + r) / 2 + l.slabs[j][4] * 0.5,
+            h + Math.abs(l.slabs[j][5]) + 2,
+            -0.6,
+          );
+          ring(drum, 0.37, 0.08, gold);
+        }
       }
-    }
-    return g;
-  });
+      return g;
+    });
   const ambient = [];
   for (let j = -16; j < 17; j += 6) {
     if (w === 1) {
@@ -1123,6 +1524,7 @@ function build(s) {
     }
   }
   const heat = [];
+  const lavaTips = [];
   const hearth = new T.PointLight(0xff702d, 0, 5);
   set.add(hearth);
   const hotSpots = l.pools
@@ -1132,29 +1534,32 @@ function build(s) {
     if (kind === "fire" || kind === "heat") hotSpots.push([x, y, j]);
   });
 
+  const waterBodies = [];
   for (const [x, r, y, k, d] of l.pools) {
+    const body = group(set, 0, y - d, 0);
+    waterBodies.push(body);
     const width = r - x,
       c = (x + r) / 2,
       hot = k === "lava";
     const flameBed = group(set);
     heat.push(flameBed);
     patch(
-      set,
+      body,
       hot ? "lava" : k === "sand" ? "sand" : "sea",
       width,
       d + 0.08,
       c,
-      y - d * 0.5,
+      d * 0.5,
       0.77,
       true,
     );
     patch(
-      set,
+      body,
       hot ? "lava" : k === "sand" ? "sand" : "sea",
       width,
       d,
       c,
-      y - d * 0.5,
+      d * 0.5,
       -0.72,
       true,
     );
@@ -1169,6 +1574,11 @@ function build(s) {
           y + 0.64,
           -0.4,
         );
+        lavaTips.push([
+          flame,
+          heat.length - 1,
+          Math.floor(((j - x) * Math.ceil(width / 1.65)) / width),
+        ]);
         ambient.push((t) => {
           flame.scale.y = 0.95 + 0.27 * Math.sin(j * 7 + t * 3);
           flame.rotation.z = 0.18 * Math.sin(j + t * 4);
@@ -1211,12 +1621,60 @@ function build(s) {
             b % 2 ? 0x30634c : 0x52874d,
           );
       }
-      arch(fixed, d * 3.8, 2.15, -5, 2.85, 0x355157, 0x85d298);
+      if (s.room === 0 || s.room === 4)
+        arch(fixed, d * (s.id ? 6 : 3.8), 2.15, -5, 2.85, 0x355157, 0x85d298);
+      if (s.room === 1) {
+        for (let u = 0; u < 9; u++) {
+          const x = d * (u * 1.45 + 0.7),
+            h = 8 + Math.cos(u * 0.8) * 1.1;
+          stone(fixed, x, h, -3.8, 1.63, 2.5, 1.8, 0x302d43, 2);
+          line(
+            fixed,
+            [
+              [x, h - 1, -2.4],
+              [x + 0.3, h - 2, -2.6],
+              [x, h - 3 - rand(), -2.8],
+            ],
+            0.06,
+            0x35846b,
+          );
+        }
+      }
+      if (s.room === 3) {
+        for (const x of [d * 2.45, d * 5.4]) {
+          line(
+            fixed,
+            [
+              [x, -2, -3],
+              [x, 4, -3],
+              [x * 0.8, 6, -3],
+              [x * 0.8, 12, -3],
+            ],
+            0.28,
+            0x71453a,
+          );
+          for (let h = 1; h < 10; h += 2)
+            ring(
+              fixed,
+              0.37,
+              0.058,
+              0xb37f4c,
+              h > 5 ? x * 0.8 : x,
+              h,
+              -3,
+            ).rotation.x = pi / 2;
+        }
+      }
     }
   }
   if (!w)
     for (let j = -14; j <= 14; j += 2) {
-      const fern = group(set, j, -2.35 - rand() * 1.5, 3);
+      const fern = group(
+        set,
+        j,
+        (s.room === 1 ? -5.5 : -2.85) - rand() * 1.5,
+        3,
+      );
       plant(fern, 0, 0, 0, 1 + rand() * 1.5, 0x103443);
       ambient.push((t) => (fern.rotation.z = Math.sin(t + j) * 0.13));
     }
@@ -1226,6 +1684,7 @@ function build(s) {
     patch(set, "smoke", 10, 4, j, 0, -3);
   }
   bake(fixed);
+  const mirrorIndex = l.nodes.findIndex((n) => n[0] === "mirror");
   const machines = l.nodes.map(([k, x, y, link], j) => {
     const g = group(set, x, y, -0.12),
       gear = group(g);
@@ -1358,7 +1817,12 @@ function build(s) {
     const a = terrain(state);
     portal.visible =
       state.n.every((n) => n.done) && (!l.boss || !!state.b?.dead);
-    jewel.visible = !state.secrets;
+    jewel.visible =
+      !!l.relic && !state.secrets && !(state.id === 0 && state.crack[9]);
+    if (forest) {
+      forest(state, t);
+      portal.visible = state.open;
+    }
     jewel.rotation.y = t * 2;
     if (state.box) crate.position.set(state.box.x, state.box.y, 0);
     const source = hotSpots.find(
@@ -1367,7 +1831,18 @@ function build(s) {
     );
     hearth.intensity = source && quality >= 1 ? 8 + Math.sin(18 * t) * 1.4 : 0;
     if (source) hearth.position.set(source[0], source[1] + 0.8, 0.8);
-    heat.forEach((g, j) => (g.visible = !state.ice[j]));
+    heat.forEach((g, j) => (g.visible = forest ? true : !state.ice[j]));
+    if (forest)
+      for (const [flame, j, k] of lavaTips) {
+        flame.visible = !state.cells[j][k];
+        const close = state.p.some(
+          (p) => Math.abs(p.x - flame.position.x) < 1 && p.y < 1,
+        );
+        flame.position.y = close ? 0.14 : 0.64;
+      }
+    waterBodies.forEach(
+      (o, j) => (o.scale.y = Temple.pool(state, j)[4] / l.pools[j][4]),
+    );
     rigging.forEach(({ cable, j, length }) => {
       const [, , , k, dx, dy] = l.slabs[j];
       cable.scale.y = length - dy * state.motion[j];
@@ -1384,7 +1859,7 @@ function build(s) {
         );
       g.visible = !!(p.swim && pool);
       if (g.visible) {
-        g.position.set(p.x, pool[2] + 0.04, 0.92);
+        g.position.set(p.x, pool[2] + (state.level || 0) + 0.04, 0.92);
         g.scale.x = 1 + Math.abs(p.v) * 0.18 + 0.19 * Math.sin(t * 9);
       }
     });
@@ -1393,6 +1868,14 @@ function build(s) {
       const [x, r, y, k, off] = a[j];
       g.visible = !off;
       g.position.set((x + r) / 2, y + (k === "lift" ? 0.034 : 0), 0);
+      if (forest && k === "frozen") {
+        const index = a[j][5],
+          [start, end] = l.pools[index],
+          cells = state.cells[index];
+        const value =
+          cells[Math.round(((x - start) * cells.length) / (end - start))];
+        g.scale.y = Math.min(1, 0.22 + value / 60);
+      }
       if (k === "brittle")
         g.rotation.z = state.crack[j] < 0 ? 0.02 * Math.sin(45 * t) : 0;
     });
@@ -1400,6 +1883,16 @@ function build(s) {
       const n = state.n[j],
         [k, , , link] = l.nodes[j];
       const open = Temple.live(state, link);
+      if (forest && mirrorIndex >= 0 && j > mirrorIndex)
+        g.visible =
+          state.open || n.done || j > mirrorIndex + 2 === !!state.rainmark;
+      if (forest && state.b)
+        g.visible =
+          state.b.phase === 0
+            ? j < 2
+            : state.b.phase === 1
+              ? j === 2 || j === 3
+              : j >= 4;
       g.scale.setScalar(
         !open ? 0.47 : n.done ? 0.74 : 1 + 0.045 * Math.sin(t * 4),
       );
@@ -1408,7 +1901,8 @@ function build(s) {
         g.position.y = l.nodes[j][2] + yPlate(n);
         return;
       }
-      gear.rotation.z = t * (n.done ? 2.4 : 0.15);
+      gear.rotation.z =
+        forest && k === "wheel" ? n.angle : t * (n.done ? 2.4 : 0.15);
       if (heart) {
         heart.children.forEach((o) => {
           if (o.userData.bit) o.visible = !(n.bits & o.userData.bit);
@@ -1440,7 +1934,7 @@ function build(s) {
     });
     trails.forEach((g) => (g.visible = false));
     state.shots.forEach(({ i, x, y, v, vy }, j) => {
-      const n = quality < 1 ? 3 : 7;
+      const n = state.shots[j].stream ? 2 : quality < 1 ? 3 : 7;
       for (let m = 0; m < n; m++) {
         const id = j * 21 + i * 7 + m;
         const g = (trails[id] ??= patch(
@@ -1453,7 +1947,16 @@ function build(s) {
           0.42,
         ));
         g.visible = true;
-        g.scale.setScalar((1 - m / n) * (i === 2 ? 1.6 : 1));
+        g.scale.setScalar(
+          (1 - m / n) *
+            (i === 2
+              ? 1.6
+              : state.shots[j].blast
+                ? 2
+                : state.shots[j].stream
+                  ? 0.46
+                  : 1),
+        );
         g.position.set(
           x - v * m * 0.014,
           y -
@@ -1579,7 +2082,7 @@ function guardian(l) {
     armor.visible = !!b?.armor;
     armor.rotation.z = t;
     model.visible = !!b && !b.dead;
-    core.visible = !!b?.hp;
+    core.visible = !!b?.hp && s.id !== 1;
     aim.visible = !!b?.warn;
     strikes.forEach((g, i) => {
       g.visible = !!(b?.hp && b.attack && i === b.style);
@@ -1590,12 +2093,16 @@ function guardian(l) {
     });
     if (!b) return;
     const k = b.hp
-      ? Math.min(1, b.age / 52)
+      ? Math.min(1, b.phase && s.id === 1 ? 1 : b.age / 52)
       : Math.max(0, 1 - (s.t - b.fall) / 80);
     const shake = Math.sin(b.stun * 1.4) * b.stun * 0.012;
     model.userData.pose(t, b);
     model.scale.setScalar(k * (0.8 + 0.065 * b.phase));
-    model.position.set(b.x + shake, b.y + 1.14 + (1 - k) * 4, -1.63);
+    model.position.set(
+      b.x + shake,
+      b.y + (s.id === 1 ? -0.48 : 1.14) + (1 - k) * 4,
+      -1.63,
+    );
     model.rotation.z = shake + 0.09 * Math.sin(t * 3) + (1 - k) * 1.7;
     model.rotation.y = 0.19 * Math.cos(t);
     core.position.set(b.x, b.y, 0);
@@ -1720,7 +2227,12 @@ export function unload() {
 export function draw(s, t, dt, map = false, world = 0, seat = null) {
   const motion = document.body.dataset.motion !== "0";
   clock.value = t;
-  const id = s ? s.id : "map";
+  const id = s ? s.id + "-" + s.room : "map";
+  if (!s || s.id >= 2) sun.intensity = 2.45;
+  if (!s && scene.fog && lastWorld === 0) {
+    scene.background.setHex(themes[0][1]);
+    scene.fog.color.copy(scene.background);
+  }
   if (key !== id) {
     build(s);
     key = id;
@@ -1802,6 +2314,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
                 : 0;
       o.rotation.z += (lean - o.rotation.z) * Math.min(1, dt * 13);
 
+      actor.restoreReach();
+      actor.offsets?.forEach(({ b, base }) => b.quaternion.copy(base));
       actor.update({
         dt,
         mode:
@@ -1837,6 +2351,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
               }
             : null,
       });
+      if (s.id < 2) articulate(actor, v, i, t, dt, tug, s.box);
       lights[i].position.copy(o.position).add(new V(v.face * 0.63, 0.92, 0.51));
       lights[i].intensity = v.cast ? 9 : 2;
       if (v.hang || v.haul || v.cast || v.swim || tug || v.carry || v.grip) {
@@ -1868,6 +2383,10 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
         if (v.swim) {
           dest.x += Math.sin(t * 8) * 0.51;
           dest.y += Math.cos(t * 8) * 0.41;
+        }
+        if (v.haul || tug) {
+          const other = s.p[1 - i];
+          dest.set((v.x + other.x) / 2, (v.y + other.y) / 2 + 1.12, 0);
         }
         actor.reach(
           dest,

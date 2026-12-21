@@ -37,19 +37,33 @@
     const v3 = rows
       .filter((x) => x.stage >= 200 && x.stage < 212)
       .map((x) => ({ ...x, stage: x.stage - 200 }));
-    return migrate(current, v3);
+    const saved = migrate(current, v3);
+    const newer = rows
+      .filter((r) => r.stage === 300 || r.stage === 301)
+      .map((r) => ({ ...r, stage: r.stage - 300 }));
+    return [
+      ...migrate(
+        saved.filter((r) => r.stage < 2),
+        newer,
+      ),
+      ...saved.filter((r) => r.stage >= 2),
+    ];
   }
   function migrate(v2, v3 = []) {
     const records = v3.map((x) => ({ ...x }));
     for (const old of v2) {
       const next = records.find((v) => v.stage === old.stage);
       if (!next) {
-        records.push({ ...old, previousTicks: old.ticks, ticks: null });
+        records.push({
+          ...old,
+          previousTicks: old.ticks ?? old.previousTicks,
+          ticks: null,
+        });
         continue;
       }
       next.stars = Math.max(next.stars || 0, old.stars || 0);
       next.secrets = (next.secrets || 0) | (old.secrets || 0);
-      next.previousTicks = old.ticks;
+      next.previousTicks = old.ticks ?? old.previousTicks;
     }
     return records;
   }
@@ -63,74 +77,14 @@
   ];
   // Coordinates in metres. Slabs [left,right,top,material,travelX,travelY,circuit].
   // Nodes [material,x,y,prerequisite]. Pools [left,right,surface,kind,depth].
+  const F =
+    typeof module !== "undefined" ? require("./forest.js") : root.TempleForest;
   const levels = [
+    { ...F.chapters[0][0], name: "İlk Yağmur", echo: F.chapters[0][4].echo },
     {
-      name: "İlk Yağmur",
-      spawn: [0, 0],
-      exit: [10, 5],
-      relic: [-10, 7],
-      fall: [-6, 0],
-      slabs: [
-        [-12, -8, 0],
-        [-8, -3, -1.6],
-        [-3, 3, 0],
-        [3, 8, -0.55],
-        [8, 12, 0],
-        [-1.6, 1.6, 0, "lift", 0, 5, "0156"],
-        [-8, -2, 5, "garden"],
-        [-12, -9, 7],
-        [2, 6, 5, "garden"],
-        [7, 12, 5],
-      ],
-      pools: [
-        [-8, -3, 0.05, "water", 1.65],
-        [3, 8, 0, "lava", 0.55],
-      ],
-      nodes: [
-        ["seed", -10, 1],
-        ["vine", 10, 1],
-        ["fire", -6, 6, "01"],
-        ["heat", 4, 6, "2"],
-        ["steam", 8, 6, "3"],
-        ["plate", -9, 0, "0"],
-        ["plate", 9, 0, "1"],
-      ],
-      echo: [
-        "Gece • Kökler susuz. Batıdaki ses bir nehir mi?",
-        "Gölge • Mühürde bizim izlerimiz var.",
-        "İki akıntı birleşince yıldız nefes aldı.",
-      ],
-    },
-    {
+      ...F.chapters[1][0],
       name: "Uyuyan Koruluk",
-      spawn: [-8, 4],
-      exit: [3, 0],
-      relic: [11, 6],
-      fall: [-2, 0],
-      slabs: [
-        [-11, -5, 4],
-        [-10, -6, 0],
-        [-6, -1, -1.45],
-        [-1, 10, 0],
-        [6, 9, 2, "garden"],
-        [10, 13, 4],
-        [8, 12, 6, "garden"],
-        [-5, -2, 4, "swing", 4, 0, "0"],
-        [1, 4, 4, "garden"],
-      ],
-      pools: [[-6, -1, 0.06, "water", 1.51]],
-      nodes: [
-        ["seed", -6, 5],
-        ["vine", 3, 5, "0"],
-        ["wheel", -8, 1, "1"],
-        ["fire", 11, 5, "2"],
-        ["steam", 4, 1, "3"],
-      ],
-      echo: [
-        "Su • Ağaç beni köklerinin altına çağırıyor.",
-        "Ateş • Kök Ana, ilk kıvılcımı saklayan sendin.",
-        "Köklerin arasından bir döküm kalıbı düştü.",
-      ],
+      echo: F.chapters[1][4].echo,
     },
     {
       name: "Cüruf Ocağı",
@@ -453,15 +407,25 @@
   const type = (s) => (s.b?.hp > 0 ? "hunt" : "field");
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v)),
     abs = Math.abs;
-  function start(id, mode = 0) {
-    const l = levels[id],
+  function layout(s) {
+    return s.id < 2 ? F.layout(s) : levels[s.id];
+  }
+  function start(id, mode = 0, room = 0) {
+    const l = layout({ id, room }),
       [x, y] = l.spawn;
-    return {
+    const s = {
+      room,
       id,
       mode,
       t: 0,
       p: [-1, 1].map((d) => ({
-        x: x + d * 0.7,
+        x:
+          x +
+          d *
+            ((id === 0 && [0, 3, 4].includes(room)) ||
+            (id === 1 && [0, 3].includes(room))
+              ? -0.7
+              : 0.7),
         y,
         v: 0,
         vy: 0,
@@ -481,6 +445,9 @@
       })),
       n: l.nodes.map(() => ({ done: false, bits: 0, time: 0 })),
       ice: l.pools.map(() => 0),
+      cells: l.pools.map(([x, r]) =>
+        id < 2 ? Array(Math.ceil((r - x) / 1.65)).fill(0) : [],
+      ),
       motion: l.slabs.map(() => 0),
       crack: l.slabs.map(() => 0),
       box: l.box && { x: l.box[0], y: l.box[1], v: 0, vy: 0, on: -1 },
@@ -492,16 +459,36 @@
       won: false,
       stars: 0,
     };
+    if (id < 2) F.init(s);
+    return s;
   }
   const live = (s, link) => !link || [...link].every((i) => s.n[i].done);
+  function pool(s, j) {
+    const a = layout(s).pools[j];
+    return s.level && j === 0
+      ? [a[0], a[1], a[2] + s.level, a[3], a[4] + s.level]
+      : a;
+  }
   function terrain(s) {
-    const l = levels[s.id],
+    const l = layout(s),
       a = l.slabs.map(([x, r, y, k, dx = 0, dy = 0], j) => {
         const u = s.motion[j];
         return [x + dx * u, r + dx * u, y + dy * u, k, s.crack[j] > 0];
       });
     l.pools.forEach(([x, r, y], j) =>
-      a.push([x, r, y + 0.08, "frozen", !s.ice[j]]),
+      s.id < 2
+        ? Array.from({ length: Math.ceil((r - x) / 1.65) }, (_, k) => {
+            const w = (r - x) / Math.ceil((r - x) / 1.65);
+            a.push([
+              x + k * w,
+              x + (k + 1) * w,
+              pool(s, j)[2] + 0.08,
+              "frozen",
+              !s.cells[j][k],
+              j,
+            ]);
+          })
+        : a.push([x, r, y + 0.08, "frozen", !s.ice[j], j]),
     );
     if (s.b?.root && s.b.hp)
       a.push([s.b.rx - 1.1, s.b.rx + 1.1, s.b.ry + 1.58, "garden"]);
@@ -512,11 +499,15 @@
   }
   function hurt(s, p) {
     if (p.inv || p.down) return;
+    p.hold = 0;
     p.down = [210, 155, 105][s.mode];
     p.v = p.vy = p.hang = p.haul = 0;
     burst(s, p.x, p.y + 1, "hurt");
   }
   const traits = {
+    valve: 2,
+    feed: 2,
+    lens: 3,
     vine: 1,
     heat: 1,
     ice: 1,
@@ -529,7 +520,7 @@
     mirror: 3,
   };
   function react(s, j, i) {
-    const l = levels[s.id],
+    const l = layout(s),
       [k, x, y, link] = l.nodes[j],
       n = s.n[j];
     if (n.done || !live(s, link)) return;
@@ -552,7 +543,7 @@
         });
     }
   }
-  function shoot(s, p, i, key) {
+  function shoot(s, p, i, key, blast = false) {
     const angle =
       key & 128
         ? ((key >>> 8) * Math.PI) / 128
@@ -563,20 +554,34 @@
     p.ax = dx;
     p.ay = dy;
     p.cd = i ? 21 : 25;
+    const stream = s.id < 2 && p.hold > 12 && !blast;
+    const speed = s.id >= 2 ? 13 : blast ? 16 : i ? 15 : stream ? 10 : 22;
+    if (s.id < 2) p.cd = blast ? 23 : stream ? 4 : i ? 13 : 12;
     p.cast = 14;
     s.shots.push({
       i,
       x: p.x + 0.35 * dx,
       y: p.y + 1 + 0.3 * dy,
-      v: dx * 13,
-      vy: dy * 13,
-      life: 67,
+      v: dx * speed,
+      vy: dy * speed,
+      stream,
+      blast,
+      life: s.id >= 2 ? 67 : stream ? (i ? 32 : 33) : i ? 48 : 42,
     });
   }
+  function detonate(s, q) {
+    const { x, y } = q;
+    layout(s).nodes.forEach(([, cx, cy], j) => {
+      if (Math.hypot(x - cx, y - cy) < 2.45) F.impact(s, j, q, burst);
+    });
+    burst(s, x, y, "blast");
+    return false;
+  }
   function advance(s, q, a) {
-    const l = levels[s.id],
+    const l = layout(s),
       { i } = q;
-    if (--q.life <= 0) return false;
+    if (--q.life <= 0) return q.blast && q.life === 0 ? detonate(s, q) : false;
+    if (i === 1 && s.id < 2) q.vy -= 0.087;
     for (let step = 0; step < 3; step++) {
       q.x += q.v / 180;
       q.y += q.vy / 180;
@@ -595,12 +600,18 @@
         );
         if (other) {
           other.life = 0;
+          if (s.id < 2) s.gust = { x, y, life: 82 };
           burst(s, x, y, "steam");
           for (const p of s.p)
-            if (abs(p.x - x) < 1.8 && abs(p.y - y) < 2.3) p.vy = 12;
+            if (
+              (s.id >= 2 || y < 8) &&
+              abs(p.x - x) < 1.8 &&
+              abs(p.y - y) < 2.3
+            )
+              p.vy = 12;
           return false;
         }
-        if (hitBoss(s, q)) return false;
+        if (s.id >= 2 && hitBoss(s, q)) return false;
         if (
           s.b?.hp &&
           s.b.slag &&
@@ -615,6 +626,26 @@
         }
         for (let j = 0; j < l.nodes.length; j++) {
           const [k, u, v, link] = l.nodes[j];
+          if (s.id < 2) {
+            if (
+              s.b &&
+              (s.b.phase === 1 ||
+                (s.b.phase === 0 && j > 1) ||
+                (s.b.phase === 2 && j < 4))
+            )
+              continue;
+            if (
+              k === "plate" ||
+              k === "steam" ||
+              k === "wheel" ||
+              k === "lens" ||
+              Math.hypot(x - u, y - v) > 0.78
+            )
+              continue;
+            if (q.blast) return detonate(s, q);
+            F.impact(s, j, q, burst);
+            return false;
+          }
           if (
             !s.n[j].done &&
             live(s, link) &&
@@ -627,10 +658,21 @@
           }
         }
         for (let j = 0; j < l.pools.length; j++) {
-          const [u, r, h, k, d] = l.pools[j];
+          const [u, r, h, k, d] = pool(s, j);
           if (x > u && x < r && y < h + 0.19 && y > h - d && k !== "sand") {
-            if (!i && k === "lava" && !s.ice[j]) continue;
-            s.ice[j] = i ? [600, 390, 220][s.mode] : 0;
+            if (s.id < 2) {
+              if (i && y < h - 0.35 && k === "water") continue;
+              const cell = Math.floor(
+                ((x - u) * Math.ceil((r - u) / 1.65)) / (r - u),
+              );
+              if (!i && !s.cells[j][cell] && k === "lava") continue;
+              s.cells[j][cell] = i ? [550, 340, 210][s.mode] : 0;
+              s.ice[j] = s.cells[j].reduce((m, v) => Math.max(m, v || 0), 0);
+              if (!i && k === "water") s.gust = { x, y: h, life: 75 };
+            } else {
+              if (!i && k === "lava" && !s.ice[j]) continue;
+              s.ice[j] = i ? [600, 390, 220][s.mode] : 0;
+            }
             burst(s, x, h, i ? (k === "lava" ? "obsidian" : "frost") : "steam");
             return false;
           }
@@ -642,6 +684,7 @@
             !gone && x >= u && x <= r && y < h && y > h - 0.47,
         )
       ) {
+        if (q.blast) return detonate(s, q);
         burst(s, x, y, i === 1 ? "splash" : "spark");
         return false;
       }
@@ -649,7 +692,17 @@
     return true;
   }
   function machines(s) {
-    const l = levels[s.id];
+    const l = layout(s);
+    if (s.id < 2) {
+      F.update(s, burst, hurt);
+      s.cells.forEach((cells, j) => {
+        cells.forEach((v, k) => {
+          if (v) cells[k]--;
+        });
+        s.ice[j] = cells.reduce((m, v) => Math.max(m, v || 0), 0);
+      });
+      return;
+    }
     l.slabs.forEach(([x, r, y, k, dx, dy, link], j) => {
       if (s.crack[j] > 0) s.crack[j]--;
       if (!dx && !dy) return;
@@ -744,7 +797,7 @@
   }
   function cargo(s, a, keys) {
     const b = s.box,
-      l = levels[s.id];
+      l = layout(s);
     if (!b) return;
     const hands = s.p.filter(
       (p, i) =>
@@ -756,7 +809,17 @@
     const strength = hands.length >= 2 || !l.heavy || !s.mode;
     b.v +=
       (strength && hands.length
-        ? hands.reduce((sum, p) => sum + p.v, 0) / hands.length - b.v
+        ? hands.reduce(
+            (sum, p) =>
+              sum +
+              (s.id < 2
+                ? 3.4 *
+                  (!!(keys[s.p.indexOf(p)] & 2) - !!(keys[s.p.indexOf(p)] & 1))
+                : p.v),
+            0,
+          ) /
+            hands.length -
+          b.v
         : -b.v) * 0.24;
     b.vy =
       hands.length === 2
@@ -767,7 +830,7 @@
     a.push([b.x - 0.5, b.x + 0.5, b.y + 1, "box"]);
   }
   function move(s, p, i, key, a) {
-    const l = levels[s.id],
+    const l = layout(s),
       mate = s.p[1 - i],
       jump = key & 4 && !(p.keys & 4),
       dir = !!(key & 2) - !!(key & 1);
@@ -788,11 +851,12 @@
     if (p.down) {
       if (!--p.down) {
         s.deaths++;
-        const home = s.b ? l.exit : l.spawn;
+        const home = s.check?.[i] || (s.b ? l.exit : l.spawn);
         p.x = home[0] + (i ? 1 : -1) * 0.7;
         p.y = home[1];
         p.inv = 100;
         p.on = -1;
+        p.swim = false;
       }
       return;
     }
@@ -816,8 +880,10 @@
       integrate(p, a, 0.24, 1.43);
       return;
     }
+    if (p.climb) p.climb--;
     if (p.hang) {
       if (jump) {
+        p.climb = 20;
         p.vy = 9;
         p.v = p.face * 3;
         p.hang = 0;
@@ -831,28 +897,54 @@
     const floor = a[p.on],
       slide = floor?.[3] === "ice" || floor?.[3] === "frozen";
     if (dir && !(key & 128)) p.face = dir;
-    if (key & 16 && !p.cd) shoot(s, p, i, key);
+    if (s.id < 2) {
+      if (key & 16) {
+        p.hold = Math.min(90, (p.hold || 0) + 1);
+        p.aimKey = key;
+        if (!p.cd) shoot(s, p, i, key);
+      } else {
+        if (!i && p.hold >= 50) shoot(s, p, i, p.aimKey, true);
+        p.hold = 0;
+      }
+      if (
+        s.gust &&
+        abs(s.gust.x - p.x) < 1.45 &&
+        p.y >= s.gust.y - 2.3 &&
+        p.y < s.gust.y + 3.4
+      )
+        p.vy = Math.min(8, p.vy + 1.3);
+    } else if (key & 16 && !p.cd) shoot(s, p, i, key);
     if (jump) p.buffer = 8;
     if (p.on >= 0) p.grace = 6;
     const before = p.swim;
     p.swim = false;
     for (let j = 0; j < l.pools.length; j++) {
-      const [x, r, h, k, d] = l.pools[j];
+      const [x, r, h, k, d] = pool(s, j);
       if (
         p.x < x ||
         p.x > r ||
         p.y >= h - 0.08 ||
         p.y < h - d - 0.15 ||
-        s.ice[j]
+        (s.id >= 2 && s.ice[j])
       )
         continue;
       if (k === "sand") p.v -= 0.38;
       else if ((k === "water") !== !!i) hurt(s, p);
       else if (i) {
         p.swim = true;
-        p.v += s.n.some((n, z) => n.done && l.nodes[z][0] === "wheel")
-          ? 0.24
-          : -0.12;
+        p.v +=
+          s.id < 2
+            ? j === 0
+              ? (s.flow - 0.5) * 0.25
+              : 0
+            : s.n.some(
+                  (n, z) =>
+                    n.done &&
+                    l.nodes[z][0] === "wheel" &&
+                    abs(l.nodes[z][1] - (x + r) / 2) < (r - x) / 2 + 2,
+                )
+              ? 0.24
+              : -0.12;
       }
     }
     for (let j = 0; j < l.nodes.length; j++) {
@@ -932,6 +1024,19 @@
       }
     if (p.land === 10 && p.on >= 0)
       burst(s, p.x, p.y, a[p.on][3] === "frozen" ? "frost" : "land");
+    if (s.id < 2 && p.on >= 0 && a[p.on]?.[3] === "frozen") {
+      const [u, , , , , poolIndex] = a[p.on],
+        [left, right] = l.pools[poolIndex];
+      const cell = Math.round(
+        ((u - left) * s.cells[poolIndex].length) / (right - left),
+      );
+      const cells = s.cells[poolIndex];
+      cells[cell] = Math.max(0, cells[cell] - (p.land === 10 ? 24 : i ? 0 : 2));
+    }
+    if (s.id < 2 && p.y > 14) {
+      p.y = 14;
+      p.vy = Math.min(p.vy, 0);
+    }
     if (p.y < Math.min(-6, l.spawn[1] - 7)) hurt(s, p);
   }
   // Each exposed core changes polarity on impact. A warning locks the target
@@ -961,7 +1066,7 @@
     return true;
   }
   function bossTick(s) {
-    const l = levels[s.id],
+    const l = layout(s),
       w = l.world,
       [cx, cy] = l.exit;
     if (!s.b) {
@@ -1079,13 +1184,13 @@
     if (s.won) return;
     s.t++;
     s.events = s.events.filter((e) => e.t > s.t - 36);
-    const l = levels[s.id];
+    const l = layout(s);
     machines(s);
     const a = terrain(s);
     cargo(s, a, keys);
     s.p.forEach((p, i) => move(s, p, i, keys[i], a));
     s.shots = s.shots.filter((q) => advance(s, q, a)).filter((q) => q.life > 0);
-    if (!s.secrets) {
+    if (!s.secrets && l.relic && !(s.id === 0 && s.room === 0 && s.crack[9])) {
       const [u, v] = l.relic;
       const close = s.p.findIndex(
         (p) => !p.down && Math.hypot(p.x - u, p.y - v) < 1.12,
@@ -1107,19 +1212,49 @@
       }
       if (s.clue) s.clue--;
     }
-    if (!s.n.every((n) => n.done)) return;
-    if (l.boss) bossTick(s);
+    if (s.id < 2) {
+      for (const p of s.p) p.x = clamp(p.x, -11.8, 11.8);
+      if (!s.open) return;
+    } else {
+      if (!s.n.every((n) => n.done)) return;
+      if (l.boss) bossTick(s);
+    }
     if (
       (!l.boss || s.b?.dead) &&
       s.p.every(
         (p) => !p.down && Math.hypot(p.x - l.exit[0], p.y - l.exit[1]) < 1.7,
       )
     ) {
+      if (s.id < 2 && s.room + 1 < F.chapters[s.id].length) {
+        const { t, secrets, deaths, rescues } = s;
+        const rain =
+          s.id === 0
+            ? s.room === 0
+              ? s.flow
+              : s.rain
+            : s.room === 1
+              ? s.balance
+              : s.rain;
+        const memory = s.memory || s.secrets;
+        Object.assign(s, start(s.id, s.mode, s.room + 1), {
+          t,
+          since: t,
+          secrets,
+          deaths,
+          rescues,
+          rain,
+          memory,
+          clue: 0,
+        });
+        return;
+      }
       s.won = true;
       s.stars = 1 + Number(!s.deaths) + s.secrets;
     }
   }
   const api = {
+    pool,
+    layout,
     levels,
     worlds,
     guardians,
