@@ -62,6 +62,21 @@
       [1, "Çan şehri kurtarmış. Bedeli annemin adıymış.", "stoop", "hands"],
       [0, "Ya o bizi artık hatırlamıyorsa?", "brace", "face"],
     ],
+    vigil: [
+      [
+        2,
+        "Şu küçücük koru görüyor musunuz? İçinde bir annenin sesi var.",
+        "point",
+        "sky",
+      ],
+      [0, "O bizim annemiz. Bir an olsun duysak...", "stoop", "face"],
+      [
+        1,
+        "Kök Ana, bekle! Onu almaya değil, suyu geri getirmeye geldik.",
+        "offer",
+        "wide",
+      ],
+    ],
     dawn: [
       [2, "Suyu ben sakladım. Annenizin son anısı yanıyordu.", "point", "sky"],
       [1, "Bizi unuttu sanıyordum. Sesini ben unutmuşum.", "stoop", "face"],
@@ -78,6 +93,7 @@
     3: "pact",
     10: "rain",
     13: "truth",
+    14: "vigil",
   };
   const talk = {
     wheel: [

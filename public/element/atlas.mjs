@@ -115,13 +115,14 @@ export function chart(s) {
   ctx.font = "600 19px system-ui";
   ctx.textAlign = "center";
   ctx.fillText(
-    (s.id < 2
-      ? s.open
-        ? "Kemerde buluşun"
-        : s.t - s.since > 600
-          ? l.hint
-          : ""
-      : null) ||
+    (s.id === 1 && s.b ? TempleGuardians.goal(s) : null) ||
+      (s.id < 2
+        ? s.open
+          ? "Kemerde buluşun"
+          : s.t - s.since > 600
+            ? l.hint
+            : ""
+        : null) ||
       [...hints].join("    /    ") ||
       (s.b?.hp ? Temple.guardians[l.world] : "Kemerin altında buluşun"),
     360,

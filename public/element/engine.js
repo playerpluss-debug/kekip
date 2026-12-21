@@ -594,6 +594,7 @@
             return false;
           }
       } else {
+        if (s.id === 1 && s.b && F.heart(s, q, burst)) return false;
         const other = s.shots.find(
           (z) =>
             z.i === 1 - i && z.life > 0 && Math.hypot(z.x - x, z.y - y) < 0.35,

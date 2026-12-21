@@ -7,7 +7,7 @@ const step = (s, keys = [0, 0]) => Story.step(s, keys, E.tick);
 const clone = (s) => JSON.parse(JSON.stringify(s));
 const plain = ({ story, ...physics }) => physics;
 
-test("Seven scenes, full routes, three modes and identical playable ticks with unanimous skip", () => {
+test("Seven original scenes and guardian entrance, full routes, three modes and identical playable ticks with unanimous skip", () => {
   for (const id of [0, 1])
     for (const mode of [0, 1, 2]) {
       const play = (skip) => {
@@ -44,7 +44,9 @@ test("Seven scenes, full routes, three modes and identical playable ticks with u
         assert.ok(s.won);
         assert.deepEqual(
           observed,
-          id ? ["rain", "truth", "dawn"] : ["call", "gate", "mural", "pact"],
+          id
+            ? ["rain", "truth", "vigil", "dawn"]
+            : ["call", "gate", "mural", "pact"],
         );
         assert.deepEqual(s.story.done, observed);
         if (!skip)

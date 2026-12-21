@@ -116,6 +116,7 @@ function chime(story) {
     mark = age - 1;
   }
   const beats = {
+    vigil: [32, 57, 96],
     call: [18, 43, 79],
     pact: [562, 586, 624],
     dawn: [14, 40, 79],
@@ -242,6 +243,17 @@ async function play(id, level, duration, rate = 1, x = listener) {
   };
 }
 export function fx(i, x = listener) {
+  if (i >= 18) {
+    const cue = [
+      [20, 0.34, 0.66, 0.62],
+      [39, 0.27, 0.92, 0.72],
+      [50, 0.27, 0.53, 1.29],
+      [61, 0.32, 1.48, 0.9],
+      [28, 0.24, 0.54, 0.7],
+    ][i - 18];
+    if (cue) play(...cue, x);
+    return;
+  }
   const id = [
     27, 50, 60, 63, 41, 20, 25, 28, 31, 30, 29, 39, 23, 19, 41, 64, 20, 61,
   ][i];

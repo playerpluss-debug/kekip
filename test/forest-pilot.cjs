@@ -97,18 +97,49 @@ module.exports = function pilot(s, i) {
       if (p.y < 5.8) return walk(0);
       if (i) return pulse(3, 0, 7, s.rainmark ? 3 : 1);
       return walk(s.rainmark ? -8 : 8);
-    case 14:
+    case 14: {
+      const b = s.b;
       if (s.open) return walk(0);
-      if (!s.b.phase && s.b.armor && !s.b.warn && !s.b.attack)
-        return walk(d * 9);
-      if (s.b.phase === 0)
-        return (
-          (p.x * d < 3 ? jump(d * 5) : walk(d * 5)) |
-          (p.x * d > 3 ? aim(d * 10, 1) : 0)
-        );
-      if (s.b.phase === 1) return p.y < 1.9 ? jump(d * 6) : walk(d * 6);
-      if (a[6].done) return walk(0);
+      if (
+        (b.warn || b.attack) &&
+        b.action !== "wave" &&
+        Math.abs(p.x - b.tx) < 2.5 &&
+        p.y < b.ty + 1.3
+      )
+        return walk(p.x > 0 ? p.x - 3 : p.x + 3);
+      if (
+        b.attack &&
+        b.action === "wave" &&
+        Math.abs(Math.abs(p.x) - b.wave) < 2.2 &&
+        p.y < 0.6
+      )
+        return jump(p.x);
+      if (!b.phase) {
+        if (b.armor & (1 << i)) return walk(d * 9);
+        return walk(d * 5) | (a[i].done ? 0 : aim(d * 10, 1));
+      }
+      if (b.phase === 1) {
+        if (
+          b.relay &&
+          (p.on === 3 ||
+            p.y > 2.48 ||
+            (p.on < 0 && p.y > 2 && p.vy > 8 && Math.abs(p.x) > 4.5))
+        )
+          return walk(-d * 1.55);
+        if (b.relay && p.on === i + 1 && Math.abs(p.x - d * 5.4) < 0.6)
+          return jump(0);
+        if (p.y < 1.9) return jump(d * 6);
+        return walk(d * (b.relay ? 5.4 : 6));
+      }
+      if (a[6].done && b.carried !== 3) {
+        const n = require("../public/element/guardians").note(b, i);
+        return b.carried & (1 << i) ? walk(d * 3) : jump(n.x) | 8;
+      }
+      if (b.carried === 3 && b.mode !== "weak")
+        return walk(d * 3) | aim(0, 3.16);
+      if (a[6].done) return walk(d * 0.55) | 8;
       if (p.y > 0.2) return walk(d * 4);
       return walk(d * 4) | aim(d * 9, 1);
+    }
   }
 };

@@ -180,6 +180,7 @@ function framePose([who, , , shot], d, aspect, motion = true) {
     rain: 6.65,
     truth: 4.76,
     dawn: 7.65,
+    vigil: 12.2,
   };
   const drift = motion ? 0.14 * Math.sin(time * 0.47) : 0;
   const span =
@@ -198,7 +199,11 @@ function framePose([who, , , shot], d, aspect, motion = true) {
       y + h + (up ? 1.15 : close ? 0.16 : 0.38),
       Math.max(span, (close ? 1.94 : hands ? 2.8 : 3.65) / aspect) + 0.42,
     ),
-    target: new T.Vector3(cx, y + h, close ? 0.4 : 0),
+    target: new T.Vector3(
+      cx,
+      y + h + (d.cut === "vigil" && up ? 0.98 : 0),
+      close ? 0.4 : 0,
+    ),
   };
 }
 export function history(
@@ -472,6 +477,7 @@ export function history(
       rain: 0x6ee8ff,
       truth: 0xb1afff,
       dawn: 0xffdc86,
+      vigil: 0x8df5cc,
     };
     const joined = action === "join" || action === "offer";
     signs.forEach((o, i) => {
@@ -491,7 +497,12 @@ export function history(
     const lift = action === "point" || action === "startle";
     bridge.visible = cut === "gate";
     bridge.scale.setScalar(out);
-    bell.visible = !mural && cut !== "pact" && cut !== "gate" && cut !== "rain";
+    bell.visible =
+      cut !== "vigil" &&
+      !mural &&
+      cut !== "pact" &&
+      cut !== "gate" &&
+      cut !== "rain";
     bell.position.set(0, 2.38 + 0.13 * Math.sin(t * 1.8), -0.46);
     bell.scale.setScalar(out * (cut === "gate" ? 0.65 : 1));
     bell.rotation.z = 0.22 * Math.sin(t * 4) * Math.exp(-t * 0.16);

@@ -360,8 +360,8 @@ export function canopy(
           ).scale.x = 0.42;
         break;
       case 9:
-        owl(d * 5, -0.6, -4, 1.6);
-        petals(d * 5, 2.4, -4.9, 3.7, 22);
+        owl(d * 9, -0.27, -5.25, 1.14);
+        petals(d * 9, 2.4, -6.5, 2.6, 22);
     }
   }
   for (const [a, b, y, k] of l.slabs) {
@@ -420,7 +420,7 @@ export function canopy(
     const amount = state.open ? clamp((state.t - state.cleared) / 52) : 0;
     // Backing stone retracts behind the active portal. Entry is controlled only by state.open.
     door.position.y = y + 3.24 * amount * amount * (3 - 2 * amount);
-    door.visible = amount < 1 && !film;
+    door.visible = id !== 9 && amount < 1 && !film;
     leaves.rotation.z = motion
       ? 0.004 * Math.sin(t * 0.86) * (0.7 + 0.3 * Math.sin(t * 0.21))
       : 0;
@@ -431,7 +431,22 @@ export function canopy(
     sun.color.copy(sunlight).lerp(clear, state.bloom * 0.19);
     sun.intensity = power + state.bloom * 0.36 + (film ? 0.21 * d.out : 0);
     scene.background.copy(haze).lerp(clear, state.bloom * 0.38);
+    if (id === 9) {
+      const b = state.b;
+      const mix =
+        b.phase === 0
+          ? 0
+          : b.phase === 3
+            ? state.bloom
+            : Math.min(1, b.age / 82);
+      const shades = [0x263043, 0x1b5a69, 0x58304c, 0x82c7ae];
+      scene.background
+        .setHex(shades[Math.max(0, b.phase - 1)])
+        .lerp(clear.setHex(shades[b.phase]), mix);
+      clear.setHex(0x82c7ae);
+      sun.intensity += b.mode === "weak" ? 0.45 : 0.12;
+    }
     scene.fog.color.copy(scene.background);
-    scene.fog.density = film ? 0.054 : 0.044;
+    scene.fog.density = id === 9 ? 0.029 : film ? 0.054 : 0.044;
   };
 }

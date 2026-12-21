@@ -2,15 +2,15 @@
 
 ## Yol haritası ve devir
 
-**Sıradaki çalışma Aşama 4, boss savaşları.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
+**Sıradaki çalışma Aşama 5, diğer beş dünya.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
 
 | Aşama | Kapsam | Durum |
 | --- | --- | --- |
 | 1 | Temel mekanikler ve Orman Tapınağı | Uygulandı. İnsanlarla 8–12 dakikalık ilk oyun hedefi ölçülmedi. |
 | 2 | Hikâye ve karakter etkileşimleri | Ormanda oynanabilir anlatı, yedi sahne ve altı dünyanın hikâye planı uygulandı. Doğrulama kapsamı aşağıda. |
 | 3 | Görsel kalite ve animasyon | Tamamlandı. Ormanın on odasına ve yedi sahneye uygulandı. Gerçek cihaz ve kombin taraması Aşama 7 kapsamında. |
-| 4 | Boss savaşları | Bekliyor. Kök Ana'nın koruyucu olma gerekçesini koru. |
-| 5 | Diğer beş dünya | Bekliyor. Aşağıdaki planı o zaman sahnele. |
+| 4 | Boss savaşları | Aşama 4 kapsamı tamamlandı. Kök Ana oynanabilir. Diğer beş tasarımın bağımsız bulmaca kuralları hazır. |
+| 5 | Diğer beş dünya | Sırada. Beş arena, model ve hikâye entegrasyonu bu aşamada yapılacak. |
 | 6 | Premium arayüz ve ses tasarımı | Bekliyor. Geçici çan motifini ve sessize almayı koru. |
 | 7 | Son optimizasyon ve testler | Bekliyor. Cihaz, gecikme, performans, erişilebilirlik ve ilk oynayış sürelerini ölç. |
 
@@ -73,7 +73,7 @@ Uyuyan Koruluk
 2. İkiz terazide alt sol ve üst sağ plaka karşı asansörü taşır. İki üst hazneyi eş zamanlı çalıştırın.
 3. Kor yatağında üst rota veya geçici obsidyenle karşıya geçin. Kabuğu patlatıp üst tohumu büyütün.
 4. Özsu kuyusunda kanalı kazana bağlayın. Üstte ışık düzenini ters yönde çözün.
-5. Kök Ana, son koru korumak için suyu çekmiştir. Kök darbesini kıyıya çekip sıyrılın. Diken ve tohumu çözün. Dalga sırasında iki yükselen dalda denge kurun. Son evrede kazanı besleyip buharla iki karakteri de yükseltin. Kemerin altında buluşun.
+5. Kök Ana, son koru korumak için suyu çekmiştir. Kök darbesini kıyıya çekip sıyrılın. Diken ve tohumu çözün. İki dalda denge kurun ve köprüde yer değiştirin. Kazanı besleyin, notaları yakalayın, kalbe iki elementle vurup buharda birlikte tutun. Kemerin altında buluşun.
 
 ## Teknik sınırlar
 
@@ -117,3 +117,45 @@ Yeni geometri, animasyon katmanları ve GLSL kodu bu proje için üretildi. Hari
 `node --test test/element.test.cjs test/element-story.test.cjs test/element-visual.test.cjs` ile 25 önceki kontrol ve iki yeni kontrol çalışır. Yeni testler yedi sahnede üç en-boy oranında konuşmacı kadrajını, oyun durumunun korunmasını ve efekt materyallerinin paylaşımını sınar.
 
 Yerel Chromium ve SwiftShader ile on odadan ve yedi filmden seçilmiş kareler incelendi. İki kişilik bölünme, atış, su altı ve mekanizmalar oyun girdileriyle kontrol edildi. Buzun farklı ömürleri, buhar, hasar, yeniden doğuş ve kapı için ayrıca hazırlanmış durumlar kullanıldı. Dokunmatik Chromium benzetiminde yerel Socket.IO odasına bağlanma, oylama, hareket, atış ve plan açma denendi. Kör savakta aynı 880×495 pilot karesinde çizim çağrıları 197'den 159'a indi. Bu ölçüm kare hızı garantisi vermez. Fiziksel telefonlar, uzun oturum, farklı kayıtlı kombinlerde el ve ayak teması ile canlı gecikme Aşama 7'de ölçülmeli.
+
+## Aşama 4 • Altı nöbetçi
+
+Yalnız Kök Ana'nın V4 karşılaşması oynanabilir. Diğer beş dünyanın mevcut eski bölümleri korunur. Aşağıdaki beş tasarımın bağımsız kuralları test edildi. Harita, çarpışma, nihai model, saldırı sahnelemesi ve sinematik bağlantıları Aşama 5'e aittir.
+
+### Orman Tapınağı • Kök Ana
+
+Kök Ana suyu saklayarak son anıyı korur. Yeni `vigil` girişinde kardeşler koru almayacaklarını söyler. Kökten parmaklar, tunç taç, sürgünler ve açılan iki göğüs plakası muhafızın savunmasını gösterir. Üç can üç bağı temsil eder. Amaç Kök Ana'yı sakinleştirmek.
+
+1. **Kıyılar.** Kök hedefi kilitlenince altın işaretin dışına çıkın. Sol ve sağ kıyıya yönelen iki darbe iki ayrı zırhı açar. Yükselen kök kısa süre basamak olur. Ateş soldaki bağı yakar, Su sağdaki tohumu besler. Yerden yayılan çift dalganın üstünden atlayın.
+2. **Çapraz geçiş.** Ateş sol, Su sağ dalda durur. Denge dolduğunda üst köprü katılaşır. Yukarı zıplayıp yer değiştirin. İki karşı işarette kısa süre birlikte kalın. Düşen taşın kilitlendiği yerden uzaklaşın. Yakında avuç darbesi orta alanı süpürür.
+3. **Çanın sesi.** Soldaki kazanı Ateş ısıtır, Su sağdan besler. Susuz ısıtma basıncı tahliye eder. Ateş soldaki, Su sağdaki hareketli notayı Tut ile alır. İkisi de ortaya, üç metre yüksekteki kalbe atış yapar. İki vuruş arasındaki süre zorluğa göre 5, 4 veya yaklaşık 3,3 saniyedir. Kaçırılan vuruş tekrarlanabilir. Buharda yükselip birlikte Tut'a basın. Kök Ana eğilir, kemer açılır. İkisi kemere gelince önceki `dawn` finali ve dökümhanenin yanıtı oynar.
+
+Bir kişi düşerse eşi yaklaşarak Tut ile çekebilir veya güvenli dönüşü bekleyebilir. İkisi de düşerse son evrenin başlangıcına dönülür. Basınç, atışlar, hedef, yüzeyler, karakterler ve geçici mühürler sıfırlanır. Önceki evreler ve hikâye ilerlemesi korunur.
+
+### Volkan Krallığı • Dökümcü
+
+Kendi kaydını yıllardır gerçek bir emir sanan titiz bir kalıp ustası. Bir kolu körük, öbürü asılı çekiç, kaburgaları bakır potalardır. Girişte çekicin cevabı eski bir nöbet kaydına dönüşür. İlk evrede çekiç gölgesini boş kalıba çekin ve kıvılcım yaylarından kaçın. İkincide dönen döküm rayları iki yolu ayırır. Ateş işaretli kalıbı kızdırırken Su komşu rayı soğutup geçidi sabitler. Son evrede özel çift darbenin ikincisi sıcak metali damgalar. Su damgayı sertleştirir. Erken soğutma yalnız o kalıbı bozar. `forge` ısı, darbe ve su sırasını izler. Kenara tutunan eşi soğuk raya çekin. İki düşüşte son ray dizilimine dönün. Usta iki küçük el izini açığa çıkarır ve eksik kalıbın saraya götürüldüğünü gösterir.
+
+### Donmuş Saray • Ayaz
+
+Kayıtların sırasını değiştirmekten korkan, yelken yüzgeçli saydam bir balina. Donmuş vapurun altından ters çalan üç sesle yükselir. İlk evrede buz mızraklarının çatlaklarını okuyun. İkincide vapur ikiye ayrılır. Su yankıları buz levhalarına kaydeder, Ateş karşı güverteden işaretlerin sırasını okur. Özel geri akışta levhalar ters yönde sürüklenir. Son evrede Ateş üç izi sondan başa çözerken Su doğru yankıyı geri yollar. `frost` yanlış sırada yalnız yanıt dizisini sıfırlar. Donan eşi sıcak bacaya taşıyın. İki düşüşte vapurun son sağlam kesitine dönün. Ayaz'ın ağzından annenin kendi adını sildirme talebi duyulur. Kum takviminin tarihi ortaya çıkar.
+
+### Kumların Sırrı • Kum Saati
+
+İki doğru tanıklığı da koruyan, sırtında ters akan iki hazne taşıyan taş akrep. Girişte iki güneş aynı gölgeyi farklı yönlere düşürür. Kuyruk çizgilerinden kaçarken ilk haznenin ağırlığını öğrenin. İkinci evrede kum tabanı eğilir ve bir kıyı gömülür. Ateş kumu cam ağırlıklara çevirir, Su karşı kefenin kanalını ayarlar. Son evrede özel tutulma anında iki pozitif yük eşit olmalıdır. `sand` bu dengeyi denetler. Fazla yükü karşı kanala boşaltın. Gömülen eşi cam basamağa çekin. İki düşüşte kefeler son evreye döner. İki gölge birleşir ve altı cevabın gökte kaldığı anlaşılır.
+
+### Gökyüzü Tapınağı • Şimşekkuş
+
+Altı haberi kaybetmemek için sürekli uçan bir ulak. Kanatları çan yelkenleri, kuyruğu altı uzun iletkendir. Girişte bir yıldırım haber iplerini koparır. İlk evrede dalış gölgesini okuyup rüzgârla yükselin. İkincide kuleler ayrılır. Su sisle görünmez akımı gösterir, Ateş doğru kulenin işaretini yakar. Özel fırtına yönleri ters çevirir. Son evrede altı ayrı alıcıya aynı anda sis ve ışık ulaştırılır. `sky` her kuleyi bir kez sayar. Iskada bir sonraki akımı yakalayın. Savrulan eşi ipe çekin. İki düşüşte son güvenli kuleye dönün. Kuş altı farklı tanıklığı serbest bırakarak kalbin yolunu açar.
+
+### Elementlerin Kalbi • İlk Kıvılcım
+
+Anıları tek bir kusursuz kayıtta korumak isteyen altı parçalı canlı bir çan. Açılışta annenin son konuşmasını geri vermeyi teklif eder. İlk evrede ses halkaları ve yansıyan atışlar arasından gerçek sesi seçin. İkincide arena altı dönen iskeleye ayrılır. Su her sesi farklı bir vadiye bırakırken Ateş aynı iskeleye el izi basar. Özel geri çağrı yolları merkeze katlar. Son evrede altı farklı izden sonra iki kısa sese birlikte uzun cevap verin. `heart` çift katkıyı, benzersiz izleri ve cevabı denetler. Yanlış iskelede izi yeniden deneyin. Kopan eşi ortak halatla alın. İki düşüşte evre başındaki izler geri gelir. Çan açılır ve yolcular anılarını birbirlerine anlatmaya başlar.
+
+### Teknik devir
+
+- `guardians.js` aynı 60 Hz kuralları sunucuda ve yerelde çalıştırır. `create`, `enter`, `pattern`, `zones` ve `resolve` durum, süre, hedef, tehlike alanı ve evre geçişini yönetir. Yeni saldırı tablosu, seçim ve darbe işlevi verilebilir. Ormana özgü çevre bağlantısı `forest.js` içindedir. `trials` girdileri Aşama 5'te sunucunun doğruladığı temaslardan üretilmeli.
+- `s.b` düz veri taşır. Hedef hazırlıkta sabitlenir. Vuruş maskesi aynı saldırıdan ikinci hasarı engeller. Mevcut 20 Hz oda yayını bağlantı kaybında durur. `vigil` ve `dawn` ortak hikâye saatini ve çift onayı kullanır. Yeni kayıt veya istemci zafer komutu yoktur.
+- `warden.mjs` özgün prosedürel gövdeyi ve tehlikeleri çizer. `scene.mjs` kamera, bölünmüş görünüm ve mevcut karakterleri yönetir. `canopy.mjs` evre ışığını değiştirir. Temel ses ipuçları mevcut CC0 arşivini ve miks hattını kullanır. Yeni harici varlık veya ücretli servis eklenmedi. Three.js MIT ve ses kaynakları için Aşama 3 notları geçerlidir.
+- `node --test test/element*.test.cjs` ile önceki davranışlar, yeni giriş, hedef kilidi, hasar sınırları, evre dönüşü, tek oyuncuyla bitirememe, akor süresi ve beş bulmaca kuralı sınanır. İki gerçek Socket.IO istemcili yerel testte hesap ve veri tabanı taklit edilir, başlangıç arenaya alınır. Uyarı sırasında kopma, geri gelme, ortak final ve tek sonuç kaydı denetlenir.
+- Chromium'da otomatik oyuncu girdileriyle girişten finale kadar karşılaşma yürütüldü. İki ekran oranında seçili kareler incelendi. Ezberli sürücü normal zorlukta ara sahneler hariç yaklaşık 24 saniyede çözebiliyor. İnsanlarla 5–8 dakika hedefi doğrulanmadı. Aşama 7'de ilk deneme sürelerini, gerçek telefonları ve canlı gecikmeyi ölçün.

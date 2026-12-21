@@ -1,4 +1,4 @@
-import { chart } from "./atlas.mjs?v=chapter2";
+import { chart } from "./atlas.mjs?v=vigil4";
 import {
   preview,
   draw,
@@ -6,8 +6,8 @@ import {
   unload,
   screen,
   resize,
-} from "./scene.mjs?v=grove3";
-import { audio, mute, score, fx, silence } from "./audio.mjs?v=chapter2";
+} from "./scene.mjs?v=vigil4";
+import { audio, mute, score, fx, silence } from "./audio.mjs?v=vigil4";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
@@ -568,7 +568,11 @@ function events(old) {
           spark: 13,
           frost: 12,
           obsidian: 12,
-          phase: 15,
+          phase: s.id === 1 ? 19 : 15,
+          slam: 18,
+          seal: 20,
+          restore: 21,
+          retry: 22,
           warning: 15,
           thaw: 12,
           carry: 7,
@@ -665,11 +669,16 @@ function frame(ms) {
         b.max +
         "  •  " +
         (s.id === 1
-          ? [
-              b.armor ? "Kökleri kıyıya çek" : "Bağları çöz",
-              "Denge %" + Math.round(100 * s.balance),
-              s.n[6].done ? "Buhara girin" : "Kalbi besle",
-            ][b.phase]
+          ? "Evre " +
+            (b.phase + 1) +
+            " · " +
+            TempleGuardians.goal(s) +
+            (b.phase === 1 || b.mode === "weak"
+              ? " %" +
+                Math.floor(
+                  100 * (b.mode === "weak" || b.relay ? b.bond : s.balance),
+                )
+              : "")
           : sides[b.need])
       : s.id < 2
         ? s.room + 1 + "/5 · " + l.name + (s.open ? " · Kemer açık" : "")
@@ -714,7 +723,10 @@ function frame(ms) {
           ? l.hint
           : "";
   }
-  $("hint").hidden = !$("hint").textContent || !$("lines").hidden;
+  if (s.id === 1 && b && !b.dead && !s.p.some((v) => v.down))
+    $("hint").textContent = TempleGuardians.hint(s);
+  $("hint").hidden =
+    !$("hint").textContent || (!$("lines").hidden && !(s.id === 1 && b?.warn));
   tags.forEach((tag, i) => {
     const v = s.p[i],
       [x, y] = screen(v.x, v.y + 1.93, 0, i);

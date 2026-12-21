@@ -1,9 +1,10 @@
-import { canopy } from "./canopy.mjs?v=grove3";
+import { warden } from "./warden.mjs?v=vigil4";
+import { canopy } from "./canopy.mjs?v=vigil4";
 import {
   direct,
   frame as compose,
   history as stageHistory,
-} from "./direction.mjs?v=grove3";
+} from "./direction.mjs?v=vigil4";
 import { patch, clock, motes } from "./tides.mjs?v=grove3";
 import { readCityHair } from "../party-lab/city-hair-selection.mjs";
 import * as T from "three";
@@ -1151,7 +1152,7 @@ function grove(l, s) {
       g.visible =
         !state.b ||
         (state.b.phase === 0 && j < 2) ||
-        (state.b.phase === 2 && j >= 4);
+        (state.b.phase === 2 && j >= 4 && !state.n[6].done);
       if (kind === "lens" && mirror)
         g.visible =
           n.done || j > l.nodes.indexOf(mirror) + 2 === !!state.rainmark;
@@ -1262,10 +1263,10 @@ function grove(l, s) {
       beams[1].rotation.z = Math.atan2(y, x);
       beams[1].scale.x = len;
     }
-    inlay.visible = !state.story?.cut;
+    inlay.visible = !state.story?.cut && !state.b;
     inlay.rotation.z = (state.bloom * pi) / 3;
     shield.forEach((o, i) => {
-      o.visible = !!state.b?.armor;
+      o.visible = !!(state.b?.armor & (1 << i)) && !state.story?.cut;
       o.scale.setScalar(1 + 0.055 * Math.sin(6 * t + i));
     });
     rain.visible =
@@ -1552,7 +1553,9 @@ function build(s) {
     : null;
   const fixed = group(ground);
   const [gx, gy] = l.exit;
-  arch(fixed, gx, gy + 1, -1.4, 1.45, base, gold);
+  const archway = forest && l.boss ? group(set) : fixed;
+  arch(archway, gx, gy + 1, -1.4, 1.45, base, gold);
+  if (archway !== fixed) bake(archway);
   const portal = patch(set, "portal", 2.8, 3.5, gx, gy + 1.38, -1);
   const shrine = group(fixed, ...(l.relic || [0, 0]), -0.72);
   if (l.relic)
@@ -2200,7 +2203,11 @@ function build(s) {
   );
   const trails = [],
     bursts = [];
-  boss = l.boss ? guardian(l) : null;
+  boss = l.boss
+    ? forest
+      ? warden(set, { group, line, stone, ring, plant, patch, bake, effigy })
+      : guardian(l)
+    : null;
   animate = (state, t, direction) => {
     const a = terrain(state);
     portal.visible =
@@ -2218,6 +2225,10 @@ function build(s) {
         document.body.dataset.motion !== "0",
       );
       portal.visible = state.open;
+      if (archway !== fixed) {
+        archway.visible = state.open && !direction?.cut;
+        archway.position.y = -3.8 * (1 - state.bloom);
+      }
     }
     jewel.rotation.y = t * 2;
     if (state.box) crate.position.set(state.box.x, state.box.y, 0);
@@ -2303,23 +2314,28 @@ function build(s) {
     machines.forEach(({ g, gear, heart, sprout }, j) => {
       const n = state.n[j],
         [k, , , link] = l.nodes[j];
-      const open = Temple.live(state, link);
+      const open =
+        Temple.live(state, link) &&
+        !(forest && state.b && state.b.phase === 0 && state.b.armor & (1 << j));
       if (forest && mirrorIndex >= 0 && j > mirrorIndex)
         g.visible =
           state.open || n.done || j > mirrorIndex + 2 === !!state.rainmark;
       if (forest && state.b)
         g.visible =
-          state.b.phase === 0
+          !state.b.dead &&
+          (state.b.phase === 0
             ? j < 2
             : state.b.phase === 1
               ? j === 2 || j === 3
-              : j >= 4;
+              : j >= 4 && !state.n[6].done);
       g.scale.setScalar(
         !open ? 0.47 : n.done ? 0.74 : 1 + 0.045 * Math.sin(t * 4),
       );
       if (k === "plate") {
         gear.visible = open && !n.done;
-        g.position.y = l.nodes[j][2] + yPlate(n);
+        g.position.y =
+          (forest && state.b ? state.motion[j - 1] * 2 : l.nodes[j][2]) +
+          yPlate(n);
         return;
       }
       gear.rotation.z =
@@ -2432,7 +2448,14 @@ function build(s) {
           "thaw",
         ].includes(k),
         steam = ["steam", "obsidian", "rescue", "fire", "thaw"].includes(k),
-        stoneDust = ["land", "carry", "plate"].includes(k),
+        stoneDust = [
+          "land",
+          "carry",
+          "plate",
+          "slam",
+          "warning",
+          "retry",
+        ].includes(k),
         age = T.MathUtils.clamp((state.t - born) / 36, 0, 1);
       const kinds = [
         "veil",
@@ -2453,7 +2476,10 @@ function build(s) {
                 ? 6
                 : water
                   ? 1
-                  : k === "relic" || k === "phase"
+                  : k === "relic" ||
+                      k === "phase" ||
+                      k === "restore" ||
+                      k === "seal"
                     ? 3
                     : m === 0
                       ? 4
@@ -2488,7 +2514,7 @@ function build(s) {
         g.rotation.z = plume ? m + age : -fan * (age + 0.2);
       }
     });
-    if (boss) boss(state, t);
+    if (boss) boss(state, t, direction);
     if (storySet) {
       storySet(state, direction);
       const film = !!direction?.cut;
@@ -2786,19 +2812,26 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
       q = s.p[seat ?? 1],
       dx = Math.abs(p.x - q.x),
       dy = Math.abs(p.y - q.y);
+    const arena = s.id === 1 && s.b;
     const opening = s.events.find(
       (e) => Temple.traits[e.k] || e.k === "plate" || e.k === "relic",
     );
     const focus =
       opening && motion ? Math.sin((pi * (s.t - opening.t)) / 36) : 0;
     center +=
-      ((p.x + q.x) * 0.5 +
+      ((p.x + q.x) *
+        (arena && seat !== null && camera.aspect > 1.35 ? 0.39 : 0.5) +
         (opening ? T.MathUtils.clamp(opening.x - center, -2, 2) * focus : 0) -
         center) *
       ease;
-    cy += ((p.y + q.y) * 0.5 + 1.6 - cy) * ease;
+    cy +=
+      ((p.y + q.y) * (arena ? 0.31 : 0.5) + (arena ? 2.66 : 1.6) - cy) * ease;
     dist +=
-      (Math.max(12 + dy * 1.3, ((dx + 9) * 1.55) / camera.aspect) +
+      (Math.max(
+        arena ? 16.5 + (motion && arena.mode === "shift" ? 1.6 : 0) : 0,
+        12 + dy * 1.3,
+        ((dx + 9) * 1.55) / camera.aspect,
+      ) +
         (s.id < 2 && motion
           ? 2.6 * Math.max(0, 1 - (s.t - s.since) / 104) ** 2 + 0.65 * focus
           : 0) -
@@ -2956,7 +2989,10 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
   back.position.x = s ? center * 0.39 : 0;
   dust.position.x = center;
   const impact =
-    motion && s?.events.find((e) => e.k === "charge" || e.k === "phase");
+    motion &&
+    s?.events.find(
+      (e) => e.k === "charge" || e.k === "phase" || e.k === "slam",
+    );
   const shake = impact?.t
     ? Math.sin(t * 57) * 0.078 * (1 - (s.t - impact.t) / 36)
     : 0;
@@ -2984,9 +3020,14 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
         width = innerWidth * 0.5;
       c.aspect = camera.aspect * 0.5;
       c.updateProjectionMatrix();
-      const x = v.x + v.face * 0.37;
-      c.position.set(x, v.y + 3.3, Math.max(10, 10 / c.aspect));
-      c.lookAt(x, v.y + 1.4, 0);
+      const x = s.id === 1 && s.b ? v.x * 0.68 : v.x + v.face * 0.37;
+      if (s.id === 1 && s.b) {
+        c.position.set(x, v.y * 0.64 + 5.1, Math.max(16.5, 14.5 / c.aspect));
+        c.lookAt(x, v.y * 0.64 + 2.66, 0);
+      } else {
+        c.position.set(x, v.y + 3.3, Math.max(10, 10 / c.aspect));
+        c.lookAt(x, v.y + 1.4, 0);
+      }
       renderer.setViewport(width * i, 0, width, innerHeight);
       renderer.setScissor(width * i, 0, width, innerHeight);
       renderer.render(scene, c);

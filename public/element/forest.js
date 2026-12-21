@@ -1,5 +1,9 @@
 // Room data stays local. Only the room number and changing physical state travel.
 (function (root) {
+  const Guardians =
+    typeof module !== "undefined"
+      ? require("./guardians.js")
+      : root.TempleGuardians;
   const floor = [-12, 12, 0],
     deck = (x, r, h) => [x, r, h, "garden"],
     lift = (x, h = 5) => [x - 1.6, x + 1.6, 0, "lift", 0, h],
@@ -289,7 +293,7 @@
         {
           boss: true,
           fall: [-11, 0],
-          hint: "Saldırıyı kıyıya çekip sıyrılın. Bağları çözün, dalları dengeleyin. Kazanı besleyip buhara girin.",
+          hint: "Kökleri iki kıyıya çekin. Dallardan köprüye zıplayıp yer değiştirin. Kazanı besleyin ve buharda birlikte tutun.",
         },
       ),
     ],
@@ -315,19 +319,10 @@
     s.b = null;
     s.bloom = 0;
     s.n.forEach((n) => Object.assign(n, { value: 0, angle: 0 }));
-    if (layout(s).boss)
-      s.b = {
-        hp: 3,
-        max: 3,
-        phase: 0,
-        age: 0,
-        x: 0,
-        y: 3,
-        need: 0,
-        style: 0,
-        stun: 0,
-        armor: 1,
-      };
+    if (layout(s).boss) {
+      s.b = Guardians.create();
+      s.crack[3] = 2;
+    }
   }
   function impact(s, j, q, burst) {
     const l = layout(s),
@@ -336,7 +331,7 @@
     if (
       s.b &&
       (s.b.phase === 1 ||
-        (s.b.phase === 0 && j > 1) ||
+        (s.b.phase === 0 && (j > 1 || s.b.armor & (1 << j))) ||
         (s.b.phase === 2 && j < 4))
     )
       return;
@@ -559,83 +554,7 @@
         s.balance = Math.max(s.balance, Math.min(a[2].value, a[3].value));
       latch(joint(2, 3));
     } else if (id === 12) latch(joint(0, 1));
-    else if (b && !b.dead) {
-      b.age++;
-      b.stun = Math.max(0, b.stun - 1);
-      const cycle = b.age % [258, 214, 184][s.mode];
-      if (cycle === 70) {
-        const p = s.p[b.turn || 0];
-        b.turn = 1 - (b.turn || 0);
-        b.tx = p.x;
-        b.ty = p.y;
-        b.warn = 1;
-        burst(s, b.tx, b.ty, "warning");
-      }
-      if (cycle === 130) {
-        if (!b.phase && Math.abs(b.tx) > 7.5 && b.ty < 1.2) {
-          b.armor = 0;
-          burst(s, b.tx, b.ty, "blast");
-        }
-        b.warn = 0;
-        b.attack = 1;
-        b.rx = b.tx;
-        b.ry = b.ty;
-        b.root = 1;
-      }
-      if (cycle === 160) b.attack = 0;
-      if (cycle === 32) b.root = 0;
-      if (b.attack)
-        for (const p of s.p)
-          if (Math.abs(p.x - b.tx) < 0.94 && Math.abs(p.y - b.ty) < 1.2)
-            hurt(s, p);
-      drive(1, +(b.phase === 1));
-      drive(2, +(b.phase === 1));
-      s.crack[3] = b.phase === 1 ? 0 : 2;
-      if (b.phase === 1) {
-        s.balance = sat(s.balance + (joint(2, 3) ? 0.014 : -0.002));
-        // Opposed branches carry the two plates. Their roots pulse out from the centre.
-        b.wave = cycle >= 90 && cycle < 180 ? (cycle - 90) / 8 : 0;
-        if (b.wave)
-          for (const p of s.p)
-            if (p.y < 0.35 && Math.abs(Math.abs(p.x) - b.wave) < 0.43)
-              hurt(s, p);
-      } else if (b.phase === 2) {
-        boiler(6);
-        if (a[6].done) {
-          b.attack = b.warn = 0;
-          if (!s.gust) s.gust = { x: 0, y: 1, life: 110 };
-          for (const [j, p] of s.p.entries())
-            if (!p.down && Math.abs(p.x) < 1.6 && p.y > 2.8)
-              b.blessed |= 1 << j;
-        }
-        if (!a[6].done && cycle === 55)
-          for (const dir of [-1, 1])
-            s.shots.push({ i: 2, x: 0, y: 0.84, v: dir * 4, vy: 0, life: 165 });
-      }
-      const success = [
-        joint(0, 1) && !b.armor,
-        s.balance === 1,
-        b.blessed === 3,
-      ][b.phase];
-      if (success) {
-        b.wave = 0;
-        b.phase++;
-        b.changed = s.t;
-        b.hp--;
-        b.need = b.phase % 2;
-        b.age = 0;
-        b.stun = 32;
-        b.warn = b.attack = b.root = 0;
-        b.armor = 0;
-        burst(s, 0, 3, "phase");
-        if (!b.hp) {
-          s.gust = null;
-          b.dead = true;
-          b.fall = s.t;
-          latch(true);
-        }
-      }
-    }
+    else if (b) Guardians.forest(s, { burst, drive, hurt, boiler, latch });
     // A safe landing stays valid only on permanent ledges.
     if (s.mode < 2)
       for (const [i, p] of s.p.entries()) {
@@ -657,7 +576,14 @@
     s.bloom = sat(s.bloom + (s.open ? 0.012 : 0));
   }
 
-  const api = { chapters, layout, init, impact, update };
+  const api = {
+    chapters,
+    layout,
+    init,
+    impact,
+    update,
+    heart: Guardians.heart,
+  };
   if (typeof module !== "undefined") module.exports = api;
   else root.TempleForest = api;
 })(globalThis);
