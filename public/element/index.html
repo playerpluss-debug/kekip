@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>KEKIP • Element Tapınağı</title>
-    <link rel="stylesheet" href="style.css?v=chapter2" />
+    <link rel="stylesheet" href="style.css?v=bell6" />
     <script type="importmap">
       {
         "imports": {
@@ -89,7 +89,7 @@
     <section id="game" hidden>
       <header>
         <button id="pause">Mola</button><b id="status"></b
-        ><button id="sound">Ses açık</button>
+        ><button id="sound" data-sound>Ses ayarları</button>
       </header>
       <canvas hidden id="floorplan" width="720" height="350"></canvas>
       <div id="lines" hidden role="status"><strong></strong><span></span></div>
@@ -117,10 +117,21 @@
         <div id="detail"></div>
         <button id="action" class="primary"></button
         ><button id="quality">Grafik kalitesini değiştir</button
-        ><button id="motion">Kamera efektleri</button
+        ><button id="motion">Kamera efektleri</button><button data-sound>Ses ayarları</button
         ><button id="exit">Odadan çık</button>
       </article>
     </section>
+    <button id="mixEntry" data-sound>Ses ayarları</button>
+    <dialog id="mix" aria-labelledby="mixHeading">
+      <small>ELEMENT TAPINAĞI</small>
+      <h2 id="mixHeading">Ses ayarları</h2>
+      <label>Ana ses<input type="range" min="0" max="100" name="master"/><span></span></label>
+      <label>Müzik<input type="range" min="0" max="100" name="music"/><span></span></label>
+      <label>Efektler<input type="range" min="0" max="100" name="effects"/><span></span></label>
+      <label>Atmosfer<input type="range" min="0" max="100" name="air"/><span></span></label>
+      <label>Sinematik<input type="range" min="0" max="100" name="film"/><span></span></label>
+      <div><button id="muted">Sessize al</button><button id="mixDefault">Varsayılan</button><button class="primary" id="mixClose">Bitti</button></div>
+    </dialog>
     <output></output>
     <script src="/socket.io/socket.io.js"></script>
     <script src="guardians.js?v=echo5"></script>
@@ -128,6 +139,6 @@
     <script src="story.js?v=echo5"></script>
     <script src="forest.js?v=echo5"></script>
     <script src="engine.js?v=echo5"></script>
-    <script type="module" src="game.mjs?v=echo5"></script>
+    <script type="module" src="game.mjs?v=bell6"></script>
   </body>
 </html>
