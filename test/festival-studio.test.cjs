@@ -253,3 +253,25 @@ test('Traffic lights block new arrivals for 5.2 seconds with a separate cooldown
   assert(lanes(at(end - 50)).some((o) => o.speed === 0));
   assert(lanes(at(end + 1000)).every((o) => Math.abs(o.speed) > 0));
 });
+
+for (let n = 2; n <= 8; n++) {
+  test('A single runner wakes the dragon while all other seats stay still, ' + n, () => {
+    const { at, steer } = round('den', n);
+    let r = at(50);
+    for (let t = 100; t <= 14000; t += 100) {
+      const p = r.players[0];
+      steer(1.6 * Math.sin(t * 0.003) - p.x, 1.6 * Math.cos(t * 0.003) - p.z);
+      r = at(t);
+      if (r.objects.some((o) => o.type === 'beast' && o.awake)) break;
+    }
+    const dragon = r.objects.find((o) => o.type === 'beast');
+    assert(dragon.awake >= 6000 && dragon.awake <= 14000);
+    assert.equal(r.meta.wake, 100);
+    assert(r.events.some((e) => e.type === 'roar'));
+    const after = at(dragon.awake + 16500);
+    assert.equal(after.phase, 'play');
+    assert.equal(after.objects.find((o) => o.type === 'beast').mode, 'sleep');
+    assert.equal(after.meta.wake, 0);
+    assert.equal(at(72000).phase, 'results');
+  });
+}

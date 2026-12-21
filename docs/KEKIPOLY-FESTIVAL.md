@@ -31,7 +31,7 @@ Sonraki saha kontrolünde fiziksel telefonlarda kare hızını, gerçek ağ geci
 - Son Kabin her turda bir oyuncu eler. Kapılar 5,4 saniyede açılır ve 11,4 saniyede kapanır. Sunucu yeşil kapıları en yakın oyunculara atar. Her oyuncu yalnız bir yer kazanabilir. İki kişilik final tek kapı içindir.
 - Kontrolsüz Roketler 70 saniye sürer. Turboyla önden çarpan puan alır. İki roket aynı anda birbirine saldırırsa ikisi de seker.
 - Kumanda değişimleri yalnızca bağlı koltuklar arasında yapılır.
-- Canavarı Uyandırma 60–72 saniye sürer. Gürültü katkısı kişi başına sınırlıdır. Ejderha uyanırsa kovalamaca en fazla 16,5 saniye sürer. Süre bittiğinde yalnızca arabaya taşınmış kristaller sayılır.
+- Canavarı Uyandırma 60–72 saniye sürer. Tek oyuncu ejderhanın yanında yaklaşık 10 saniye koşarak onu uyandırabilir. Toplam gürültü her adımda sınırlıdır. Kovalamaca en fazla 16,5 saniye sürer. Erken uyanırsa ejderha tekrar uykuya döner ve maç devam eder. Süre bittiğinde yalnızca arabaya taşınmış kristaller sayılır.
 
 ## Doğrulama
 
