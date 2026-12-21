@@ -47,7 +47,7 @@
     goal: seq.split(" ").length * 20 + 10,
   }));
   const hints = {
-    torch: "Ateş • sarmaşığı yak",
+    torch: "Ateş • meşaleyi yak",
     wheel: "Su • çarkı döndür",
     plate: "Biriniz plakada dururken diğeri karşı kolu çeksin",
     stream: "Su • çarkı çalıştır, salı bekle",
@@ -65,11 +65,11 @@
     melt: "Ateş • buz duvarını erit",
     ice: "Su • geçidi dondur, kaymaya dikkat",
     pendulum: "Salıncakları takip edin",
-    prism: "İki merceği aynı anda çalıştırın",
+    prism: "Ateş soldaki kolu, Su sağdaki merceği çalıştırsın",
     mirror: "Ateş • aynayı üç kez çevirip ışığı hizala",
     frost: "Su • geçici buz basamakları oluştur",
     clock: "Su • süreli kapıyı aç ve koş",
-    portal: "Farklı mühürlerde güç kullanın, geçide girin",
+    portal: "Su üst geçitte, Ateş başlangıçta güç kullansın",
     wind: "Hava akımında zıplayın",
     sail: "Su • türbini başlat, Ateş • karşıda sabitle",
   };
@@ -175,13 +175,34 @@
   const dual = ["steam", "shock", "obsidian", "mist", "prism", "portal"];
   const timed = { mist: 320, clock: 245, obsidian: 350, frost: 360 };
   function hazard(s) {
-    const period = 240 - levels[s.id].world * 14,
+    const w = levels[s.id].world,
+      attack = w === 5 ? s.segment % 5 : w,
+      period = 205 - w * 9 - s.segment * 5,
       phase = s.age % period;
+    const cycle = Math.floor((s.age + 78) / period),
+      x = 2 + ((s.segment * 3 + cycle * 5) % 11);
+    const duration = [25, 49, 19, 36, 12][attack],
+      hit = phase < duration && s.age >= period;
+    const zones = [
+      [x, 15 - x], // thorn pair
+      [hit ? 2 + phase * 0.24 : 2], // ground wave
+      [x - 2, x, x + 2], // falling shards
+      [hit ? x + Math.sin(phase * 0.18) * 2 : x], // moving sunbeam
+      [x, ((x + 5) % 12) + 1], // lightning
+    ][attack];
     return {
       warning: phase >= period - 78,
-      hit: phase < 15 && s.age >= period,
-      x: 2 + ((s.segment * 3 + Math.floor((s.age + 78) / period) * 5) % 11),
+      hit,
+      x,
+      zones,
+      attack,
+      radius: [0.83, 0.76, 0.55, 0.88, 1.12][attack],
     };
+  }
+  function counter(s) {
+    const w = levels[s.id].world,
+      role = (s.segment + (w === 5 ? 0 : w)) % 3;
+    return role === 0 ? [13, 15] : role === 1 ? [15, 13] : [14, 14];
   }
   function tick(s, inputs) {
     if (s.won) return;
@@ -257,6 +278,7 @@
             y: other.y,
             down: 0,
             on: other.on,
+            tile: other.tile,
             vy: 0,
             v: 0,
             shield: 60,
@@ -303,11 +325,13 @@
         v.vy >= 0
       )
         v.vy = 15.8;
-      if (k === "portal" && s.active && v.x > 3.8 && v.x < 7) {
+      if (k === "portal" && (s.active || s.latched) && v.x > 3.8 && v.x < 7) {
         v.x = 11.6;
         v.y = 1;
         v.vy = 0;
       }
+      if (k === "plate" && !s.latched && v.x > 10.9 && v.on === 1 && v.keys & 8)
+        s.latched = true;
       v.x = Math.max(-1.5, Math.min(15, v.x + v.v * dt));
       if (
         ["clock", "shock", "melt", "mist"].includes(k) &&
@@ -346,8 +370,11 @@
         (!v.shield &&
           l.boss &&
           blast.hit &&
-          Math.abs(v.x - blast.x) < 1.5 &&
-          v.y < (boost[k] || 0) + 1.1)
+          blast.zones.some((x) => Math.abs(v.x - x) < blast.radius) &&
+          !(k === "mist" && s.active) &&
+          (blast.attack === 2 ||
+            blast.attack === 4 ||
+            v.y < (v.x >= 10.9 ? boost[k] || 0 : 0) + 0.92))
       )
         v.down = 72;
       if (
@@ -356,10 +383,17 @@
         Math.abs(v.y - (boost[k] || 0) - 1.3) < 0.85
       )
         s.gems |= 1 << s.segment;
-      if (v.x < -1 && v.y > 1.1) s.secrets |= 1 << s.segment;
+      if (!v.down && v.x < -1 && v.y > 1.1) s.secrets |= 1 << s.segment;
     }
     if (
-      p.every((v) => v.on === 1 && v.x >= 13 && !v.down) &&
+      p.every(
+        (v, i) =>
+          v.on === 1 &&
+          !v.down &&
+          (l.boss
+            ? Math.abs(v.x - counter(s)[i]) < 0.8 && v.cast > 0
+            : v.x >= 13),
+      ) &&
       (s.latched || !["river", "lava", "plate", "sail"].includes(k))
     ) {
       if (s.segment + 1 === l.seq.length) {
@@ -390,6 +424,7 @@
     terrain,
     hints,
     hazard,
+    counter,
     boost,
   };
   if (typeof module !== "undefined") module.exports = api;

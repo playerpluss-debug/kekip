@@ -26,6 +26,7 @@ module.exports = function attach(io, accounts) {
   ns.use(async (s, next) => {
     try {
       s.data.user = await accounts.socketAccount(s);
+      if (!s.data.user || s.data.user.onboarded === false) throw Error();
       next();
     } catch {
       next(Error("Önce KEKIP hesabına giriş yap."));
@@ -52,6 +53,7 @@ module.exports = function attach(io, accounts) {
           }),
         ),
         running: !!r.game,
+        saved: r.saved,
         paused: r.players.some((x) => x.pause),
       });
   }
@@ -81,6 +83,17 @@ module.exports = function attach(io, accounts) {
   }
   ns.on("connection", (s) => {
     const a = s.data.user;
+    const authTimer = setInterval(async () => {
+      try {
+        const current = await accounts.socketAccount(s);
+        if (current?.id !== a.id || current.onboarded === false)
+          s.disconnect(false);
+      } catch {
+        s.disconnect(false);
+      }
+    }, 60000);
+    authTimer.unref();
+    s.once("disconnect", () => clearInterval(authTimer));
     let r,
       v,
       busy = false,
@@ -160,6 +173,7 @@ module.exports = function attach(io, accounts) {
       }
       if (++budget > 80) return;
       if (op === "input") {
+        if (!Number.isInteger(n)) return;
         v.keys = n & 15;
         v.at = now;
         return;
@@ -175,8 +189,10 @@ module.exports = function attach(io, accounts) {
         Object.assign(r.game.p[v.seat], { signal: 110, msg: n });
         return;
       }
-      if (op === "loaded" && r.game) v.loaded = true;
-      else if (op === "pause" && r.game) {
+      if (op === "loaded" && r.game) {
+        v.loaded = true;
+        s.emit("state", r.game);
+      } else if (op === "pause" && r.game) {
         v.pause = !!n;
         v.keys = 0;
       } else if (op === "save" && r.game?.won && r.saved === false) {
