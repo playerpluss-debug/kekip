@@ -212,7 +212,7 @@ function cityShoreTarget(){
 }
 const CITY_BUILDING_ACTIONS=new Set(['shop','fishShop','games','personalHome','butcherShop','groceryShop','cafeShop']);
 function cityDoorPosition(){const a=window.CityOnline?.online?window.CityOnline.position:null;return Number.isFinite(a?.x)&&Number.isFinite(a?.y)?a:p;}
-function cityNearbyAt(pos){if(W.sceneId==='city'&&IslandLand.near(pos,IslandLand.hub))return {action:'islands',id:'hub'};return W.nearby(pos)||(!activity?window.CityPersonalHome?.nearby(W,pos):null)}
+function cityNearbyAt(pos){if(W.sceneId==='city'&&window.IslandLand?.near(pos,window.IslandLand.hub))return {action:'islands',id:'hub'};return W.nearby(pos)||(!activity?window.CityPersonalHome?.nearby(W,pos):null)}
 function cityInteractionTarget(){
  const local=cityNearbyAt(p),authoritative=cityDoorPosition(),serverNear=authoritative===p?local:cityNearbyAt(authoritative);
  // The server checks its own coordinates. Never choose a different entrance from
@@ -282,7 +282,7 @@ function updateCityInteraction(t,near){updateShoreFishingButton(near);
   case 'butcherShop': label='Kasaba gir';message='KEKIP Kasap · Balık işleme';break;
   case 'fishShop': label='Balıkçıya gir';message='Balıkçı dükkânı · Av ve ekipman';break;
   case 'shop': label='Mağazaya gir';message='Mağaza girişi';break;
-  case 'islands': label=IslandLand.isScene(W.sceneId)?'Ada menüsü':'Ada yolculuğu';message=IslandLand.isScene(W.sceneId)?'Şehre dön · Ada ayarları':'Ada Yolculuk Merkezi';break;
+  case 'islands': label=window.IslandLand?.isScene(W.sceneId)?'Ada menüsü':'Ada yolculuğu';message=window.IslandLand?.isScene(W.sceneId)?'Şehre dön · Ada ayarları':'Ada Yolculuk Merkezi';break;
   case 'games': label='Oyun Merkezi';message='Oyun Merkezi girişi';break;
  }
  if(!activity&&t<noticeUntil)message=notice;
@@ -729,7 +729,7 @@ function drawCity22(x,y,dx,dy,dt){
 function prepareGeceRemotes(remotes){
  const isVisible=a=>{const [x,y]=P(a.x,a.y),padding=220*zoom;return x>=-padding&&x<=width+padding&&y>=-padding&&y<=height+padding;};
  const canNative=cityGeceRequested&&!city30Failed&&city30Renderer;
- const onIsland=IslandLand.isScene(W.sceneId);
+ const onIsland=window.IslandLand?.isScene(W.sceneId);
  // Keep City limits unchanged. Stream visible island rigs one at a time.
  const rigLimit=onIsland&&(!navigator.deviceMemory||navigator.deviceMemory>=4)?7:2;
  const candidates=canNative?window.CityMotionView.chooseNativeRemotes(remotes.filter(a=>!a.npc),p,city30RemoteBudget,isVisible,rigLimit,onIsland):[];
@@ -1020,7 +1020,7 @@ act.onclick=interact;addEventListener('keydown',e=>{if(window.CityEmotesUI?.acti
    const features=response.ok?await response.json():null;
    if(!features?.enabled||(automatic&&!features.publicCity)){if(automatic){status({status:'offline'});return;}throw Error('Çok oyunculu şehir şu anda kapalı.');}
    await loadSocket();
-   if(!client)client=window.CityMotionClient.create({io:window.io,scope:cityAvatarParams.get('cityScope')==='party'?'party':'public',onState:state=>{CityIslands.state(state.scene);stateAt=performance.now();speech.setScene(state.scene);speech.setRoster(state);view.accept(state);},onStatus:status,onChat:event=>speech.accept(event)});
+   if(!client)client=window.CityMotionClient.create({io:window.io,scope:cityAvatarParams.get('cityScope')==='party'?'party':'public',onState:state=>{window.CityIslands?.state(state.scene);stateAt=performance.now();speech.setScene(state.scene);speech.setRoster(state);view.accept(state);},onStatus:status,onChat:event=>speech.accept(event)});
    first=true;activity?.fishingRound?.cancel();activity=null;frameKey='';client.connect();
   }catch(error){status({status:'error',message:error.message});}
   finally{joining=false;}
@@ -1135,7 +1135,7 @@ if(cityGeceRequested&&cityAvatarParams.get('solo')!=='1'&&!cityAvatarParams.has(
  resumeJoin();
 }
 
-function cityAudioSurface(x,y){if(IslandLand.isScene(W.sceneId))return W.surface(x,y);if(W.sceneId!=='city'&&W.sceneId!=='forest')return W.sceneId==='shop-interior'?'carpet':'wood';return roadAt(Math.floor(x),Math.floor(y))?'stone':'grass';}
-window.CityAudioSnapshot=()=>{const water=W.sceneId==='city'?W.objects.find(o=>o.kind==='water'):null;const f=activity?.fishingRound?.snapshot();return {scene:W.sceneId,phase:cityLight(performance.now()).phase,x:p.x,y:p.y,t:performance.now(),pond:IslandLand.isScene(W.sceneId)?{x:28,y:16}:water?{x:water.x,y:water.y}:null,cafe:W.sceneId==='cafe-interior'?{x:8,y:5.4}:null,fishing:f?{phase:f.phase,bite:f.bite,resultKind:f.resultKind,rarity:f.rewardFish?.rarity}:null};};
+function cityAudioSurface(x,y){if(window.IslandLand?.isScene(W.sceneId))return W.surface(x,y);if(W.sceneId!=='city'&&W.sceneId!=='forest')return W.sceneId==='shop-interior'?'carpet':'wood';return roadAt(Math.floor(x),Math.floor(y))?'stone':'grass';}
+window.CityAudioSnapshot=()=>{const water=W.sceneId==='city'?W.objects.find(o=>o.kind==='water'):null;const f=activity?.fishingRound?.snapshot();return {scene:W.sceneId,phase:cityLight(performance.now()).phase,x:p.x,y:p.y,t:performance.now(),pond:window.IslandLand?.isScene(W.sceneId)?{x:28,y:16}:water?{x:water.x,y:water.y}:null,cafe:W.sceneId==='cafe-interior'?{x:8,y:5.4}:null,fishing:f?{phase:f.phase,bite:f.bite,resultKind:f.resultKind,rarity:f.rewardFish?.rarity}:null};};
 window.CityAudioStopInput=()=>{keys.clear();resetJoy();running=false;window.CityOnline?.input(0,0,false)};
 </script><script src="city-audio-config.js?v=round10-pack"></script><script src="city-audio-engine.js?v=round10-pack"></script><script src="city-audio-routing.js?v=islands01-round10-pack"></script><script src="city-audio-ui.js?v=round10-pack"></script><script>(function(){const sync=()=>{const b=document.getElementById("citySpeechButton");if(!b)return;const next=b.disabled?"Bağlantı hazır değil · Sohbet şu an kapalı":"Enter — Sohbeti aç";if(b.title!==next)b.title=next;};new MutationObserver(sync).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["disabled"]});sync();})();</script></html>
