@@ -25,6 +25,8 @@ KEKIP_ISLAND_PGLITE=1 node --test --test-concurrency=1 test/city-island*.js test
 
 Yerel Chromium ve yazılımsal WebGL ile Gece ve Gölge, kulübenin dört tarafı, ağaç önü ve arkası, kaya, gölet, iskele ve portal incelendi. Konum karşılaştırmalarında oyuncu test sunucusunda seçilen noktalara taşındı. Klavye ve dokunma ile kulübeye giriş ve çıkış, pano ve 410 × 715 görünümde yakınlaştırma ile şehre dönüş sınandı. Evden gelen City isteği test kirasıyla denendi. Yerel çalışma kopyası bazı şehir görsellerini ve ilk koşularda balıkçılık varlıklarını içermiyordu.
 
+Mobil yakınlaştırma sırasında WebGL2 doku boyutu hatası yakalandı. Boyut değişirken eski GPU depolaması serbest bırakılıyor. Sonraki izole sahne kontrolünde iki test işaretiyle altı ardışık yakınlaştırma adımında WebGL hata kodu sıfırdı. Yoğun yazılımsal WebGL yükünde bir City açılışı 60 saniyeyi aştı ve mevcut uyumluluk karakterine geçti. Diğer koşularda iki karakter de 3D yüklendi.
+
 Canlı veritabanı, gerçek kiralık evden uçtan uca geçiş, fiziksel mobil performans, sekiz fiziksel cihaz ve müzik geçişlerinin işitsel kontrolü yayın sonrasında doğrulanmalı. Render yayını yapılmadı.
 
 ## Kayıt ve yetki

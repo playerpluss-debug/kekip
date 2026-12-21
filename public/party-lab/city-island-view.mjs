@@ -503,6 +503,8 @@ export function createView() {
         const w = Math.ceil(scale * width),
           b = Math.ceil(scale * (top + bottom));
         if (canvas.width !== w || canvas.height !== b) {
+          // Three uses immutable WebGL2 texture storage. Reallocate on zoom or DPR change.
+          map.dispose();
           canvas.width = w;
           canvas.height = b;
         }
