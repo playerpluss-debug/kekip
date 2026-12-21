@@ -5,13 +5,13 @@
     arrival = { x: 21, y: 24 },
     back = { x: 13, y: 16.5 };
   const isScene = (id) =>
-    typeof id === 'string' && /^island:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id);
+    typeof id === 'string' && /^island:[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}(?::cabin)?$/.test(id);
   function near(p, q) {
     return Math.hypot(p.x - q.x, p.y - q.y) <= 2.05;
   }
   function coast(x, y) {
-    const u = (x - 20) / 18,
-      v = (y - 20) / 16,
+    const u = (x - 20) / 19.6,
+      v = (y - 20) / 17.4,
       a = Math.atan2(v, u);
     return (
       (1 + 0.06 * Math.sin(5 * a) + 0.046 * Math.cos(9 * a) + 0.036 * Math.cos(3 * a) - Math.hypot(u, v)) * 16
@@ -44,15 +44,9 @@
     [16, 9],
     [12, 10],
     [10, 13],
-    [12, 15],
-    [18, 15],
-    [23, 17],
-    [26, 20],
-    [16, 25],
-    [28, 26],
     [8, 21],
   ])
-    trees.push({ x, y, r: 0.5 });
+    trees.push({ x, y, r: 0.34 });
   for (const [x, y, r] of [
     [9, 14, 1],
     [8, 13, 0.68],
@@ -67,18 +61,93 @@
     [6, 20, 0.55],
     [22, 33, 0.54],
     [16, 14, 0.6],
-    [23, 13, 0.75],
   ])
     rocks.push({ x, y, r });
-  const obstacles = trees.concat(rocks);
+  const lamps = [
+    [18.8, 39.8],
+    [21.2, 39.8],
+    [14.9, 22.8],
+    [23.5, 25.3],
+    [18, 30],
+    [23, 19],
+  ].map(([x, y]) => ({ x, y, r: 0.12 }));
+  const weeds = [
+    [11, 21],
+    [10, 27],
+    [24, 10],
+    [30, 23],
+  ].map(([x, y]) => ({ x, y, r: 0.28 }));
+  const resources = Object.entries({ tree: trees, rock: rocks, weed: weeds }).flatMap(([kind, items]) =>
+    items.map((o) => ({ ...o, id: kind + '-' + o.x + '-' + o.y, kind, solid: kind !== 'weed' })),
+  );
+  const board = { x: 18.5, y: 20.4, r: 0.27 };
+  const obstacles = [...trees, ...rocks, ...lamps, board];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 5; i++) obstacles.push({ x: 20 + side * 1.21, y: 32 + i * 1.95, r: 0.12 });
+    obstacles.push({ x: 20 + side * 0.52, y: 24 - side * 0.52, r: 0.13 });
+  }
+  const cabin = (id) => isScene(id) && id.endsWith(':cabin');
+  const entry = { x: 15, y: 20.65 },
+    exit = { x: 20, y: 22.65 };
+  const furniture = [
+    { x: 17.65, y: 18, w: 1.55, h: 2.55 },
+    { x: 21.9, y: 17.4, w: 2, h: 1 },
+    { x: 17.1, y: 21.8, w: 0.8, h: 0.8 },
+  ];
+  const insideFree = (x, y) =>
+    !(y > 22.45 && Math.abs(Math.abs(x - 20) - 1.25) < 0.32) &&
+    Math.abs(x - 20) <= 3.22 &&
+    Math.abs(y - 20) <= 2.72 &&
+    !furniture.some((o) => Math.abs(x - o.x) < o.w / 2 + 0.22 && Math.abs(y - o.y) < o.h / 2 + 0.22);
+  const doors = [[exit, 1.22, 'exit', 'Kulübeden çık']];
+  const outside = [
+    [gate, 2.05, 'back', 'Şehre dön'],
+    [entry, 1.34, 'enter', 'Kulübeye gir'],
+    [board, 1.4, 'board', 'Ada yönetimi'],
+  ];
+  function target(p, inside = false) {
+    const options = inside ? doors : outside;
+    let best = null,
+      dist = Infinity;
+    for (const [at, r, id, label] of options) {
+      const delta = Math.hypot(p.x - at.x, p.y - at.y);
+      if (delta <= r && delta < dist) {
+        best = { action: 'islands', id, label, ...at };
+        dist = delta;
+      }
+    }
+    return best;
+  }
+  const pathX = (y) => 15 + Math.min(5, ((y - 20.7) * 14) / 11) + 0.48 * Math.sin(((y - 20.7) * 6) / 11);
+  function elevation(x, y) {
+    return Math.min(0, (coast(x, y) - 0.8) * 0.46, (pond(x, y) - 1.2) * 2);
+  }
+  function floor(x, y) {
+    if (dock(x, y)) return 0.09;
+    if (Math.abs(x - 15) < 0.87 && y >= 20 && y < 20.58) return y < 20.13 ? 0.25 : y < 20.35 ? 0.185 : 0.12;
+    return elevation(x, y);
+  }
+  function field(x, y) {
+    return (
+      !(y >= 31.5 && Math.abs(x - 20) < 2.1) &&
+      coast(x, y) > 2.65 &&
+      pond(x, y) > 1.52 &&
+      !(Math.abs(x - 15) < 3.4 && Math.abs(y - 18) < 2.95) &&
+      !(y >= 20 && y <= 32.5 && Math.abs(x - pathX(y)) < 2.05) &&
+      Math.hypot(x - gate.x, y - gate.y) > 2.25 &&
+      !obstacles.some(
+        (o) =>
+          Math.hypot(Math.max(0, Math.abs(x - o.x) - 0.5), Math.max(0, Math.abs(y - o.y) - 0.5)) < o.r + 0.23,
+      ) &&
+      !weeds.some((o) => Math.hypot(x - o.x, y - o.y) < 1)
+    );
+  }
   function free(x, y) {
     if (!Number.isFinite(x + y)) return false;
+    if (obstacles.some((o) => Math.hypot(x - o.x, y - o.y) < o.r + 0.23)) return false;
     if (dock(x, y)) return true;
     return (
-      coast(x, y) > 0.42 &&
-      pond(x, y) > 1.12 &&
-      !(Math.abs(x - hut.x) < 2.64 && Math.abs(y - hut.y) < 2.04) &&
-      !obstacles.some((o) => Math.hypot(x - o.x, y - o.y) < o.r + 0.21)
+      coast(x, y) > 0.42 && pond(x, y) > 1.12 && !(Math.abs(x - hut.x) < 2.64 && Math.abs(y - hut.y) < 2.04)
     );
   }
   function cell(x, y) {
@@ -86,11 +155,13 @@
       x,
       y,
       open: free(x, y),
-      tillable: free(x, y) && coast(x, y) > 2 && !dock(x, y) && !near({ x, y }, gate),
-      expansion: coast(x, y) <= 0,
+      height: floor(x, y),
+      tillable: Number.isInteger(x) && Number.isInteger(y) && field(x, y) && free(x, y),
+      expansion: !dock(x, y) && coast(x, y) <= 0,
     };
   }
-  function world(city) {
+  function world(city, inside = false) {
+    const free = inside ? insideFree : api.free;
     return {
       WIDTH: 41,
       HEIGHT: 41,
@@ -115,11 +186,11 @@
         }
         return p;
       },
-      nearby: (p) => (near(p, gate) ? { action: 'islands', id: 'tide' } : null),
+      nearby: (p) => target(p, inside),
       districtName: () => 'Özel Ada',
       visible: () => [],
       surface: (x, y) =>
-        dock(x, y)
+        inside || dock(x, y)
           ? 'wood'
           : coast(x, y) < 0 || pond(x, y) < 1
             ? 'pond-water'
@@ -129,6 +200,20 @@
     };
   }
   const api = {
+    board,
+    lamps,
+    weeds,
+    resources,
+    obstacles,
+    cabin,
+    entry,
+    exit,
+    target,
+    insideFree,
+    furniture,
+    elevation,
+    floor,
+    pathX,
     hub,
     gate,
     arrival,

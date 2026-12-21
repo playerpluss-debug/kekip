@@ -25,7 +25,7 @@ function create(config={},options={}){
   const {scene:next,phase,x,y,t,pond}=snapshot;if(!force&&Number.isFinite(t)&&t-lastUpdate<80)return;lastUpdate=t||0;
   if(Number.isFinite(x)&&Number.isFinite(y))engine.setListener(x,y);
   if(scene!==next){const old=scene;scene=next;actors.clear();revision++;if(old!==null){void event(next==='city'||next==='forest'?'door.close':'door.open',{cooldown:.65});lastFish=null;lastBite=false;lastResult=null}}
-  const island=next?.startsWith('island:'),k=sceneKey(island?'forest':next,phase),light=phaseKey(phase),outside=island||next==='city'||next==='forest';
+  const cabin=next?.endsWith(':cabin'),island=!cabin&&next?.startsWith('island:'),k=sceneKey(cabin?'home':island?'forest':next,phase),light=phaseKey(phase),outside=island||next==='city'||next==='forest';
   if(outside&&lastPhase!==null&&lastPhase!==light&&light==='night')void event('day.night',{cooldown:3});lastPhase=light;
   void layer('music','music.'+k,{fade:2,loop:true});
   void layer('ambience','ambience.'+k,{fade:2,loop:true});

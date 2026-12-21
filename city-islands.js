@@ -75,7 +75,7 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
     return db;
   }
   async function access(db, user, id) {
-    check(typeof id === 'string' && Land.isScene('island:' + id));
+    check(typeof id === 'string' && id.length === 36 && Land.isScene('island:' + id));
     return (await db.query(fields + relation + ' WHERE i.id=$2', [user, id])).rows[0];
   }
   async function handle(id, r, restore = null) {
@@ -83,9 +83,13 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
     check(p && p.scope === 'public', 'Herkese açık şehir oturumuna katıl.');
     const user = p.account,
       op = r?.op;
-    if (op === 'back') {
-      check(p.visit);
-      rooms.travel(id, null);
+    if (['enter', 'exit', 'back'].includes(op)) {
+      check(p.visit && Land.target(p, !!p.visit.cabin)?.id === op, 'Kapıya biraz daha yaklaş.');
+      if (op === 'back') check(rooms.travel(id, null));
+      else
+        check(
+          rooms.travel(id, { ...p.visit, cabin: op === 'enter' }, op === 'enter' ? Land.exit : Land.entry),
+        );
       return {};
     }
     const db = await connection();
@@ -99,19 +103,29 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
       const own = !r.id || r.id === mine.id;
       const row = own ? { ...mine, owner: user } : await access(db, user, r.id);
       check(row?.name && permits(row, user, online(row.owner)));
+      const home =
+        own &&
+        r.home === true &&
+        (
+          await query(
+            'SELECT 1 FROM kekip_city_house_leases WHERE tenant_id=$1 AND ends_at>clock_timestamp() LIMIT 1',
+            user,
+          )
+        ).length > 0;
       check(
         rooms.islandMember(id) === p &&
           !p.visit &&
           p.regions.current === 'city' &&
           !p.fishing &&
           !p.seat &&
-          (own || restore || Land.near(p, Land.hub)),
+          (home || restore || Land.near(p, Land.hub)),
         'Ada Yolculuk Merkezi’ne yaklaş.',
       );
       const group = all().filter((q) => q.visit?.id === row.id);
       check(group.length < cap, 'Ada dolu.');
+      const cabin = !!restore?.visit?.cabin;
       const spawn =
-        restore && Land.free(restore.x, restore.y)
+        restore && (cabin ? Land.insideFree : Land.free)(restore.x, restore.y)
           ? { x: restore.x, y: restore.y }
           : Array.from({ length: cap }, (_, i) => ({
               x: 21 + (i % 4) * 0.76,
@@ -119,7 +133,13 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
             })).find(
               (s) => Land.free(s.x, s.y) && group.every((q) => Math.hypot(s.x - q.x, s.y - q.y) > 0.6),
             ) || Land.arrival;
-      check(rooms.travel(id, { id: row.id, owner: row.owner, offline: row.offline }, spawn));
+      check(
+        rooms.travel(
+          id,
+          { id: row.id, owner: row.owner, offline: row.offline, cabin },
+          cabin && !Land.insideFree(spawn.x, spawn.y) ? Land.exit : spawn,
+        ),
+      );
       return {};
     }
     if (op === 'save') {
@@ -221,16 +241,14 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
       visitors: all()
         .filter((q) => q.visit?.owner === user && q !== p)
         .map((q) => q.name),
-      destinations: rows
-        .slice(0, 12)
-        .map((row) => ({
-          id: row.id,
-          name: row.name,
-          username: row.username,
-          mode: row.mode,
-          pending: row.status === 'pending' && row.friend,
-          available: permits(row, user, online(row.owner)),
-        })),
+      destinations: rows.slice(0, 12).map((row) => ({
+        id: row.id,
+        name: row.name,
+        username: row.username,
+        mode: row.mode,
+        pending: row.status === 'pending' && row.friend,
+        available: permits(row, user, online(row.owner)),
+      })),
     };
   }
   function bind(s, session) {

@@ -12,9 +12,10 @@
     page = 0,
     disposeTimer,
     failed = false;
+  let fromHome = false;
   let home = new URLSearchParams(location.search).get('islandHome') === '1';
   const prepare = () =>
-    (loading ??= import('./city-island-view.mjs')
+    (loading ??= import('./city-island-view.mjs?v=2')
       .then((m) => (view = m.createView()))
       .catch(() => {
         failed = true;
@@ -48,6 +49,7 @@
     const was = L.isScene(scene);
     scene = next;
     if (L.isScene(next)) {
+      fromHome = false;
       clearTimeout(disposeTimer);
       prepare();
       pulse();
@@ -62,7 +64,9 @@
       const url = new URL(location.href);
       url.searchParams.delete('islandHome');
       history.replaceState(null, '', url);
-      setTimeout(() => open(true), 220);
+      setTimeout(() => {
+        if (scene === 'city') open(true);
+      }, 220);
     }
   }
   function element(parent, type, value, cls) {
@@ -121,7 +125,7 @@
     releaseWhenAway();
     if (!dialog.open) return;
     if (!view) throw Error('3D ada yüklenemedi. WebGL desteğini kontrol et.');
-    await call('go', { id });
+    await call('go', { id, home: fromHome && !id });
     dialog.close();
   }
   async function refresh(tab = 'travel', auto = false) {
@@ -139,16 +143,6 @@
       ['guests', 'Ziyaretçiler'],
     ])
       button(nav, title, () => refresh(key), tab === key ? 'active' : '');
-    if (inside)
-      button(
-        content,
-        'Şehre dön',
-        async () => {
-          await call('back');
-          dialog.close();
-        },
-        'primary',
-      );
     const list = element(content, 'div', null, 'scroll');
     function row(title, subtitle, art = false) {
       const item = element(list, 'article');
@@ -246,13 +240,15 @@
     }
   }
   function open(auto = false) {
+    if (busy) return;
     if (!dialog) init();
     if (dialog.open) return;
+    fromHome = auto;
     window.CityAudioStopInput?.();
     page = 0;
     content.replaceChildren();
     dialog.showModal();
-    run(() => refresh('travel', auto));
+    run(() => refresh(L.isScene(scene) ? 'guests' : 'travel', auto));
   }
   function preview(g) {
     const grad = g.createLinearGradient(0, 0, 0, 116);
@@ -412,8 +408,8 @@
     g.restore();
   }
   function paint(frame) {
-    const { g, P, t, width, height, zoom, actors, p, local, remote } = frame;
-    if (view) view.draw(frame);
+    const { g, width, height } = frame;
+    if (view) view.draw({ ...frame, inside: L.cabin(frame.scene), drawPortal: portal });
     else {
       if (!failed) prepare();
       g.fillStyle = '#376578';
@@ -421,9 +417,28 @@
       g.fillStyle = 'white';
       g.fillText(failed ? 'Ada yüklenemedi. Şehre dönmek için E.' : 'Kıyıya yaklaşıyorsun…', 20, 90);
     }
-    portal(g, ...P(20, 24), t, zoom * 0.64);
-    for (const actor of [...actors, p].sort((a, b) => a.x + a.y - b.x - b.y))
-      actor === p ? local() : remote(actor);
   }
-  window.CityIslands = { state, open, hub, paint };
+  async function interact(target) {
+    if (target.id === 'recover') {
+      await window.CityOnline.toggle();
+      location.reload();
+      return;
+    }
+    if (target.id === 'hub' || target.id === 'board') return open();
+    if (busy) return;
+    busy = true;
+    try {
+      await call(target.id);
+    } catch (e) {
+      window.cityEntryNotice?.(e.message);
+    } finally {
+      busy = false;
+    }
+  }
+  function nearby(world, player) {
+    if (!window.CityOnline?.online || busy) return null;
+    if (failed && !view) return { action: 'islands', id: 'recover', label: 'Şehre dön' };
+    return view ? world.nearby(player) : null;
+  }
+  window.CityIslands = { state, open, hub, paint, interact, nearby };
 })();
