@@ -99,5 +99,5 @@ export const archivedGames=Object.freeze([
     "scene": null
   }
 ].map(game=>Object.freeze({...game,archived:true})));
-export const games=Object.freeze([Object.freeze({id:'kekipoly',title:'Kekipoly',category:'Strateji',cover:null,scene:'/party-lab/arena-world-lobby.html'})]);
-export function gameSceneHref(game){const path=game?.scene;if(game?.archived)return null;if(game?.id==='kekipoly'&&path==='/party-lab/arena-world-lobby.html')return path;return typeof path==='string'&&/^\/party-lab\/game-scenes\/[a-z0-9-]+\.html$/.test(path)?path:null;}
+export const games=Object.freeze([Object.freeze({id:'kekipoly',title:'Kekipoly',category:'Strateji',cover:null,scene:'/party-lab/arena-world-lobby.html'}),Object.freeze({id:'element',title:'Element Tapınağı',category:'Macera',cover:'/element/cover.svg',scene:'/element/index.html'})]);
+export function gameSceneHref(game){const path=game?.scene;if(game?.archived)return null;if(game?.id==='element'&&path==='/element/index.html')return path;if(game?.id==='kekipoly'&&path==='/party-lab/arena-world-lobby.html')return path;return typeof path==='string'&&/^\/party-lab\/game-scenes\/[a-z0-9-]+\.html$/.test(path)?path:null;}

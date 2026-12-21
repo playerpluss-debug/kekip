@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 380">
+<defs>
+<radialGradient id="sky"><stop stop-color="#ae6bad"/><stop offset="1" stop-color="#211237"/></radialGradient>
+<linearGradient id="torch" x2="0" y2="1"><stop stop-color="#fff0ab"/><stop offset="1" stop-color="#ff5220"/></linearGradient>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#d8ffff"/><stop offset="1" stop-color="#118deb"/></linearGradient>
+<g id="tower" fill="#251637" stroke="#956187" stroke-width="4"><path d="M0 380V140L44 42 77 140V380M18 150H68L57 173H28Z"/><path d="M35 120L44 84 53 120 44 140Z" fill="#ffe592"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0H600V380H0Z"/>
+<use href="#tower" x="60" y="36"/><use href="#tower" x="455" y="36"/>
+<path d="M145 380V190Q145 100 300 24Q455 100 455 190V380" fill="#150f32" stroke="#f1bb69" stroke-width="9"/>
+<path fill="url(#torch)" d="M286 305C158 292 176 190 246 154Q230 193 260 195C238 151 305 131 286 79Q366 124 296 212Q237 258 286 305"/>
+<path fill="url(#water)" d="M321 126Q434 226 383 279C329 339 239 275 313 216Q346 181 321 126"/>
+<path d="M302 215L318 248 302 282 286 248Z" fill="#fffac7"/>
+<path fill="#100a22" d="M0 266L183 342 300 319 427 342 600 254V380H0Z"/>
+</svg>
