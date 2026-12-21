@@ -129,7 +129,7 @@
         break;
       case "wind":
       case "steam":
-        step(7, h, 4);
+        step(7.5, h, 5.4);
         break;
       case "forge":
         step(7, open ? 1.55 - 1.55 * Math.cos(u * 2) : 0, 4.5);
@@ -148,13 +148,13 @@
           );
         break;
       case "tide":
-        step(5, 0.45);
-        step(8.8, 0.75, 2.6);
+        step(5.55, 0.65, 3);
+        step(9.4, 0.89, 3.1);
         break;
       case "frost":
         if (open) {
-          step(5, 1);
-          step(9, 2, 2.6);
+          step(5.55, 1, 3);
+          step(9.45, 2, 3);
         }
         break;
       case "portal":

@@ -1,0 +1,25 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>KEKIP • Element Tapınağı</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"/vendor/three/0.170.0/build/three.module.js","three/addons/":"/vendor/three/0.170.0/examples/jsm/"}}</script>
+</head><body>
+<canvas></canvas>
+<section id="intro" class="veil"><article>
+<small>KEKIP GAMES　✦　İKİ KİŞİLİK MACERA</small>
+<h1>Element<br>Tapınağı</h1>
+<div><select id="char" aria-label="Karakter"><option value="gece">Gece</option><option value="golge">Gölge</option></select>
+<select id="side" aria-label="Element"><option value="0">🔥 Ateş</option><option value="1">💧 Su</option></select></div>
+<button class="primary" id="create">Özel oda kur</button>
+<div><input id="code" placeholder="Oda kodu" maxlength="12"><button id="join">Katıl</button></div>
+<button id="local">Aynı klavyede oyna</button>
+<a href="/party-lab/city.html">Şehre dön</a></article></section>
+<section hidden id="map"><header><button id="leave">Çık</button><b id="title"></b><button id="invite">Davet bağlantısı</button></header>
+<div id="worlds"></div><footer><div id="route"></div>
+<div><button id="prev">‹</button><b id="level"></b><button id="next">›</button></div>
+<div><select id="mode" aria-label="Zorluk"><option>Rahat</option><option>Klasik</option><option>Zorlu</option></select><button id="swap">Element değiştir</button><button class="primary" id="ready">Hazırım</button></div></footer></section>
+<section id="game" hidden><header><button id="pause">Ⅱ</button><b id="status"></b><button id="sound">Ses açık</button></header><p id="hint"></p><i></i><i></i>
+<div id="pad"><div><button data-key="1">◀</button><button data-key="2">▶</button></div><div><button data-key="8">Güç</button><button data-key="4">↑</button></div></div>
+<div id="signals"><button id="ping">Buraya</button><button id="help">Yardım</button><button id="wait">Bekle</button><button id="wave">👋</button></div>
+</section>
+<section id="overlay" class="veil" hidden><article><small id="label"></small><h2 id="text"></h2><div id="detail"></div><button id="action" class="primary"></button><button id="quality">Grafik kalitesini değiştir</button><button id="exit">Odadan çık</button></article></section>
+<output></output>
+<script src="/socket.io/socket.io.js"></script><script src="engine.js"></script><script type="module" src="game.mjs"></script></body></html>
