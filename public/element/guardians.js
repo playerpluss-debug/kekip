@@ -160,7 +160,10 @@
       } else if (b.attack) enter(b, "recover", 82 - s.mode * 10);
       else {
         select(s);
-        enter(b, "wind", book[b.action].wind - s.mode * 9);
+        // Let struggling pairs learn the tell without changing live hitboxes,
+        // time windows on moving machinery or the number of hits required.
+        const grace = Math.min(3, b.retries || 0) * [8, 4, 0][s.mode];
+        enter(b, "wind", book[b.action].wind - s.mode * 9 + grace);
         event(s, b.tx, b.ty, "warning");
       }
     }

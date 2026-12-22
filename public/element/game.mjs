@@ -1,4 +1,5 @@
-import { chart } from "./atlas.mjs?v=echo5";
+import { sample } from "./sample.mjs?v=harbor7";
+import { chart } from "./atlas.mjs?v=harbor7";
 import {
   preview,
   draw,
@@ -6,14 +7,40 @@ import {
   unload,
   screen,
   resize,
-} from "./scene.mjs?v=echo5";
+} from "./scene.mjs?v=harbor7";
 import { audio, installMixer, score, silence } from "./audio.mjs?v=bell6";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
     ["intro", "game", "map"].forEach((n) => ($(n).hidden = n !== id));
+function read(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+function write(key, value) {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+function records(key) {
+  const raw = read(key);
+  if (raw === null) return null;
+  try {
+    const data = JSON.parse(raw);
+    if (Array.isArray(data) && data.every((x) => Number.isInteger(x?.stage)))
+      return data;
+  } catch {}
+  notice("Kayıt okunamadı. Eski veriler korunacak.");
+  return null;
+}
 let motion =
-  localStorage.getItem("temple-camera") ??
+  read("temple-camera") ??
   (matchMedia("(prefers-reduced-motion: reduce)").matches ? "0" : "1");
 function cameraMode() {
   document.body.dataset.motion = motion;
@@ -22,7 +49,7 @@ function cameraMode() {
 }
 $("motion").onclick = () => {
   motion = motion === "1" ? "0" : "1";
-  localStorage.setItem("temple-camera", motion);
+  write("temple-camera", motion);
   cameraMode();
 };
 cameraMode();
@@ -32,7 +59,7 @@ let socket,
   local = false,
   ready = false,
   seat = 0,
-  low = false,
+  generation = 0,
   paused = false,
   loading = false,
   last = 0,
@@ -62,21 +89,71 @@ function dialog(label, text, detail = "", action = "", fn = null) {
   $("action").onclick = fn;
 }
 function ctrl(...a) {
-  socket?.emit("control", ...a);
+  if (socket?.connected) socket.emit("control", ...a);
 }
 function leave() {
   ctrl("leave");
   location.replace(location.pathname);
 }
 $("exit").onclick = $("leave").onclick = leave;
+const names = ["Otomatik", "Yüksek", "Orta", "Düşük"];
+let quality = Math.max(0, names.indexOf(read("temple-detail")));
+let detail = innerWidth < 850 ? 2 : 1,
+  elapsed = 0,
+  samples = 0,
+  fast = 0;
+function applyQuality() {
+  elapsed = samples = fast = 0;
+  resize([0, 1.5, 1, 0.72][quality || detail]);
+  $("quality").textContent = "Grafik • " + names[quality];
+}
+function adapt(dt) {
+  if (quality || !ready || document.hidden || !$("overlay").hidden) return;
+  elapsed += dt;
+  samples++;
+  if (elapsed < 3) return;
+  const fps = samples / elapsed;
+  fast = fps > 54 ? fast + 1 : 0;
+  elapsed = samples = 0;
+  if (fps < 33 && detail < 3) {
+    detail++;
+    applyQuality();
+  } else if (fast >= 4 && detail > 1) {
+    detail--;
+    applyQuality();
+  }
+}
 $("quality").onclick = () => {
-  low = (Number(low) + 1) % 3;
-  resize([1.5, 1, 0.72][low]);
-  $("quality").textContent = [
-    "Grafik • Yüksek",
-    "Grafik • Orta",
-    "Grafik • Düşük",
-  ][low];
+  quality = (quality + 1) % names.length;
+  write("temple-detail", names[quality]);
+  applyQuality();
+};
+applyQuality();
+function effects(reduced) {
+  document.body.dataset.subtle = String(reduced);
+  $("effects").textContent = reduced ? "Işıklar • Sakin" : "Işıklar • Canlı";
+}
+effects(
+  read("temple-light") === "true" || (!read("temple-light") && motion === "0"),
+);
+$("effects").onclick = () => {
+  effects(document.body.dataset.subtle !== "true");
+  write("temple-light", document.body.dataset.subtle);
+};
+function markKey() {
+  return "temple-v4-room-" + r.level + "-" + r.mode;
+}
+function localMark() {
+  try {
+    return JSON.parse(read(markKey()));
+  } catch {
+    return null;
+  }
+}
+$("restart").onclick = () => {
+  if (!local) return ctrl("restart");
+  r.restart = !r.restart;
+  map();
 };
 installMixer(() => {
   keys.fill(0);
@@ -89,6 +166,7 @@ function allowed(n) {
 function select(n, m = r.mode) {
   if (!levels[n] || !allowed(n)) return;
   if (local) {
+    r.restart = false;
     r.level = n;
     r.mode = m;
     map();
@@ -108,8 +186,21 @@ function map() {
   const l = levels[r.level],
     host = local || r.players[0].seat === seat;
   $("invite").hidden = local;
+  const room = local
+    ? Temple.resume(r.level, r.mode, localMark())?.room
+    : r.checkpoint;
+  $("restart").hidden = !room;
+  $("restart").disabled = !host;
+  $("restart").textContent = r.restart
+    ? "Baştan"
+    : l.boss && (r.level > 1 || room === 4)
+      ? "Nöbetçiden devam"
+      : room + 1 + ". odadan devam";
+  $("restart").title = "Başlangıç noktasını değiştir • Yıldızlar korunur";
   $("title").onclick = local ? null : () => $("invite").click();
-  $("story").textContent = Temple.chronicle[l.world];
+  $("story").textContent =
+    Temple.chronicle[l.world] +
+    (host ? "" : "  ·  Rotayı oda sahibi seçer. Yıldızlar ikinize de yazılır.");
   $("level").title =
     "Bir yıldız bitirme, bir yıldız düşmeden tamamlama, bir yıldız gizli mühür";
 
@@ -145,6 +236,16 @@ function map() {
       const i = l.world * 2 + j,
         x = r.records.find((y) => y.stage === i),
         b = document.createElement("span");
+      b.setAttribute("role", "button");
+      b.setAttribute("aria-label", levels[i].name);
+      b.tabIndex = host && allowed(i) ? 0 : -1;
+      b.setAttribute("aria-disabled", String(b.tabIndex < 0));
+      b.onkeydown = (event) => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          b.click();
+        }
+      };
       b.textContent = !allowed(i)
         ? "◈"
         : x && !x.legacy
@@ -168,10 +269,14 @@ function map() {
   $("next").disabled = !host || !allowed(r.level + 1) || r.level === 11;
   $("mode").disabled = !host;
   $("mode").selectedIndex = r.mode;
-  const waiting = !local && r.players.length < 2;
+  const waiting =
+    !local &&
+    (r.syncing || r.players.length < 2 || r.players.some((x) => !x.online));
   $("ready").disabled = waiting;
   $("ready").textContent = waiting
-    ? "İkinci oyuncu bekleniyor"
+    ? r.syncing
+      ? "İkili kayıt okunuyor…"
+      : "İkinci oyuncu bekleniyor"
     : local
       ? "Başla"
       : r.players.find((x) => x.seat === seat).ready
@@ -205,20 +310,42 @@ function connect(code) {
   if (!window.io) return notice("Oda servisine ulaşılamadı.");
   socket?.disconnect();
   socket = io("/element");
-  socket.on("connect", () => socket.emit("join", code, $("char").value, seat));
+  socket.on("connect", () =>
+    socket.emit("join", r?.code || code, $("char").value, seat),
+  );
   socket.on("connect_error", (e) => notice(e.message));
   socket.on("closed", () => {
     socket.disconnect();
     location.replace(location.pathname);
   });
   socket.on("disconnect", () => {
+    releaseAll();
     silence();
     paused = false;
-    if (s) dialog("BAĞLANTI", "Yeniden bağlanılıyor…");
+    if (s)
+      dialog(
+        "BAĞLANTI",
+        "Yeniden bağlanılıyor…",
+        "Oda 15 dakika korunur. Aynı hesapla yeniden katılabilirsin.",
+        "Tekrar bağlan",
+        () => {
+          if (!socket.connected) socket.connect();
+          else socket.emit("join", r.code, $("char").value, seat);
+        },
+      );
   });
   socket.on("notice", (t) => {
     notice(t);
-    if (s?.won) dialog("KAYIT", t, "", "Tekrar kaydet", () => ctrl("save"));
+    if (s && t.includes("Oda bulunamadı"))
+      dialog(
+        "BAĞLANTI",
+        "Odanın süresi doldu",
+        "Aynı arkadaşınla yeni oda kurup son kayıtlı noktayı seç.",
+        "Odaya dön",
+        () => location.replace(location.pathname),
+      );
+    if (s?.won && t.startsWith("Kayıt başarısız"))
+      dialog("KAYIT", t, "", "Tekrar kaydet", () => ctrl("save"));
   });
   socket.on("lobby", (v) => {
     r = v;
@@ -243,7 +370,8 @@ function connect(code) {
       ctrl("loaded");
       return;
     }
-    if (v.paused || v.players.some((x) => !x.loaded || !x.online))
+    if (v.paused || v.players.some((x) => !x.loaded || !x.online)) {
+      releaseAll();
       dialog(
         "MOLA",
         v.paused ? "Oyun duraklatıldı" : "Arkadaşın bekleniyor…",
@@ -251,21 +379,22 @@ function connect(code) {
         paused ? "Devam et" : "",
         pause,
       );
-    else $("overlay").hidden = true;
+    } else $("overlay").hidden = true;
   });
   socket.on("state", (v) => {
-    if (!ready) return;
+    if (!ready || (s && s.id === v.id && v.t < s.t)) return;
     const old = s;
     previous = old?.id === v.id && v.t > old.t && v.t - old.t < 9 ? old : null;
     received = performance.now();
     s = v;
     // Hear the authoritative tick even when rendering drops below the room rate.
-    if (v.won || $("overlay").hidden) score(s, Temple.layout(s), seat);
+    if ((!old?.won && v.won) || (!v.won && $("overlay").hidden))
+      score(s, Temple.layout(s), seat);
     if (v.won) finish();
   });
 }
 $("join").onclick = () => {
-  const code = $("code").value.trim();
+  const code = $("code").value.trim().toLowerCase();
   if (code) connect(code);
 };
 $("create").onclick = () => connect("");
@@ -288,26 +417,26 @@ $("local").onclick = () => {
     level: 0,
     mode: 0,
     records:
-      JSON.parse(localStorage.getItem("temple-v4") || "null") ||
-      (localStorage.getItem("temple-v3") &&
-        JSON.parse(localStorage.getItem("temple-v3")).map((r) =>
+      records("temple-v4") ||
+      (records("temple-v3") &&
+        records("temple-v3").map((r) =>
           r.stage < 2
             ? { ...r, previousTicks: r.ticks ?? r.previousTicks, ticks: null }
             : r,
         )) ||
-      (localStorage.getItem("temple-v2") &&
-        Temple.migrate(
-          JSON.parse(localStorage.getItem("temple-v2") || "[]"),
-        )) ||
-      Temple.progress(JSON.parse(localStorage.getItem("temple-v1") || "[]")),
+      (records("temple-v2") && Temple.migrate(records("temple-v2"))) ||
+      Temple.progress(records("temple-v1") || []),
   };
   map();
 };
 $("ready").onclick = () => (local ? begin() : ctrl("ready"));
 function reset() {
+  generation++;
+  $("overlay").classList.remove("homecoming");
+  releaseAll();
   silence(true);
   showLines(null);
-  if (s) unload();
+  if (s || loading) unload();
   ready = paused = loading = false;
   s = null;
   previous = null;
@@ -319,6 +448,7 @@ async function begin() {
   silence(true);
   $("floorplan").hidden = true;
   $("atlas").setAttribute("aria-pressed", "false");
+  const version = ++generation;
   loading = true;
   show("game");
   dialog(
@@ -331,7 +461,10 @@ async function begin() {
       ? "A D W Q E  ·  R/F nişan　|　← → ↑ ↓ Enter  ·  / . nişan"
       : "A D　Hareket　 W　Zıpla　 Q　Atış　 E　Tut";
     await load(r.players, local);
-    s = start(r.level, r.mode);
+    if (version !== generation) return;
+    const saved =
+      local && !r.restart && Temple.resume(r.level, r.mode, localMark());
+    s = saved || start(r.level, r.mode);
     if (local) TempleStory.start(s);
     ready = true;
     loading = false;
@@ -342,6 +475,7 @@ async function begin() {
       ctrl("loaded");
     }
   } catch (e) {
+    if (version !== generation) return;
     console.error(e);
     dialog("YÜKLEME", "Karakter yüklenemedi", e.message, "Tekrar dene", () =>
       location.reload(),
@@ -349,6 +483,7 @@ async function begin() {
   }
 }
 function finish() {
+  $("overlay").classList.toggle("homecoming", s.id === 11);
   if (local) {
     const a = r.records.find((x) => x.stage === s.id);
     r.records = r.records.filter((x) => x !== a);
@@ -359,13 +494,23 @@ function finish() {
       secrets: (a?.secrets || 0) | s.secrets,
       stars: Math.max(a?.stars || 0, s.stars),
     });
-    localStorage.setItem("temple-v4", JSON.stringify(r.records));
+    if (
+      (read("temple-v4") === null || records("temple-v4")) &&
+      write("temple-v4", JSON.stringify(r.records))
+    )
+      write(markKey(), "null");
+    else notice("Sonuç bu oturumda tutuluyor. Tarayıcı kaydı yapılamadı.");
   }
   const saved = local || r.saved;
   dialog(
     levels[s.id].boss ? "✦ " + trophies[levels[s.id].world] : levels[s.id].name,
-    "★".repeat(s.stars) + "☆".repeat(3 - s.stars),
-    (s.t / 60).toFixed(1) +
+    (s.id === 11 ? "İskeleye dönüş • " : "") +
+      "★".repeat(s.stars) +
+      "☆".repeat(3 - s.stars),
+    (s.id === 11
+      ? "Altı nöbetçi artık özgür. İskelede çan, ikinizin ritmiyle çalıyor. "
+      : "") +
+      (s.t / 60).toFixed(1) +
       " sn • " +
       s.rescues +
       " kurtarma • " +
@@ -378,21 +523,24 @@ function finish() {
         : s.arena
           ? TempleStory.films["return" + (s.id >> 1)].at(-1)[1]
           : levels[s.id].echo[2]),
-    saved ? "Haritaya dön" : "Kaydediliyor…",
+    saved
+      ? "Haritaya dön"
+      : r.saved === false
+        ? "Tekrar kaydet"
+        : "Kaydediliyor…",
     () => {
       if (local) {
         const n = s.id;
         reset();
         select(Math.min(n + 1, 11));
-      } else ctrl("back");
+      } else ctrl(r.saved === false ? "save" : "back");
     },
   );
 }
 function pause() {
   if (!ready || s.won) return;
   paused = !paused;
-  keys.fill(0);
-  tapped.fill(0);
+  releaseAll();
   if (!local) ctrl("pause", +paused);
   if (paused)
     dialog(
@@ -454,12 +602,21 @@ function showLines(state) {
     }
   }
 }
+let sent = 0,
+  sentAt = -Infinity;
+function transmit(mask) {
+  const time = performance.now();
+  // Coalesce pointer bearings only. Button and direction edges go immediately.
+  if (!((sent ^ mask) & 127) && time - sentAt < 40) return;
+  ctrl("input", mask);
+  sent = mask;
+  sentAt = time;
+}
 function change(i, b, on) {
-  if (s?.story?.cut) return;
-  if (!ready) return;
+  if (!ready || s?.story?.cut || (on && !$("overlay").hidden)) return;
   if (on && local) tapped[i] |= b & 28;
   keys[i] = on ? keys[i] | b : keys[i] & ~b;
-  if (!local) ctrl("input", keys[seat] | pads[seat]);
+  if (!local) transmit(keys[seat] | pads[seat]);
 }
 const layout = {
   KeyR: 32,
@@ -510,6 +667,31 @@ for (const name of ["keydown", "keyup"])
     }
   });
 const stick = $("stick");
+function releaseAll() {
+  keys.fill(0);
+  tapped.fill(0);
+  pads.fill(0);
+  stick.firstChild.style.transform = "";
+  for (const [el, id] of owners) {
+    if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
+  }
+  owners.clear();
+}
+const owners = new Map();
+function capture(el, e) {
+  if (owners.has(el) || !ready || !$("overlay").hidden || s.story?.cut)
+    return false;
+  el.setPointerCapture(e.pointerId);
+  owners.set(el, e.pointerId);
+  el.addEventListener(
+    "lostpointercapture",
+    () => {
+      if (owners.get(el) === e.pointerId) owners.delete(el);
+    },
+    { once: true },
+  );
+  return true;
+}
 function steer(e) {
   const rect = stick.getBoundingClientRect();
   const x = e
@@ -523,7 +705,7 @@ function steer(e) {
   }
 }
 stick.onpointerdown = (e) => {
-  stick.setPointerCapture(e.pointerId);
+  if (!capture(stick, e)) return;
   steer(e);
 };
 stick.onpointermove = (e) => {
@@ -532,16 +714,19 @@ stick.onpointermove = (e) => {
 stick.onlostpointercapture = () => steer(null);
 for (const b of document.querySelectorAll("[data-key]")) {
   b.onpointerdown = (e) => {
-    b.setPointerCapture(e.pointerId);
+    if (!capture(b, e)) return;
     change(seat, +b.dataset.key, true);
   };
   b.onlostpointercapture = () => change(seat, +b.dataset.key, false);
 }
-addEventListener("blur", () => {
-  keys.fill(0);
-  tapped.fill(0);
+function away() {
+  releaseAll();
   ctrl("input", 0);
   if (ready && !paused && !s.won && $("overlay").hidden) pause();
+}
+addEventListener("blur", away);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) away();
 });
 $("atlas").onclick = () => {
   $("floorplan").hidden = !$("floorplan").hidden;
@@ -566,26 +751,18 @@ const messages = ["", "Buraya", "Yardım!", "Bekle", "Selam"];
     }),
 );
 let previous, received;
-function displayState(ms) {
-  if (!s || local || !previous || previous.room !== s.room || s.won) return s;
-  const u = Math.min(1, Math.max(0, (ms - received) / 50));
-  const blend = (a, b) => a + (b - a) * u;
-  const position = (p, q) =>
-    p && q && Math.hypot(p.x - q.x, p.y - q.y) < 2
-      ? { ...q, x: blend(p.x, q.x), y: blend(p.y, q.y) }
-      : q;
-  return {
-    ...s,
-    p: s.p.map((v, i) => position(previous.p[i], v)),
-    motion: s.motion.map((v, i) => blend(previous.motion[i], v)),
-    box: position(previous.box, s.box),
-    b: position(previous.b, s.b),
-  };
-}
+let lastPaint = -Infinity;
 function frame(ms) {
   requestAnimationFrame(frame);
+  // While an overlay occupies the screen the room is frozen. Keep its
+  // backdrop alive without spending every frame drawing two complete rigs.
+  if (document.hidden) return;
+  const interval = loading || !$("overlay").hidden ? 100 : !s ? 32 : 0;
+  if (ms - lastPaint < interval) return;
+  lastPaint = ms;
   const dt = Math.min(0.1, (ms - last) / 1000);
   last = ms;
+  adapt(dt);
   if (ready && !s.won && $("overlay").hidden) {
     for (let i = 0; i < (local ? 2 : 1); i++) {
       const pad = navigator.getGamepads?.()[i],
@@ -605,11 +782,17 @@ function frame(ms) {
     if (local) {
       acc += dt;
       while (acc >= 1 / 60) {
+        const room = s.room;
         TempleStory.step(
           s,
           [keys[0] | pads[0] | tapped[0], keys[1] | pads[1] | tapped[1]],
           tick,
         );
+        if (
+          room !== s.room &&
+          !write(markKey(), JSON.stringify(Temple.checkpoint(s)))
+        )
+          notice("Bu kontrol noktası yalnızca oturumda geçerli.");
         tapped.fill(0);
         acc -= 1 / 60;
       }
@@ -622,7 +805,7 @@ function frame(ms) {
   }
   if (!ready || (!s?.won && !$("overlay").hidden)) silence();
   draw(
-    displayState(ms),
+    local ? s : sample(previous, s, ms - received),
     ms / 1000,
     dt,
     !$("map").hidden,
@@ -659,6 +842,7 @@ function frame(ms) {
         ? s.room + 1 + "/5 · " + l.name + (s.open ? " · Kemer açık" : "")
         : l.name + "   " + n + "/" + l.nodes.length + (s.secrets ? "  ✦" : "");
   chart(s);
+  $("status").dataset.duet = String(!!s.duet);
   $("status").dataset.boss = String(!!b && !b.dead);
   if (b) {
     $("status").style.setProperty("--life", (100 * b.hp) / b.max + "%");
@@ -704,30 +888,38 @@ function frame(ms) {
     if (!s.p.some((p) => p.down)) $("hint").textContent = Crossings.hint(s);
     if (b.dead) $("status").textContent = Crossings.goal(s);
   }
+  guide(s, l, n);
   $("hint").hidden =
     !$("hint").textContent || (!$("lines").hidden && !(s.id === 1 && b?.warn));
+  const points = s.p.map((p, i) => screen(p.x, p.y + 1.93, 0, i));
+  const gap = points[1][0] - points[0][0];
+  const push =
+    Math.abs(points[1][1] - points[0][1]) < 30
+      ? Math.max(0, (152 - Math.abs(gap)) / 2) * Math.sign(gap || 1)
+      : 0;
   tags.forEach((tag, i) => {
     const v = s.p[i],
-      [x, y] = screen(v.x, v.y + 1.93, 0, i);
-    const near = Math.abs(s.p[0].x - s.p[1].x) < 1.55;
+      [x, y] = points[i];
+
     tag.style.left =
-      Math.min(innerWidth - 44, Math.max(44, x + (near ? (i ? 37 : -37) : 0))) +
-      "px";
+      Math.min(innerWidth - 44, Math.max(44, x + (i ? push : -push))) + "px";
     tag.style.top = Math.min(innerHeight - 40, Math.max(74, y)) + "px";
-    tag.textContent = v.signal
-      ? messages[v.msg]
-      : (x < 0 ? "‹ " : x > innerWidth ? "› " : "") +
-        (v.down ? "Yardım" : sides[i]) +
-        (s.id < 2 && v.hold > 12
-          ? i
-            ? " · Akış"
-            : v.hold >= 50
-              ? " · Bırak"
-              : " · " + Math.floor(2 * v.hold) + "%"
-          : v.cd
-            ? " · " + (Math.ceil(v.cd / 6) / 10).toFixed(1) + "sn"
-            : "") +
-        (!local && seat === i ? " • Sen" : "");
+    tag.dataset.danger = String(!!v.down);
+    tag.textContent =
+      v.signal && !v.down
+        ? messages[v.msg]
+        : (x < 0 ? "‹ " : x > innerWidth ? "› " : "") +
+          (v.down ? "Tut • " + Math.ceil(v.down / 60) + " sn" : sides[i]) +
+          (s.id < 2 && v.hold > 12
+            ? i
+              ? " · Akış"
+              : v.hold >= 50
+                ? " · Bırak"
+                : " · " + Math.floor(2 * v.hold) + "%"
+            : v.cd
+              ? " · " + (Math.ceil(v.cd / 6) / 10).toFixed(1) + "sn"
+              : "") +
+          (!local && seat === i ? " • Sen" : "");
   });
 }
 requestAnimationFrame(frame);
@@ -759,7 +951,7 @@ function aim(e, origin) {
 }
 canvas.onpointerdown = (e) => {
   if (!ready || s?.story?.cut || !$("overlay").hidden) return;
-  canvas.setPointerCapture(e.pointerId);
+  if (!capture(canvas, e)) return;
   aim(e);
 };
 canvas.onpointermove = (e) => {
@@ -780,3 +972,90 @@ fire.onpointermove = (e) => {
     aim(e, origin);
 };
 fire.onlostpointercapture = releaseAim;
+
+// Distinguish an expiring invitation from a general clue. Only active nodes
+// can ask for a reply. Count from simulation time so pauses cost nothing.
+let lastSeal, lastChange;
+function guide(state, l, count) {
+  const { b, t, p } = state,
+    hint = $("hint");
+  const danger = b?.warn && !b.dead;
+  $("warning").hidden = !danger;
+  if (danger) {
+    const left = Math.max(0, b.delay - b.time);
+    $("warning").style.setProperty("--left", (100 * left) / b.delay + "%");
+    const name = {
+      wave: "Dalga",
+      root: "Kök",
+      palm: "Avuç",
+      stone: "Taş",
+      hammer: "Çekiç",
+      shard: "Buz",
+      sting: "Kuyruk",
+      bolt: "Yıldırım",
+      echo: "Yankı",
+    }[b.action];
+    $("warning").textContent =
+      name + " · " + (Math.ceil(left / 6) / 10).toFixed(1) + " sn";
+  }
+  const fallen = p.findIndex((x) => x.down);
+  if (fallen !== -1) {
+    const who = sides[fallen];
+    hint.textContent = p.every((x) => x.down)
+      ? "Birlikte yeniden doğuyorsunuz"
+      : who + " düştü • Yaklaş ve Tut";
+    return;
+  }
+  if (b || state.id < 2 || (state.clue && !state.secrets)) return;
+
+  const stamp = state.id + "-" + count;
+  if (stamp !== lastSeal || t < lastChange) {
+    lastSeal = stamp;
+    lastChange = t;
+  }
+  const active = state.n.find((n) => !n.done && n.bits && n.time);
+  if (active) {
+    hint.textContent =
+      sides[active.bits & 1 ? 1 : 0] +
+      " • Mühür karşılık bekliyor · " +
+      Math.ceil(active.time / 60) +
+      " sn";
+    return;
+  }
+  if (state.duet && state.events.some((e) => e.k === "duet")) {
+    hint.textContent =
+      "Ahenk • Eşin sağlam zemindeyken bir kurtarma kazandınız";
+    return;
+  }
+  const wait = t - lastChange;
+  if (
+    count === state.n.length ||
+    state.mode === 2 ||
+    wait < 780 ||
+    wait % 720 > 300
+  )
+    return;
+  const j = l.nodes.findIndex(
+    ([, , , link], i) =>
+      !state.n[i].done && (!link || [...link].every((k) => state.n[k].done)),
+  );
+  if (j < 0) return;
+  const [kind, x, y] = l.nodes[j];
+  const need = Temple.traits[kind];
+  const place =
+    (x < -2 ? "Sol" : x > 2 ? "Sağ" : "Orta") + (y > 3 ? " üst" : " taraf");
+  hint.textContent =
+    wait < 1800
+      ? place + " • Plandaki izi takip edin"
+      : place +
+        " • " +
+        (kind === "plate"
+          ? "Taşın ağırlığını hissediyor"
+          : kind === "mirror"
+            ? "Önce sıcak bir yansıma…"
+            : need === 3
+              ? "İki element, tek yankı"
+              : need === 1
+                ? "Köz bekliyor"
+                : "Akış bekliyor");
+}

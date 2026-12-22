@@ -800,3 +800,60 @@ output {
  #overlay article{gap:.4vh}
  #overlay button{padding:.49em}
 }
+
+/* Keep combat cues independent of the chosen particle budget. */
+body { overscroll-behavior:none; -webkit-user-select:none; -webkit-touch-callout:none }
+#warning {
+  position:absolute; top: max(16vh,68px); left:50%; transform:translateX(-50%);
+  padding:5px 15px 8px; border-radius:10px; color:#ffebd9;
+  font:700 13px system-ui; font-variant-numeric:tabular-nums;
+  background:linear-gradient(#ffbd7b,#ff7e62) center bottom / var(--left) 3px no-repeat,#32132eed;
+  box-shadow:0 4px 20px #200b2a66;
+}
+#game.film #warning, #game:has(#floorplan:not([hidden])) #warning {display:none}
+i[data-danger=true] {color:#ffe4ba; border:1px solid #ff9f73; background:#48192eee}
+#restart { color:#92e8ef; border-color:#6acbcd75; font-size:.9em }
+#overlay { padding: max(5px,env(safe-area-inset-top)) 0 max(5px,env(safe-area-inset-bottom)); overflow:auto }
+#overlay article {max-height:none; align-content:start}
+#overlay, #overlay * { touch-action:pan-y }
+#overlay article, #overlay button {min-height:0}
+button:focus-visible,select:focus-visible {outline:2px solid #ffdc93;outline-offset:2px}
+#pad button:active {background:#633677cb;border-color:#ffe4ae;transform:translateY(2px)}
+#pad [data-key="16"] {border-color:#ffc791;box-shadow:inset 0 -8px 18px #f860391e}
+#pad [data-key="8"] {border-color:#8ccde6}
+#pad [data-key="4"] {color:#ffda94;font-size:22px}
+@media(pointer:coarse) {
+  #pad, #game header {padding-inline:max(2vw,env(safe-area-inset-left)) max(2vw,env(safe-area-inset-right))}
+  #game header { padding-top:env(safe-area-inset-top) }
+  #pad {bottom:calc(9vh + env(safe-area-inset-bottom))}
+  #signals { bottom:calc(1vh + env(safe-area-inset-bottom));white-space:nowrap }
+  #pad button { width:clamp(46px,12vmin,84px); height:clamp(46px,12vmin,84px) }
+  #game:has(#warning:not([hidden])) #hint {top:calc(max(16vh,68px) + 29px);margin:0}
+}
+@media(pointer:coarse) and (max-width:500px) {
+  #signals {bottom:calc(19vh + env(safe-area-inset-bottom))}
+  #pad {bottom:calc(4vh + env(safe-area-inset-bottom))}
+  #stick {width:27vw}
+  #pad button {width:14vw;height:14vw}
+}
+@media(max-height:495px) {
+  #overlay article {grid-template-columns:1fr 1fr; gap:4px}
+  #overlay :is(small,h2,#detail,#action,#exit) {grid-column:1/-1}
+  #overlay button {font-size:12px;padding:.55em}
+  #overlay #detail {line-height:1.3}
+}
+#status[data-duet=true]::before {content:"Ahenk  ·  ";color:#9ef4fa}
+#overlay.homecoming {background:radial-gradient(ellipse at 50% 25%,#4214456e,#110e28e0 80%),linear-gradient(125deg,#ef6d3666,transparent 44%,#33bed866)}
+.homecoming article {padding:2vh 2vw;background:#180f2dbf;border:1px solid #f6c48488;border-radius:26px;box-shadow:0 16px 80px #160915aa}
+.homecoming h2 {color:#ffe6ad;text-shadow:0 2px 22px #ff9b6188}
+@media(prefers-reduced-motion:no-preference){
+ body[data-motion="1"] .homecoming article {animation:unfold .68s ease-out both}
+ @keyframes unfold {from{opacity:0;transform:translateY(10px)}}
+}
+#route [role=button]:focus-visible {outline:2px solid #ffde91}
+#intro #cast button:not([data-preview=ready]) {position:relative}
+#intro #cast button:not([data-preview=ready])::before {
+  content:"Hazırlanıyor…"; position:absolute; left:0; right:0; top:44%;
+  font:500 clamp(12px,1.6vw,17px) system-ui; color:#f6e6cf;
+}
+#intro #cast button[data-preview=missing]::before {content:"Önizleme yok"}

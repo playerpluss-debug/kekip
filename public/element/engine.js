@@ -506,6 +506,29 @@
   }
   function hurt(s, p) {
     if (p.inv || p.down) return;
+    if (
+      s.duet &&
+      !s.arena &&
+      s.p.some((q) => q !== p && !q.down && q.on >= 0 && !q.hang && !q.swim)
+    ) {
+      const ally = s.p.find((q) => q !== p);
+      s.duet = false;
+      s.rescues++;
+      Object.assign(p, {
+        x: ally.x,
+        y: ally.y + 0.6,
+        on: -1,
+        swim: false,
+        haul: 28,
+        inv: 100,
+        v: 0,
+        vy: 0,
+        hold: 0,
+        hang: 0,
+      });
+      burst(s, ally.x, ally.y, "rescue");
+      return;
+    }
     p.hold = 0;
     p.down = [210, 155, 105][s.mode];
     p.v = p.vy = p.hang = p.haul = 0;
@@ -534,9 +557,17 @@
     const need = traits[k];
     if (!need || !(need & (1 << i))) return;
     if (k === "mirror" && i !== Number(n.bits === 1)) return;
+    // Repeated jets from one side must not renew the partner's window.
+    if (n.bits & (1 << i)) return;
+    if (!n.bits) n.first = s.t;
     n.bits |= 1 << i;
     n.time = [900, 400, 165][s.mode];
     if (n.bits === need) {
+      if (need === 3 && s.t - n.first <= [120, 85, 60][s.mode]) {
+        // A well-timed duet banks one shared second chance on this route.
+        s.duet = true;
+        burst(s, x, y, "duet");
+      }
       if (k === "steam")
         for (const p of s.p)
           if (abs(x - p.x) < 1.6 && abs(y - p.y) < 1.2) p.vy = 8;
@@ -910,7 +941,9 @@
     }
     if (p.climb) p.climb--;
     if (p.hang) {
-      if (jump) {
+      // A grab can arrive a few snapshots after the jump edge. Keep the
+      // climb intentional: hold toward the lip with jump, or tap jump again.
+      if (jump || (dir === p.face && key & 4 && ++p.grabAge >= 6)) {
         p.climb = 20;
         p.vy = 9;
         p.v = p.face * 3;
@@ -990,7 +1023,7 @@
     if (p.swim && abs(p.v) > 1 && s.t % 11 === 0)
       burst(s, p.x, p.y + 1.32, "splash");
     if (p.swim !== !!before) burst(s, p.x, p.y + 1, "splash");
-    if (p.down) return;
+    if (p.down || p.haul) return;
     p.v +=
       (dir * (p.cold ? 2 : p.carry ? 3.4 : p.swim ? 4.4 : 5.6) - p.v) *
       (slide ? (s.arena ? 0.14 : 0.045) : p.on >= 0 ? 0.45 : 0.22);
@@ -1041,6 +1074,7 @@
           abs(h - p.y - 1.3) < 0.18
         ) {
           p.hang = 1;
+          p.grabAge = 0;
           p.face = dir;
           p.v = p.vy = 0;
           break;
@@ -1126,6 +1160,7 @@
         Object.assign(s, start(s.id, s.mode, 1), {
           t,
           since: t,
+          duet: false,
           secrets,
           deaths,
           rescues,
@@ -1167,7 +1202,35 @@
       s.stars = 1 + Number(!s.deaths) + s.secrets;
     }
   }
+  // Only capture room boundaries. Recreate actors, puzzles and films from
+  // the canonical layout, never deserialize inputs or client-supplied physics.
+  function checkpoint(s) {
+    const { id, mode, room, t, deaths, rescues, secrets, rain, memory } = s;
+    return { id, mode, room, t, deaths, rescues, secrets, rain, memory };
+  }
+  function resume(id, mode, mark) {
+    if (
+      !mark ||
+      mark.id !== id ||
+      mark.mode !== mode ||
+      !Number.isInteger(mark.room) ||
+      mark.room < 1 ||
+      mark.room > (id < 2 ? 4 : id % 2) ||
+      ![mark.t, mark.deaths, mark.rescues, mark.secrets].every(
+        (x) => Number.isSafeInteger(x) && x >= 0,
+      ) ||
+      mark.secrets > 1
+    )
+      return null;
+    const s = start(id, mode, mark.room);
+    for (const key of ["t", "deaths", "rescues", "secrets", "rain", "memory"])
+      if (Number.isFinite(mark[key])) s[key] = mark[key];
+    s.since = s.t;
+    return s;
+  }
   const api = {
+    checkpoint,
+    resume,
     pool,
     layout,
     levels,

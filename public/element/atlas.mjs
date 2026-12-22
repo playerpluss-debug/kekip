@@ -48,6 +48,33 @@ export function chart(s) {
         5,
       );
   }
+  // Draw the same primary and secondary damage bounds as the server.
+  const b = s.b;
+  if (b && !b.dead && (b.warn || b.attack)) {
+    const zones = s.arena
+      ? [...TempleGuardians.zones(b, Crossings.book), ...Crossings.flanks(b)]
+      : TempleGuardians.zones(b);
+    if (b.action === "wave" && b.warn)
+      path(
+        [
+          [-12, b.ty + 0.3],
+          [12, b.ty + 0.3],
+        ],
+        "#ffc887",
+        3,
+      );
+    for (const z of zones) {
+      const left = x(z.x - z.r),
+        top = y(z.y + z.h),
+        w = 42 * z.r,
+        h = 17 * (z.h + 0.15);
+      ctx.fillStyle = b.warn ? "#ffab4655" : "#f33858a0";
+      ctx.fillRect(left, top, w, h);
+      ctx.strokeStyle = b.warn ? "#ffd887" : "#ff9c92";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(left, top, w, h);
+    }
+  }
   const [gx, gy] = l.exit;
   path(
     [

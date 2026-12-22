@@ -436,7 +436,34 @@ const mist = new T.PointsMaterial({
   opacity: 0.83,
 });
 mist.depthWrite = false;
+// Single point field in world space. Drifting pollen, convection, crosswind
+// and the two counter-rotating currents share geometry and one draw call.
+const climate = { value: 0 };
 mist.onBeforeCompile = (shader) => {
+  shader.uniforms.climate = climate;
+  shader.uniforms.elapsed = clock;
+  shader.vertexShader =
+    "uniform float climate,elapsed;\n" +
+    shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `
+    vec3 transformed = position;
+    float d = position.z * .2;
+    float t = elapsed*(.78+.29*sin(position.z));
+    vec2 air = vec2(.44*sin(t+d), .24*t);
+    if(climate==1.) air=vec2(.67*sin(t*1.6+d),t*2.);
+    if(climate==2.) air=vec2(.91*sin(.7*t+d),-t*1.14);
+    if(climate==3.) air=vec2(2.6*t,.34*sin(t*2.+d));
+    if(climate==4.) air=vec2(-t*2.1,.93*cos(t*.8+d)+.53*t);
+    if(climate==5.) {
+      float a = .19*t*sign(d);
+      air = mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy-position.xy;
+    }
+    transformed.xy=mod(position.xy+air+16.,32.)-16.;
+    transformed.z=-abs(position.z)*.65;
+    `,
+    );
+
   shader.fragmentShader = shader.fragmentShader.replace(
     "#include <opaque_fragment>",
     "diffuseColor.a *= 1.0 - smoothstep(0.09,0.49,length(gl_PointCoord-0.5));\n#include <opaque_fragment>",
@@ -651,6 +678,20 @@ function landscape(g, w) {
       ).rotation.z = d * rand() * 0.42;
   }
   bake(bg);
+  // Pools of grazing light distinguish each horizon from the playable plane.
+  for (const side of [-1, 1]) {
+    const x = side * (w === 4 ? 11 : 8);
+    const shaft = patch(
+      g,
+      ["shaft", "smoke", "light", "wind", "cloud", "veil"][w],
+      [7, 6, 9, 14, 16, 10][w],
+      [19, 12, 21, 6, 8, 18][w],
+      x,
+      [6, 1, 7, 2, 3, 6][w] + side * 1.2,
+      -8,
+    );
+    shaft.rotation.z = [0.28, -0.12, 0.4, 0.11, -0.18, 0.39][w] * side;
+  }
 }
 // Each guardian wears the material it was forged from. The jaw and appendages
 // remain separate from the baked body for their wind-up and recovery.
@@ -1500,6 +1541,10 @@ function build(s) {
   if (lastWorld !== w) {
     clear(back);
     landscape(back, w);
+    climate.value = w;
+    mist.color.setHex(
+      [0xffedab, 0xffaa62, 0xc6fcff, 0xffda84, 0xfff6fd, 0xfdb6ff][w],
+    );
     lastWorld = w;
     sun.color.setHex(
       [0xffefd5, 0xffbe93, 0xb6ecff, 0xffca8a, 0xffecd0, 0xffbcf6][w],
@@ -2457,7 +2502,14 @@ function build(s) {
           "fire",
           "thaw",
         ].includes(k),
-        steam = ["steam", "obsidian", "rescue", "fire", "thaw"].includes(k),
+        steam = [
+          "duet",
+          "steam",
+          "obsidian",
+          "rescue",
+          "fire",
+          "thaw",
+        ].includes(k),
         stoneDust = [
           "land",
           "carry",
@@ -2476,7 +2528,11 @@ function build(s) {
         "smoke",
         "prism",
       ];
-      for (let m = 0; m < (quality < 1 ? 5 : 9); m++) {
+      for (
+        let m = 0;
+        m < (document.body.dataset.subtle === "true" ? 2 : quality < 1 ? 5 : 9);
+        m++
+      ) {
         const kind =
           steam && m < 3
             ? 0
@@ -2509,7 +2565,11 @@ function build(s) {
               : kind === 4
                 ? 1.07 * (1 - age)
                 : (0.26 + 0.12 * Math.cos(m)) * (1 - age);
-        g.scale.setScalar(stoneDust ? size * 0.57 : size);
+        g.scale.setScalar(
+          stoneDust || (kind === 3 && document.body.dataset.subtle === "true")
+            ? size * 0.57
+            : size,
+        );
         g.position.set(
           x + fan * age * (plume ? 0.82 : 1.96),
           y +
@@ -2599,9 +2659,11 @@ export async function preview(ch, side) {
           candidate.dispose();
           return;
         }
+        card.dataset.preview = "ready";
         portraits.set(ch, candidate);
         studio.add(candidate.root);
       } catch (error) {
+        if (token === rev) card.dataset.preview = "missing";
         console.warn(error);
       }
     }),
@@ -2632,11 +2694,11 @@ function cast(t, dt) {
   renderer.setViewport(0, 0, innerWidth, innerHeight);
 }
 export async function load(players, local) {
-  rev++;
+  const ticket = ++rev;
   portraits.forEach((o) => o.dispose());
   portraits.clear();
   const loader = new GLTFLoader();
-  await Promise.all(
+  const loaded = await Promise.allSettled(
     players.map(async ({ seat, ch, look }) => {
       const actor = await loadBoardActor({
         THREE: T,
@@ -2656,13 +2718,26 @@ export async function load(players, local) {
               },
             },
       });
-      prepareRig(actor);
-      actors[seat] = actor;
-      scene.add(actor.root);
+      return { actor, seat };
     }),
   );
+  const failed = loaded.find((result) => result.status === "rejected");
+  if (failed || ticket !== rev) {
+    for (const result of loaded)
+      if (result.status === "fulfilled") result.value.actor.dispose();
+    if (failed) throw failed.reason;
+    return;
+  }
+  for (const {
+    value: { actor, seat },
+  } of loaded) {
+    prepareRig(actor);
+    actors[seat] = actor;
+    scene.add(actor.root);
+  }
 }
 export function unload() {
+  rev++;
   lights.forEach((l) => (l.intensity = 0));
   actors.forEach((a) => a.dispose());
   actors.length = 0;
@@ -2672,6 +2747,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
     s?.id < 2 || s?.arena ? T.ACESFilmicToneMapping : T.NoToneMapping;
   renderer.toneMappingExposure = 1.24;
   const motion = document.body.dataset.motion !== "0";
+  const quiet = document.body.dataset.subtle === "true";
+  mist.opacity = quiet ? 0.26 : 0.83;
   const direction = s?.story ? direct(s) : null;
   clock.value = t;
   const id = s ? s.id + "-" + s.room : "map";
@@ -2690,7 +2767,10 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
     }
   }
   scene.fog.density = map ? 0.009 : s?.arena ? 0.025 : 0.031;
-  dust.geometry.setDrawRange(0, quality < 1 ? 80 : quality === 1 ? 180 : 350);
+  dust.geometry.setDrawRange(
+    0,
+    quiet ? 40 : quality < 1 ? 80 : quality === 1 ? 180 : 350,
+  );
   const ease = 1 - Math.exp(-dt * 5);
   dust.position.set(6, Math.sin(t * 0.23) * 2, -6);
   dust.rotation.z = t * 0.03;
@@ -2719,10 +2799,16 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
     if (!map) mini.forEach((o) => (o.visible = false));
   } else {
     const p = s.p[seat ?? 0],
-      q = s.p[seat ?? 1],
+      q = s.p[seat === 1 ? 0 : 1],
       dx = Math.abs(p.x - q.x),
       dy = Math.abs(p.y - q.y);
     const arena = (s.id === 1 || s.arena) && s.b;
+    // In network play retain a slight bias toward the local actor without
+    // losing the other actor, even on vertical routes.
+    const bias =
+      seat === null || arena
+        ? 0
+        : T.MathUtils.clamp((p.x - q.x) * 0.09, -0.72, 0.72);
     const opening = s.events.find(
       (e) => Temple.traits[e.k] || e.k === "plate" || e.k === "relic",
     );
@@ -2735,6 +2821,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
           : arena && seat !== null && camera.aspect > 1.35
             ? 0.39
             : 0.5) +
+        bias +
         (opening ? T.MathUtils.clamp(opening.x - center, -2, 2) * focus : 0) -
         center) *
       ease;
@@ -2778,6 +2865,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
       );
       if (!acting && v.on >= 0 && !v.swim) o.position.y = v.y;
       if (!acting && v.inv === 100 && !v.haul) o.position.copy(target);
+      const settling =
+        v.land && v.on >= 0 ? Math.sin(pi * Math.min(1, v.land / 10)) : 0;
       const lean = acting
         ? 0
         : v.carry
@@ -2790,7 +2879,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
                 ? -0.35 * v.face
                 : v.cast
                   ? -0.092 * v.face
-                  : 0;
+                  : -0.012 * v.v - settling * 0.08 * v.face;
       o.rotation.z += (lean - o.rotation.z) * Math.min(1, dt * 13);
 
       actor.offsets?.forEach(({ b, base }) => b.quaternion.copy(base));
@@ -2808,7 +2897,9 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
                 : "idle",
         choreography: acting?.choreo || {
           brace: v.hang ? 1 : v.haul ? 1 - v.haul / 26 : v.grip ? 0.85 : 0,
-          pitch: v.cast ? (i ? 0.07 : 0.24) * Math.sin((v.cast * pi) / 15) : 0,
+          pitch: v.cast
+            ? (i ? 0.07 : 0.24) * Math.sin((v.cast * pi) / 15)
+            : settling * 0.18 + (v.down ? 0.32 : 0),
           twist: v.cd ? Math.sin(v.cd * 0.24) * (i ? 0.31 : 0.47) : 0,
         },
         heading: acting ? acting.heading : s.won ? 0 : v.face * 1.38,
@@ -2837,8 +2928,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
             : null,
       });
 
-      if (!direction?.cut && (s.id < 2 || s.arena))
-        articulate(actor, v, i, t, dt, tug, s.box);
+      if (!direction?.cut) articulate(actor, v, i, t, dt, tug, s.box);
       if (s.id < 2 || s.arena)
         actor.accents(
           v,
@@ -2857,6 +2947,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
           : v.inv > 76
             ? 3.6
             : 1.65;
+      if (quiet) lights[i].intensity = Math.min(1.45, lights[i].intensity);
       if (
         !acting &&
         (v.hang || v.haul || v.cast || v.swim || tug || v.carry || v.grip)
@@ -2913,9 +3004,10 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
     s?.events.find(
       (e) => e.k === "charge" || e.k === "phase" || e.k === "slam",
     );
-  const shake = impact?.t
-    ? Math.sin(t * 57) * 0.078 * (1 - (s.t - impact.t) / 36)
-    : 0;
+  const shake =
+    !quiet && impact?.t
+      ? Math.sin(t * 57) * 0.078 * (1 - (s.t - impact.t) / 36)
+      : 0;
   camera.position.set(
     center + (motion ? Math.sin(t * 0.26) * 0.19 : 0) + shake,
     cy + dist * 0.18 + shake,

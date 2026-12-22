@@ -1,6 +1,12 @@
 const Story = require("./public/element/story");
 const { randomBytes } = require("node:crypto");
-const { levels, start, tick } = require("./public/element/engine");
+const {
+  levels,
+  start,
+  tick,
+  checkpoint,
+  resume,
+} = require("./public/element/engine");
 const pair = (room) => JSON.stringify(room.players.map((v) => v.a.id).sort());
 async function records(db, owners, result) {
   await db.query(
@@ -39,6 +45,53 @@ module.exports = function attach(io, accounts) {
       next(Error("Önce KEKIP hesabına giriş yap."));
     }
   });
+  // Per-pair, per-course bookmarks are independent from permanent medals.
+  // Serialize writes so a delayed boundary cannot revive a finished course.
+  let schema;
+  async function archive() {
+    const db = await accounts.database();
+    schema ??= db
+      .query(
+        `CREATE TABLE IF NOT EXISTS kekip_element_marks(
+      owner text, stage int, mode int, mark jsonb,
+      PRIMARY KEY(owner,stage,mode))`,
+      )
+      .catch((e) => {
+        schema = null;
+        throw e;
+      });
+    await schema;
+    return db;
+  }
+  const key = (r) => r.level * 3 + r.mode;
+  function bookmark(r, mark) {
+    const owner = pair(r),
+      { level, mode } = r;
+    r.marks[key(r)] = mark;
+    r.writing = Promise.resolve(r.writing)
+      .then(async () => {
+        const db = await archive();
+        if (mark)
+          await db.query(
+            `INSERT INTO kekip_element_marks VALUES ($1,$2,$3,$4)
+        ON CONFLICT(owner,stage,mode) DO UPDATE SET mark=excluded.mark`,
+            [owner, level, mode, JSON.stringify(mark)],
+          );
+        else
+          await db.query(
+            "DELETE FROM kekip_element_marks WHERE owner=$1 AND stage=$2 AND mode=$3",
+            [owner, level, mode],
+          );
+      })
+      .catch(() => {
+        for (const x of r.players)
+          x.socket?.emit(
+            "notice",
+            "Kontrol noktası yalnızca bu odada saklandı.",
+          );
+      });
+    return r.writing;
+  }
   function lobby(r) {
     for (const v of r.players)
       v.socket?.emit("lobby", {
@@ -47,6 +100,9 @@ module.exports = function attach(io, accounts) {
         level: r.level,
         mode: r.mode,
         team: r.team,
+        checkpoint: r.marks[key(r)]?.room || 0,
+        restart: !!r.restart,
+        syncing: !!r.syncing,
         records: v.records,
         players: r.players.map(
           ({ seat, ch, ready, a, look, socket, loaded }) => ({
@@ -82,6 +138,7 @@ module.exports = function attach(io, accounts) {
       const rows = await records(await accounts.database(), ids, r.game);
       r.players.forEach((v) => (v.records = clean(rows, v.a.id)));
       r.team = clean(rows, ids[2]);
+      if (r.marks[key(r)]) await bookmark(r, null);
       r.saved = true;
       lobby(r);
     } catch {
@@ -136,6 +193,7 @@ module.exports = function attach(io, accounts) {
               level: 0,
               mode: 0,
               team: [],
+              marks: {},
             };
             rooms.set(r.code, r);
           }
@@ -152,8 +210,10 @@ module.exports = function attach(io, accounts) {
           };
           byId.set(a.id, r);
           r.players.push(v);
+          if (r.players.length === 2) r.syncing = true;
         } else v = r.players.find((x) => x.a.id === a.id);
         v.socket?.emit("closed");
+        if (r.game) for (const x of r.players) x.keys = x.edges = 0;
         Object.assign(v, {
           socket: s,
           loaded: false,
@@ -164,9 +224,29 @@ module.exports = function attach(io, accounts) {
         });
         r.touched = Date.now();
         lobby(r);
-        if (r.players.length === 2) {
-          r.team = clean(await records(db, [pair(r)]), pair(r));
-          lobby(r);
+        if (r.syncing && !r.reading && v === r.players[1]) {
+          r.reading = true;
+          try {
+            r.team = clean(await records(db, [pair(r)]), pair(r));
+            const result = await (
+              await archive()
+            ).query("SELECT mark FROM kekip_element_marks WHERE owner=$1", [
+              pair(r),
+            ]);
+            for (const { mark } of result.rows)
+              if (
+                mark &&
+                levels[mark.id] &&
+                [0, 1, 2].includes(mark.mode) &&
+                resume(mark.id, mark.mode, mark)
+              )
+                r.marks[mark.id * 3 + mark.mode] = mark;
+          } catch {
+            warn("İkili kayıt okunamadı. Kişisel yıldızlar korunuyor.");
+          } finally {
+            r.reading = r.syncing = false;
+            lobby(r);
+          }
         }
       } catch {
         warn("Hesap verilerine ulaşılamadı.");
@@ -191,7 +271,13 @@ module.exports = function attach(io, accounts) {
         if (["input", "skip", "signal"].includes(op)) return;
       }
       if (op === "input") {
-        if (!Number.isInteger(n)) return;
+        if (
+          !Number.isInteger(n) ||
+          !r.game ||
+          r.game.won ||
+          r.players.some((x) => x.pause || !x.loaded || !x.socket)
+        )
+          return;
         if (n & 16 && !(v.keys & 16)) v.bearing = n & 65408;
         v.edges = (v.edges || 0) | (n & 28 & ~v.keys);
         v.keys = n & 65535;
@@ -199,6 +285,7 @@ module.exports = function attach(io, accounts) {
         return;
       }
       if (op === "leave") return close(r);
+      if (r.game?.won && !["loaded", "back", "save"].includes(op)) return;
       if (
         op === "signal" &&
         r.game &&
@@ -209,18 +296,19 @@ module.exports = function attach(io, accounts) {
         Object.assign(r.game.p[v.seat], { signal: 110, msg: n });
         return;
       }
-      if (op === "loaded" && r.game) {
+      if (op === "loaded" && r.game && !v.loaded) {
         v.loaded = true;
         s.emit("state", r.game);
-      } else if (op === "pause" && r.game) {
+      } else if (op === "pause" && r.game && v.loaded && v.pause !== !!n) {
         v.pause = !!n;
-        v.keys = v.edges = 0;
+        for (const x of r.players) x.keys = x.edges = 0;
       } else if (op === "save" && r.game?.won && r.saved === false) {
         r.saved = null;
         void save(r);
         return;
       } else if (op === "back" && r.game?.won && r.saved) {
         r.game = null;
+        r.restart = false;
         r.players.forEach((x) => (x.ready = x.loaded = x.pause = false));
       } else if (r.game) return;
       else if (op === "swap") {
@@ -236,16 +324,21 @@ module.exports = function attach(io, accounts) {
         [0, 1, 2].includes(m) &&
         (!n || v.records.some((x) => x.stage === n - 1))
       ) {
+        r.restart = false;
         r.level = n;
         r.mode = m;
         r.players.forEach((x) => (x.ready = false));
-      } else if (op === "ready") {
+      } else if (op === "restart" && v === r.players[0] && r.marks[key(r)]) {
+        r.restart = !r.restart;
+        r.players.forEach((x) => (x.ready = false));
+      } else if (op === "ready" && !r.syncing) {
         v.ready = !v.ready;
         if (
           r.players.length === 2 &&
           r.players.every((x) => x.socket && x.ready)
         ) {
-          r.game = Story.start(start(r.level, r.mode));
+          const saved = !r.restart && resume(r.level, r.mode, r.marks[key(r)]);
+          r.game = Story.start(saved || start(r.level, r.mode));
           r.saved = null;
           r.players.forEach((x) => (x.keys = x.edges = 0));
         }
@@ -257,7 +350,7 @@ module.exports = function attach(io, accounts) {
       if (v?.socket === s) {
         v.socket = null;
         v.ready = v.loaded = false;
-        v.keys = v.edges = 0;
+        for (const x of r.players) x.keys = x.edges = 0;
         r.touched = Date.now();
         lobby(r);
       }
@@ -284,9 +377,11 @@ module.exports = function attach(io, accounts) {
         }
         x.edges = 0;
       }
-      const cut = r.game.story?.cut;
+      const cut = r.game.story?.cut,
+        room = r.game.room;
       Story.step(r.game, keys, tick);
-      const changed = cut !== r.game.story?.cut;
+      if (room !== r.game.room) void bookmark(r, checkpoint(r.game));
+      const changed = cut !== r.game.story?.cut || room !== r.game.room;
       if (changed) for (const v of r.players) v.keys = v.edges = 0;
       r.touched = now;
       if (

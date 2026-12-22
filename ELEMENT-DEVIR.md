@@ -2,7 +2,7 @@
 
 ## Yol haritası ve devir
 
-**Sıradaki çalışma Aşama 7, son optimizasyon ve testler.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
+**V4 yayın adayı • Aşama 7 uygulandı, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
 
 | Aşama | Kapsam | Durum |
 | --- | --- | --- |
@@ -12,7 +12,7 @@
 | 4 | Boss savaşları | Aşama 4 kapsamı tamamlandı. Kök Ana oynanabilir. Diğer beş tasarımın bağımsız bulmaca kuralları hazır. |
 | 5 | Diğer beş dünya | Uygulandı. Beş savaş ve on sahne otomatik girdilerle tamamlandı. İnsanlarla süre, zorluk ve cihaz doğrulaması açık. |
 | 6 | Premium arayüz ve ses tasarımı | Uygulandı. Altı dünya için uyarlamalı müzik, ses paneli, konumsal efektler ve 18 sahnenin ses akışı hazır. Dinleme ve fiziksel cihaz testleri açık. |
-| 7 | Son optimizasyon ve testler | Bekliyor. Cihaz, gecikme, performans, erişilebilirlik ve ilk oynayış sürelerini ölç. |
+| 7 | Son optimizasyon ve testler | Uygulandı. Otomatik kontroller ve yayın öncesi açık kabul maddeleri en altta. |
 
 ## İki kısa, bir uzun
 
@@ -196,3 +196,42 @@ Başlangıç kaydı `04bf035fb7b8b26cf184478a5f155518fd3d6a93`. Değişiklikler 
 - [x] Yerel Chromium'da ses paneli, kalıcılık, sessize alma, mola, sayfa gizleme ve dönme akışı kontrol edildi. Dokunmatik ekran benzetiminde panel incelendi. Dokuz kaydın kod çözümü ve stereo ses üretimi sınandı.
 - [x] Chromium `OfflineAudioContext` ile otomatik oyun girdilerinden altı dünya, altı boss ve 18 film için sentez çıkışı işlendi. 16 kHz teknik taramada en yüksek mutlak örnek 0,472 altında kaldı. Durdurma ve yankı kuyruğundan sonra sinyal sıfırlandı. Kısa MP3 kayıtları bu taramadan ayrı 44,1 kHz denemesinde çözüldü.
 - [ ] Aşama 7'de gerçek oyuncularla kulaklık, telefon hoparlörü ve masaüstünde dinleyin. Uyarıların yoğun savaşta seçilmesini, efekt yorgunluğunu, gerçek ağ gecikmesini, mobil kesintileri, işlemci yükünü ve canlı CDN önbelleğini değerlendirin. Ölçümler öznel miks kalitesini doğrulamaz. Render yayını elle yapılır.
+
+
+## Aşama 7 • Yayın adayı
+
+Başlangıç noktası `6dcd133`. Aşama 6'nın dokuz dosyası `2db043e` ile aynı. Islands Paket 02 korundu. Bu aşama Element Tapınağı ile sınırlı. Yeni dış varlık, ücretli servis veya CDN değişikliği yok.
+
+### Oynanış ve görüntü
+
+- [x] Ormanda polen, ocakta yükselen köz, sarayda kar, çölde yanal kum, gökte rüzgâr ve kalpte ters yönlü akımlar. Tek parçacık alanı ve dünyaya göre değişen ışık katmanları kullanılır.
+- [x] Çevrimiçi kamerada iki oyuncunun konumları ayrı hesaplanır. Hareket ve iniş eğimi, tutuş ve yüzme pozları, üst üste gelen isimler ve yarım kalan model yüklemeleri düzeltildi. Kamera hareketleri ve sakin ışık ayarı bağımsızdır.
+- [x] Orman dışındaki çift element mühürlerinde hızlı yanıt bir Ahenk kurtarması kazandırır. Eş sağlam zemindeyse tehlikedeki oyuncuyu yanına çeker. Üst üste aynı elementi kullanmak yanıt süresini uzatmaz. Bekleme uzarsa Rahat ve Klasik modlarda yön ve element ipucu açılır.
+- [x] Altı nöbetçide saldırı geri sayımı ve planda gerçek hasar alanları görünür. Tekrar denemelerde uyarı süresi Rahat modda en fazla 24, Klasik modda 12 kare uzar. Zorlu mod korunur. Bitişte ortak yolculuk ve kurtarmalar gösterilir.
+- [x] Dokunma kimlikleri ayrı izlenir. Arka plana geçme ve molada hareket bırakılır. Grafik seçimi kalıcıdır. Otomatik mod üç saniyelik örneklerle çözünürlüğü kademeli ayarlar. Düşük ayarda mekanik uyarıları korunur.
+
+### İlerleme ve ağ
+
+Oda sahibi kendi açık rotalarından birini seçer. İkiniz de bölüm sonunda kişisel ve ikili sonuç alırsınız. Bağlantı kopunca oda durur. Aynı hesapla 15 dakika içinde dönün. İki oyuncu da yüklenince devam eder. Odadan bilerek çıkmak odayı kapatır.
+
+Ormanın oda geçişleri ve sonraki beş arenanın girişleri ikili, bölüm ve zorluk bazında saklanır. Aynı ikiliyle yeni oda kurup aynı bölümü ve zorluğu seçin. Haritadaki devam düğmesi başlangıç noktasını değiştirir. Yeni oda açılınca son kayıtlı odaya veya arena girişine dönülür. Dövüşün tam evresi yalnızca etkin odada korunur. Tek odalı güzergâhlarda ara kayıt yoktur. Tekrar oynama en iyi süre, yıldız ve keşifleri silmez.
+
+Sunucu, `kekip_element_marks` tablosunu gerektiğinde oluşturur. İşlem başarısızsa kalıcı kontrol noktası garantisi yoktur. İstemci oda veya puan verisi göndermez. Yerel ikili kayıtları yalnızca o tarayıcıdadır. Bozuk yerel sonuç kaydı üzerine yazılmaz.
+
+### Doğrulama
+
+- [x] Son Element test paketi `node --test test/element*.test.cjs` ile 70/70 geçti. Önceki 64 test ve altı yeni sürüm testi birlikte çalıştırıldı.
+
+- [x] Chromium ve SwiftShader ile Klasik modda 12 bölüm, altı nöbetçi ve 18 sahne. Otomatik girdilerle simülasyon sonuna kadar ilerletildi. 91 seçili durumda çizim ve durum bütünlüğü kontrol edildi. Tüm kareler gerçek zamanlı izlenmedi.
+- [x] Yerel süreçte altı arena için bir ısınma ve üç ölçüm turu. 39.816 simülasyon adımında her üç adımda bir JSON üretildi. 13.278 paketin ortanca boyutu 1.610 bayt, yüzde 95 değeri 2.182 bayt. Girdiler ve JSON dahil 60 adımlık tam gruplar için ortanca 0,59 ms ve yüzde 95 değeri 1,80 ms. Ağ, veri tabanı ve grafik süresi hariç. Tarayıcı çizim örneklerinde Three.js doku sayısı 19, geometri sayısı 75–301. Bu örnekler uzun oturum kapasitesini kanıtlamaz.
+- [x] İki bağımsız Chromium istemcisiyle yerel Socket.IO odası, Gece ve Gölge seçimi, hazır olma, ortak atlama oyu, üç eşzamanlı dokunuş, iki ekranda mola, yenileme ve aynı odaya dönüş denendi. İki istemci de Kör savak durumuna döndü. Hesap ve veri tabanı yerine test servisleri kullanıldı. Gardırop hesabı uç noktası yerel test sunucusunda yoktu. Varsayılan karakterlerle sınandı.
+- [x] İlk yük denemelerinde Orman'ın ikinci odasında Su, zıplama tuşu basılıyken kenara tutununca otomatik geçiş zaman aşımına uğradı. Tutunma sonrasında kenara doğru yön ve zıplama altı adım birlikte sürerse tırmanış başlıyor. Yönü bırakan oyuncu asılı kalıyor. Düzeltmeden sonra rastgele 0–2 adım gecikmeli 155 otomatik ilk bölüm koşusu tamamlandı.
+- [x] Paket atlama, gecikme ve tekrar deneyleri simülasyon düzeyinde yapıldı. 24 ve 60 Hz görünüm örneklemesinde can, evre, uyarı ve sinematik kontrol edildi. Canlı internet bağlantısı ve gerçek telefon performansı ayrıca kabul edilmeli.
+
+### Manuel yayın ve son kabul
+
+- [ ] Manuel dağıtım sonrası iki ayrı hesapla davet gönderin. Farklı ilerleme ve kayıtlı kıyafetlerle karakter seçimini, rollerin değişmesini ve hazır olmayı deneyin.
+- [ ] Birlikte her dünyayı oynayın. İlk denemede ipucu zamanını, haksız görünen darbeleri, kurtarmayı ve gerçek boss sürelerini kaydedin. Normal savaşlar için 5–8 dakika tasarım hedefidir. Otomatik pilot süreleri oyuncu ölçümü değildir.
+- [ ] Bir uyarıda bağlantıyı kesip tekrar girin. Ardından odayı kapatıp aynı ikili, bölüm ve zorlukla yeni oda kurun. Kalıcı kontrol noktasını, baştan denemeyi ve iki hesabın yıldızlarını kontrol edin.
+- [ ] Telefonda iki yönelimde eşzamanlı yön, atış ve zıplamayı, uygulama değiştirip dönmeyi ve uzun oturum ısınmasını deneyin. Hoparlör ve kulaklıkla boss uyarılarını, sinematik geçişleri, sessizi ve tekrar bağlantıyı dinleyin.
+- [ ] Finalden haritaya dönün. Render günlüklerinde bağlantı ve kayıt hatalarını, Cloudflare üzerinden sahne kaynaklarının yüklenmesini ve beklenen eşzamanlı oda sayısında gecikmeyi kontrol edin.

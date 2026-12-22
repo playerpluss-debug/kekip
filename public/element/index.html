@@ -7,7 +7,7 @@
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
     <title>KEKIP • Element Tapınağı</title>
-    <link rel="stylesheet" href="style.css?v=bell6" />
+    <link rel="stylesheet" href="style.css?v=harbor7" />
     <script type="importmap">
       {
         "imports": {
@@ -73,8 +73,8 @@
         <div id="story"></div>
         <div id="route"></div>
         <div>
-          <button id="prev">‹</button><b id="level"></b
-          ><button id="next">›</button>
+          <button hidden id="restart"></button><button id="prev" aria-label="Önceki bölüm">‹</button><b id="level"></b
+          ><button id="next" aria-label="Sonraki bölüm">›</button>
         </div>
         <div>
           <select id="mode" aria-label="Zorluk">
@@ -94,13 +94,13 @@
       <canvas hidden id="floorplan" width="720" height="350"></canvas>
       <div id="lines" hidden role="status"><strong></strong><span></span></div>
       <div id="votes" hidden><button id="voteA"></button><button id="voteB"></button></div>
-      <p id="hint"></p>
+      <div hidden id="warning"></div><p id="hint"></p>
       <i></i><i></i>
       <div id="pad">
         <div id="stick" aria-label="Yön kolu"><span>‹　›</span></div>
         <div>
           <button data-key="16">Atış</button><button data-key="8">Tut</button
-          ><button data-key="4">↑</button>
+          ><button data-key="4" aria-label="Zıpla">↑</button>
         </div>
       </div>
       <div id="bindings">A D　Hareket　 W　Zıpla　 Q　Atış　 E　Tut</div>
@@ -117,7 +117,7 @@
         <div id="detail"></div>
         <button id="action" class="primary"></button
         ><button id="quality">Grafik kalitesini değiştir</button
-        ><button id="motion">Kamera efektleri</button><button data-sound>Ses ayarları</button
+        ><button id="effects">Işıklar</button><button id="motion">Kamera efektleri</button><button data-sound>Ses ayarları</button
         ><button id="exit">Odadan çık</button>
       </article>
     </section>
@@ -134,11 +134,11 @@
     </dialog>
     <output></output>
     <script src="/socket.io/socket.io.js"></script>
-    <script src="guardians.js?v=echo5"></script>
+    <script src="guardians.js?v=harbor7"></script>
     <script src="crossings.js?v=echo5"></script>
     <script src="story.js?v=echo5"></script>
     <script src="forest.js?v=echo5"></script>
-    <script src="engine.js?v=echo5"></script>
-    <script type="module" src="game.mjs?v=bell6"></script>
+    <script src="engine.js?v=harbor7"></script>
+    <script type="module" src="game.mjs?v=harbor7"></script>
   </body>
 </html>
