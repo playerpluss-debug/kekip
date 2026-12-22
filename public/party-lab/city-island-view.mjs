@@ -289,6 +289,28 @@ export function createView() {
       add('pole', oak, bx, 0.02, bz, 0.24, 1.6, 0.24);
       for (let j = 0; j < 3; j++) add('pole', cream, bx, 0.48 + j * 0.082, bz, 0.27, 0.07, 0.27);
     }
+  // Violet canvas, scalloped valance, brass lanterns and slatted display trays
+  const sx=18, sz=22.3;
+  shade(sx,sz,2.5,1.65);
+  for(const side of [-1,1]){
+    add('pole',oak,sx+side*.88,1,sz,.12,2,.12);
+    add('pole',gold,sx+side*.88,1.4,sz,.16,.07,.16);
+    add('stone',0xffdb79,sx+side*.88,1.61,sz+.29,.23,.32,.23);
+  }
+  for(let j=-4;j<=4;j++){
+    const color=j%2?0xb077d3:0x58296f;
+    box(color,sx+j*.24,2.06,sz,.245,.12,1.36,0,0,'base',.19);
+    add('stone',color,sx+j*.24,1.87,sz+.63,.29,.34,.15);
+    box(gold,sx+j*.24,1.93,sz+.68,.245,.045,.05);
+  }
+  for(let j=0;j<5;j++)box(j%2?oak:cedar,sx,.14+j*.14,sz,1.74,.132,.82);
+  box(cream,sx,.81,sz,1.97,.1,.99);
+  for(let j=-1;j<=1;j++){
+    for(const side of [-1,1]){
+      box(oak,sx+j*.57,.96,sz+side*.28,.54,.18,.04);
+      box(cedar,sx+j*.57+side*.25,.96,sz,.04,.18,.56);
+    }
+  }
   const sign = L.board;
   box(oak, sign.x, 0.55, sign.y, 0.13, 1.1, 0.13);
   box(edge, sign.x, 1.12, sign.y, 1.1, 0.79, 0.16, 0, Math.PI / 4);
@@ -524,11 +546,22 @@ export function createView() {
       },
     };
   }
+  const produce=Array.from({length:9},(_,i)=>{
+    const mesh=new T.Mesh(new T.IcosahedronGeometry(.106,1),new T.MeshStandardMaterial());
+    mesh.position.set(sx+(Math.floor(i/3)-1)*.57+(i%3-1)*.13,1.06,sz+(i%2?-.1:.1));
+    exterior.add(mesh);return mesh;
+  });
   const fields=createFields(exterior,clock);
   const portal = card(155, 124, 38),
     slots = [];
   return {
     draw({ g, width, height, zoom, P, dpr, t, quality, actors, p, local, remote, drawPortal, inside }) {
+      const items=globalThis.CityMarket?.items||[];
+      produce.forEach((mesh,i)=>{
+        const key=items[Math.floor(i/3)];
+        mesh.visible=!!key;
+        if(key)mesh.material.color.set(globalThis.CityMarket.color(key));
+      });
       const scale = unit * zoom,
         ratio = Math.min(dpr, width < 600 || quality === 0 ? 1 : 1.35);
       const w = Math.round(width * ratio),

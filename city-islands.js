@@ -80,6 +80,14 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
     check(typeof id === 'string' && id.length === 36 && Land.isScene('island:' + id));
     return (await db.query(fields + relation + ' WHERE i.id=$2', [user, id])).rows[0];
   }
+  const Commerce = require('./city-commerce');
+  const market = Commerce.create({members: all, allowed: async (db,p) =>
+    permits(await access(db,p.account,p.visit.id),p.account,online(p.visit.owner))});
+  function updateStall(db,owner){
+    market.display(db,owner).then(items=>{
+      for(const member of all()) if(member.visit?.owner===owner) member.marketNotice?.({items});
+    }).catch(()=>{});
+  }
   async function handle(id, r, restore = null) {
     const p = rooms.islandMember(id);
     check(p && p.scope === 'public', 'Herkese açık şehir oturumuna katıl.');
@@ -97,6 +105,17 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
     }
     const db = await connection();
     const query = async (sql, ...params) => (await db.query(sql, params)).rows;
+    if (op === 'market') {
+      const result = await market.handle(db,p,r);
+      if (r.action !== 'view') {
+        const recipients = new Set([user, result.notify]);
+        for(const member of all()) if(recipients.has(member.account))
+          member.marketNotice?.(member.account === user ? 'refresh' : r.action);
+        if(p.visit && ['sell','cancel','fill'].includes(r.action)) updateStall(db,p.visit.owner);
+        delete result.notify;
+      }
+      return result;
+    }
     if (op === 'farm') {
       const visit = p.visit,
         scene = p.regions.current;
@@ -197,6 +216,7 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
           cabin && !Land.insideFree(spawn.x, spawn.y) ? Land.exit : spawn,
         ),
       );
+      if(p.marketNotice) updateStall(db,row.owner);
       return {};
     }
     if (op === 'save') {
@@ -311,6 +331,14 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
     };
   }
   function bind(s, session) {
+    s.on('city:join', () => queueMicrotask(() => {
+      const member = rooms.islandMember(s.id);
+      if(member?.scope!=='public')return;
+      member.marketNotice = action => s.emit('city:market',action);
+      connection().then(db=>market.summary(db,member.account)).then(n=>{
+        if(n && rooms.islandMember(s.id)===member) member.marketNotice({sales:n});
+      }).catch(()=>{});
+    }));
     let busy = false,
       last = 0;
     s.on('city:islands', async (r, ack) => {
@@ -321,9 +349,10 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
       try {
         const member = rooms.islandMember(s.id);
         if (member && !member.sendFarm) member.sendFarm = (event) => s.emit('city:farm', event);
-        ack(await serial(() => handle(s.id, r)));
+        if(member) member.marketNotice = action => s.emit('city:market',action);
+        ack(r?.op === 'market' ? await handle(s.id,r) : await serial(() => handle(s.id, r)));
       } catch (e) {
-        ack({ error: e instanceof TravelError ? e.message : 'Ada kaydı açılamadı. Tekrar dene.' });
+        ack({ error: e instanceof TravelError || e instanceof Commerce.MarketError ? e.message : 'Ada kaydı açılamadı. Tekrar dene.' });
       } finally {
         busy = false;
       }
@@ -331,6 +360,7 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
   }
   // Only active guests need friendship revalidation.
   function audit() {
+    void market.sweep().catch(() => {});
     return serial(async () => {
       const guests = all().filter((p) => p.visit && p.visit.owner !== p.account);
       if (!guests.length) return;
