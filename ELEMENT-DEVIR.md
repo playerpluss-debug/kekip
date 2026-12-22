@@ -2,7 +2,7 @@
 
 ## Yol haritası ve devir
 
-**Sıradaki çalışma Aşama 6, arayüz ve ses tasarımı.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
+**Sıradaki çalışma Aşama 7, son optimizasyon ve testler.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
 
 | Aşama | Kapsam | Durum |
 | --- | --- | --- |
@@ -11,7 +11,7 @@
 | 3 | Görsel kalite ve animasyon | Tamamlandı. Ormanın on odasına ve yedi sahneye uygulandı. Gerçek cihaz ve kombin taraması Aşama 7 kapsamında. |
 | 4 | Boss savaşları | Aşama 4 kapsamı tamamlandı. Kök Ana oynanabilir. Diğer beş tasarımın bağımsız bulmaca kuralları hazır. |
 | 5 | Diğer beş dünya | Uygulandı. Beş savaş ve on sahne otomatik girdilerle tamamlandı. İnsanlarla süre, zorluk ve cihaz doğrulaması açık. |
-| 6 | Premium arayüz ve ses tasarımı | Bekliyor. Geçici çan motifini ve sessize almayı koru. |
+| 6 | Premium arayüz ve ses tasarımı | Uygulandı. Altı dünya için uyarlamalı müzik, ses paneli, konumsal efektler ve 18 sahnenin ses akışı hazır. Dinleme ve fiziksel cihaz testleri açık. |
 | 7 | Son optimizasyon ve testler | Bekliyor. Cihaz, gecikme, performans, erişilebilirlik ve ilk oynayış sürelerini ölç. |
 
 ## İki kısa, bir uzun
@@ -182,3 +182,17 @@ Aşama 4 aktarımı için `93f849e0de87414ecc87dd4c2159119ea1b57833` kaydındaki
 - [x] Yerel Chromium'da otomatik girdilerle beş girişten kapanış sonrasına gidildi. Masaüstünde ve dokunmatik ekran benzetiminde evrelerden, saldırılardan ve filmlerden seçilmiş kareler incelendi. Tüm kareler gerçek zamanda oynatılmadı. Normal zorlukta çözümü bilen sürücünün ara sahneler hariç süreleri sırasıyla yaklaşık 42, 22, 48, 20 ve 60 saniye.
 - [ ] Aşama 7'de ilk kez oynayan çiftlerle 5–8 dakika hedefini, final süresini ve ipuçlarının anlaşılırlığını ölçün. Otomatik çözümler insan süresini doğrulamaz. Özellikle Ayaz ve Şimşekkuş için erken bitirme riskini inceleyin.
 - [ ] Fiziksel telefonlar, gerçek ağ gecikmesi, Render yükü, Cloudflare önbelleği ve canlı kayıt akışı yayın sonrasında doğrulanacak. Yayın elle yapılır.
+
+## Aşama 6 • İki kısa, bir uzun
+
+Başlangıç kaydı `04bf035fb7b8b26cf184478a5f155518fd3d6a93`. Değişiklikler Element istemcisi, testler ve devir notlarıyla sınırlıdır. Haritalar, kamera, fizik, sunucu protokolü ve kayıtlar korundu.
+
+- [x] `orchestra.mjs` her dünyanın dizisini, bas yürüyüşünü, ölçüsünü, keşif ezgisini ve savaş ezgisini tanımlar. Yaylı zemin, ana melodi, yanıt, vurmalılar ve nöbetçi ezgisi ortak saatle ilerler. Bulmaca, tehlike, son evre ve zafer geçişleri katmanların ses seviyesini değiştirir.
+- [x] `soundscape.mjs` iki karakteri ayrı izler. Yedi yüzey, güçler, ortak buhar, kurtarma, hareketli düzenekler, mühürler ve kontrol noktaları için ses üretir. Üç sürekli ortam kaynağı rüzgârı, en yakın akışı ve bölge rezonansını taşır. Çevre ve savaş efektlerinin yönü ve şiddeti yerel oyuncuya, ortak ekranda ikilinin orta noktasına göre değişir.
+- [x] Altı nöbetçinin giriş, hazırlık, saldırı, evre ve yenilgi sesleri vardır. Saldırı uyarıları ve hikâye anları miks içinde önceliklidir. 18 filmin plan değişimleri ortak hikâye saatinden okunur. Sessiz oynanış için mevcut görsel işaretler korunur.
+- [x] Ana ses, müzik, efekt, atmosfer, sinematik ve sessiz seçimi tarayıcıda `kekip.element.mix.v1` altında saklanır. Ses paneli girişte, oyun sırasında ve molada açılır. Etkin oyun sırasında ayar açmak molaya geçer. Arka planda ses bağlamı askıya alınır. Tekrar bağlanmada geçmiş olaylar oynatılmaz.
+- [x] [Kaynaklar, kullanım ve lisanslar](public/element/credits.md) belgelendi. Özgün müzik Web Audio ile üretilir. `audio.mjs` her dünyada yalnızca dört veya beş kısa CC0 kaydı hazırlar. Dokuz farklı kaydın tamamı mevcut arşivde toplam 145.876 bayttır. Yeni medya dosyası, ücretli hizmet veya sunucu bağımlılığı yoktur.
+- [x] `node --test test/element*.test.cjs` ile 64 test geçti. Önceki 53 test ve 11 yeni test çalıştı. İki koltuğun ses olayları yinelenen 20 Hz durum örnekleriyle karşılaştırıldı. Gerçek Socket.IO oda testleri de geçti. Bunlar iki insanın eşzamanlı dinleme testi değildir.
+- [x] Yerel Chromium'da ses paneli, kalıcılık, sessize alma, mola, sayfa gizleme ve dönme akışı kontrol edildi. Dokunmatik ekran benzetiminde panel incelendi. Dokuz kaydın kod çözümü ve stereo ses üretimi sınandı.
+- [x] Chromium `OfflineAudioContext` ile otomatik oyun girdilerinden altı dünya, altı boss ve 18 film için sentez çıkışı işlendi. 16 kHz teknik taramada en yüksek mutlak örnek 0,472 altında kaldı. Durdurma ve yankı kuyruğundan sonra sinyal sıfırlandı. Kısa MP3 kayıtları bu taramadan ayrı 44,1 kHz denemesinde çözüldü.
+- [ ] Aşama 7'de gerçek oyuncularla kulaklık, telefon hoparlörü ve masaüstünde dinleyin. Uyarıların yoğun savaşta seçilmesini, efekt yorgunluğunu, gerçek ağ gecikmesini, mobil kesintileri, işlemci yükünü ve canlı CDN önbelleğini değerlendirin. Ölçümler öznel miks kalitesini doğrulamaz. Render yayını elle yapılır.

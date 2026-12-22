@@ -1,5 +1,40 @@
 # Element Tapınağı • Ses kaynakları
 
+## V4 Aşama 6 • Özgün partisyon
+
+KEKIP için yazılan müzik, çan motifi, sentezleyici sesleri ve oda yankısı sırasıyla `orchestra.mjs` ve `soundscape.mjs` içinde tanımlanır. Bu içerikler projenin kendi kod ve içerik koşullarına tabidir. Üçüncü taraf beste, örnek enstrüman paketi, seslendirme, harici yankı kaydı veya ücretli servis kullanılmaz. Web Audio tarayıcının yerleşik özelliğidir.
+
+| Dünya | Beste ve tempo | Kullanım |
+| --- | --- | --- |
+| Orman Tapınağı | Islak kabuk · 78 BPM | Üflemeli ezgi, tahta vuruşlar, kuşlar, köklerin düşük perdeli cevabı |
+| Volkan Krallığı | Bakır nöbet · 108 BPM | Pirinç üflemeliler, örs, ağır davul, lav kabuğu ve çift çekiç |
+| Donmuş Saray | Tersine sefer · 68 BPM | Cam tınıları, yumuşak tuşlar, soğuk hava, ters yankı |
+| Kumların Sırrı | İkinci öğle · 94 BPM | Yedi sekizlik telli kalıp, saat dişlileri, kum ve geri sarma |
+| Gökyüzü Tapınağı | Altı posta · 102 BPM | Yükselen flüt ve arp, kanat, rüzgâr, yıldırım |
+| Elementlerin Kalbi | İçeriden bir uzun · 84 BPM | Tuşlar, yaylılar, vokal benzeri sentez, altı iz, iki kısa ve bir uzun cevap |
+
+Her partisyonun keşif, bulmaca, tehlike, savaş, son evre, sinematik ve zafer düzenleri aynı müzik saatini paylaşır. Ateşin çıtırtısı, suyun perde kaymaları, buhar, enerji, adımlar, kurtarma ve mekanizma sesleri aynı sentez motorunda üretilir.
+
+## V4 Aşama 6 • Kayda dayalı ayrıntılar
+
+Aşağıdaki dokuz kayıt [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) kapsamındadır. Özgün üreticinin bağlantısı ve adı alttaki arşiv listesinde aynı başlıkla yer alır. Kayıtlar kısaltılarak, çalma hızı ve ses zarfı değiştirilerek kullanılır. Arşivdeki özgün dosyalar korunur.
+
+| Kayıt | Dosya son eki | Katkı |
+| --- | --- | --- |
+| Taş zemin adımı 7 | `9f0e7ae` | Taş adımı ve iniş |
+| bubble2 | `0f4207a` | Su atışı ve damla |
+| wood01 | `1128dc4` | Ahşap geçit |
+| Toprak patlaması | `c8d021f` | Kök Ana ve İlk Kıvılcım darbeleri |
+| Hızlı hava geçişi | `9f5d604` | Savrulma, düşüş ve kanat |
+| impactSoft heavy 003 | `405bc6e` | Dökümcü, örs ve raylar |
+| Toprak şoku | `fa5bb43` | Kum Saati darbesi |
+| Buz çatlaması | `33fbcff` | Ayaz, çözülme ve kristaller |
+| swing | `7d4bf68` | Şimşekkuş dalışı |
+
+## Önceki sürümlerin kaynak dizini
+
+Bu dizin geçmiş sürümlerin atıflarını korur. Aşama 6 yalnızca yukarıdaki dokuz kısa kaydı yükler. Eski müzik ve uzun ortam dosyaları artık oynatılmaz.
+
 KEKIP ses arşivindeki CC0-1.0 kayıtlarından seçildi. Tüm kayıtların lisansı ve sağlama değeri public/party-lab/kekipoly-audio/manifest.json dosyasında bulunur.
 
 - [Sevimli zıplama](https://freesound.org/people/Hemplock/sounds/618961/) — Hemplock · CC0-1.0

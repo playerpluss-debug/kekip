@@ -7,7 +7,7 @@ import {
   screen,
   resize,
 } from "./scene.mjs?v=echo5";
-import { audio, mute, score, fx, silence } from "./audio.mjs?v=echo5";
+import { audio, installMixer, score, silence } from "./audio.mjs?v=bell6";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
@@ -32,7 +32,6 @@ let socket,
   local = false,
   ready = false,
   seat = 0,
-  off = false,
   low = false,
   paused = false,
   loading = false,
@@ -79,11 +78,11 @@ $("quality").onclick = () => {
     "Grafik • Düşük",
   ][low];
 };
-$("sound").onclick = () => {
-  off = !off;
-  mute(off);
-  $("sound").textContent = off ? "Ses kapalı" : "Ses açık";
-};
+installMixer(() => {
+  keys.fill(0);
+  tapped.fill(0);
+  if (ready && !s.won && $("overlay").hidden) pause();
+});
 function allowed(n) {
   return n === 0 || r.records.some((x) => x.stage === n - 1);
 }
@@ -213,6 +212,7 @@ function connect(code) {
     location.replace(location.pathname);
   });
   socket.on("disconnect", () => {
+    silence();
     paused = false;
     if (s) dialog("BAĞLANTI", "Yeniden bağlanılıyor…");
   });
@@ -259,7 +259,8 @@ function connect(code) {
     previous = old?.id === v.id && v.t > old.t && v.t - old.t < 9 ? old : null;
     received = performance.now();
     s = v;
-    events(old);
+    // Hear the authoritative tick even when rendering drops below the room rate.
+    if (v.won || $("overlay").hidden) score(s, Temple.layout(s), seat);
     if (v.won) finish();
   });
 }
@@ -304,6 +305,7 @@ $("local").onclick = () => {
 };
 $("ready").onclick = () => (local ? begin() : ctrl("ready"));
 function reset() {
+  silence(true);
   showLines(null);
   if (s) unload();
   ready = paused = loading = false;
@@ -314,6 +316,7 @@ function reset() {
 }
 async function begin() {
   if (loading) return;
+  silence(true);
   $("floorplan").hidden = true;
   $("atlas").setAttribute("aria-pressed", "false");
   loading = true;
@@ -478,7 +481,7 @@ const layout = {
 };
 for (const name of ["keydown", "keyup"])
   addEventListener(name, (e) => {
-    if (!ready || e.repeat) return;
+    if ($("mix").open || !ready || e.repeat) return;
     if (
       e.code === "Escape" &&
       name === "keydown" &&
@@ -545,7 +548,13 @@ $("atlas").onclick = () => {
   $("atlas").setAttribute("aria-pressed", String(!$("floorplan").hidden));
 };
 addEventListener("keydown", (e) => {
-  if (e.code === "KeyM" && !e.repeat && ready && $("overlay").hidden)
+  if (
+    !$("mix").open &&
+    e.code === "KeyM" &&
+    !e.repeat &&
+    ready &&
+    $("overlay").hidden
+  )
     $("atlas").click();
 });
 const messages = ["", "Buraya", "Yardım!", "Bekle", "Selam"];
@@ -556,41 +565,6 @@ const messages = ["", "Buraya", "Yardım!", "Bekle", "Selam"];
       else ctrl("signal", i + 1);
     }),
 );
-function events(old) {
-  if (!old) return;
-  for (const e of s.events)
-    if (e.t > old.t && e.k !== "land")
-      fx(
-        {
-          splash: 4,
-          steam: 11,
-          hurt: 2,
-          rescue: 6,
-          relic: 1,
-          spark: 13,
-          frost: 12,
-          obsidian: 12,
-          phase: s.id === 1 ? 19 : 15,
-          slam: 18,
-          seal: 20,
-          restore: 21,
-          retry: 22,
-          warning: 15,
-          thaw: 12,
-          carry: 7,
-          bolt: 16,
-          plate: 8,
-        }[e.k] ?? 5,
-        e.x,
-      );
-  s.p.forEach((p, i) => {
-    if (p.cast > old.p[i].cast) fx(i ? 14 : 3, p.x);
-    if (p.land > old.p[i].land) fx(8, p.x);
-    if (p.vy > 7 && old.p[i].vy <= 0) fx(0, p.x);
-    if (p.hang && !old.p[i].hang) fx(7, p.x);
-  });
-  if (s.won) fx(17);
-}
 let previous, received;
 function displayState(ms) {
   if (!s || local || !previous || previous.room !== s.room || s.won) return s;
@@ -629,7 +603,6 @@ function frame(ms) {
       }
     }
     if (local) {
-      const old = { ...s, p: s.p.map((x) => ({ ...x })) };
       acc += dt;
       while (acc >= 1 / 60) {
         TempleStory.step(
@@ -640,7 +613,6 @@ function frame(ms) {
         tapped.fill(0);
         acc -= 1 / 60;
       }
-      events(old);
       if (s.won) finish();
     } else if (!s.story?.cut && ms > sendAt) {
       ctrl("input", keys[seat] | pads[seat]);
@@ -648,7 +620,7 @@ function frame(ms) {
     }
     score(s, Temple.layout(s), local ? null : seat);
   }
-  if (!ready || s?.won || !$("overlay").hidden) silence();
+  if (!ready || (!s?.won && !$("overlay").hidden)) silence();
   draw(
     displayState(ms),
     ms / 1000,
