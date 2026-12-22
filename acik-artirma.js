@@ -1,4 +1,5 @@
 'use strict';
+const {createLegacyRoomClock}=require('./legacy-room-clock');
 const {randomInt,randomUUID}=require('node:crypto');
 const {voiceConfig,signalPayload}=require('./late-answer');
 const game=require('./acik-artirma-game');
@@ -8,7 +9,8 @@ const OPTIONS={lots:[0,9,15,24],visibility:['private','public']};
 const {STARTING_CASH}=game;
 function settings(d){if(!d||Object.getPrototypeOf(d)!==Object.prototype||Object.keys(d).some(k=>!Object.hasOwn(OPTIONS,k)))return null;const v={...DEFAULT_SETTINGS,...d};return Object.keys(OPTIONS).every(k=>OPTIONS[k].includes(v[k]))?v:null;}
 function attachAuction(io,accounts,{now=Date.now,schedule=setInterval,cancel=clearInterval,rng=randomInt,uuid=randomUUID,logger=console,env=process.env,isDraining=()=>false}={}){
- const nsp=io.of('/acik-artirma'),rooms=new Map(),members=new Map(),voice=voiceConfig(env);
+ const clock=createLegacyRoomClock({schedule,cancel});
+ const nsp=io.of('/acik-artirma'),rooms=clock.map(),members=new Map(),voice=voiceConfig(env);
  const find=(r,id)=>r?.players.find(p=>p.id===id);
  const seat=(a,s=null)=>({id:a.id,username:a.username,online:!!s,socketId:s?.id??null,session:s?.data.session??null,ready:false,microphone:false,until:now()+60000});
  const ready=r=>r.phase==='lobby'&&r.players.length>=MIN&&r.players.length<=MAX&&r.players.every(p=>p.online&&p.ready);
@@ -17,7 +19,7 @@ function attachAuction(io,accounts,{now=Date.now,schedule=setInterval,cancel=cle
  function persist(r){if(r.phase!=='final'||r.persisted||r.saving||r.retryAt>now())return;r.finalRows??=game.resultRows(r);if(!r.finalRows.length){r.persisted=true;return;}r.saving=true;Promise.resolve().then(()=>accounts.recordGameResults('auction',r.matchId,r.finalRows,null,true)).then(()=>{r.persisted=true;r.saveError=false;for(const row of r.finalRows)nsp.sockets.get(find(r,row.accountId)?.socketId)?.emit('auction:recorded',{matchId:r.matchId});}).catch(e=>{r.retryAt=now()+5000;r.saveError=true;logger.error('Auction record:',e.code||e.message);}).finally(()=>{r.saving=false;broadcast(r);});}
  function remove(r,id,reason){if(r.phase==='final')persist(r);const p=find(r,id);if(!p)return;members.delete(id);r.players=r.players.filter(x=>x!==p);nsp.sockets.get(p.socketId)?.emit('auction:left',{reason});if(!r.players.length){if(r.phase!=='final'||r.persisted)rooms.delete(r.code);return;}if(r.host===id)r.host=(r.players.find(x=>x.online)||r.players[0]).id;for(const x of r.players)x.ready=false;game.afterRemove(r);persist(r);broadcast(r);}
  function sweep(){const t=now();for(const r of rooms.values()){if((r.phase==='lobby'||r.phase==='final'&&r.persisted)&&t-r.touched>3600000){for(const p of [...r.players])remove(r,p.id,'Oda hareketsizlik nedeniyle kapatıldı.');continue;}for(const p of [...r.players])if(!p.online&&p.until<=t)remove(r,p.id,'Yeniden bağlanma süresi doldu.');if(rooms.has(r.code)&&game.advance(r,t)){r.touched=t;persist(r);broadcast(r);}persist(r);if(!r.players.length&&r.persisted)rooms.delete(r.code);}}
- const timer=schedule(sweep,200);timer?.unref?.();
+ clock.configure(sweep,200);
  function create(players,config,party=false){if(rooms.size>=120)return null;let code;for(let i=0;i<64;i++){const c=Array.from({length:5},()=>ALPHABET[rng(ALPHABET.length)]).join('');if(!rooms.has(c)){code=c;break;}}if(!code)return null;const r={code,host:players[0].id,players,settings:config,party,touched:now(),phase:'lobby'};rooms.set(code,r);for(const p of players)members.set(p.id,r);return r;}
  function publicRooms(id){return [...rooms.values()].filter(r=>r.phase==='lobby'&&!r.party&&r.settings.visibility==='public'&&r.players.length<MAX&&find(r,r.host)?.online&&!find(r,id)).slice(0,50).map(r=>({code:r.code,game:'auction',host:find(r,r.host).username,players:r.players.length,capacity:MAX}));}
  nsp.use(async(s,next)=>{try{s.data.account=await accounts.socketAccount(s);if(!s.data.account?.id)throw Error();s.data.session=accounts.sessionToken({get:k=>s.request.headers[k.toLowerCase()]});next();}catch{next(Error('Önce KEKIP hesabına giriş yap.'));}});
@@ -46,6 +48,6 @@ function attachAuction(io,accounts,{now=Date.now,schedule=setInterval,cancel=cle
  reserveParty(list){sweep();if(!Array.isArray(list)||list.length<MIN||list.length>MAX||list.some(a=>!a?.id||typeof a.username!=='string'||members.has(a.id))||new Set(list.map(a=>a.id)).size!==list.length)throw Object.assign(Error('Açık Artırma için 3–8 uygun parti üyesi gerekli.'),{status:409});const r=create(list.map(a=>seat(a)),{...DEFAULT_SETTINGS},true);if(!r)throw Object.assign(Error('Yeni oda açılamıyor.'),{status:409});return '/acik-artirma.html?partyRoom='+r.code;},
  checkpoint(){return [...rooms.values()].map(r=>({code:r.code,host:r.host,settings:r.settings,party:r.party,...game.checkpoint(r,now()),matchId:r.matchId??null,persisted:!!r.persisted,finalRows:r.finalRows??null,players:r.players.map(({id,username,ready,cash,items,jokers,jokerResults,bidCount})=>({id,username,ready,cash,items,jokers,jokerResults,bidCount}))}));},
  restoreCheckpoint(entries){if(!Array.isArray(entries))return;for(const r of entries.slice(0,120)){const config=settings(r?.settings);if(!r||typeof r.code!=='string'||!CODE.test(r.code)||rooms.has(r.code)||!config||!Array.isArray(r.players)||(!r.players.length&&!(r.phase==='final'&&r.finalRows?.length&&!r.persisted))||r.players.length>MAX||r.players.some(p=>!p?.id||typeof p.username!=='string'||members.has(p.id))||new Set(r.players.map(p=>p.id)).size!==r.players.length||(r.players.length&&!r.players.some(p=>p.id===r.host)))continue;const restored={code:r.code,host:r.host,settings:{...config,visibility:r.party?'private':config.visibility},party:!!r.party,touched:now(),phase:'lobby',players:r.players.map(p=>({...seat(p),ready:!!p.ready,cash:p.cash,items:p.items,jokers:p.jokers,jokerResults:p.jokerResults,bidCount:p.bidCount||0}))};restored.recentItems=Array.isArray(r.recentItems)?r.recentItems.filter(x=>typeof x==='string').slice(-48):[];if(r.phase&&r.phase!=='lobby'&&!game.restore(restored,r))continue;Object.assign(restored,{matchId:r.matchId??null,persisted:!!r.persisted,finalRows:r.finalRows??null,saving:false,retryAt:0});rooms.set(r.code,restored);for(const p of restored.players)members.set(p.id,restored);persist(restored);}},
- close(){cancel(timer);}};
+ close(){clock.close();}};
 }
 module.exports={attachAuction,settings,DEFAULT_SETTINGS,STARTING_CASH};
