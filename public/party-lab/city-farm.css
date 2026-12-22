@@ -264,6 +264,21 @@ body.farmOpen:has(#farmTray.active) #cityQuickbar .ki-world-top {
   border: 1px solid #cc9fea;
   font: 700 12px system-ui;
 }
+#farmTray .cpPattern {
+  position: static;
+  inset: auto;
+  flex: 0 1 72px;
+  min-width: 0;
+  width: 72px;
+  height: 32px;
+  object-fit: contain;
+  pointer-events: none;
+  background: none;
+  transform: none;
+}
+#farmTray .cpPattern[hidden] {
+  display: none;
+}
 #farmTray .careerStrip .cpMode {
   color: #a6ffe6;
   border-color: #7abfae;

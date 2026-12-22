@@ -55,7 +55,40 @@
   const ranks = new Map(),
     modes = { farm_can: 0, farm_hoe: 0 };
   const tank = () => P.tiers[data.job.tools.farm_can].capacity;
-  let strip;
+  let strip, pattern;
+  // Keep the entire selection readable when the tray or a tree hides the far edge.
+  function previewArea(cursor) {
+    if (!pattern) return;
+    const cells = cursor?.targets;
+    pattern.hidden = !cells;
+    if (!cells) return;
+    const key = cursor.direction + ':' + cursor.mode + ':' + cells.map((c) => +c.valid).join('');
+    if (pattern.dataset.pattern === key) return;
+    pattern.dataset.pattern = key;
+    const dx = cells.map((c) => c.x - c.y),
+      dy = cells.map((c) => c.x + c.y);
+    const x = (Math.min(...dx) + Math.max(...dx)) / 2,
+      y = (Math.min(...dy) + Math.max(...dy)) / 2;
+    const ctx = pattern.getContext('2d');
+    ctx.clearRect(0, 0, 144, 64);
+    cells.forEach((c, i) => {
+      ctx.save();
+      ctx.translate(72 + (dx[i] - x) * 15, 32 + (dy[i] - y) * 8);
+      ctx.fillStyle = !c.valid ? '#ff8589' : i ? '#84f5ce' : '#ffda68';
+      ctx.beginPath();
+      ctx.moveTo(-13, 0);
+      ctx.lineTo(0, -7);
+      ctx.lineTo(13, 0);
+      ctx.lineTo(0, 7);
+      ctx.closePath();
+      ctx.fill();
+      if (!c.valid) {
+        ctx.fillStyle = '#692e46';
+        ctx.fillRect(-5, -1, 10, 2);
+      }
+      ctx.restore();
+    });
+  }
   const peers = new Map(),
     poses = new Map();
   const available = () => L.isScene(scene) && !L.cabin(scene);
@@ -280,6 +313,7 @@
     panel.replaceChildren();
     if (!open) return;
     strip.replaceChildren();
+    pattern = null;
     const career = button(strip, '✦ Tarım · Sv. ' + data.job.level, null, async () => {
       if (action) return;
       selecting = false;
@@ -293,6 +327,11 @@
     career.classList.add('cpLaunch');
     if (data.job.tools[tool]) {
       const t = P.tiers[data.job.tools[tool]];
+      pattern = el('canvas', strip, 'cpPattern');
+      pattern.width = 144;
+      pattern.height = 64;
+      pattern.hidden = true;
+      pattern.setAttribute('aria-hidden', 'true');
       const mode = button(strip, t.name + ' · ' + P.tiers[modes[tool]].label + '  ↻', null, () => {
         if (action) return;
         modes[tool] = (modes[tool] + 1) % (t.index + 1);
@@ -669,6 +708,7 @@
     fx = fx.filter((a) => time - a.at < 550);
     let text = '';
     if (open) {
+      previewArea(cursor);
       if (time < until) text = message;
       else if (selecting) text = 'Tohum seç • Ekimde kendi tohumun kullanılır';
       else if (cursor?.units > data.water) text = 'Su yetersiz · ' + cursor.units + ' birim gerekli';

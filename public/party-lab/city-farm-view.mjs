@@ -388,10 +388,12 @@ export function createFields(parent, clock) {
       color: 0xffdb78,
       transparent: true,
       opacity: 0.91,
+      depthTest: false,
       depthWrite: false,
       side: T.DoubleSide,
     }),
   );
+  cursor.renderOrder = -1;
   cursor.rotation.x = -Math.PI / 2;
   cursor.scale.setScalar(1.5);
   parent.add(cursor);
