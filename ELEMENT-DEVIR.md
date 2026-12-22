@@ -2,7 +2,7 @@
 
 ## Yol haritası ve devir
 
-**V4 yayın adayı • Aşama 7 uygulandı, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
+**V4.1 yayın adayı • Fizik paketi uygulandı, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
 
 | Aşama | Kapsam | Durum |
 | --- | --- | --- |
@@ -235,3 +235,24 @@ Sunucu, `kekip_element_marks` tablosunu gerektiğinde oluşturur. İşlem başar
 - [ ] Bir uyarıda bağlantıyı kesip tekrar girin. Ardından odayı kapatıp aynı ikili, bölüm ve zorlukla yeni oda kurun. Kalıcı kontrol noktasını, baştan denemeyi ve iki hesabın yıldızlarını kontrol edin.
 - [ ] Telefonda iki yönelimde eşzamanlı yön, atış ve zıplamayı, uygulama değiştirip dönmeyi ve uzun oturum ısınmasını deneyin. Hoparlör ve kulaklıkla boss uyarılarını, sinematik geçişleri, sessizi ve tekrar bağlantıyı dinleyin.
 - [ ] Finalden haritaya dönün. Render günlüklerinde bağlantı ve kayıt hatalarını, Cloudflare üzerinden sahne kaynaklarının yüklenmesini ve beklenen eşzamanlı oda sayısında gecikmeyi kontrol edin.
+
+## V4.1 — Fizik ve yetenek sınırları
+
+22 Aralık 2026 · Başlangıç `2b824ff` · Uygulama ve otomatik doğrulama tamamlandı. Render yayını ve insan kabulü açık.
+
+### Oyun kuralları
+
+- Sunucu ve yerel ikili aynı 60 Hz motorunu kullanıyor. Karşılıklı atışlar iki karakter de çarpışmaya yakın ve yerdeyse tek itki üretir. Başlangıç hızı 12,8 birim/sn, açık alanda ölçülen yükselme 3,31 birim. Yer çekimi her adımda işler. Bulut 75 adımda yoğunlaşıp dağılır. Ortak bekleme 360 adım (6 sn). Hazır olma el ışığının büyüklüğüne yansır.
+- Omuz için iki karakter de zeminde olmalı. Normal zıplama 11, omuz 14 birim/sn. Havalanmadan sonra 12 adım geçerli temas gerekir. Kutu, asılma, çekilme ve yüzme hak yenilemez. Su yüzeyine ateş etmek sürekli akım oluşturmaz. Kazanlar, Kök Ana ve tasarlanmış rüzgâr yolları ayrı çalışır.
+- Kurtarma yatayda 1,85 birimden yakın, zorluğa göre 3,5 / 3 / 2,5 birim aşağıya kadar ve iki yükseklikte görüş açıkken yapılır. İlk tutuş noktası sabittir. Çekiş 28, koruma 75, ortak bekleme 180 adım. Ahenk aynı koşullara tabidir. İki düşüşte geçici etkiler silinir, boss evresi ve kalıcı kazanımlar korunur. Oda kaydı bekleme bitişlerini taşır. Eski kayıtlar okunabilir.
+- 25 alanın sınırları döşemelerden, hareket raylarının uçlarından, çıkış ve rüzgâr yüksekliğinden hesaplanır. En üst kotta 4,2 birim hareket payı var. Arena kuralları daha dar olabilir. Geçersiz koordinat son sabit zemine veya başlangıca döner. Alt sınırda düşüş kuralı işler. Kemer arka plandaki geçiş noktasıdır. Üstünde veya altında durmak mühür, iki oyuncu ve boss koşullarını geçersiz kılmaz.
+- Atış çizgisi namludan itibaren engellerle kesişir. Patlama ve yakın hedefler de görüş kontrolünden geçer. Arena üst platformlarının mevcut geçirgenliği korunur. Orman plakaları yük kalkınca bırakır. Cüruf Ocağı ve ağır kutu rotasındaki kalıcı mühürler kilitlenince işaret yukarı döner.
+- Asansör tavanla sıkıştırdığında karakteri bırakır. Hızlı hareket alt adımlara bölünür. Hedefli boss darbeleri oyuncunun bastığı kotu uyarı anında kilitler. Bölünmüş kamerada iki takip noktası ayrı yumuşatılır.
+
+### Doğrulama
+
+`node --test test/element*.test.cjs` ile 81/81 geçti. 12 bölüm üç zorlukta girdi ile tamamlandı. 11 yeni fizik testi üç rotada 60'ar saniye kesintisiz atış, havada omuz, kısa iniş, kutu, rüzgâr, asansör, alçak tavan, kilitli çıkış, tek oyuncu, engel arkasına atış ve patlama, erken tetikleme, kurtarma ve çift düşüşü kapsıyor. Eski uzaktan Ahenk testi artık uzak düşüşü reddediyor ve yakındaki lav kenarında başarılı çekişi de sınıyor. Socket.IO koşusunda buhar ortasında kopma ve geri dönüş eklendi.
+
+Yerel Chromium'da iki bağımsız oturum, gerçek oda sunucusu ve taklit hesap/veritabanıyla buhar sırasında durma ve aynı bekleme saatiyle devam doğrulandı. Ayrı WebGL kontrolünde 25 alan karakter modelleri yüklenmeden çizildi. Buhar saydamlığı beş anda okundu, son karede sıfıra indi. Kamera 12 birim ayrılıkta bölündü, 9'da korundu, 6'da birleşti. Tam karakter animasyonlarının insan gözüyle kabulü, telefon performansı ve canlı ağ koşulları açık.
+
+Sıradaki paket V4.2 özgün Ateş ve Su yetenekleri. Ardından V4.3 dünya ve bulmacalar, V4.4 mücadele ve boss dengesi, V4.5 görsel kalite, animasyon, deneyim ve performans. Bu paketler başlatılmadı.

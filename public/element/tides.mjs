@@ -4,6 +4,7 @@ const clock = { value: 0 };
 const noise = `
 varying vec2 st;
 uniform float time;
+uniform float progress;
 float hash(vec2 p){
  vec3 p3=fract(p.xyx*vec3(.1031,.11369,.13787));
  p3+=dot(p3,p3.yzx+19.19);
@@ -71,6 +72,19 @@ const fragments = {
  float f=1.-smoothstep(.04,.12+.3*st.x+.14*n,d);
  f*=.68+.32*smoothstep(.18,.52,n+.28-d);
  gl_FragColor=vec4(mix(vec3(1.,.13,.01),vec3(1.,.94,.51),f*n+.35*f)+vec3(.6,.53,.47)*pow(f,7.),f*(1.-smoothstep(.56,1.,st.x)));`,
+  vapor: `
+  float age=clamp(progress,0.,1.);
+  float rise=smoothstep(0.,.61,age);
+  vec2 p=st-vec2(.5,.18+.48*rise+.07*age);
+  float n=field(vec2(st.x*5.+sin(8.*st.y+age*4.),st.y*6.-age*5.));
+  float swirl=field(vec2(st.x*10.-age,st.y*8.-age*7.)+n);
+  p.x+=.08*(swirl-.5)+.035*sin(st.y*12.+age*5.);
+  float d=length(p/vec2(.13+.32*age,.1+.21*rise));
+  float fog=1.-smoothstep(.32,1.1,d+.78*(.5-n));
+  float flash=exp(-d*d*2.-age*12.);
+  vec3 hue=mix(vec3(.37,.83,1.),vec3(1.,.67,.29),smoothstep(.26,.74,st.x));
+  vec3 tint=mix(hue,vec3(.93,.99,1.),.42+.48*swirl);
+  gl_FragColor=vec4(tint+flash,(flash+.76*fog)*smoothstep(0.,.07,age+.02)*(1.-smoothstep(.5,1.,age))); `,
   wind: `
   float a=field(vec2(st.x*12.+sin(st.y*7.-time*2.),st.y*3.-time*3.));
   float w=sin(st.y*3.14159)*sin(st.x*3.14159);
@@ -179,7 +193,7 @@ function patch(parent, kind, w, h, x, y, z, surface = false) {
     shaders.set(
       key,
       new T.ShaderMaterial({
-        uniforms: { time: clock },
+        uniforms: { time: clock, progress: { value: 0 } },
         transparent: true,
         depthWrite: false,
         side: T.DoubleSide,

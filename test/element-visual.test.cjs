@@ -43,6 +43,7 @@ test("Element layers share shader programs and have valid projection geometry", 
   for (const kind of [
     "jet",
     "fire",
+    "vapor",
     "surge",
     "torch",
     "prism",

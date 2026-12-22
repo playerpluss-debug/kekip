@@ -448,6 +448,8 @@
         buffer: 0,
         hang: 0,
         haul: 0,
+        rest: 0,
+        spent: false,
       })),
       n: l.nodes.map(() => ({ done: false, bits: 0, time: 0 })),
       ice: l.pools.map(() => 0),
@@ -457,6 +459,9 @@
       motion: l.slabs.map(() => 0),
       crack: l.slabs.map(() => 0),
       box: l.box && { x: l.box[0], y: l.box[1], v: 0, vy: 0, on: -1 },
+      vapor: null,
+      steamUntil: 0,
+      rescueUntil: 0,
       shots: [],
       events: [],
       secrets: 0,
@@ -504,32 +509,108 @@
   function burst(s, x, y, k) {
     s.events.push({ x, y, k, t: s.t });
   }
+  // Bounds belong to the authored track, including both ends of a moving rail.
+  const envelopes = new WeakMap();
+  function bounds(l) {
+    if (!envelopes.has(l)) {
+      let left = Infinity,
+        right = -Infinity,
+        top = l.exit[1];
+      for (const [x, r, h, , dx = 0, dy = 0] of l.slabs) {
+        left = Math.min(left, x, x + dx);
+        right = Math.max(right, r, r + dx);
+        top = Math.max(top, h, h + dy);
+      }
+      for (const [, , h] of l.wind || []) top = Math.max(top, h);
+      envelopes.set(l, { left, right, top: top + 4.2 });
+    }
+    return envelopes.get(l);
+  }
+  function supported(p, a) {
+    const floor = a[p.on];
+    return (
+      !!floor &&
+      !floor[4] &&
+      floor[3] !== "box" &&
+      !p.down &&
+      !p.swim &&
+      !p.hang &&
+      !p.haul &&
+      !p.vy &&
+      p.x >= floor[0] &&
+      p.x <= floor[1] &&
+      abs(p.y - floor[2]) < 0.02
+    );
+  }
+  // Clip a segment against solid slab interiors. Arena balconies are lattices.
+  function blocked(s, a, x, y, u, v) {
+    for (const [l, r, h, k, off] of a) {
+      if (off || (s.arena && h > 0 && k !== "box")) continue;
+      const b = h - (k === "box" ? 1 : 0.46);
+      if (
+        Math.max(x, u) <= l ||
+        Math.min(x, u) >= r ||
+        Math.max(y, v) <= b ||
+        Math.min(y, v) >= h
+      )
+        continue;
+      const dx = u - x || 1e-10,
+        dy = v - y || 1e-10;
+      if (
+        Math.max(0, ((dx > 0 ? l : r) - x) / dx, ((dy > 0 ? b : h) - y) / dy) <
+        Math.min(1, ((dx > 0 ? r : l) - x) / dx, ((dy > 0 ? h : b) - y) / dy)
+      )
+        return true;
+    }
+    return false;
+  }
+  function canPull(s, helper, target, a) {
+    return (
+      s.t >= s.rescueUntil &&
+      supported(helper, a) &&
+      !target.haul &&
+      abs(helper.x - target.x) < 1.85 &&
+      target.y < helper.y + 0.6 &&
+      target.y > helper.y - (3.5 - s.mode * 0.5) &&
+      !blocked(s, a, helper.x, helper.y + 1, target.x, target.y + 1) &&
+      !blocked(s, a, helper.x, helper.y + 0.28, target.x, target.y + 0.28)
+    );
+  }
+  function pull(s, helper, target) {
+    s.rescueUntil = s.t + 180;
+    Object.assign(target, {
+      down: 0,
+      hang: 0,
+      haul: 28,
+      inv: 75,
+      on: -1,
+      swim: false,
+      hold: 0,
+      v: 0,
+      vy: 0,
+      buffer: 0,
+      grace: 0,
+      spent: true,
+      anchorX: helper.x,
+      anchorY: helper.y,
+    });
+    burst(s, helper.x, helper.y, "rescue");
+  }
   function hurt(s, p) {
     if (p.inv || p.down) return;
     if (
       s.duet &&
       !s.arena &&
-      s.p.some((q) => q !== p && !q.down && q.on >= 0 && !q.hang && !q.swim)
+      s.p.some((q) => q !== p && canPull(s, q, p, terrain(s)))
     ) {
       const ally = s.p.find((q) => q !== p);
       s.duet = false;
       s.rescues++;
-      Object.assign(p, {
-        x: ally.x,
-        y: ally.y + 0.6,
-        on: -1,
-        swim: false,
-        haul: 28,
-        inv: 100,
-        v: 0,
-        vy: 0,
-        hold: 0,
-        hang: 0,
-      });
-      burst(s, ally.x, ally.y, "rescue");
+      pull(s, ally, p);
       return;
     }
-    p.hold = 0;
+    p.on = -1;
+    p.hold = p.grace = p.buffer = p.grip = 0;
     p.down = [210, 155, 105][s.mode];
     p.v = p.vy = p.hang = p.haul = 0;
     burst(s, p.x, p.y + 1, "hurt");
@@ -570,7 +651,17 @@
       }
       if (k === "steam")
         for (const p of s.p)
-          if (abs(x - p.x) < 1.6 && abs(y - p.y) < 1.2) p.vy = 8;
+          if (
+            abs(x - p.x) < 1.6 &&
+            abs(y - p.y) < 1.2 &&
+            supported(p, terrain(s)) &&
+            !p.spent
+          ) {
+            p.vy = 8;
+            p.grace = p.buffer = p.rest = 0;
+            p.spent = true;
+            p.on = -1;
+          }
 
       n.done = true;
       n.at = s.t;
@@ -613,6 +704,7 @@
       ...(s.arena ? { air: p.on < 0 } : {}),
       i,
       x: p.x + 0.35 * dx,
+      muzzle: true,
       y: p.y + 1 + 0.3 * dy,
       v: dx * speed,
       vy: dy * speed,
@@ -621,10 +713,11 @@
       life: s.id >= 2 ? 67 : stream ? (i ? 32 : 33) : i ? 48 : 42,
     });
   }
-  function detonate(s, q) {
+  function detonate(s, q, a) {
     const { x, y } = q;
     layout(s).nodes.forEach(([, cx, cy], j) => {
-      if (Math.hypot(x - cx, y - cy) < 2.45) F.impact(s, j, q, burst);
+      if (Math.hypot(x - cx, y - cy) < 2.45 && !blocked(s, a, x, y, cx, cy))
+        F.impact(s, j, q, burst);
     });
     burst(s, x, y, "blast");
     return false;
@@ -632,12 +725,24 @@
   function advance(s, q, a) {
     const l = layout(s),
       { i } = q;
-    if (--q.life <= 0) return q.blast && q.life === 0 ? detonate(s, q) : false;
+    if (--q.life <= 0)
+      return q.blast && q.life === 0 ? detonate(s, q, a) : false;
     if (i === 1 && s.id < 2) q.vy -= 0.087;
     for (let step = 0; step < 3; step++) {
+      const speed = q.muzzle ? Math.hypot(q.v, q.vy) : 0;
+      const ox = q.x - (speed ? (0.35 * q.v) / speed : 0);
+      const oy = q.y - (speed ? (0.3 * q.vy) / speed : 0);
+      q.muzzle = false;
       q.x += q.v / 180;
       q.y += q.vy / 180;
       const { x, y } = q;
+      if (blocked(s, a, ox, oy, x, y)) {
+        q.x = ox;
+        q.y = oy;
+        if (q.blast) return detonate(s, q, a);
+        burst(s, ox, oy, i === 1 ? "splash" : "spark");
+        return false;
+      }
       if (i === 2) {
         for (const p of s.p)
           if (Math.hypot(p.x - x, p.y + 0.8 - y) < 0.8) {
@@ -650,24 +755,42 @@
         if (s.arena && C.projectile(s, q, burst)) return false;
         const other = s.shots.find(
           (z) =>
-            z.i === 1 - i && z.life > 0 && Math.hypot(z.x - x, z.y - y) < 0.35,
+            z.i === 1 - i &&
+            z.life > 0 &&
+            Math.hypot(z.x - x, z.y - y) < 0.35 &&
+            !blocked(s, a, x, y, z.x, z.y),
         );
         if (other) {
           other.life = 0;
-          if (s.id < 2) s.gust = { x, y, life: 82 };
-          burst(s, x, y, "steam");
-          for (const p of s.p)
-            if (
-              (s.id >= 2 || y < 8) &&
-              abs(p.x - x) < 1.8 &&
-              abs(p.y - y) < 2.3
+          if (
+            s.t >= s.steamUntil &&
+            s.p.every(
+              (p) =>
+                supported(p, a) &&
+                !p.spent &&
+                abs(p.x - x) < 1.8 &&
+                abs(p.y - y) < 2.3 &&
+                !blocked(s, a, x, y, p.x, p.y + 1),
             )
-              p.vy = 12;
+          ) {
+            s.steamUntil = s.t + 360;
+            s.vapor = { x, y, at: s.t };
+            burst(s, x, y, "steam");
+            for (const p of s.p) {
+              // One ballistic impulse. 32 ascending ticks, 3.30 units at 60 Hz.
+              p.vy = 12.8;
+              p.on = -1;
+              p.grace = p.buffer = p.rest = 0;
+              p.spent = true;
+            }
+          } else burst(s, x, y, "splash");
           return false;
         }
 
         for (let j = 0; j < l.nodes.length; j++) {
           const [k, u, v, link] = l.nodes[j];
+          if (Math.hypot(x - u, y - v) > 0.79 || blocked(s, a, x, y, u, v))
+            continue;
           if (s.id < 2) {
             if (
               s.b &&
@@ -684,7 +807,7 @@
               Math.hypot(x - u, y - v) > 0.78
             )
               continue;
-            if (q.blast) return detonate(s, q);
+            if (q.blast) return detonate(s, q, a);
             F.impact(s, j, q, burst);
             return false;
           }
@@ -710,7 +833,7 @@
               if (!i && !s.cells[j][cell] && k === "lava") continue;
               s.cells[j][cell] = i ? [550, 340, 210][s.mode] : 0;
               s.ice[j] = s.cells[j].reduce((m, v) => Math.max(m, v || 0), 0);
-              if (!i && k === "water") s.gust = { x, y: h, life: 75 };
+              // Surface evaporation is cosmetic. Only authored boilers create a current.
             } else {
               if (!i && k === "lava" && !s.ice[j]) continue;
               s.ice[j] = i ? [600, 390, 220][s.mode] : 0;
@@ -719,21 +842,6 @@
             return false;
           }
         }
-      }
-      if (
-        a.some(
-          ([u, r, h, k, gone]) =>
-            !gone &&
-            !(s.arena && h > 0) &&
-            x >= u &&
-            x <= r &&
-            y < h &&
-            y > h - 0.47,
-        )
-      ) {
-        if (q.blast) return detonate(s, q);
-        burst(s, x, y, i === 1 ? "splash" : "spark");
-        return false;
       }
     }
     return true;
@@ -797,12 +905,15 @@
       if (n.time && !--n.time && !n.done) n.bits = 0;
       const [k, x, y, link] = l.nodes[j];
       if (
+        // Outside the forest these plates stamp permanent route seals.
         k === "plate" &&
         !n.done &&
         live(s, link) &&
         [s.box, ...s.p].some(
           (p) =>
             p &&
+            !p.down &&
+            !p.haul &&
             p.on >= 0 &&
             abs(p.x - x) < 0.82 &&
             abs(p.y - y) < 0.23 &&
@@ -816,9 +927,15 @@
     });
   }
   function integrate(p, a, width, body) {
+    // Subdivide only exceptional displacements. Ordinary ticks stay single-step.
+    const steps = clamp(Math.ceil(Math.max(abs(p.v), abs(p.vy)) / 18), 1, 32);
+    for (let n = 0; n < steps; n++)
+      integrateStep(p, a, width, body, 60 * steps);
+  }
+  function integrateStep(p, a, width, body, hz) {
     const old = p.y;
-    p.x += p.v / 60;
-    p.y += p.vy / 60;
+    p.x += p.v / hz;
+    p.y += p.vy / hz;
     p.on = -1;
     a.forEach(([x, r, h, k, gone], j) => {
       if (gone || p.x + width <= x || p.x - width >= r) return;
@@ -839,10 +956,10 @@
           p.y = base - body;
           p.vy = 0;
         } else if (old < h - 0.01 && old + body > base + 0.01) {
-          if (p.x - p.v / 60 + width <= x + 0.001) {
+          if (p.x - p.v / hz + width <= x + 0.001) {
             p.x = x - width;
             p.v = 0;
-          } else if (p.x - p.v / 60 - width >= r - 0.001) {
+          } else if (p.x - p.v / hz - width >= r - 0.001) {
             p.x = r + width;
             p.v = 0;
           }
@@ -850,13 +967,58 @@
       }
     });
   }
+  // Kinematic surfaces move before the actor step. A rising deck must release
+  // its rider at the underside of a solid ceiling, never push them through it.
+  function separate(p, a) {
+    const floor = a[p.on];
+    if (
+      p.down ||
+      !floor ||
+      !["lift", "bridge", "swing", "floe"].includes(floor[3])
+    )
+      return;
+    for (const [x, r, h, k, off] of a) {
+      if (
+        off ||
+        ["lift", "swing", "bridge", "garden", "frozen", "floe", "box"].includes(
+          k,
+        )
+      )
+        continue;
+      const ceiling = h - 0.46 - 1.43;
+      if (
+        p.x + 0.24 <= x ||
+        p.x - 0.24 >= r ||
+        p.y >= h - 0.001 ||
+        p.y <= ceiling + 0.001
+      )
+        continue;
+
+      if (p.y - ceiling < 0.25 && floor[3] === "lift") {
+        p.y = ceiling;
+        p.vy = 0;
+        p.on = -1;
+        p.grace = 0;
+        return;
+      } else {
+        p.x = p.x < (x + r) / 2 ? x - 0.24 : r + 0.24;
+        p.v = 0;
+      }
+    }
+  }
   function cargo(s, a, keys) {
     const b = s.box,
       l = layout(s);
     if (!b) return;
     const hands = s.p.filter(
       (p, i) =>
-        !p.down && abs(p.x - b.x) < 1.48 && abs(p.y - b.y) < 1.2 && keys[i] & 8,
+        !p.down &&
+        !p.haul &&
+        !p.hang &&
+        p.on !== a.length &&
+        abs(p.x - b.x) < 1.48 &&
+        abs(p.y - b.y) < 1.2 &&
+        keys[i] & 8,
     );
     for (const p of s.p) p.carry = hands.includes(p);
     if (hands.length && !b.held) burst(s, b.x, b.y, "carry");
@@ -881,7 +1043,10 @@
         ? clamp((Math.min(...hands.map((p) => p.y)) + 0.5 - b.y) * 10, -6, 6)
         : b.vy - 0.4;
     integrate(b, a, 0.48, 1);
-    if (b.y < -8) Object.assign(b, { x: l.box[0], y: l.box[1], v: 0, vy: 0 });
+    const { left, right } = bounds(l);
+    b.x = clamp(b.x, left + 0.48, right - 0.48);
+    if (b.y < -8)
+      Object.assign(b, { x: l.box[0], y: l.box[1], v: 0, vy: 0, on: -1 });
     a.push([b.x - 0.5, b.x + 0.5, b.y + 1, "box"]);
   }
   function move(s, p, i, key, a) {
@@ -894,7 +1059,7 @@
       jump = key & 4 && !(p.keys & 4),
       dir = !!(key & 2) - !!(key & 1);
     p.keys = key;
-    p.grip = !!(key & 8);
+
     for (const k of [
       "cd",
       "cast",
@@ -908,9 +1073,11 @@
     ])
       if (p[k]) p[k]--;
     if (p.down) {
+      p.grip = false;
       if (!--p.down) {
         s.deaths++;
         const home = s.check?.[i] || (s.b ? l.exit : l.spawn);
+        delete p.safe;
         p.x = home[0] + (i ? 1 : -1) * 0.7;
         p.y = home[1];
         p.inv = 100;
@@ -921,22 +1088,18 @@
     }
     if (
       p.grip &&
-      !mate.haul &&
-      abs(mate.x - p.x) < 1.85 &&
-      mate.y < p.y + 0.6 &&
-      mate.y > p.y - (3.5 - s.mode * 0.5) &&
-      (mate.down || mate.vy < -4 || mate.hang)
+      (mate.down || mate.vy < -4 || mate.hang) &&
+      canPull(s, p, mate, a)
     ) {
       if (mate.down) s.rescues++;
-      mate.down = mate.hang = 0;
-      mate.haul = 28;
-      mate.inv = 100;
-      burst(s, p.x, p.y, "rescue");
+      pull(s, p, mate);
     }
     if (p.haul) {
-      p.v = clamp((mate.x - p.x) * 6, -6, 6);
-      p.vy = (mate.y + 0.65 - p.y) * 7;
+      // A rescuer jumping or taking a lift cannot tow the partner upwards.
+      p.v = clamp((p.anchorX - p.x) * 8, -6, 6);
+      p.vy = clamp((p.anchorY + 0.35 - p.y) * 9, -6, 14);
       integrate(p, a, 0.24, 1.43);
+      if (p.haul === 1) p.v = p.vy = 0;
       return;
     }
     if (p.climb) p.climb--;
@@ -976,7 +1139,7 @@
         p.vy = Math.min(8, p.vy + 1.3);
     } else if (key & 16 && !p.cd) shoot(s, p, i, key);
     if (jump) p.buffer = 8;
-    if (p.on >= 0) p.grace = 6;
+    if (p.on >= 0 && !a[p.on]?.[4]) p.grace = 6;
     const before = p.swim;
     p.swim = false;
     for (let j = 0; j < l.pools.length; j++) {
@@ -1029,10 +1192,17 @@
       (slide ? (s.arena ? 0.14 : 0.045) : p.on >= 0 ? 0.45 : 0.22);
     const boost =
       mate.grip &&
-      !mate.down &&
+      supported(mate, a) &&
+      supported(p, a) &&
+      !p.spent &&
       abs(mate.x - p.x) < 1.18 &&
       abs(mate.y - p.y) < 1.6;
     if (p.buffer && (p.grace || p.swim || boost)) {
+      if (boost) {
+        burst(s, p.x, p.y, "land");
+      }
+      p.spent = true;
+      p.rest = 0;
       p.vy = boost ? 14 : 11;
       p.buffer = p.grace = 0;
       p.on = -1;
@@ -1106,26 +1276,117 @@
         p.vy = 0;
       }
     }
-    if (s.id < 2 && p.y > 14) {
-      p.y = 14;
-      p.vy = Math.min(p.vy, 0);
-    }
-    if (p.y < Math.min(-6, l.spawn[1] - 7)) hurt(s, p);
   }
   function tick(s, keys) {
     if (s.won) return;
     s.t++;
     s.events = s.events.filter((e) => e.t > s.t - 36);
     const l = layout(s);
+    const { left, right, top } = bounds(l);
+    if (s.vapor && s.t - s.vapor.at >= 75) s.vapor = null;
+    // Repair impossible snapshots before plates, attacks or exit tests can read them.
+    for (const p of s.p) {
+      if (
+        ![p.x, p.y, p.v, p.vy].every(Number.isFinite) ||
+        p.x < left ||
+        p.x > right ||
+        p.y > top + 0.5
+      ) {
+        const [x, y] = p.safe || l.spawn;
+        Object.assign(p, {
+          x,
+          y,
+          v: 0,
+          vy: 0,
+          on: -1,
+          hang: 0,
+          haul: 0,
+          buffer: 0,
+          grip: false,
+          grace: 0,
+          hold: 0,
+          spent: true,
+          rest: 0,
+        });
+      }
+    }
+    if (s.p.every((p) => p.down)) {
+      s.vapor = s.gust = null;
+      s.shots = [];
+      s.duet = false;
+      if (s.b && !s.b.dead) {
+        for (const p of s.p) {
+          delete p.safe;
+          p.rest = p.hold = p.climb = p.release = 0;
+          p.spent = true;
+        }
+      } else {
+        const fresh = start(s.id, s.mode, s.room);
+        s.deaths += 2;
+        fresh.p.forEach((p, i) => {
+          const home = s.check?.[i];
+          if (home) [p.x, p.y] = home;
+          p.inv = 75;
+        });
+        s.p = fresh.p;
+        s.events = [];
+        s.box = fresh.box;
+        if (!s.b) {
+          s.pressure = s.vent = 0;
+          s.n.forEach((n) => {
+            if (!n.done) n.time = n.bits = 0;
+          });
+        }
+        s.ice = fresh.ice;
+        s.cells = fresh.cells;
+      }
+    }
     machines(s);
     const a = terrain(s);
     cargo(s, a, keys);
-    s.p.forEach((p, i) => move(s, p, i, keys[i], a));
+    // Read both grips from the same tick, independent of seat order.
+    s.p.forEach((p, i) => {
+      p.grip = !!(keys[i] & 8) && !p.down && !(s.arena && s.b.chill[i] > 132);
+    });
+    s.p.forEach((p, i) => {
+      separate(p, a);
+      move(s, p, i, keys[i], a);
+      separate(p, a);
+      p.x = clamp(p.x, left + 0.2, right - 0.2);
+      if (p.y > top) {
+        p.y = top;
+        p.vy = Math.min(0, p.vy);
+      }
+      if (p.y < -6) {
+        p.inv = 0;
+        hurt(s, p);
+        p.y = -6;
+        p.vy = 0;
+      }
+      if (supported(p, a)) {
+        p.rest = Math.min(12, (p.rest || 0) + 1);
+        if (p.rest === 12) {
+          p.spent = false;
+          const slab = l.slabs[p.on];
+          if (
+            slab &&
+            !slab[4] &&
+            !slab[5] &&
+            !["rubble", "brittle", "floe"].includes(slab[3]) &&
+            (!p.safe || p.safe[0] !== p.x || p.safe[1] !== p.y)
+          )
+            p.safe = [p.x, p.y];
+        }
+      } else {
+        p.rest = 0;
+        p.spent = true;
+      }
+    });
     s.shots = s.shots.filter((q) => advance(s, q, a)).filter((q) => q.life > 0);
     if (!s.secrets && l.relic && !(s.id === 0 && s.room === 0 && s.crack[9])) {
       const [u, v] = l.relic;
       const close = s.p.findIndex(
-        (p) => !p.down && Math.hypot(p.x - u, p.y - v) < 1.12,
+        (p) => !p.down && !p.haul && Math.hypot(p.x - u, p.y - v) < 1.12,
       );
       if (close >= 0) {
         const mate = s.p[1 - close];
@@ -1145,7 +1406,6 @@
       if (s.clue) s.clue--;
     }
     if (s.id < 2) {
-      for (const p of s.p) p.x = clamp(p.x, -11.8, 11.8);
       if (!s.open) return;
     } else {
       if (!s.n.every((n) => n.done)) return;
@@ -1153,12 +1413,18 @@
         l.boss &&
         !s.arena &&
         s.p.every(
-          (p) => !p.down && Math.hypot(p.x - l.exit[0], p.y - l.exit[1]) < 1.7,
+          (p) =>
+            !p.down &&
+            !p.haul &&
+            !p.hang &&
+            Math.hypot(p.x - l.exit[0], p.y - l.exit[1]) < 1.7,
         )
       ) {
         const { t, secrets, deaths, rescues } = s;
         Object.assign(s, start(s.id, s.mode, 1), {
           t,
+          steamUntil: s.steamUntil,
+          rescueUntil: s.rescueUntil,
           since: t,
           duet: false,
           secrets,
@@ -1172,7 +1438,11 @@
     if (
       (!l.boss || s.b?.dead) &&
       s.p.every(
-        (p) => !p.down && Math.hypot(p.x - l.exit[0], p.y - l.exit[1]) < 1.7,
+        (p) =>
+          !p.down &&
+          !p.haul &&
+          !p.hang &&
+          Math.hypot(p.x - l.exit[0], p.y - l.exit[1]) < 1.7,
       )
     ) {
       if (s.id < 2 && s.room + 1 < F.chapters[s.id].length) {
@@ -1188,6 +1458,8 @@
         const memory = s.memory || s.secrets;
         Object.assign(s, start(s.id, s.mode, s.room + 1), {
           t,
+          steamUntil: s.steamUntil,
+          rescueUntil: s.rescueUntil,
           since: t,
           secrets,
           deaths,
@@ -1206,7 +1478,19 @@
   // the canonical layout, never deserialize inputs or client-supplied physics.
   function checkpoint(s) {
     const { id, mode, room, t, deaths, rescues, secrets, rain, memory } = s;
-    return { id, mode, room, t, deaths, rescues, secrets, rain, memory };
+    return {
+      id,
+      mode,
+      room,
+      t,
+      deaths,
+      rescues,
+      secrets,
+      rain,
+      memory,
+      steamUntil: s.steamUntil,
+      rescueUntil: s.rescueUntil,
+    };
   }
   function resume(id, mode, mark) {
     if (
@@ -1225,10 +1509,17 @@
     const s = start(id, mode, mark.room);
     for (const key of ["t", "deaths", "rescues", "secrets", "rain", "memory"])
       if (Number.isFinite(mark[key])) s[key] = mark[key];
+    for (const [key, duration] of [
+      ["steamUntil", 360],
+      ["rescueUntil", 180],
+    ])
+      if (Number.isSafeInteger(mark[key]))
+        s[key] = clamp(mark[key], 0, s.t + duration);
     s.since = s.t;
     return s;
   }
   const api = {
+    bounds,
     checkpoint,
     resume,
     pool,
