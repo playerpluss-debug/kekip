@@ -21,7 +21,24 @@ test('camera reserves real bottom or right dock and clock, independent of orient
  }
  assert.deepEqual(hallViewport({width:320,height:568,kind:'reflex',clockBottom:50,infoBottom:98,buttonTop:480}),{left:0,right:320,top:98,bottom:480});
 });
-test('all eight authored backdrops and static sets construct, animate and dispose with Three',()=>{
+test('all eight authored backdrops and static sets construct, animate and dispose with Three',t=>{
+ // Inlay art is now drawn on a browser canvas. Supply the 2D drawing boundary
+ // in Node while still constructing and disposing the real Three geometry/materials.
+ const previousDocument=Object.getOwnPropertyDescriptor(globalThis,'document');
+ const previousMatchMedia=Object.getOwnPropertyDescriptor(globalThis,'matchMedia');
+ t.after(()=>{
+  for(const [key,previous] of [['document',previousDocument],['matchMedia',previousMatchMedia]]){
+   if(previous)Object.defineProperty(globalThis,key,previous);else delete globalThis[key];
+  }
+ });
+ let canvasCount=0,drawCalls=0;
+ globalThis.document={createElement(tag){
+  assert.equal(tag,'canvas');canvasCount++;
+  const ctx={createRadialGradient(){return {addColorStop(){}}}};
+  for(const method of ['translate','fillRect','save','rotate','strokeRect','restore','beginPath','moveTo','lineTo','stroke','arc'])
+   ctx[method]=(...args)=>{assert.ok(args.every(Number.isFinite),method);drawCalls++;};
+  return {width:0,height:0,getContext(type){assert.equal(type,'2d');return ctx;}};
+ }};
  globalThis.matchMedia=()=>({matches:false});
  for(const kind of kinds){
   const tex=hallBackdrop(T,kind);assert.equal(tex.image.data.length,64*128*4);assert.ok(tex.image.data.some((v,i)=>i%4!==3&&v!==tex.image.data[0]));tex.dispose();
@@ -29,6 +46,8 @@ test('all eight authored backdrops and static sets construct, animate and dispos
   const animate=decorate(T,scene,kind);assert.ok(scene.background.isTexture);animate(0);animate(250);
   assert.ok(scene.children.length>=4);animate.dispose();assert.equal(scene.background,background);assert.equal(scene.children.length,0);
  }
+ assert.ok(canvasCount>=2,'authored hall inlays must create canvases');
+ assert.ok(drawCalls>0,'authored hall inlays must draw');
 });
 test('contact shadows follow current parent, are reset per frame, and clean up on exit',()=>{
  globalThis.matchMedia=()=>({matches:false});

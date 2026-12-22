@@ -12,4 +12,9 @@ test('all departments use authoritative endpoints and fitting stays local',()=>{
  for(const action of ['home-furniture-list','home-furniture-buy','city-fashion-list','city-fashion-buy','market-favorites','home-wardrobe-save'])assert.ok(shop.includes(action));
  assert.match(shop,/table\.dress\(look/);
 });
-test('compact layout and chat left anchor preserve existing inventory features',()=>{assert.match(read('city-inventory-ui.mjs'),/width:min\(980px,calc\(100vw - 44px\)\)/);assert.match(read('city-speech.js'),/left:max\(14px,env\(safe-area-inset-left,0px\)\);transform:none/);const html=read('city.html');for(const v of ['city-inventory-ui.mjs?v=26-heritage-bag','city-speech.js?v=atelier2','city-kekip-shop-ui.mjs?v=atelier2'])assert.ok(html.includes(v))});
+test('compact layout and chat left anchor preserve existing inventory features',()=>{assert.match(read('city-inventory-ui.mjs'),/width:min\(980px,calc\(100vw - 44px\)\)/);assert.match(read('city-speech.js'),/left:max\(14px,env\(safe-area-inset-left,0px\)\);transform:none/);const html=read('city.html');// Check the current versioned entry points, not a historical release number.
+ assert.match(html,/import\(['"]\.\/city-inventory-ui\.mjs\?v=[a-zA-Z0-9-]+['"]\)/);
+ assert.match(html,/<script src="city-speech\.js\?v=[a-zA-Z0-9-]+"/);
+ assert.match(html,/import\(['"]\.\/city-kekip-shop-ui\.mjs\?v=[a-zA-Z0-9-]+['"]\)/);
+ assert.match(html,/createCityInventoryUI\(\{/);
+ assert.match(html,/createKekipShopUI\(\{/);});

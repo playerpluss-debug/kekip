@@ -1,5 +1,6 @@
 'use strict';
 
+const {createLegacyRoomClock}=require('./legacy-room-clock');
 const { randomInt, randomUUID } = require('node:crypto');
 const game = require('./late-answer-game');
 const CODE = /^[A-Z2-9]{5}$/;
@@ -57,7 +58,8 @@ function attachLateAnswer(io, accounts, {
   logger=console, isDraining=()=>false
 }={}) {
   const nsp=io.of('/late-answer');
-  const rooms=new Map(), members=new Map();
+  const clock=createLegacyRoomClock({schedule,cancel});
+  const rooms=clock.map(), members=new Map();
   const voice=voiceConfig(env);
   const fail=(ack,error)=>ack({ok:false,error});
   const find=(room,id)=>room.players.find(p=>p.id===id&&!p.left);
@@ -136,8 +138,7 @@ function attachLateAnswer(io, accounts, {
       if(room.persisted&&!room.players.some(p=>!p.left))rooms.delete(room.code);
     }
   }
-  const timer=schedule(sweep,200);
-  timer?.unref?.();
+  clock.configure(sweep,200);
   nsp.use(async(socket,next)=>{
     try{socket.data.account=await accounts.socketAccount(socket);socket.data.session=accounts.sessionToken({get:k=>socket.request.headers[k.toLowerCase()]});next();}
     catch{next(new Error('Bu oyun için KEKIP hesabına giriş yap.'));}
@@ -337,7 +338,7 @@ function attachLateAnswer(io, accounts, {
       }
       for(const socket of [...nsp.sockets.values()])if(socket.data.session===token)socket.disconnect(true);
     },
-    close(){cancel(timer);}
+    close(){clock.close();}
   };
 }
 

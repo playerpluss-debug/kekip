@@ -37,7 +37,13 @@ test('city: unique object IDs and open modular garden access',()=>{
  assert.ok(!world.objects.some(o=>/^gardenFence/.test(o.kind)));
  assert.ok(!world.objects.some(o=>o.kind==='market'||o.kind==='marketDisplay'));
  const lamps=world.objects.filter(o=>o.kind==='lamp');
- assert.equal(lamps.length,23);
+ // The final 20.9.5 street-furniture pass removes a road-conflicting
+ // lamp after the neighborhood spacing pass. Reconcile both reports.
+ const removed=new Set(world.premiumNeighborhoodReport.lampsRemoved);
+ assert.ok(removed.has('paired-lamp-avenue-4-58--1'));
+ assert.equal(lamps.length,world.neighborhoodLampReport.retained-removed.size);
+ assert.equal(lamps.length,22);
+ for(const id of removed)assert.ok(!lamps.some(lamp=>lamp.id===id),'retired lamp still present: '+id);
  for(const lamp of lamps){
   assert.ok(Number.isFinite(lamp.x)&&Number.isFinite(lamp.y));
   for(const door of world.objects.filter(o=>o.entry))assert.ok(Math.hypot(door.entry.x-lamp.x,door.entry.y-lamp.y)>1);

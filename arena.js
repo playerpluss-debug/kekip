@@ -1,5 +1,6 @@
 'use strict';
 
+const {createLegacyRoomClock}=require('./legacy-room-clock');
 const {randomInt,randomUUID}=require('node:crypto');
 const {performance}=require('node:perf_hooks');
 const {openRound,advanceRound,visibleRound,registerPress,settleRound,gameOptions,gameModes,buildPlaylist,huntStats,huntGame,changeGame,conflictGame,memoryGame,memoryStartDigits,matchRoundCount,memoryGraceMs}=require('./arena-games');
@@ -25,8 +26,9 @@ function cleanLobbyPreview(character,value){
 }
 const defaultSettings=visibility=>({visibility,rounds:matchRoundCount(defaultGames),games:[...defaultGames]});
 
-function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(performance.timeOrigin+performance.now()),random=randomInt,schedule=setInterval}={}){
- const namespace=io.of('/arena'),rooms=new Map(),membership=new Map(),pending=new Map();
+function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(performance.timeOrigin+performance.now()),random=randomInt,schedule=setInterval,cancel=clearInterval}={}){
+ const clock=createLegacyRoomClock({schedule,cancel});
+ const namespace=io.of('/arena'),rooms=clock.map(),membership=new Map(),pending=clock.map();
  const fail=(ack,error)=>ack({ok:false,error});
  const member=(account,socket)=>({id:account.id,username:account.username,socketId:socket?.id||null,ready:false,slot:null,cityLook:null,cityLookError:false,until:socket?null:now()+reconnectMs,total:0,last:0,reaction:null,played:0,fastest:null,bestError:null,early:0,wrong:0,missed:0,modeRounds:[]});
  function makeRoom(players,settings,party=false,cityLobby=false){
@@ -205,8 +207,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
   }
   saveRewards(t);
  }
- const timer=schedule(update,40);
- timer?.unref?.();
+ clock.configure(update,40);
  namespace.use(async(socket,next)=>{
   try{
    const account=await accounts.socketAccount(socket);
@@ -366,7 +367,7 @@ function attachArena(io,accounts,{isDraining=()=>false,now=()=>Math.round(perfor
     socket.disconnect(true);
    }
   },
-  close(){clearInterval(timer);}
+  close(){clock.close();}
  };
 }
 

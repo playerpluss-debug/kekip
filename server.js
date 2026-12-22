@@ -69,10 +69,9 @@ const io = new Server(server, { allowRequest: sameOriginSocket, maxHttpBufferSiz
 const homeLive=require('./home-live').attachHomeLive(io,accounts,{isDraining:()=>draining});
 require('./element-live')(io,accounts);
 const arenaWorld=process.env.KEKIP_ARENA_WORLD_ENABLED!=='false'?require('./arena-world-live').attachArenaWorldLive(io,accounts,{isDraining:()=>draining}):null;
-// Avatar Life beta: opt-in only.
-const avatarLife = process.env.KEKIP_AVATAR_LIFE_ENABLED === 'true'
- ? require('./avatar-life').attachAvatarLife(io, accounts, {isDraining:()=>draining}) : null;
-app.use('/avatar-life', (_req,res,next)=>avatarLife ? next() : res.sendStatus(404));
+// The retired Avatar Life beta is archived in the earlier cleanup revision.
+// Preserve the previous default HTTP response for obsolete links.
+app.use('/avatar-life', (_req,res)=>res.sendStatus(404));
 // Check the HttpOnly session on every protected page. Rendering workers remain available during onboarding.
 app.use(async (req,res,next)=>{
  if(!['GET','HEAD'].includes(req.method))return next();
@@ -282,7 +281,7 @@ app.get('/api/party-motion/features',(_req,res)=>res.set('Cache-Control','no-sto
 function disconnectSession(token){
  if(!token)return;
  homeLive.disconnectSession(token);arenaWorld?.disconnectSession(token);
- avatarLife?.disconnectSession(token);partyMotion?.disconnectSession(token);cityMotion?.disconnectSession(token);for(const service of gameMotion)service.disconnectSession(token);
+ partyMotion?.disconnectSession(token);cityMotion?.disconnectSession(token);for(const service of gameMotion)service.disconnectSession(token);
  lateAnswer.disconnectSession(token);
  lobbyVoice.disconnectSession(token);
  arena.disconnectSession(token);
@@ -293,7 +292,7 @@ function disconnectSession(token){
  }
 }
 require('./favorites').attachFavorites(app);
-accounts.attachAccounts(app,{cityModeration:(db,actor,action,b)=>cityModeration.admin(db,actor,action,b,cityMotion),adminBattleSnapshot,disconnectSession,onHomeInviteRevoked:id=>homeLive.revoke(id),onCityLeaseEnded:(houseId,leaseId)=>homeLive.revokeLease(houseId,leaseId),onChatStyleChanged(id,style){cityMotion?.updateChatStyle(id,style);},onAvatar22Changed(id,ch,selection){cityMotion?.updateLook(id,ch,selection);},onHomeWardrobeChanged(id,ch,look){cityMotion?.updateLook3d(id,ch,look);},onAppearanceChanged(id,appearance){try{partyMotion?.updateAppearance(id,appearance);for(const service of gameMotion)service.updateAppearance(id,appearance);}catch(error){console.warn('KEKIP hareketli görünüm güncellenemedi:',error.message);}},lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{arenaWorld?.disconnectAccount(id);homeLive.disconnectAccount(id);avatarLife?.disconnectAccount(id);partyMotion?.disconnectAccount(id);cityMotion?.disconnectAccount(id);for(const service of gameMotion)service.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);minds.disconnectAccount(id);secret.disconnectAccount(id);who.disconnectAccount(id);interview.disconnectAccount(id);story.disconnectAccount(id);life.disconnectAccount(id);survival.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
+accounts.attachAccounts(app,{cityModeration:(db,actor,action,b)=>cityModeration.admin(db,actor,action,b,cityMotion),adminBattleSnapshot,disconnectSession,onHomeInviteRevoked:id=>homeLive.revoke(id),onCityLeaseEnded:(houseId,leaseId)=>homeLive.revokeLease(houseId,leaseId),onChatStyleChanged(id,style){cityMotion?.updateChatStyle(id,style);},onAvatar22Changed(id,ch,selection){cityMotion?.updateLook(id,ch,selection);},onHomeWardrobeChanged(id,ch,look){cityMotion?.updateLook3d(id,ch,look);},onAppearanceChanged(id,appearance){try{partyMotion?.updateAppearance(id,appearance);for(const service of gameMotion)service.updateAppearance(id,appearance);}catch(error){console.warn('KEKIP hareketli görünüm güncellenemedi:',error.message);}},lateInviteOpen:lateAnswer.inviteOpen,disconnectAccount:(id)=>{arenaWorld?.disconnectAccount(id);homeLive.disconnectAccount(id);partyMotion?.disconnectAccount(id);cityMotion?.disconnectAccount(id);for(const service of gameMotion)service.disconnectAccount(id);parties.removeAccount(id);lateAnswer.disconnectAccount(id);lobbyVoice.disconnectAccount(id);arena.disconnectAccount(id);microphone.disconnectAccount(id);court.disconnectAccount(id);auction.disconnectAccount(id);minds.disconnectAccount(id);secret.disconnectAccount(id);who.disconnectAccount(id);interview.disconnectAccount(id);story.disconnectAccount(id);life.disconnectAccount(id);survival.disconnectAccount(id);for(const room of [...rooms.values()])for(const p of [...room.players])if(p.accountId===id){const sock=io.sockets.sockets.get(p.id);if(sock?.connected)sock.disconnect(true);else removeRoomPlayer(room,p,'left');}},battleInviteOpen:(code,sender,receiver)=>{const r=rooms.get(code);return !!(r&&!r.party&&r.phase==='waiting'&&r.players.length===1&&r.players.some(p=>p.accountId===sender&&connectedPlayer(p))&&!r.players.some(p=>p.accountId===receiver));}});
 football.attachFootball(app);
 require('./city-fishing-book').attachCityFishingBook(app,accounts);
 require('./city-inventory').attachCityInventory(app,accounts);
