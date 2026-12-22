@@ -1,4 +1,5 @@
 // Orthographic view aligned with City P(x,y): 48px horizontally, 24px vertically.
+import {createFields} from './city-farm-view.mjs';
 import * as T from '/vendor/three/0.170.0/build/three.module.js';
 const L = globalThis.IslandLand;
 const tau = 2 * Math.PI;
@@ -523,6 +524,7 @@ export function createView() {
       },
     };
   }
+  const fields=createFields(exterior,clock);
   const portal = card(155, 124, 38),
     slots = [];
   return {
@@ -544,6 +546,7 @@ export function createView() {
       cam.top = height / (2 * scale);
       cam.bottom = -cam.top;
       cam.updateProjectionMatrix();
+      if(!inside)fields(globalThis.CityFarm?.frame({p,P,zoom,t,g,actors}),t);
       clock.value = t * 0.001;
       exterior.visible = portal.mesh.visible = !inside;
       interior.visible = inside;
