@@ -38,14 +38,22 @@ test("Ordered mirror duet banks a single rescue and a solo beam cannot renew a s
     left = 144 | (128 << 8);
   for (let j = 0; j < 90; j++) E.tick(s, j < 25 ? [left, 0] : [0, left]);
   assert.equal(s.duet, true);
+  // Spend a real duet at a nearby lava lip, then reject a remote fall.
+  const pair = E.start(0);
+  pair.duet = s.duet;
+  pair.p[0].x = 2.8;
+  E.tick(pair, [0, 0]);
+  Object.assign(pair.p[1], { x: 3.6, y: -0.4, on: -1 });
+  E.tick(pair, [0, 0]);
+  assert.equal(pair.rescues, 1);
+  assert.equal(pair.duet, false);
+  assert.ok(pair.p[1].inv && pair.p[1].haul);
+  for (let j = 0; j < 40; j++) E.tick(pair, [0, 0]);
+  assert.ok(pair.p[1].on >= 0 && pair.p[1].x < 3);
   Object.assign(s.p[0], { x: -1, y: -12, on: -1, vy: -1 });
   E.tick(s, [0, 0]);
-  assert.equal(s.rescues, 1);
-  assert.equal(s.duet, false);
-  assert.ok(s.p[0].inv && Math.abs(s.p[0].x - s.p[1].x) < 1);
-  Object.assign(s.p[0], { y: -12, on: -1, haul: 0, inv: 0 });
-  E.tick(s, [0, 0]);
   assert.ok(s.p[0].down);
+  assert.equal(s.rescues, 0);
   const solo = E.start(11, 1);
   const aim = (p) =>
     144 |

@@ -81,8 +81,11 @@ test("A rescue queues one exchange; falling and respawning preserve checkpoint a
   const s = Story.start(E.start(0));
   for (const i of [0, 1]) Story.vote(s, i, "call");
   step(s);
+  s.p[0].x = 2.8;
+  s.p[1].x = 3.65;
+  step(s);
   s.p[1].down = 120;
-  s.p[1].y = -1;
+  s.p[1].y = -0.5;
   step(s, [8, 0]);
   for (let j = 0; j < 60; j++) step(s);
   assert.equal(s.story.say, "rescue0");

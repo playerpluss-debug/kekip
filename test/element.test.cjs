@@ -102,7 +102,7 @@ test(
     const held = a.game.t;
     await delay(130);
     assert.equal(a.game.t, held);
-    const back = client("B", a.room.code);
+    let back = client("B", a.room.code);
     await wait(() => back.room);
     back.emit("control", "loaded");
     await wait(() => back.game);
@@ -113,6 +113,22 @@ test(
     assert.equal(a.game.t, 0);
     back.emit("control", "skip", "call");
     await wait(() => a.game.t >= 6);
+    a.emit("control", "input", 144 | (128 << 8));
+    back.emit("control", "input", 144);
+    await wait(() => a.game.vapor);
+    const until = a.game.steamUntil;
+    back.disconnect();
+    await wait(() => !a.room.players[1].online);
+    const stopped = a.game.t;
+    await delay(150);
+    assert.equal(a.game.t, stopped);
+    back = client("B", a.room.code);
+    await wait(() => back.room);
+    back.emit("control", "loaded");
+    await wait(() => back.game?.t > stopped);
+    assert.equal(back.game.steamUntil, until);
+    assert.equal(back.game.vapor.at, until - 360);
+    await wait(() => a.game.p.every((p) => p.on >= 0));
     a.emit("control", "win", 3);
     assert.equal(rows.length, 0);
     const play = setInterval(() => {
@@ -435,14 +451,18 @@ test("Independent bearings, projectile collision, steam, phase change", () => {
 });
 test("Rescue is a continuous pull. Shoulder assist increases jump height", () => {
   const s = start(0);
+  s.p[0].x = 2.8;
+  s.p[1].x = 3.65;
+  tick(s, [0, 0]);
   s.p[1].down = 120;
-  s.p[1].y = -1.25;
+  s.p[1].y = -0.5;
   const from = s.p[1].y;
   tick(s, [8, 0]);
   assert.ok(s.p[1].y > from && s.p[1].y < from + 0.25);
   assert.equal(s.rescues, 1);
   const a = start(0);
   a.p[1].x = 0;
+  tick(a, [0, 0]);
   tick(a, [8, 4]);
   assert.ok(a.p[1].vy > 12);
 });

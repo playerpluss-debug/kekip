@@ -162,7 +162,10 @@
     if (!sweep) b.turn = 1 - i;
     b.tx = sweep ? 0 : p.x;
     b.ty = sweep ? 0 : Math.max(0, p.y);
-    if (w === 1 && !sweep) b.ty = 0;
+    // A locked strike follows the selected deck, including the lower sky islands.
+    // Jumping after the tell still clears the original volume.
+    if (!sweep && p.on >= 0) b.ty = p.y;
+    else if (w === 1) b.ty = 0;
     b.flank = [];
     if (sweep || !b.phase) return;
     const extra = (x, y, r, h) => b.flank.push({ x, y, r, h });

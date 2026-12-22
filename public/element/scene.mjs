@@ -1,12 +1,12 @@
 import { procession } from "./procession.mjs?v=echo5";
 import { warden } from "./warden.mjs?v=vigil4";
-import { canopy } from "./canopy.mjs?v=vigil4";
+import { canopy } from "./canopy.mjs?v=pressure41";
 import {
   direct,
   frame as compose,
   history as stageHistory,
 } from "./direction.mjs?v=echo5";
-import { patch, clock, motes } from "./tides.mjs?v=grove3";
+import { patch, clock, motes } from "./tides.mjs?v=pressure41";
 import { readCityHair } from "../party-lab/city-hair-selection.mjs";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -2239,6 +2239,7 @@ function build(s) {
     stone(crate, 0, 0.31, 0.63, 0.12, 0.41, 0.08, glow, 1, true);
     bake(crate);
   }
+  const vapor = patch(set, "vapor", 4.3, 5.7, 0, 0, 0.29);
   const gusts = (l.wind || []).map(([x, r, h]) =>
     patch(set, "wind", r - x, h + 2, (x + r) / 2, h / 2, 0),
   );
@@ -2266,7 +2267,7 @@ function build(s) {
   animate = (state, t, direction) => {
     const a = terrain(state);
     portal.visible =
-      state.n.every((n) => n.done) && (!l.boss || !!state.b?.dead);
+      state.n.every((n) => n.done) && (!state.arena || !!state.b?.dead);
     jewel.visible =
       !!l.relic && !state.secrets && !(state.id === 0 && state.crack[9]);
     if (forest) {
@@ -2387,7 +2388,10 @@ function build(s) {
         !open ? 0.47 : n.done ? 0.74 : 1 + 0.045 * Math.sin(t * 4),
       );
       if (k === "plate") {
-        gear.visible = open && !n.done;
+        // A permanent seal turns its chevron up. Dead-man plates sink under load.
+        gear.visible = open && (!forest || !n.done);
+        gear.rotation.z = n.done ? pi : 0;
+        gear.position.y = n.done ? 0.83 : 0;
         g.position.y =
           (forest && state.b ? state.motion[j - 1] * 2 : l.nodes[j][2]) +
           yPlate(n);
@@ -2414,6 +2418,12 @@ function build(s) {
         sprout.scale.y = Math.min(1, (state.t - (n.at || 0)) / 60);
       }
     });
+    vapor.visible = !!state.vapor && !direction?.cut;
+    if (vapor.visible) {
+      const { x, y, at } = state.vapor;
+      vapor.position.set(x, y + 1.82, 0.29);
+      vapor.material.uniforms.progress.value = (state.t - at) / 75;
+    }
     gusts.forEach((g, j) => {
       g.visible = Temple.live(state, l.wind[j][3]);
       g.position.y = l.wind[j][2] * 0.5 + Math.sin(t * 4);
@@ -2444,7 +2454,8 @@ function build(s) {
           v.y + 0.73 + 0.07 * Math.sin(t * 5),
           i ? 0.56 : 0.06,
         );
-      g.scale.setScalar(state.p[i].cast ? 1 : 0.54);
+      const ready = Math.min(1, Math.max(0, 1 - (state.steamUntil - state.t) / 360));
+      g.scale.setScalar(v.cast ? 1 : 0.32 + 0.22 * ready);
     });
     returns.forEach((g, i) => {
       const p = state.p[i];
@@ -2760,6 +2771,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
   if (key !== id) {
     build(s);
     key = id;
+    split = false;
+    follow.forEach((v) => (v.active = false));
     if (s) {
       center = s.p[0].x;
       cy = s.p[0].y + 1;
@@ -3033,14 +3046,19 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
         width = innerWidth * 0.5;
       c.aspect = camera.aspect * 0.5;
       c.updateProjectionMatrix();
-      const x =
-        (s.id === 1 || s.arena) && s.b ? v.x * 0.68 : v.x + v.face * 0.37;
+      const tracked = follow[i];
+      const tx = (s.id === 1 || s.arena) && s.b ? v.x * 0.68 : v.x + v.face * 0.37;
+      const blend = tracked.active ? 1 - Math.exp(-dt * 12) : 1;
+      tracked.active = true;
+      tracked.x += (tx - tracked.x) * blend;
+      tracked.y += (v.y - tracked.y) * blend;
+      const { x, y } = tracked;
       if ((s.id === 1 || s.arena) && s.b) {
-        c.position.set(x, v.y * 0.64 + 5.1, Math.max(16.5, 14.5 / c.aspect));
-        c.lookAt(x, v.y * 0.64 + 2.66, 0);
+        c.position.set(x, y * 0.64 + 5.1, Math.max(16.5, 14.5 / c.aspect));
+        c.lookAt(x, y * 0.64 + 2.66, 0);
       } else {
-        c.position.set(x, v.y + 3.3, Math.max(10, 10 / c.aspect));
-        c.lookAt(x, v.y + 1.4, 0);
+        c.position.set(x, y + 3.3, Math.max(10, 10 / c.aspect));
+        c.lookAt(x, y + 1.4, 0);
       }
       renderer.setViewport(width * i, 0, width, innerHeight);
       renderer.setScissor(width * i, 0, width, innerHeight);
@@ -3048,10 +3066,14 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
     }
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, innerWidth, innerHeight);
-  } else renderer.render(scene, camera);
+  } else {
+    follow.forEach((v) => (v.active = false));
+    renderer.render(scene, camera);
+  }
   if (!s && !map) cast(t, dt);
 }
 const views = [camera.clone(), camera.clone()];
+const follow = views.map(() => ({ x: 0, y: 0, active: false }));
 let split = false;
 export function screen(x, y, z = 0, i = 0) {
   if (split) {
