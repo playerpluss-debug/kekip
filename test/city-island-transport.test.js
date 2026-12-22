@@ -106,9 +106,18 @@ test(
     a.on('city:farm', (event) => changes.push(event));
     const patch = { x: 23, y: 24 };
     await op(a, 'farmRights', { username: 'B', rights: ['till', 'sow'] });
-    const dug = await farm(b, 'till', { ...patch, rev: 0 });
+    const original = await farm(b, 'read');
+    await db.query(
+      "UPDATE kekip_city_professions SET progress=jsonb_set(progress,'{tools,farm_hoe}','1') WHERE account_id='B'",
+    );
+    const dug = await farm(b, 'till', { ...patch, rev: 0, mode: 1, direction: 0, version: original.version });
     await until(() => changes.some((e) => e.actor === b.id && e.delta?.cell.soil));
     await delay(550);
+    const update = changes.find((e) => e.kind === 'till');
+    assert.equal(update.extra[0].key, '24,24');
+    assert.equal(update.ranks.farm_hoe, 1);
+    assert.equal(update.job, undefined);
+    assert.equal((await farm(a, 'read')).job.xp, 0);
     const planted = await farm(b, 'sow', { ...patch, rev: dug.version, crop: 'lettuce' });
     await until(() => changes.some((e) => e.delta?.cell.crop === 'lettuce'));
     await op(a, 'farmRights', { username: 'B', rights: ['water'] });
@@ -120,6 +129,8 @@ test(
     await until(() => b.snapshot.scene === 'island:' + id);
     const restored = await farm(b, 'read');
     assert.equal(restored.fresh, false);
+    assert.equal(restored.job.xp, 4);
+    assert.equal(restored.cells['24,24'].soil, true);
     assert.equal(restored.equipped[a.id], 'farm_hoe');
     assert.deepEqual(restored.allowed, ['water']);
     assert.equal(restored.cells['23,24'].rev, planted.version);

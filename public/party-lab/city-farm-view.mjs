@@ -395,14 +395,21 @@ export function createFields(parent, clock) {
   cursor.rotation.x = -Math.PI / 2;
   cursor.scale.setScalar(1.5);
   parent.add(cursor);
-  const drops = new T.InstancedMesh(shapes.bud, new T.MeshBasicMaterial(), 128);
+  const outlines = [cursor];
+  for (let i = 1; i < 12; i++) {
+    const item = cursor.clone();
+    item.material = cursor.material.clone();
+    parent.add(item);
+    outlines.push(item);
+  }
+  const drops = new T.InstancedMesh(shapes.bud, new T.MeshBasicMaterial(), 768);
   drops.frustumCulled = false;
   parent.add(drops);
   let stamp = -1,
     last = 0,
     signature = new Map();
   return function update(view, time) {
-    cursor.visible = !!view?.cursor;
+    for (const item of outlines) item.visible = false;
     drops.count = 0;
     if (!view) {
       for (const k of signature.keys()) rebuild(k, []);
@@ -448,60 +455,66 @@ export function createFields(parent, clock) {
       signature = next;
     }
     if (view.cursor) {
-      cursor.position.set(view.cursor.x, 0.121, view.cursor.y);
-      cursor.material.color.set(view.cursor.valid ? 0xffda68 : 0xff6063);
-      cursor.material.opacity = 0.82 + 0.14 * Math.sin(time * 0.007);
+      (view.cursor.targets || [view.cursor]).forEach((target, i) => {
+        const item = outlines[i];
+        item.visible = true;
+        item.position.set(target.x, 0.128, target.y);
+        item.material.color.set(target.valid ? (i ? 0x8fffd8 : 0xffda68) : 0xff6063);
+        item.material.opacity = (target.valid ? 0.87 : 0.57) + 0.1 * Math.sin(time * 0.007);
+      });
     }
-    for (const a of view.fx) {
-      const f = (time - a.at) / 530;
-      if (f < 0 || f > 1) continue;
-      const water = a.kind === 'water' || a.kind === 'fill',
-        harvest = a.kind === 'harvest';
-      for (let i = 0; i < (water ? 24 : 16) && drops.count < 128; i++) {
-        if (water && i >= 16) {
-          const spread = Math.max(0, (f - 0.4) * 1.7),
-            angle = i * 2.4;
-          if (!spread) continue;
+    for (const effect of view.fx)
+      for (const q of effect.targets || [effect]) {
+        const a = effect.targets ? { ...effect, x: q.x, y: q.y } : effect;
+        const f = (time - a.at) / 530;
+        if (f < 0 || f > 1) continue;
+        const water = a.kind === 'water' || a.kind === 'fill',
+          harvest = a.kind === 'harvest';
+        for (let i = 0; i < (water ? 24 : 16) && drops.count < 768; i++) {
+          if (water && i >= 16) {
+            const spread = Math.max(0, (f - 0.4) * 1.7),
+              angle = i * 2.4;
+            if (!spread) continue;
+            dummy.position.set(
+              a.x + 0.31 * spread * Math.cos(angle),
+              0.12 + 0.22 * Math.sin(spread * Math.PI),
+              a.y + 0.31 * spread * Math.sin(angle),
+            );
+            dummy.scale.setScalar(0.05 * (1 - spread));
+            dummy.updateMatrix();
+            const index = drops.count++;
+            drops.setMatrixAt(index, dummy.matrix);
+            drops.setColorAt(index, new T.Color(0xc6fcff));
+            continue;
+          }
+          const t = water ? f * 1.6 - i / 20 : f;
+          if (t < 0 || t > 1) continue;
+          const theta = i * 2.4,
+            r = (water ? 0.12 : 0.37) * t;
+          const mix = water ? (a.kind === 'fill' ? 1 - t : t) : 1;
+          const ox = a.ax + (a.nozzle?.x || 0),
+            oz = a.ay + (a.nozzle?.y || 0);
+          const height = water
+            ? ((a.nozzle?.h || 0.85) - 0.13) * (1 - mix * mix)
+            : Math.sin(t * Math.PI) * (0.28 + (i % 4) * 0.085);
           dummy.position.set(
-            a.x + 0.31 * spread * Math.cos(angle),
-            0.12 + 0.22 * Math.sin(spread * Math.PI),
-            a.y + 0.31 * spread * Math.sin(angle),
+            ox + (a.x - ox) * mix + Math.cos(theta) * r,
+            0.13 + height,
+            oz + (a.y - oz) * mix + Math.sin(theta) * r,
           );
-          dummy.scale.setScalar(0.05 * (1 - spread));
+          dummy.scale
+            .set(harvest ? 0.076 : 0.043, water ? 0.115 : harvest ? 0.12 : 0.057, harvest ? 0.02 : 0.043)
+            .multiplyScalar(1 - t * 0.55);
+          dummy.rotation.set(0, theta, t * 3);
           dummy.updateMatrix();
-          const index = drops.count++;
-          drops.setMatrixAt(index, dummy.matrix);
-          drops.setColorAt(index, new T.Color(0xc6fcff));
-          continue;
+          const n = drops.count++;
+          drops.setMatrixAt(n, dummy.matrix);
+          drops.setColorAt(
+            n,
+            new T.Color(water ? 0x91ecff : harvest ? (i % 2 ? 0xffd453 : 0x8ec742) : 0xc48954),
+          );
         }
-        const t = water ? f * 1.6 - i / 20 : f;
-        if (t < 0 || t > 1) continue;
-        const theta = i * 2.4,
-          r = (water ? 0.12 : 0.37) * t;
-        const mix = water ? (a.kind === 'fill' ? 1 - t : t) : 1;
-        const ox = a.ax + (a.nozzle?.x || 0),
-          oz = a.ay + (a.nozzle?.y || 0);
-        const height = water
-          ? ((a.nozzle?.h || 0.85) - 0.13) * (1 - mix * mix)
-          : Math.sin(t * Math.PI) * (0.28 + (i % 4) * 0.085);
-        dummy.position.set(
-          ox + (a.x - ox) * mix + Math.cos(theta) * r,
-          0.13 + height,
-          oz + (a.y - oz) * mix + Math.sin(theta) * r,
-        );
-        dummy.scale
-          .set(harvest ? 0.076 : 0.043, water ? 0.115 : harvest ? 0.12 : 0.057, harvest ? 0.02 : 0.043)
-          .multiplyScalar(1 - t * 0.55);
-        dummy.rotation.set(0, theta, t * 3);
-        dummy.updateMatrix();
-        const n = drops.count++;
-        drops.setMatrixAt(n, dummy.matrix);
-        drops.setColorAt(
-          n,
-          new T.Color(water ? 0x91ecff : harvest ? (i % 2 ? 0xffd453 : 0x8ec742) : 0xc48954),
-        );
       }
-    }
     if (drops.count) {
       drops.instanceMatrix.needsUpdate = true;
       drops.instanceColor.needsUpdate = true;

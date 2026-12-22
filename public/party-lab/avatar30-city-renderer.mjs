@@ -1,5 +1,5 @@
 // One transparent offscreen WebGL surface, reused for sequential city canvas draws.
-import {workshop} from './city-farm-tools.mjs';
+import {workshop} from './city-farm-tools.mjs?v=3';
 import {renderPose} from './city-living-motion.mjs?v=2';
 import {portraitKey,portraitLighting,withThreads} from './city-living-portrait.mjs?v=1';
 import * as T from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
@@ -200,7 +200,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function draw(ctx,{id='local',character='golge',pose,yaw=0,x,y,height=108,cacheKey=null,lighting=null,weather=null,wetGround=false,ambient=null,seatAnchor=false,seatGround=null,animationFrame=null,dt=0,fishingState=null,living=null,portraitEnv=null}={}){
   const farm=globalThis.CityFarm?.pose(id);
   if(farm){
-   cacheKey=farm.kind||cacheKey==null?null:cacheKey+':'+farm.tool;
+   cacheKey=farm.kind||cacheKey==null?null:cacheKey+':'+farm.tool+':'+farm.tier;
    if(Number.isFinite(farm.yaw)){
     const u=Math.min(1,farm.phase*6,(1-farm.phase)*6),delta=farm.yaw-yaw;
     yaw+=Math.atan2(Math.sin(delta),Math.cos(delta))*u*u*(3-2*u);

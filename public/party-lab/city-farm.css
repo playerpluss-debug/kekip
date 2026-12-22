@@ -244,3 +244,333 @@ body.farmOpen:has(#farmTray.active) #cityQuickbar .ki-world-top {
     pointer-events: auto;
   }
 }
+#farmTray:not(.active) .careerStrip {
+  display: none;
+}
+#farmTray .careerStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  margin: 0 0 6px;
+}
+#farmTray .careerStrip button {
+  display: block;
+  min-height: 33px;
+  padding: 4px 11px;
+  border-radius: 11px;
+  color: #ffe5a0;
+  background: linear-gradient(155deg, #774aaa, #493565);
+  border: 1px solid #cc9fea;
+  font: 700 12px system-ui;
+}
+#farmTray .careerStrip .cpMode {
+  color: #a6ffe6;
+  border-color: #7abfae;
+}
+#careerPanel,
+#careerNotice {
+  color: #fff7eb;
+  font: 600 14px/1.35 system-ui;
+  background:
+    radial-gradient(ellipse at top left, #673e88, transparent 58%), linear-gradient(125deg, #392351, #221732);
+  border: 1px solid #ffd487;
+  box-shadow:
+    inset 0 0 0 4px #f4c88314,
+    0 12px 35px #14072360;
+}
+#careerPanel {
+  box-sizing: border-box;
+  width: min(600px, 96vw);
+  max-height: 94dvh;
+  margin: auto;
+  padding: 20px;
+  border-radius: 25px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+#careerPanel::backdrop {
+  background: #150b286b;
+  backdrop-filter: blur(4px);
+}
+#careerPanel header,
+#careerPanel nav,
+#careerPanel .cpProgress,
+#careerPanel .cpSwitch,
+#careerPanel .cpConfirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: static;
+  width: auto;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+#careerPanel h2 {
+  margin: 0;
+  font: 800 23px/1.2 system-ui;
+  color: #fff8f1;
+}
+#careerPanel h2 span,
+#careerPanel strong,
+#careerPanel em {
+  color: #ffda8d;
+  font-style: normal;
+  font-size: 14px;
+}
+#careerPanel header strong {
+  margin-left: auto;
+}
+#careerPanel small,
+#careerPanel footer {
+  font: 600 12px/1.35 system-ui;
+  color: #e6cee9;
+}
+#careerPanel header small {
+  font-size: 10px;
+  letter-spacing: 1.6px;
+}
+#careerPanel svg {
+  width: 30px;
+  height: 30px;
+  color: #91edd2;
+  vertical-align: middle;
+  margin-right: 7px;
+}
+#careerPanel .cpSeal {
+  border-radius: 50%;
+  background: #352644;
+  border: 1px solid #e3b560;
+  padding: 8px;
+}
+#careerPanel .cpSeal svg {
+  margin: 0;
+}
+#careerPanel button {
+  font: 700 14px system-ui;
+  color: #f7ebff;
+  border: 1px solid #be92df52;
+  border-radius: 13px;
+  background: #241634aa;
+  cursor: pointer;
+  min-height: 40px;
+  min-width: 38px;
+  padding: 7px 12px;
+  flex: 1;
+  touch-action: manipulation;
+}
+#careerPanel button:hover {
+  filter: brightness(1.2);
+}
+#careerPanel header button {
+  flex: none;
+}
+#careerPanel button[aria-pressed='true'],
+#careerPanel button.cpBuy {
+  color: #392147;
+  background: linear-gradient(#ffeabe, #e0ab5b);
+  border-color: #fff1bd;
+}
+#careerPanel button.cpBuy {
+  display: block;
+  width: 100%;
+  min-height: 45px;
+}
+#careerPanel .cpConfirm button.cpBuy {
+  flex: 2;
+}
+#careerPanel .cpProgress {
+  justify-content: space-between;
+  margin-top: 13px;
+  font-size: 12px;
+}
+#careerPanel .cpBar,
+#careerNotice .cpBar {
+  height: 7px;
+  margin: 6px 0 10px;
+  background: #150e27aa;
+  overflow: hidden;
+  border-radius: 8px;
+}
+#careerPanel .cpBar i,
+#careerNotice .cpBar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #9c71f6, #eca5e8, #ffda81);
+  border-radius: 8px;
+  animation: careerGrow 0.42s ease-out;
+  transform-origin: left;
+}
+@keyframes careerGrow {
+  from {
+    transform: scaleX(0.1);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+#careerPanel nav,
+#careerPanel .cpSwitch {
+  margin: 13px 0;
+}
+#careerPanel .cpSkills,
+#careerPanel .cpPair,
+#careerPanel .cpCrops {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+#careerPanel article {
+  padding: 14px;
+  background: linear-gradient(140deg, #ffffff14, #130a2359);
+  border: 1px solid #ebceff38;
+  border-radius: 16px;
+  min-width: 0;
+}
+#careerPanel article em {
+  float: right;
+  line-height: 30px;
+  font-size: 12px;
+}
+#careerPanel p {
+  margin: 6px 0;
+  font-size: 12px;
+}
+#careerPanel footer {
+  position: static;
+  display: block;
+  text-align: center;
+  pointer-events: auto;
+  margin: 12px 0 0;
+  padding: 7px;
+  inset: auto;
+  transform: none;
+  width: auto;
+  height: auto;
+  background: none;
+}
+#careerPanel .cpPair article,
+#careerPanel .cpTerms,
+#careerPanel .cpDone {
+  text-align: center;
+}
+#careerPanel .cpPair article {
+  border-color: var(--metal);
+  background: radial-gradient(ellipse, #79539655, #1c1331);
+}
+#careerPanel .cpPair article:only-child {
+  grid-column: 1/-1;
+}
+#careerPanel .cpPair b {
+  color: var(--metal);
+  font-size: 18px;
+}
+#careerPanel .cpPair img {
+  display: block;
+  position: static;
+  width: 100%;
+  height: clamp(78px, 20vh, 154px);
+  object-fit: contain;
+  filter: drop-shadow(1px 7px 6px #170e2a);
+}
+#careerPanel .cpCrops {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#careerPanel .cpCrops article {
+  padding: 8px;
+}
+#careerPanel .cpCrops img {
+  position: static;
+  width: 36px;
+  height: 36px;
+  float: left;
+  margin-right: 6px;
+}
+#careerPanel .cpCrops em,
+#careerPanel .cpCrops small {
+  display: block;
+  float: none;
+  line-height: 18px;
+}
+#careerPanel .cpCrops small {
+  clear: both;
+  font-size: 11px;
+}
+#careerPanel .cpDone {
+  color: #89ffe1;
+}
+#careerPanel output {
+  color: #ffcbab;
+}
+#careerNotice {
+  position: fixed;
+  pointer-events: none;
+  z-index: 86;
+  top: 19%;
+  left: 50%;
+  translate: -50% 0;
+  max-width: 62vw;
+  text-align: center;
+  padding: 7px 15px 0;
+  border-radius: 16px;
+  font-size: 12px;
+}
+#careerNotice strong {
+  color: #ffdb7b;
+}
+#careerNotice.special {
+  font-size: 15px;
+  background: linear-gradient(110deg, #6a388a, #3c245d);
+  box-shadow: 0 0 24px #ffce7670;
+}
+.farmGrade {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  background: #412660;
+  color: #ffda68;
+  padding: 1px 4px;
+  font-size: 10px;
+  border-radius: 6px;
+}
+@media (max-width: 520px) {
+  #careerPanel {
+    padding: 12px;
+    font-size: 13px;
+  }
+  #careerPanel article {
+    padding: 9px;
+  }
+  #careerPanel button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  #careerPanel .cpSkills em {
+    display: block;
+    float: none;
+    line-height: 19px;
+  }
+  #careerPanel .cpCrops {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #careerPanel .cpCrops article {
+    padding: 5px;
+  }
+  #careerPanel .cpCrops img {
+    width: 30px;
+    height: 30px;
+  }
+  #careerPanel h2 {
+    font-size: 18px;
+  }
+  #careerPanel .cpPair b {
+    font-size: 15px;
+  }
+  #careerNotice {
+    top: 23%;
+    max-width: 47vw;
+  }
+}

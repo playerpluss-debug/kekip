@@ -1,5 +1,5 @@
 // Orthographic view aligned with City P(x,y): 48px horizontally, 24px vertically.
-import {createFields} from './city-farm-view.mjs';
+import {createFields} from './city-farm-view.mjs?v=3';
 import * as T from '/vendor/three/0.170.0/build/three.module.js';
 const L = globalThis.IslandLand;
 const tau = 2 * Math.PI;

@@ -111,13 +111,20 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
       const result = await Farm.operate(db, p, r, check, validate, () =>
         Object.fromEntries(peers().map((q) => [q.id, q.farmTool || ''])),
       );
+      p.farmRanks = result.job.tools;
+      if (r.kind === 'read') result.ranks = Object.fromEntries(peers().map((q) => [q.id, q.farmRanks || {}]));
+      if (result.upgraded) {
+        result.tool = p.farmTool || '';
+      }
       if (result.tool !== undefined) {
         p.farmTool = result.tool;
-        if (r.kind !== 'equip') p.nextFarm = Date.now() + 540;
+        if (r.kind !== 'equip' && !result.upgraded) p.nextFarm = Date.now() + 540;
         const event = {
           scene,
           actor: id,
-          kind: r.kind,
+          kind: result.upgraded ? 'equip' : r.kind,
+          ranks: p.farmRanks,
+          extra: result.extra,
           tool: result.tool,
           delta: result.delta,
           version: result.version,

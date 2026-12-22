@@ -15,7 +15,7 @@
   let fromHome = false;
   let home = new URLSearchParams(location.search).get('islandHome') === '1';
   const prepare = () =>
-    (loading ??= import('./city-island-view.mjs?v=farm2')
+    (loading ??= import('./city-island-view.mjs?v=farm3')
       .then((m) => (view = m.createView()))
       .catch(() => {
         failed = true;
