@@ -106,6 +106,8 @@ test(
     db = new PGlite(path);
     svc = service();
     const snap = await farm('b', 'read');
+    assert.equal(snap.job.xp, 5);
+    assert.equal(snap.job.skills.water, 1);
     assert.equal(snap.water, C.capacity - 1);
     assert.equal(snap.inventory.seed_tomato, 2);
     assert.ok(C.status(snap.cells['25,22'], snap.now).ready);
@@ -166,22 +168,142 @@ test(
     await assert.rejects(command('a', 'farmRights', { username: 'B', rights: ['till'] }));
     await command('a', 'allow', { username: 'B' });
     assert.deepEqual((await command('a', 'farmFriends')).friends, []);
+    const P = require('../public/party-lab/city-professions');
+    await db.exec('ALTER TABLE kekip_football_accounts ADD COLUMN blocked_at timestamptz');
+    const buy = { tool: 'farm_hoe', target: 1, price: 20, confirm: true };
+    await assert.rejects(farm('a', 'upgrade', 0, buy));
+    await db.exec("INSERT INTO kekip_coin_ledger VALUES ('a','test','1','test',50)");
+    await assert.rejects(farm('a', 'upgrade', 0, { ...buy, price: 0 }));
+    await assert.rejects(farm('a', 'upgrade', 0, { ...buy, confirm: false }));
+    const purchases = await Promise.allSettled([1, 2].map(() => farm('a', 'upgrade', 0, buy)));
+    assert.equal(purchases.filter((x) => x.status === 'fulfilled').length, 1);
+    const can = await farm('a', 'upgrade', 0, { ...buy, tool: 'farm_can' });
+    assert.equal(can.balance, 10);
+    assert.equal(await inventory('a', 'farm_can'), 1);
+    await db.close();
+    db = new PGlite(path);
+    svc = service();
+    const resumedJob = await farm('a', 'read');
+    assert.equal(resumedJob.job.tools.farm_hoe, 1);
+    assert.equal(resumedJob.balance, 10);
+    assert.equal(resumedJob.job.xp, can.job.xp);
+    const anchor = { x: 23, y: 23 },
+      area = { ...anchor, direction: 0, mode: 1, version: resumedJob.version };
+    Object.assign(rooms.islandMember('a'), { x: 22, y: 23 });
+    ready('a');
+    await assert.rejects(farm('a', 'till', 0, { ...area, mode: 5 }));
+    await assert.rejects(farm('a', 'till', 0, { ...area, direction: 3 }));
+    const bothPlots = await farm('a', 'till', 0, { ...area, xp: 99999 });
+    assert.equal(bothPlots.extra.length, 1);
+    assert.equal(bothPlots.gain, 2);
+    ready('a');
+    await assert.rejects(farm('a', 'till', 0, area));
+    const reset = await farm('a', 'restore', bothPlots.version, anchor);
+    ready('a');
+    const redo = await farm('a', 'till', reset.version, anchor);
+    assert.equal(redo.gain, 0);
+    Object.assign(rooms.islandMember('a'), { x: 23.2, y: 23 });
+    ready('a');
+    const one = await farm('a', 'sow', redo.version, { ...anchor, crop: 'lettuce' });
+    ready('a');
+    const two = await farm('a', 'sow', bothPlots.version, { x: 24, y: 23, crop: 'lettuce' });
+    Object.assign(rooms.islandMember('a'), { x: 22, y: 23 });
+    ready('a');
+    const water = { ...area, version: two.version };
+    await db.query("UPDATE kekip_city_farmers SET water=1 WHERE account_id='a'");
+    await assert.rejects(farm('a', 'water', one.version, water));
+    assert.equal((await farm('a', 'read')).water, 1);
+    await db.query("UPDATE kekip_city_farmers SET water=10 WHERE account_id='a'");
+    const race = await Promise.allSettled([1, 2].map(() => farm('a', 'water', one.version, water)));
+    assert.equal(race.filter((x) => x.status === 'fulfilled').length, 1);
+    const watered = await farm('a', 'read');
+    assert.equal(watered.water, 8);
+    assert.equal(watered.job.xp, two.job.xp + 4);
+    assert.ok(watered.cells['24,23'].until > watered.now);
     // Exercise the same grouped slot read as the City bag. Adapt PGlite to the pool interface.
     const pool = {
       query: db.query.bind(db),
       connect: async () => ({ query: db.query.bind(db), release() {} }),
     };
+    // A pre-profession profile has water, a lesson and inventory but no career row.
+    await db.exec("INSERT INTO kekip_city_farmers(account_id,water,lesson) VALUES('c',7,3)");
+    await require('../city-inventory').grantInventoryItem(db, {
+      accountId: 'c',
+      id: 'previous-kit',
+      definition: require('../city-farm').definitions.seed_lettuce,
+      quantity: 2,
+      metadata: { name: 'Marul' },
+      source: 'island_farm',
+    });
+    const legacy = await farm('c', 'read');
+    assert.equal(legacy.fresh, false);
+    assert.equal(legacy.job.xp, 0);
+    assert.equal(legacy.water, 7);
+    assert.equal(legacy.lesson, 3);
+    assert.equal(legacy.inventory.seed_lettuce, 2);
+    assert.deepEqual(legacy.cells, watered.cells);
     const slots = await require('../city-inventory').readInventorySlots(pool, 'a', {
       category: 'ingredients',
     });
     assert.deepEqual(
-      slots.items.filter((i) => i.itemKey === 'crop_tomato').map((i) => i.quantity),
-      [9],
+      slots.items.filter((i) => i.itemKey === 'crop_tomato').reduce((n, i) => n + i.quantity, 0),
+      9,
     );
     const gear = await require('../city-inventory').readInventorySlots(pool, 'a', { category: 'equipment' });
+    assert.equal(gear.items.find((i) => i.itemKey === 'farm_can').metadata.farmTier, 1);
     assert.deepEqual(
       gear.items.filter((i) => i.itemKey === 'seed_tomato').map((i) => i.quantity),
       [4],
     );
   },
 );
+test('Progression milestones, capped quality odds and rotated tool patterns', () => {
+  const P = require('../public/party-lab/city-professions'),
+    p = P.create();
+  P.thresholds.forEach((v, i) => assert.equal(P.level(v), i + 1));
+  assert.equal(P.reward(p, 'till', 0), 0);
+  const fast = P.reward(p, 'harvest', 1, C.crops.lettuce, true);
+  assert.ok(P.reward(p, 'harvest', 1, C.crops.pumpkin, true) > fast);
+  const base = P.rates(p, 'lettuce', false);
+  for (const crop of Object.values(C.crops))
+    for (let n = 0; n < 36; n++) P.reward(p, 'harvest', 1, crop, true);
+  assert.equal(P.rank(p, 'garden'), 3);
+  assert.equal(P.spec(p, 'corn'), 3);
+  P.reward(p, 'water', 60);
+  P.reward(p, 'sow', 60);
+  assert.equal(P.moisture(p), 1.15);
+  assert.equal(P.cost(p, 12), 10);
+  assert.ok(P.reach(p, 'till') > 1.85);
+  const odds = P.rates(p, 'lettuce', true),
+    counts = [0, 0, 0, 0];
+  for (let i = 0; i < 100; i++) counts[P.quality(p, 'lettuce', true, i)]++;
+  assert.deepEqual(counts, odds);
+  assert.ok(odds[0] < base[0] && odds[3] <= 5);
+  for (const [i, n] of [1, 2, 3, 4, 9, 12].entries()) {
+    const cells = P.area({ x: 0, y: 1 }, 0, 0, i, 'water', p);
+    assert.equal(new Set(cells.map((q) => q.x + ',' + q.y)).size, n);
+    assert.ok(cells.every((q) => q.y <= 0 && q.close));
+  }
+});
+test('Every tier keeps smaller patterns, no extra yield or grade beyond the ceiling', () => {
+  const P = require('../public/party-lab/city-professions'),
+    p = P.create();
+  P.addXP(p, 1e7);
+  assert.equal(p.level, 100);
+  assert.equal(P.addXP(p, 25), 0);
+  for (const id in p.skills) p.skills[id] = 100;
+  p.crops.pumpkin = 100;
+  assert.deepEqual(P.rates(p, 'pumpkin', true), [44, 38, 14, 4]);
+  for (const t of P.tiers) {
+    for (const q of [
+      { x: 1, y: 0 },
+      { x: -1, y: 0 },
+      { x: 0, y: 1 },
+      { x: 0, y: -1 },
+    ]) {
+      const cells = P.area(q, 0, 0, t.index, 'water', p);
+      assert.equal(cells.length, t.width * t.length);
+      assert.ok(cells.every((c) => c.close && c.x * q.x + c.y * q.y <= 0));
+    }
+  }
+});

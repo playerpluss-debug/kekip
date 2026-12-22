@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
-  const C = FarmCatalog,
+  const P = CityProfessions,
+    C = FarmCatalog,
     L = IslandLand,
     types = Object.values(C.crops),
     images = new Map();
@@ -51,6 +52,43 @@
     lastText = '',
     fx = [],
     refreshTimer;
+  const ranks = new Map(),
+    modes = { farm_can: 0, farm_hoe: 0 };
+  const tank = () => P.tiers[data.job.tools.farm_can].capacity;
+  let strip, pattern;
+  // Keep the entire selection readable when the tray or a tree hides the far edge.
+  function previewArea(cursor) {
+    if (!pattern) return;
+    const cells = cursor?.targets;
+    pattern.hidden = !cells;
+    if (!cells) return;
+    const key = cursor.direction + ':' + cursor.mode + ':' + cells.map((c) => +c.valid).join('');
+    if (pattern.dataset.pattern === key) return;
+    pattern.dataset.pattern = key;
+    const dx = cells.map((c) => c.x - c.y),
+      dy = cells.map((c) => c.x + c.y);
+    const x = (Math.min(...dx) + Math.max(...dx)) / 2,
+      y = (Math.min(...dy) + Math.max(...dy)) / 2;
+    const ctx = pattern.getContext('2d');
+    ctx.clearRect(0, 0, 144, 64);
+    cells.forEach((c, i) => {
+      ctx.save();
+      ctx.translate(72 + (dx[i] - x) * 15, 32 + (dy[i] - y) * 8);
+      ctx.fillStyle = !c.valid ? '#ff8589' : i ? '#84f5ce' : '#ffda68';
+      ctx.beginPath();
+      ctx.moveTo(-13, 0);
+      ctx.lineTo(0, -7);
+      ctx.lineTo(13, 0);
+      ctx.lineTo(0, 7);
+      ctx.closePath();
+      ctx.fill();
+      if (!c.valid) {
+        ctx.fillStyle = '#692e46';
+        ctx.fillRect(-5, -1, 10, 2);
+      }
+      ctx.restore();
+    });
+  }
   const peers = new Map(),
     poses = new Map();
   const available = () => L.isScene(scene) && !L.cabin(scene);
@@ -62,8 +100,9 @@
       if (typeof cityInventoryUI !== 'undefined') cityInventoryUI?.refresh();
     }, 220);
   };
-  function icon(key) {
-    if (images.has(key)) return images.get(key);
+  function icon(key, tier = data?.job?.tools[key] || 0) {
+    const cache = key + ':' + tier;
+    if (images.has(cache)) return images.get(cache);
     const c = types.find((c) => c.key === key || c.seed === key);
     let body;
     const leaf = '<path fill="#6fb552" d="M33 25Q13 27 14 9Q30 8 33 25Q36 5 52 10Q52 25 33 25Z"/>';
@@ -136,6 +175,16 @@
           '<path d="M37 37L55 55" stroke="#ad6c42" stroke-width="10"/><circle cx="26" cy="26" r="18" fill="#91e4ed" stroke="#725495" stroke-width="6"/><path d="M15 26Q16 15 27 15" stroke="white" fill="none"/>',
       }[key];
     if (!body) return null;
+    if (tier && P.tiers[tier] && (key === 'farm_hoe' || key === 'farm_can')) {
+      const color = P.tiers[tier].color;
+      body = body.replace('#9aaac5', color).replace('#44bcb4', color);
+      body +=
+        '<path fill="' +
+        color +
+        '" d="M13 2L23 13L13 24L3 13Z"/><path stroke="#fff" stroke-width="3" d="M10 12L13 8"/>';
+      if (tier >= 3) body += '<path fill="#ffe293" d="M4 13L1 4L10 9M22 13L25 4L16 9"/>';
+      if (tier === 5) body += '<path fill="#adfcff" d="M44 38L48 46L56 50L48 54L44 62L40 54L32 50L40 46Z"/>';
+    }
     const url =
       'data:image/svg+xml;charset=UTF-8,' +
       encodeURIComponent(
@@ -143,7 +192,7 @@
           body +
           '</g></svg>',
       );
-    images.set(key, url);
+    images.set(cache, url);
     return url;
   }
   function el(tag, parent, cls, text) {
@@ -178,6 +227,7 @@
     bar = el('section', document.body, 'farmTray');
     bar.id = 'farmTray';
     info = el('div', bar, 'farmInfo');
+    strip = el('div', bar, 'careerStrip');
     panel = el('div', bar, 'farmSlots');
     toggle = button(bar, 'Tarım', null, () => {
       if (action) return;
@@ -262,8 +312,36 @@
     toggle.firstChild.nodeValue = open ? 'Kapat' : 'Tarım';
     panel.replaceChildren();
     if (!open) return;
+    strip.replaceChildren();
+    pattern = null;
+    const career = button(strip, '✦ Tarım · Sv. ' + data.job.level, null, async () => {
+      if (action) return;
+      selecting = false;
+      try {
+        await request('read');
+        if (data) CityCareer.open(data, request, icon);
+      } catch (e) {
+        error(e);
+      }
+    });
+    career.classList.add('cpLaunch');
+    if (data.job.tools[tool]) {
+      const t = P.tiers[data.job.tools[tool]];
+      pattern = el('canvas', strip, 'cpPattern');
+      pattern.width = 144;
+      pattern.height = 64;
+      pattern.hidden = true;
+      pattern.setAttribute('aria-hidden', 'true');
+      const mode = button(strip, t.name + ' · ' + P.tiers[modes[tool]].label + '  ↻', null, () => {
+        if (action) return;
+        modes[tool] = (modes[tool] + 1) % (t.index + 1);
+        render();
+      });
+      mode.classList.add('cpMode');
+      mode.title = 'Alanı değiştir';
+    }
     for (const [k, name] of Object.entries(C.tools))
-      button(panel, name, k, () => pick(k), k === 'farm_can' ? data.water + '/' + C.capacity : null);
+      button(panel, name, k, () => pick(k), k === 'farm_can' ? data.water + '/' + tank() : null);
     button(panel, seed.name + ' ek', seed.seed, () => pick(seed.seed), data.inventory[seed.seed] || 0);
     button(panel, 'Tohumlar', null, () => {
       selecting = !selecting;
@@ -306,6 +384,9 @@
     fx = [];
     poses.clear();
     peers.clear();
+    ranks.clear();
+    modes.farm_can = modes.farm_hoe = 0;
+    CityCareer.close();
     message = '';
     selecting = open = false;
     render();
@@ -340,16 +421,22 @@
       }
       if (n !== epoch) throw Error('Ada değişti.');
       origin = result.now - performance.now();
+      if (result.ranks) for (const [id, v] of Object.entries(result.ranks)) ranks.set(id, v);
       if (result.cells) {
         for (const [id, k] of Object.entries(result.equipped)) peers.set(id, k);
         if (!data) {
           open = result.owner && result.lesson < 4;
           seed = types.find((c) => result.inventory[c.seed]) || types[0];
         }
-        data = result;
+        if (data) Object.assign(data, result);
+        else data = result;
         stamp++;
       } else if (data) {
         if (result.delta) apply(result);
+        CityCareer.report(data.job, result);
+        data.job = result.job;
+        if (result.balance != null) data.balance = result.balance;
+        if (result.upgraded) modes[result.upgraded] = result.job.tools[result.upgraded];
         Object.assign(data, {
           inventory: result.inventory,
           water: result.water,
@@ -358,7 +445,8 @@
           nextSeeds: result.nextSeeds,
         });
       }
-      if (result.fresh || kind === 'sow' || kind === 'harvest' || kind === 'supply') refreshInventory();
+      if (result.upgraded || result.fresh || kind === 'sow' || kind === 'harvest' || kind === 'supply')
+        refreshInventory();
       if (kind !== 'equip') render();
       return result;
     };
@@ -384,7 +472,7 @@
       sync();
       return;
     }
-    data.cells[e.delta.key] = e.delta.cell;
+    for (const d of [e.delta, ...(e.extra || [])]) data.cells[d.key] = d.cell;
     data.version = e.version;
     stamp++;
   }
@@ -414,10 +502,10 @@
       pick(k);
     }
   }
-  function evaluate(x, y, kind) {
+  function evaluate(x, y, kind, inRange) {
     const cell = data.cells[x + ',' + y],
       s = C.status(cell, clock());
-    const close = Math.hypot(x - game.p.x, y - game.p.y) <= C.reach;
+    const close = inRange ?? Math.hypot(x - game.p.x, y - game.p.y) <= P.reach(data.job, kind);
     const valid =
       close &&
       L.cell(x, y).tillable &&
@@ -436,11 +524,32 @@
     return { action: 'farm', kind, x, y, valid: !!valid, cell, s, label: labels[kind], rev: cell?.rev || 0 };
   }
   function choose() {
+    const q = anchor();
+    if (!q || !['till', 'water'].includes(q.kind) || !modes[tool]) return q;
+    const mode = modes[tool],
+      targets = P.area(game.p, q.x, q.y, mode, q.kind, data.job).map((pt) =>
+        evaluate(pt.x, pt.y, q.kind, pt.close && q.valid),
+      );
+    const count = targets.filter((v) => v.valid).length,
+      units = q.kind === 'water' ? P.cost(data.job, count) : 0;
+    if (units > data.water) for (const a of targets) a.valid = false;
+    return {
+      ...q,
+      targets,
+      count,
+      units,
+      valid: q.valid && units <= data.water,
+      mode,
+      version: data.version,
+      direction: P.direction(game.p, q.x, q.y),
+    };
+  }
+  function anchor() {
     if (!open || !game || !data || !tool || selecting || !CityOnline.online) return null;
     const p = game.p,
       kind = tool === 'farm_can' ? 'water' : tool === 'farm_hoe' ? 'till' : tool === seed.seed ? 'sow' : tool;
     if (pin && Math.hypot(p.x - pin.x, p.y - pin.y) > 3.8) pin = null;
-    if (kind === 'water' && L.pond(p.x, p.y) <= 1.55 && data.water < C.capacity && !pin)
+    if (kind === 'water' && L.pond(p.x, p.y) <= 1.55 && data.water < tank() && !pin)
       return { kind: 'fill', valid: true, action: 'farm', label: labels.fill };
 
     if (pin) return evaluate(pin.x, pin.y, kind);
@@ -453,7 +562,7 @@
         const x = Math.round(p.x) + i,
           y = Math.round(p.y) + j,
           d = Math.hypot(x - p.x, y - p.y);
-        if (d > Math.min(dist, C.reach) || d < 0.48) continue;
+        if (d > Math.min(dist, P.reach(data.job, kind)) || d < 0.48) continue;
         const item = evaluate(x, y, kind);
         if (item.s && d < plantDistance && (kind === 'water' || kind === 'harvest')) {
           nearbyPlant = item;
@@ -499,11 +608,21 @@
       start = performance.now();
     action = animate(self, q.kind, q.x, q.y, start, tool);
     const a = action;
+    a.wide = !!q.mode;
     try {
       await delay(330);
       if (n !== epoch || !CityOnline.online || Math.hypot(game.p.x - a.ax, game.p.y - a.ay) > 0.4) return;
-      const result = await request(q.kind, { x: q.x, y: q.y, rev: q.rev, crop: seed.id });
+      const result = await request(q.kind, {
+        x: q.x,
+        y: q.y,
+        rev: q.rev,
+        crop: seed.id,
+        mode: q.mode,
+        version: q.version,
+        direction: q.direction,
+      });
       if (n !== epoch) return;
+      a.targets = affected(result);
       burst(a);
       if (result.reward)
         note(
@@ -511,7 +630,8 @@
             ' +' +
             result.reward.count +
             ' ' +
-            C.crops[result.reward.id].name,
+            C.crops[result.reward.id].name +
+            (result.reward.grade ? ' · ' + P.grades[result.reward.grade] : ''),
         );
       else if (q.kind === 'fill') note('Sulama kabı doldu');
       if (q.kind === 'sow' && !data.inventory[seed.seed]) {
@@ -533,6 +653,14 @@
       }
     }
   }
+  function affected(e) {
+    return e.delta
+      ? [e.delta, ...(e.extra || [])].map((v) => {
+          const [x, y] = v.key.split(',').map(Number);
+          return { x, y };
+        })
+      : undefined;
+  }
   function event(e) {
     if (e.kind === 'inventory') {
       refreshInventory();
@@ -546,9 +674,16 @@
     }
     if (!data) return;
     peers.set(e.actor, e.tool);
+    ranks.set(e.actor, e.ranks || {});
     if (e.delta) apply(e);
-    if (game && e.kind !== 'equip')
-      burst(animate(e.actor, e.kind, e.x, e.y, performance.now() - 340, e.tool));
+    if (game && e.kind !== 'equip') {
+      const a = animate(e.actor, e.kind, e.x, e.y, performance.now() - 340, e.tool);
+      if (a) {
+        a.targets = affected(e);
+        a.wide = a.targets?.length > 1;
+        burst(a);
+      }
+    }
   }
   function pose(id) {
     if (!data) return null;
@@ -557,8 +692,12 @@
       a = poses.get(key);
     const selected = local ? (tool === 'restore' ? 'farm_hoe' : tool) : peers.get(key);
     const phase = a ? (performance.now() - a.at) / 850 : 1;
-    if (phase < 1) return { ...a, phase, tool: a.kind === 'restore' ? 'farm_hoe' : a.tool };
-    return selected && selected !== 'inspect' && selected !== 'harvest' ? { tool: selected, phase: 1 } : null;
+    const held = phase < 1 ? (a.kind === 'restore' ? 'farm_hoe' : a.tool) : selected;
+    const tier = (local ? data.job.tools : ranks.get(key))?.[held] || 0;
+    if (phase < 1) return { ...a, phase, tier, tool: a.kind === 'restore' ? 'farm_hoe' : a.tool };
+    return selected && selected !== 'inspect' && selected !== 'harvest'
+      ? { tool: selected, phase: 1, tier }
+      : null;
   }
   function frame(f) {
     game = f;
@@ -569,8 +708,13 @@
     fx = fx.filter((a) => time - a.at < 550);
     let text = '';
     if (open) {
+      previewArea(cursor);
       if (time < until) text = message;
       else if (selecting) text = 'Tohum seç • Ekimde kendi tohumun kullanılır';
+      else if (cursor?.units > data.water) text = 'Su yetersiz · ' + cursor.units + ' birim gerekli';
+      else if (cursor?.mode && cursor.valid)
+        text =
+          cursor.count + ' hücre' + (cursor.units ? ' · ' + cursor.units + ' su' : '') + ' · ' + cursor.label;
       else if (cursor?.s && (tool === 'inspect' || pin)) {
         const s = cursor.s,
           c = C.crops[cursor.cell.crop],
@@ -614,11 +758,12 @@
   function fallback(g, id, x, y, z) {
     const a = pose(id);
     if (!a?.tool || a.tool === 'harvest') return;
-    let img = sprites.get(a.tool);
+    const key = a.tool + ':' + a.tier;
+    let img = sprites.get(key);
     if (!img) {
       img = new Image();
-      img.src = icon(a.tool);
-      sprites.set(a.tool, img);
+      img.src = icon(a.tool, a.tier);
+      sprites.set(key, img);
     }
     if (!img.naturalWidth) return;
     const pulse = Math.sin(Math.PI * a.phase);

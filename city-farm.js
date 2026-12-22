@@ -2,7 +2,10 @@
 const { randomUUID } = require('node:crypto');
 const { ensureInventorySchema, grantInventoryItem } = require('./city-inventory');
 const L = require('./public/party-lab/city-island-land');
-const { crops, tools, rights, status, capacity, reach, besidePond } = require('./public/party-lab/city-farm');
+const P = require('./public/party-lab/city-professions'),
+  Jobs = require('./city-professions');
+const { randomInt } = require('node:crypto');
+const { crops, tools, rights, status, capacity, besidePond } = require('./public/party-lab/city-farm');
 const types = Object.values(crops),
   actions = Object.keys(rights);
 const definitions = Object.fromEntries([
@@ -28,6 +31,7 @@ function migrate(db) {
       db,
       (async () => {
         await ensureInventorySchema(db);
+        await Jobs.migrate(db);
         await db.query(`CREATE TABLE IF NOT EXISTS kekip_city_farmers(
  account_id text PRIMARY KEY REFERENCES kekip_football_accounts(id) ON DELETE CASCADE,
  water int NOT NULL CHECK(water>=0),lesson int NOT NULL DEFAULT 0,next_seeds bigint NOT NULL DEFAULT 0)`);
@@ -53,14 +57,14 @@ async function transaction(db, work) {
     c.release();
   }
 }
-async function grant(c, accountId, key, quantity = 1) {
+async function grant(c, accountId, key, quantity = 1, grade = 0) {
   const definition = definitions[key];
   await grantInventoryItem(c, {
     accountId,
     id: 'farm-' + randomUUID(),
     definition,
     quantity,
-    metadata: { name: definition.name },
+    metadata: grade ? { name: definition.name, farmQuality: grade } : { name: definition.name },
     source: 'island_farm',
   });
 }
@@ -109,7 +113,7 @@ async function setRights(db, user, r, check) {
 async function operate(db, p, r, check, validate, peers) {
   check(
     typeof r.kind === 'string' &&
-      [...actions, 'restore', 'fill', 'supply', 'skip', 'read', 'equip'].includes(r.kind),
+      [...actions, 'restore', 'fill', 'supply', 'skip', 'read', 'equip', 'upgrade'].includes(r.kind),
   );
   if (r.kind === 'sow') check(typeof r.crop === 'string' && Object.hasOwn(crops, r.crop));
   if (r.kind === 'equip') check(typeof r.tool === 'string');
@@ -134,6 +138,8 @@ async function operate(db, p, r, check, validate, peers) {
     }
     const profile = (await c.query('SELECT * FROM kekip_city_farmers WHERE account_id=$1 FOR UPDATE', [user]))
       .rows[0];
+    const job = await Jobs.lock(c, user, 'farm'),
+      tank = P.tiers[job.tools.farm_can].capacity;
     const allowed = await privileges(c, owner, user),
       inventory = await stock(c, user),
       now = Date.now(),
@@ -150,9 +156,15 @@ async function operate(db, p, r, check, validate, peers) {
       lesson: profile.lesson,
       nextSeeds: Number(profile.next_seeds),
       fresh: !!fresh,
+      job,
     };
     validate();
-    if (kind === 'read') return { ...data, cells, equipped: peers() };
+    if (kind === 'read') return { ...data, cells, balance: await Jobs.balance(c, user), equipped: peers() };
+    if (kind === 'upgrade') {
+      const upgraded = await Jobs.upgrade(c, user, r, data, check);
+      validate();
+      return upgraded;
+    }
     if (kind === 'skip') {
       await c.query('UPDATE kekip_city_farmers SET lesson=4 WHERE account_id=$1', [user]);
       return { ...data, lesson: 4 };
@@ -188,9 +200,18 @@ async function operate(db, p, r, check, validate, peers) {
     check(!tool || inventory[tool] > 0, 'Ekipman veya tohum gerekli.');
     const { x, y } = r;
     let delta = null;
+    const reach = P.reach(job, kind),
+      mode = r.mode ?? 0;
+    check(
+      Number.isInteger(mode) &&
+        mode >= 0 &&
+        (mode === 0 || (['till', 'water'].includes(kind) && mode <= job.tools[tool])),
+      'Bu alan modu açık değil.',
+    );
+    const changes = [];
     if (kind === 'fill') {
-      check(besidePond(L, p) && profile.water < capacity, 'Gölet kıyısına yaklaş veya dolu kabı kullan.');
-      data.water = capacity;
+      check(besidePond(L, p) && profile.water < tank, 'Gölet kıyısına yaklaş veya dolu kabı kullan.');
+      data.water = tank;
     } else {
       check(allowed.includes(kind), 'Bu işlem için iznin yok.');
       check(
@@ -210,13 +231,47 @@ async function operate(db, p, r, check, validate, peers) {
         state = status(old, now);
       check(r.rev === (old?.rev ?? 0), 'Hücre değişti, tekrar seç.');
       let cell = { ...old };
-      if (kind === 'till') {
-        check(!old?.soil, 'Toprak zaten hazır.');
-        cell = { soil: true };
+      let credit = 1,
+        final = false;
+      if (kind === 'till' || kind === 'water') {
+        if (mode)
+          check(r.version === version && r.direction === P.direction(p, x, y), 'Alan değişti, yeniden seç.');
+        credit = 0;
+        for (const point of P.area(p, x, y, mode, kind, job)) {
+          const k = point.x + ',' + point.y,
+            prior = cells[k],
+            st = status(prior, now);
+          if (!point.close || !L.cell(point.x, point.y).tillable) continue;
+          let next;
+          if (kind === 'till') {
+            if (prior?.soil) continue;
+            if (!prior?.spent) credit++;
+            next = { soil: true };
+          } else {
+            if (!st || st.ready || st.wet) continue;
+            const dry = prior.until > 0 && now - prior.until > 300000;
+            next = {
+              ...prior,
+              age: st.age,
+              updated: now,
+              until: now + Math.round(crops[prior.crop].wet * P.moisture(job)),
+              cared: !dry && prior.cared !== false,
+            };
+            credit++;
+          }
+          changes.push({ key: k, cell: next });
+        }
+        check(changes[0]?.key === key, 'Hedef hücre uygun değil.');
+        if (kind === 'water') {
+          const units = P.cost(job, changes.length);
+          check(data.water >= units, 'Su yetersiz. Küçük alan seç veya gölete git.');
+          data.water -= units;
+        }
+        cell = changes[0].cell;
       }
       if (kind === 'restore') {
         check(old?.soil && !crop, 'Yalnız boş toprağı düzeltebilirsin.');
-        cell = {};
+        cell = { spent: true };
       }
       if (kind === 'sow') {
         check(old?.soil && !crop && tool, 'İşlenmiş boş toprak ve tohum gerekli.');
@@ -228,24 +283,27 @@ async function operate(db, p, r, check, validate, peers) {
         inventory[tool]--;
         cell = { soil: true, crop: r.crop, planted: now, age: 0, updated: now, until: 0, harvests: 0 };
       }
-      if (kind === 'water') {
-        check(state && !state.ready && !state.wet && data.water > 0, 'Kuru bir bitki ve su gerekli.');
-        data.water--;
-        Object.assign(cell, { age: state.age, updated: now, until: now + crop.wet });
-      }
       if (kind === 'harvest') {
         check(state?.ready, 'Ürün henüz olgunlaşmadı.');
-        await grant(c, owner, crop.key, crop.yieldCount);
-        data.reward = { id: crop.id, count: crop.yieldCount };
+        const grade = P.quality(job, crop.id, !!cell.cared, randomInt(100));
+        await grant(c, owner, crop.key, crop.yieldCount, grade);
+        data.reward = { id: crop.id, grade, count: crop.yieldCount };
         if (++cell.harvests >= crop.limit) {
+          final = true;
           await grant(c, owner, crop.seed);
           if (owner === user) inventory[crop.seed] = (inventory[crop.seed] || 0) + 1;
           cell = { soil: true };
-        } else Object.assign(cell, { updated: now, age: Math.floor(crop.duration * 0.38), until: 0 });
+        } else
+          Object.assign(cell, { updated: now, cared: true, age: Math.floor(crop.duration * 0.38), until: 0 });
       }
-      cell.rev = version + 1;
-      cells[key] = cell;
-      delta = { key, cell };
+      if (!changes.length) changes.push({ key, cell });
+      for (const d of changes) {
+        d.cell.rev = version + 1;
+        cells[d.key] = d.cell;
+      }
+      delta = changes[0];
+      data.gain = P.reward(job, kind, credit, crop, final);
+      if (kind !== 'restore') await Jobs.save(c, user, 'farm', job);
       data.version = cell.rev;
       await c.query(
         "UPDATE kekip_islands SET land=jsonb_set(land,'{cells}',$2::jsonb),version=version+1,updated_at=clock_timestamp() WHERE owner=$1",
@@ -260,7 +318,7 @@ async function operate(db, p, r, check, validate, peers) {
     ]);
     validate();
     check(kind === 'fill' ? besidePond(L, p) : Math.hypot(x - p.x, y - p.y) <= reach, 'Hedef uzaklaştı.');
-    return { ...data, delta, tool };
+    return { ...data, delta, tool, extra: changes.slice(1) };
   });
 }
 module.exports = { migrateHelpers, operate, list, setRights, migrate, definitions };

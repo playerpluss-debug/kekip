@@ -4,12 +4,15 @@ export function workshop(T) {
   const cache = new Map(),
     V = T.Vector3,
     Q = T.Quaternion;
-  function build(key) {
+  function build(key, tier = 0) {
+    const token = key + ':' + tier;
+    if (cache.has(token)) return cache.get(token);
+
     const group = new T.Group();
     const gold = 0xffbc51,
-      wood = 0xb36135,
-      steel = 0x95b5da,
-      teal = 0x26c1b6;
+      wood = [0xb36135, 0x994834, 0x534059, 0x255875, 0x632451, 0x362058][tier],
+      steel = [0x95b5da, 0xe78856, 0x84a0bc, 0xb8f4ff, 0xffc94c, 0xbbadff][tier],
+      teal = tier ? steel : 0x26c1b6;
     function mesh(geometry, color, x = 0, y = 0, z = 0) {
       const m = new T.Mesh(
         geometry,
@@ -149,7 +152,143 @@ export function workshop(T) {
       );
       ring(0.052, -0.018, gold);
     }
-    cache.set(key, group);
+    if (tier) {
+      const hoe = key === 'farm_hoe',
+        jade = tier === 5 ? 0x66fbff : 0x26bca4;
+      const gem = (x, y, z, r) => {
+        const jewel = mesh(new T.OctahedronGeometry(r), jade, x, y, z);
+        jewel.material.emissive.setHex(jade);
+        jewel.material.emissiveIntensity = tier === 5 ? 0.66 : 0.15;
+      };
+      if (hoe) {
+        // Forged socket, forked shoulder and a counterweight below the grip.
+        tube(
+          [
+            [-0.1, 0.735, 0.12],
+            [0, 0.62, 0],
+            [0.1, 0.735, 0.12],
+          ],
+          0.018,
+          gold,
+        );
+        mesh(new T.SphereGeometry(0.056, 12, 8), steel, 0, -0.218);
+        if (tier >= 2)
+          for (const side of [-1, 1]) {
+            tube(
+              [
+                [side * 0.046, 0.74, 0],
+                [side * 0.138, 0.736, 0.073],
+                [side * (0.142 + tier * 0.019), 0.66, 0.247],
+              ],
+              0.029,
+              steel,
+            );
+            if (tier >= 3)
+              tube(
+                [
+                  [0, 0.46, 0],
+                  [side * 0.093, 0.594, 0],
+                  [side * 0.073, 0.746, 0.025],
+                ],
+                0.018,
+                gold,
+              );
+          }
+        if (tier >= 4) {
+          for (const j of [-1, 0, 1]) gem(0.092 * j, 0.756, 0.101, 0.04);
+          tube(
+            [
+              [-0.17, 0.66, 0.255],
+              [0, 0.646, 0.296],
+              [0.17, 0.66, 0.255],
+            ],
+            0.018,
+            gold,
+          );
+        }
+      } else {
+        tube(
+          [
+            [0, -0.22, -0.165],
+            [0, -0.08, -0.31],
+            [0, 0.046, -0.21],
+            [0, 0, -0.12],
+          ],
+          0.021,
+          wood,
+        );
+        ring(0.182, -0.178, gold);
+        if (tier >= 2) {
+          for (let i = 0; i < 8; i++) {
+            const a = (i * Math.PI) / 4;
+            tube(
+              [
+                [0.15 * Math.cos(a), -0.11, 0.15 * Math.sin(a)],
+                [0.182 * Math.cos(a), -0.205, 0.182 * Math.sin(a)],
+                [0.167 * Math.cos(a), -0.314, 0.167 * Math.sin(a)],
+              ],
+              0.011,
+              wood,
+            );
+          }
+        }
+        if (tier >= 3)
+          for (const side of [-1, 1]) {
+            tube(
+              [
+                [side * 0.078, -0.255, 0.12],
+                [side * 0.095, -0.16, 0.31],
+                [side * 0.054, -0.064, 0.45],
+              ],
+              0.018,
+              gold,
+            );
+            gem(side * 0.19, -0.215, 0, 0.068);
+          }
+        if (tier >= 4)
+          for (let i = 0; i < 10; i++) {
+            const a = (i * Math.PI) / 5;
+            mesh(
+              new T.IcosahedronGeometry(0.035, 1),
+              gold,
+              0.102 * Math.cos(a),
+              0.066 * Math.sin(a),
+              0.51 - 0.08 * Math.sin(a),
+            ).scale.x = 1.28;
+          }
+      }
+      if (tier >= 3) {
+        const wrap = Array.from({ length: 41 }, (_, i) => [
+          0.042 * Math.cos(i * 0.6),
+          0.17 + i * 0.006,
+          0.042 * Math.sin(i * 0.6),
+        ]);
+        if (hoe) tube(wrap, 0.009, tier === 5 ? jade : gold);
+        else ring(0.172, -0.288, jade);
+      }
+      if (tier === 5)
+        for (const side of [-1, 1]) {
+          const wing = new T.Shape();
+          wing.moveTo(0, 0);
+          wing.quadraticCurveTo(0.21, 0.03, 0.241, 0.259);
+          wing.bezierCurveTo(0.12, 0.14, 0.03, 0.18, 0, 0);
+          const m = mesh(
+            new T.ExtrudeGeometry(wing, {
+              depth: 0.02,
+              bevelThickness: 0.008,
+              bevelSize: 0.005,
+              bevelSegments: 2,
+            }),
+            gold,
+            side * (hoe ? 0.04 : 0.15),
+            hoe ? 0.57 : -0.265,
+            0,
+          );
+          m.scale.set(side * (hoe ? 1 : 0.6), 0.95, 1);
+          gem(side * (hoe ? 0.165 : 0.24), hoe ? 0.69 : -0.14, 0.025, 0.049);
+        }
+    }
+    cache.set(token, group);
     return group;
   }
   function render(scene, rig, pose, yaw, draw, camera, pixels) {
@@ -176,6 +315,8 @@ export function workshop(T) {
     const pluck = kind === 'harvest' ? pulse(0.41, 0.37) : 0,
       sow = kind === 'sow' ? pulse(0.49, 0.43) : 0;
     const bend = hit * 0.47 + dip * 0.63 + pluck * 0.71 + sow * 0.39;
+    const sweep = pose.wide ? Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t) * 0.57 : 0;
+    yaw += sweep;
     const front = new V(Math.sin(yaw), 0, Math.cos(yaw)),
       side = new V(Math.cos(yaw), 0, -Math.sin(yaw)),
       up = new V(0, 1, 0);
@@ -200,7 +341,7 @@ export function workshop(T) {
     let held;
     try {
       rig.avatar.updateMatrixWorld(true);
-      rotate(spine, new Q().setFromAxisAngle(side, bend - lift * 0.13));
+      rotate(spine, new Q().setFromAxisAngle(side, bend - lift * 0.13 + Math.abs(sweep) * 0.16));
       const reach = hit + dip + pluck + sow + tip;
       const weight = kind === 'harvest' ? Math.sin(t * Math.PI) : 1;
       aim(
@@ -219,7 +360,7 @@ export function workshop(T) {
       }
       if (hoe || can || pose.tool?.startsWith('seed_')) {
         const type = hoe || can ? pose.tool : 'packet';
-        held = cache.get(type) || build(type);
+        held = build(type, pose.tier || 0);
         const pivot = wrist.getWorldPosition(new V());
         const hand = bone('hand_R');
         if (hand) pivot.lerp(hand.getWorldPosition(new V()), 0.75);
@@ -252,6 +393,7 @@ export function workshop(T) {
   }
   return {
     render,
+    build,
     dispose() {
       for (const group of cache.values())
         group.traverse((o) => {
