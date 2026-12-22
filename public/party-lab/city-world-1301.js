@@ -202,7 +202,7 @@ function pondContains(o,x,y,margin=0){
  }
  return inside;
 }
-function free(x,y){return Number.isFinite(x)&&Number.isFinite(y)&&x>=R&&y>=R&&x<=WIDTH-R&&y<=HEIGHT-R&&(!isSea(x+R,y-R)&&!isSea(x+R,y+R)||onDeck(x,y))&&!(solidCells.get(cellKey(x,y))||[]).some(o=>(o.id==='pond'?pondContains(o,x,y,R)&&!onDeck(x,y,false):inside(x,y,o,R)));}
+function free(x,y){if(Math.abs(x-14)<.82&&Math.abs(y-19)<.55)return false;return Number.isFinite(x)&&Number.isFinite(y)&&x>=R&&y>=R&&x<=WIDTH-R&&y<=HEIGHT-R&&(!isSea(x+R,y-R)&&!isSea(x+R,y+R)||onDeck(x,y))&&!(solidCells.get(cellKey(x,y))||[]).some(o=>(o.id==='pond'?pondContains(o,x,y,R)&&!onDeck(x,y,false):inside(x,y,o,R)));}
 function move(p,dx,dy){if(!Number.isFinite(dx)||!Number.isFinite(dy))return p;const n=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.1));for(let i=0;i<n;i++){if(free(p.x+dx/n,p.y))p.x+=dx/n;if(free(p.x,p.y+dy/n))p.y+=dy/n;}return p;}
 function interactionApproach(p,target,walk=move,canStand=free){
  const {entry}=target;

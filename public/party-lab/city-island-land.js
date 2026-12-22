@@ -101,6 +101,7 @@
     !furniture.some((o) => Math.abs(x - o.x) < o.w / 2 + 0.22 && Math.abs(y - o.y) < o.h / 2 + 0.22);
   const doors = [[exit, 1.22, 'exit', 'Kulübeden çık']];
   const outside = [
+    [{x:18,y:22.3},1.55,'market04','Ada dükkânı'],
     [gate, 2.05, 'back', 'Şehre dön'],
     [entry, 1.34, 'enter', 'Kulübeye gir'],
     [board, 1.4, 'board', 'Ada yönetimi'],
@@ -145,6 +146,7 @@
   function free(x, y) {
     if (!Number.isFinite(x + y)) return false;
     if (obstacles.some((o) => Math.hypot(x - o.x, y - o.y) < o.r + 0.23)) return false;
+    if (Math.abs(x-18)<1.04 && Math.abs(y-22.3)<0.58) return false;
     if (dock(x, y)) return true;
     return (
       coast(x, y) > 0.42 && pond(x, y) > 1.12 && !(Math.abs(x - hut.x) < 2.64 && Math.abs(y - hut.y) < 2.04)

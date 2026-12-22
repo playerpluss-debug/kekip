@@ -15,7 +15,7 @@
   let fromHome = false;
   let home = new URLSearchParams(location.search).get('islandHome') === '1';
   const prepare = () =>
-    (loading ??= import('./city-island-view.mjs?v=farm3')
+    (loading ??= import('./city-island-view.mjs?v=market04')
       .then((m) => (view = m.createView()))
       .catch(() => {
         failed = true;
@@ -48,6 +48,7 @@
     if (next === scene) return;
     const was = L.isScene(scene);
     scene = next;
+    window.CityMarket?.scene(next);
     window.CityFarm?.state(next);
     if (L.isScene(next)) {
       fromHome = false;
@@ -429,6 +430,7 @@
   }
   function paint(frame) {
     const { g, width, height } = frame;
+    if(!L.cabin(frame.scene)) window.CityMarket?.near(frame.p,true);
     if (view) view.draw({ ...frame, inside: L.cabin(frame.scene), drawPortal: portal });
     else {
       if (!failed) prepare();
@@ -439,6 +441,7 @@
     }
   }
   async function interact(target) {
+    if(target.id==='market04')return window.CityMarket.open('sell');
     if (target.id === 'recover') {
       await window.CityOnline.toggle();
       location.reload();
