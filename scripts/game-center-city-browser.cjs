@@ -34,7 +34,7 @@ const assert=require('node:assert/strict');
   `}));
   try{
    await page.goto(origin+'/party-lab/city.html?solo=1',{waitUntil:'domcontentloaded',timeout:90000});
-   await page.waitForFunction(()=>character=>selected===character&&window.KEKIPCity30Pilot?.stats?.draws>0&&window.KEKIPCity30Pilot.stats.renderer?.[character+'Loads']>0&&performance.getEntriesByName('kekip-city:avatar-visible').length>0,cfg.character,{timeout:150000});
+   await page.waitForFunction(character=>selected===character&&window.KEKIPCity30Pilot?.stats?.draws>0&&window.KEKIPCity30Pilot.stats.renderer?.[character+'Loads']>0&&performance.getEntriesByName('kekip-city:avatar-visible').length>0,cfg.character,{timeout:150000});
    assert.ok(await page.evaluate(()=>window.KEKIPCity30Pilot.stats.draws>0),'Native avatar not rendered: '+JSON.stringify(await page.evaluate(()=>window.KEKIPCity30Pilot.stats)));
    assert.equal(await page.evaluate(()=>selected),cfg.character);
    // Put the player at the real exterior doorway, not inside the destination.

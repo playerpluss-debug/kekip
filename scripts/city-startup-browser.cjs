@@ -26,7 +26,7 @@ const percentile=(a,p)=>a.slice().sort((x,y)=>x-y)[Math.max(0,Math.ceil(a.length
    await page.route(/^https?:\/\//,r=>r.request().url().startsWith(origin)?r.continue():r.abort());
    try{
     await page.goto(origin+'/party-lab/city.html?solo=1',{waitUntil:'domcontentloaded',timeout:90000});
-    await page.waitForFunction(()=>character=>selected===character&&window.KEKIPCity30Pilot?.stats?.draws>0&&window.KEKIPCity30Pilot.stats.renderer?.[character+'Loads']>0&&performance.getEntriesByName('kekip-city:avatar-visible').length>0,cfg.character,{timeout:150000});
+    await page.waitForFunction(character=>selected===character&&window.KEKIPCity30Pilot?.stats?.draws>0&&window.KEKIPCity30Pilot.stats.renderer?.[character+'Loads']>0&&performance.getEntriesByName('kekip-city:avatar-visible').length>0,cfg.character,{timeout:150000});
     if(!await page.evaluate(()=>window.KEKIPCity30Pilot?.stats?.draws>0))throw Error('Native avatar failed: '+JSON.stringify(await page.evaluate(()=>window.KEKIPCity30Pilot?.stats)));
     const loaded=await page.evaluate(()=>({selected,gece:window.KEKIPCity30Pilot?.stats?.renderer?.geceLoads||0,golge:window.KEKIPCity30Pilot?.stats?.renderer?.golgeLoads||0}));
     if(loaded.selected!==cfg.character||!loaded[cfg.character])throw Error('Wrong avatar loaded: '+JSON.stringify(loaded));
