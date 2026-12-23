@@ -14,3 +14,57 @@ test('aborted claim does not retry',async()=>{
  let n=0;const warm=createWarmFetch(async(_url,{signal})=>{n++;return new Promise((_,reject)=>{if(signal.aborted)reject(Error('aborted'));else signal.addEventListener('abort',()=>reject(Error('aborted')),{once:true});});});
  warm.warm('a');const ac=new AbortController();const result=warm.take('a',{signal:ac.signal});ac.abort();await assert.rejects(result,/cancelled/);assert.equal(n,1);
 });
+const {createVerifiedModelFetch,MODEL_ASSETS,MODEL_CACHE_NAME}=require('../public/party-lab/city-boot-assets');
+const {webcrypto,createHash}=require('node:crypto');
+const origin='https://kekip.example';
+const data=new Uint8Array([103,108,84,70,2,0,0,0]);
+const asset={path:'/party-lab/test.glb',bytes:data.length,sha256:createHash('sha256').update(data).digest('hex')};
+const url=origin+asset.path+'?asset='+asset.sha256;
+const bytes=async r=>[...new Uint8Array(await r.arrayBuffer())];
+function storage({failOpen=false,failPut=false}={}){
+ const entries=new Map();
+ const cache={match:async k=>entries.get(k)?.clone(),put:async(k,r)=>{if(failPut)throw Error('quota');entries.set(k,r.clone());},delete:async k=>entries.delete(k?.url??k),keys:async()=>[...entries.keys()].map(url=>({url}))};
+ return {entries,cache,open:async name=>{assert.equal(name,MODEL_CACHE_NAME);if(failOpen)throw Error('disabled');return cache;}};
+}
+function setup(cacheStorage,fetchImpl,extra={}){
+ return createVerifiedModelFetch({origin,assets:[asset],cacheStorage,fetchImpl,cryptoImpl:webcrypto,...extra});
+}
+test('public model whitelist is limited to the three exact immutable assets',()=>{
+ assert.equal(MODEL_ASSETS.length,3);
+ assert.equal(MODEL_ASSETS.reduce((n,a)=>n+a.bytes,0),41969716);
+ assert.equal(new Set(MODEL_ASSETS.map(a=>a.sha256)).size,3);
+});
+test('cold fetch persists verified bytes, a new page reads them without another network request',async()=>{
+ const st=storage();let calls=0;const fetcher=async()=>{calls++;return new Response(data);};
+ const cold=setup(st,fetcher);assert.deepEqual(await bytes(await cold.fetch(url)),[...data]);await cold.whenIdle();
+ const warm=setup(st,fetcher);assert.deepEqual(await bytes(await warm.fetch(url)),[...data]);assert.equal(calls,1);
+ assert.equal(cold.stats().networkBytes,data.length);assert.equal(warm.stats().hitBytes,data.length);assert.equal(warm.stats().hits,1);
+});
+test('wrong bytes with the correct length are evicted and recovered from network',async()=>{
+ const st=storage();st.entries.set(url,new Response(new Uint8Array(data.length)));
+ let calls=0;const client=setup(st,async()=>{calls++;return new Response(data);});
+ assert.deepEqual(await bytes(await client.fetch(url)),[...data]);await client.whenIdle();assert.equal(calls,1);assert.equal(client.stats().corrupt,1);
+ assert.deepEqual(await bytes(st.entries.get(url).clone()),[...data]);
+});
+test('invalid network bytes, partial responses and unapproved URLs are never stored',async()=>{
+ const st=storage();let invalid=true;const client=setup(st,async()=>invalid?new Response(new Uint8Array(data.length)):new Response(data,{status:206}));
+ await client.fetch(url);invalid=false;await client.fetch(url);await client.whenIdle();assert.equal(st.entries.size,0);
+ const unapproved=setup(st,async()=>new Response(data));for(const input of [url.replace(asset.sha256,'stale'),origin+'/api/account/avatar','https://other.example'+asset.path+'?asset='+asset.sha256,url+'&extra=1'])await unapproved.fetch(input);
+ await unapproved.fetch(url,{cache:'no-store'});await unapproved.fetch(url,{headers:{Range:'bytes=0-2'}});await unapproved.whenIdle();assert.equal(st.entries.size,0);
+});
+test('storage disabled or quota full remains a successful ordinary network load',async()=>{
+ for(const st of [null,storage({failOpen:true}),storage({failPut:true})]){
+  const c=setup(st,async()=>new Response(data));assert.deepEqual(await bytes(await c.fetch(url)),[...data]);await c.whenIdle();assert.equal(c.stats().hits,0);
+ }
+});
+test('storage lookup timeout falls through; existing abort prevents access and late results',async()=>{
+ const st=storage();st.cache.match=()=>new Promise(()=>{});
+ let reads=0;const c=setup(st,async()=>{reads++;return new Response(data);},{lookupTimeoutMs:10});
+ assert.deepEqual(await bytes(await c.fetch(url)),[...data]);await c.whenIdle();const ac=new AbortController();ac.abort();
+ await assert.rejects(c.fetch(url,{signal:ac.signal}),/cancelled/);assert.equal(reads,1);
+});
+test('parallel warmup starts the face before body completion and claims each only once',async()=>{
+ const started=[];let releaseBody;const f=async url=>{started.push(url);if(url==='body')await new Promise(r=>releaseBody=r);return new Response(data);};
+ const face=createWarmFetch(f),body=createWarmFetch(f);face.warm('face');const bodyPromise=body.take('body');await new Promise(r=>setImmediate(r));
+ assert.deepEqual(new Set(started),new Set(['body','face']));releaseBody();await bodyPromise;assert.deepEqual(await bytes(await face.take('face')),[...data]);assert.equal(started.filter(x=>x==='face').length,1);
+});
