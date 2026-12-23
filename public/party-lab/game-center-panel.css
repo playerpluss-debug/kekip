@@ -59,6 +59,8 @@ body.city-game-center #msg{bottom:calc(var(--hud-bottom,14px) + 72px)!important;
 /* The shared city chat moved to the left. Keep the indoor bag next to it, not on top of it. */
 /* Reserve the left chat control, including its unread-count label, plus a clear gap. */
 body.city-game-center #cityQuickbar{left:calc(max(14px,env(safe-area-inset-left,0px)) + 170px)!important;bottom:130px!important;max-width:42px}
+/* The living-city mobile theme normally expands the quickbar: keep the arcade bag compact. */
+body.city-hud-08.city-game-center #cityQuickbar.ki-world-bar{box-sizing:border-box;width:42px!important;min-width:42px!important;max-width:42px!important}
 body.city-game-center #cityQuickbar .ki-world-top{margin:0;gap:0}
 body.city-game-center #cityQuickbar .ki-world-use{display:none!important}
 @media(min-width:1001px){body.city-game-center #cityQuickbar{bottom:14px!important}}
