@@ -7,29 +7,26 @@ const app=express();app.use(express.json());
 app.get('/api/city-motion/features',(_q,r)=>r.json({enabled:false}));
 app.post('/api/account/avatar',(q,r)=>r.json({appearance:{character:q.get('x-city-qa-character')==='golge'?'golge':'gece',items:{}}}));
 app.post('/api/account/avatar22-wardrobe',(q,r)=>r.json({character:q.body.character,active:{},slots:[]}));
-app.use('/__three',express.static(vendor));app.use(express.static(root));
+app.use('/api',(_q,r)=>r.status(401).json({error:'QA fixture, no account'}));
+app.use('/vendor/three/0.170.0',express.static(vendor));
+app.use(express.static(root));
 const percentile=(a,p)=>a.slice().sort((x,y)=>x-y)[Math.max(0,Math.ceil(a.length*p)-1)];
 (async()=>{
  const server=await new Promise(resolve=>{const s=app.listen(0,'127.0.0.1',()=>resolve(s));});
  let browser;const report=[];
  try{
   const origin='http://127.0.0.1:'+server.address().port;
-  browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+  browser=await chromium.launch({...(process.env.CITY_CHROMIUM?{executablePath:process.env.CITY_CHROMIUM}:{}),args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const devices=[{name:'desktop',width:1280,height:800},{name:'mobile',width:390,height:844,isMobile:true,hasTouch:true}];
   for(const cfg of devices.flatMap(device=>['gece','golge'].map(character=>({...device,character})))){
    const page=await browser.newPage({viewport:{width:cfg.width,height:cfg.height},isMobile:!!cfg.isMobile,hasTouch:!!cfg.hasTouch,extraHTTPHeaders:{'x-city-qa-character':cfg.character}});
    const errors=[],failed=[];
    page.on('pageerror',e=>errors.push(String(e)));
    page.on('requestfailed',r=>failed.push({url:r.url(),failure:r.failure()?.errorText}));
-   // Resolve the same Three.js build for bare imports and both CDN aliases.
-   const imports={three:'/__three/build/three.module.js','https://esm.sh/three@0.170.0':'/__three/build/three.module.js',
-    'https://esm.sh/three@0.170.0/':'/__three/','https://cdn.jsdelivr.net/npm/three@0.170.0/':'/__three/'};
-   const html=fs.readFileSync(path.join(root,'party-lab/city.html'),'utf8');
-   await page.route(origin+'/party-lab/city.html?*',route=>route.fulfill({contentType:'text/html',
-    body:html.replace('<title>',()=>'<script type="importmap">'+JSON.stringify({imports})+'</script><title>')}));
+   await page.route(/^https?:\/\//,r=>r.request().url().startsWith(origin)?r.continue():r.abort());
    try{
     await page.goto(origin+'/party-lab/city.html?solo=1',{waitUntil:'domcontentloaded',timeout:90000});
-    await page.waitForFunction(()=>window.KEKIPCity30Pilot?.stats?.draws>0||window.KEKIPCity30Pilot?.stats?.failed,{},{timeout:90000});
+    await page.waitForFunction(character=>selected===character&&window.KEKIPCity30Pilot?.stats?.draws>0&&window.KEKIPCity30Pilot.stats.renderer?.[character+'Loads']>0&&performance.getEntriesByName('kekip-city:avatar-visible').length>0,cfg.character,{timeout:150000});
     if(!await page.evaluate(()=>window.KEKIPCity30Pilot?.stats?.draws>0))throw Error('Native avatar failed: '+JSON.stringify(await page.evaluate(()=>window.KEKIPCity30Pilot?.stats)));
     const loaded=await page.evaluate(()=>({selected,gece:window.KEKIPCity30Pilot?.stats?.renderer?.geceLoads||0,golge:window.KEKIPCity30Pilot?.stats?.renderer?.golgeLoads||0}));
     if(loaded.selected!==cfg.character||!loaded[cfg.character])throw Error('Wrong avatar loaded: '+JSON.stringify(loaded));
