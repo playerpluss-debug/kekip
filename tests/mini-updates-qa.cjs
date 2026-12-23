@@ -247,8 +247,9 @@ async function main(){
       await p.goto(base+'/party-lab/city.html',{waitUntil:'domcontentloaded'});
       if(username==='qa_player'){
         await p.waitForFunction(()=>window.KEKIPCity30Pilot?.stats.failed===true);
-        await p.waitForFunction(()=>performance.getEntriesByName('kekip-city:avatar-fallback-visible').length>0);
-        assert.equal(await p.locator('#character').isEnabled(),true,'Fallback character switch remains usable');
+        await p.waitForFunction(()=>performance.getEntriesByName('kekip-city:avatar-placeholder-visible').length>0);
+        assert.equal(await p.evaluate(()=>performance.getEntriesByName('kekip-city:avatar-fallback-visible').length),0,'No retired avatar during recovery');
+        assert.equal(await p.locator('#character').isEnabled(),true,'Character switch remains usable during recovery');
       }else{
         assert.deepEqual(await p.evaluate(async()=>{
           const three=await import('three');
