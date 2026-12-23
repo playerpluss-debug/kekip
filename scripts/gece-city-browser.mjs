@@ -1,26 +1,32 @@
 import {chromium} from 'playwright';
+import express from 'express';
 import {createServer} from 'node:http';
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
-import {resolve,extname,sep} from 'node:path';
+import {resolve} from 'node:path';
 import assert from 'node:assert/strict';
 const root=resolve('public'),three=resolve('node_modules/three'),out=resolve('gece-qa');
 mkdirSync(out,{recursive:true});
-const server=createServer((req,res)=>{
- try{const u=new URL(req.url,'http://localhost');const base=u.pathname.startsWith('/three/')?three:root;
- const file=resolve(base,'.'+(base===three?u.pathname.slice(6):u.pathname));
- if(!file.startsWith(base+sep))throw Error('path');
- const bytes=readFileSync(file);res.setHeader('Content-Type',({'.js':'text/javascript','.mjs':'text/javascript','.html':'text/html','.glb':'model/gltf-binary'})[extname(file)]||'application/octet-stream');res.end(bytes);
- }catch{res.writeHead(404);res.end();}
-});
+// Same-origin production asset paths, with deterministic anonymous QA APIs.
+const app=express();
+app.use(express.json());
+app.post('/api/account/avatar',(_req,res)=>res.json(null));
+app.post('/api/account/avatar22-wardrobe',(req,res)=>res.json({character:req.body.character,active:{},slots:[]}));
+app.get('/api/city-motion/features',(_req,res)=>res.json({enabled:false,publicCity:false}));
+app.use('/api',(_req,res)=>res.status(401).json({error:'QA fixture, no account'}));
+app.use('/three',express.static(three));
+app.use('/vendor/three/0.170.0',express.static(three));
+app.use(express.static(root));
+const server=createServer(app);
 let browser;
 try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
- browser=await chromium.launch({args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+ browser=await chromium.launch({...(process.env.CITY_CHROMIUM?{executablePath:process.env.CITY_CHROMIUM}:{}),args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1024,height:768}});
+ const url='http://127.0.0.1:'+server.address().port;
+ await page.route(/^https?:\/\//,r=>r.request().url().startsWith(url+'/')?r.continue():r.abort());
  const errors=[];page.on('pageerror',e=>errors.push(String(e)));
  page.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|shader error|VALIDATE_STATUS/i.test(m.text()))errors.push(m.text());});
  await page.route('https://cdn.jsdelivr.net/npm/three@0.170.0/build/**',r=>r.fulfill({path:resolve(three,'build',new URL(r.request().url()).pathname.split('/').pop()),contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}}));
- const url='http://127.0.0.1:'+server.address().port;
  await page.route(url+'/gece-test',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script><canvas id="stage" width="960" height="640"></canvas>'}));
  await page.goto(url+'/gece-test');
  const report=await page.evaluate(async()=>{
@@ -296,8 +302,7 @@ try{
  writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
  // Exercise the real city HTML, not only the isolated renderer.
  await page.route('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?**',r=>r.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},body:"export {GLTFLoader} from '"+url+"/three/examples/jsm/loaders/GLTFLoader.js';"}));
- // GLTFLoader's bare three import must be resolvable in the full city page.
- await page.route(url+'/party-lab/city.html?gece3d=1&geceqa=1&fishrewards=0',r=>r.fulfill({contentType:'text/html',body:readFileSync(resolve(root,'party-lab/city.html'),'utf8').replace(/<head[^>]*>/i,m=>m+'<script type="importmap">{"imports":{"three":"/three/build/three.module.js"}}</script>')}));
+ // Serve the actual City page and its pinned /vendor/three/0.170.0 import map unchanged.
  // Measure the real cold city startup; do not extrapolate runner FPS to a phone.
  const startupRequests=[];
  const startupRequest=r=>{const u=new URL(r.url());if(u.origin===url)startupRequests.push(u.pathname);};
@@ -309,13 +314,15 @@ try{
    observer.observe({type:'longtask',buffered:true});
   }
  });
- await page.goto(url+'/party-lab/city.html?gece3d=1&geceqa=1&fishrewards=0',{waitUntil:'domcontentloaded',timeout:90000});
- await page.waitForFunction(()=>window.KEKIPCity30Pilot?.ready,null,{timeout:30000});
- await page.waitForFunction(()=>{const s=window.KEKIPCity30Pilot?.stats;return s?.renderer?.geceLoads===1||s?.renderer?.geceFailures>0||s?.failed;},null,{timeout:60000});
+ await page.goto(url+'/party-lab/city.html?gece3d=1&geceqa=1&fishrewards=0&solo=1',{waitUntil:'domcontentloaded',timeout:90000});
+ try{
+  // A first visible native frame is the release gate, not renderer construction.
+  // Allow the bounded recovery path to finish if the software runner is slow.
+  await page.waitForFunction(()=>{const s=window.KEKIPCity30Pilot?.stats;return s?.renderer?.geceLoads===1&&s.draws>0&&!s.failed;},null,{timeout:150000});
+ }catch(e){const status=await page.evaluate(()=>window.KEKIPCity30Pilot?.stats);throw Error('Native Gece startup failed: '+JSON.stringify(status),{cause:e});}
  const initial=await page.evaluate(()=>window.KEKIPCity30Pilot.stats);
  assert.equal(initial.renderer?.geceLoads,1,JSON.stringify(initial));
  assert.equal(initial.failed,false);
- await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.draws>0,null,{timeout:30000});
  page.off('request',startupRequest);
  const startup=await page.evaluate(()=>{
   const end=performance.now(),nav=performance.getEntriesByType('navigation')[0],tasks=window.__cityStartupTasks||[];
@@ -369,7 +376,7 @@ try{
  assert.ok(distance>.05,'Keyboard did not move character');
  const interactions={distance};
  const stats=()=>page.evaluate(()=>window.KEKIPCity30Pilot.stats);
- await page.locator('#city30Jump').click();
+ await page.keyboard.press('Space');
  await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action==='jump',null,{timeout:5000});
  await page.screenshot({path:resolve(out,'city-jump.png')});
  await page.waitForFunction(()=>window.KEKIPCity30Pilot.stats.action===null,null,{timeout:15000});
