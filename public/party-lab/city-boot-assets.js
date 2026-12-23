@@ -30,7 +30,7 @@
   Object.freeze({path:'/party-lab/Golge_GUNCEL_ORTAK_CORE.glb',bytes:19260448,sha256:'3f02a7fcb9024341d09e7138395e0063e21885c9b34103c16607006378a103a8'})
  ]);
  const MODEL_CACHE_NAME='kekip-city-public-models-v1';
- function createVerifiedModelFetch({fetchImpl=globalThis.fetch,cacheStorage,cryptoImpl=globalThis.crypto,origin=globalThis.location?.origin,assets=MODEL_ASSETS,lookupTimeoutMs=5000,readTimeoutMs=10000}={}){
+ function createVerifiedModelFetch({fetchImpl=globalThis.fetch,cacheStorage,cryptoImpl=globalThis.crypto,origin=globalThis.location?.origin,assets=MODEL_ASSETS,lookupTimeoutMs=5000,readTimeoutMs=25000}={}){
   if(cacheStorage===undefined){try{cacheStorage=globalThis.caches;}catch{cacheStorage=null;}}
   const stats={hits:0,misses:0,writes:0,corrupt:0,unavailable:0,hitBytes:0,networkBytes:0};
   let cacheTask;const writes=new Set();
@@ -70,7 +70,9 @@
    const key=keyFor(url);
    const entry=await bounded(Promise.resolve().then(()=>cache.match(key)));cancelled(signal);
    if(entry){
-    let bytes,ok=false;try{bytes=await bounded(entry.arrayBuffer(),readTimeoutMs);if(bytes)ok=await valid(bytes,asset);}catch{}
+    let bytes,ok=false;const readStart=performance.now();
+    try{bytes=await bounded(entry.arrayBuffer().catch(error=>{stats.lastReadError=String(error);return null;}),readTimeoutMs);if(bytes)ok=await valid(bytes,asset);else if(!stats.lastReadError)stats.lastReadError='cache body read timed out';}catch(error){stats.lastReadError=String(error);}
+    stats.lastReadMs=Math.round(performance.now()-readStart);
     cancelled(signal);
     if(ok){stats.hits++;stats.hitBytes+=bytes.byteLength;return responseFor(bytes);}
     if(bytes){stats.corrupt++;await bounded(Promise.resolve().then(()=>cache.delete(key)));cancelled(signal);}
