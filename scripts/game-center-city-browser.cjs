@@ -47,7 +47,21 @@ const assert=require('node:assert/strict');
    assert.equal(await page.evaluate(()=>document.querySelector('dialog[open]')===null),true);
    await page.keyboard.down('ArrowRight');await page.keyboard.down('ArrowUp');
    try{await page.waitForFunction(()=>W.nearby(p)?.kind==='game-terminal',{},{timeout:75000});}finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');}
-   const hudAudit=await page.evaluate(()=>{const bag=document.getElementById('cityInventoryOpen'),chat=[...document.querySelectorAll('button')].find(el=>el.textContent.trim().replace(/^\s*[^\p{L}]+/u,'')==='Sohbet'&&el.getBoundingClientRect().width>0);if(!bag||!chat)return {checked:false};const a=bag.getBoundingClientRect(),b=chat.getBoundingClientRect();if(!a.width||!a.height)return {checked:false};return {checked:true,overlap:a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top};});assert.ok(!hudAudit.overlap,'Inventory overlaps chat');
+   await page.locator('#cityInventoryOpen').waitFor({state:'visible'});
+   await page.locator('#citySpeechButton').waitFor({state:'visible'});
+   const hudAudit=await page.evaluate(()=>{
+    const bag=document.getElementById('cityInventoryOpen'),chat=document.getElementById('citySpeechButton');
+    const measure=()=>{const a=bag.getBoundingClientRect(),b=chat.getBoundingClientRect();return {
+     visible:a.width>0&&a.height>0&&b.width>0&&b.height>0,
+     inViewport:a.left>=0&&a.top>=0&&a.right<=innerWidth&&a.bottom<=innerHeight,
+     gap:Math.max(a.left-b.right,b.left-a.right,a.top-b.bottom,b.top-a.bottom),
+     bag:{left:a.left,right:a.right,top:a.top,bottom:a.bottom},chat:{left:b.left,right:b.right,top:b.top,bottom:b.bottom}
+    };};
+    const normal=measure(),original=chat.textContent;
+    let unread;try{chat.textContent='Sohbet (99)';unread=measure();}finally{chat.textContent=original;}
+    return {normal,unread};
+   });
+   for(const [label,audit] of Object.entries(hudAudit)){assert.ok(audit.visible&&audit.inViewport&&audit.gap>=8,'Inventory/chat clearance ('+label+'): '+JSON.stringify(audit));}
    await page.screenshot({path:path.join(out,cfg.name+'-actual-room.png')});
    if(cfg.hasTouch)await page.locator('#act').tap();else await page.keyboard.press('e');
    await page.waitForFunction(()=>document.querySelector('#game-terminal')?.open);
@@ -73,7 +87,7 @@ const assert=require('node:assert/strict');
    if(await page.evaluate(()=>W.sceneId)!=='city'){if(cfg.hasTouch)await page.locator('#act').tap();else await page.keyboard.press('e');}
    await page.waitForFunction(()=>W.sceneId==='city');
    const returned=await page.evaluate(()=>({...p}));assert.ok(Math.hypot(returned.x-door.x,returned.y-door.y)<.1);
-   assert.deepEqual(errors,[]);report.push({device:cfg.name,assetStatus,door,returned,result:'passed'});
+   assert.deepEqual(errors,[]);report.push({device:cfg.name,assetStatus,hudAudit,door,returned,result:'passed'});
   }catch(e){const state=await page.evaluate(()=>({position:{...p},scene:W.sceneId,near:W.nearby(p),keys:[...keys],dialog:document.querySelector('dialog[open]')?.id,avatar:window.KEKIPCity30Pilot?.stats})).catch(()=>null);report.push({device:cfg.name,error:String(e),state,errors,warnings,failed,result:'failed'});await page.screenshot({path:path.join(out,cfg.name+'-failure.png')}).catch(()=>{});}finally{await page.close();}
  }
  }finally{await browser?.close();server.close();fs.writeFileSync(path.join(out,'actual-city-report.json'),JSON.stringify(report,null,2));}
