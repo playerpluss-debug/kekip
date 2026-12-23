@@ -11,6 +11,17 @@ on:
       - 'scripts/game-center-city-browser.cjs'
       - 'test/game-center-*.test.*'
       - '.github/workflows/game-center-qa.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'public/party-lab/game-center-*'
+      - 'public/party-lab/city-game-center-*'
+      - 'public/party-lab/city.html'
+      - 'public/party-lab/city-art-1501.js'
+      - 'scripts/game-center-qa.mjs'
+      - 'scripts/game-center-city-browser.cjs'
+      - 'test/game-center-*.test.*'
+      - '.github/workflows/game-center-qa.yml'
 permissions:
   contents: read
 jobs:
