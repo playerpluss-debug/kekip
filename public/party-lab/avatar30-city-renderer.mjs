@@ -120,7 +120,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    const rig={...actor,golgeGLB:true};
    if(!await prepareNativeActor(rig,id,job)){disposeUnpublished(rig);return;}
    pending.delete(id);releaseRig(id);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.golgeLoads++;
-  }).catch(error=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.golgeFailures++;console.warn('Golge GLB fallback',error);}});
+  }).catch(error=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.golgeFailures++;stats.golgeError=String(error);console.warn('Golge GLB load failed',error);}});
  }
  // Crossfade only walk <-> run, never extend a stopped gait into idle.
  function captureLocomotion(rig){const nodes=[];for(const name of ['root','pelvis','spine','chest','neck','head','shoulder_L','elbow_L','wrist_L','hip_L','knee_L','ankle_L','shoulder_R','elbow_R','wrist_R','hip_R','knee_R','ankle_R']){const node=rig.model?.getObjectByName(name);if(node?.isBone)nodes.push({node,q:node.quaternion.clone(),p:node.position.clone()});}return nodes;}
