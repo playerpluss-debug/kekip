@@ -514,7 +514,7 @@ function failCity30(error){
  ++city30Generation; // A late import or failed attempt must not publish a stale renderer.
  try{city30Renderer?.dispose();}catch(disposeError){console.warn('City 3D cleanup',disposeError);}
  city30Renderer=null;city30Bridge=null;city30RemoteIds.clear();city30RemoteBudget.clear();
- ++cityWarmEpoch;cityModelWarm?.clear();
+ ++cityWarmEpoch;cityModelWarm?.clear();cityFaceWarm?.clear();
  document.getElementById('character').disabled=cityCharacterChanging;
  console.warn('City 3D unavailable',error);
  if(cityGeceRequested&&city30RetryCount<CITY30_RETRY_DELAYS.length){
@@ -534,16 +534,23 @@ function stopCity30(){
 }
  const cityVerifiedModels=window.CityBootAssets?.createVerifiedModelFetch();
  const cityVerifiedFetch=cityVerifiedModels?.fetch??((url,options)=>fetch(url,options));
- const cityModelWarm=window.CityBootAssets?.createWarmFetch(cityVerifiedFetch);
+ const cityModelWarm=window.CityBootAssets?.createWarmFetch(cityVerifiedFetch,{ttl:65000});
+ const cityFaceWarm=window.CityBootAssets?.createWarmFetch(cityVerifiedFetch,{ttl:65000});
  let cityWarmEpoch=0;
  function warmCityModel(character){
   if(!cityModelWarm||!cityGeceRequested)return;
-  const epoch=++cityWarmEpoch;
-  const bridge=character==='golge'?import('./golge-city-glb.mjs?v=8'):import('./gece-city-v79.mjs?v=172-perf23');
-  bridge.then(module=>{if(epoch===cityWarmEpoch)cityModelWarm.warm(character==='golge'?module.GOLGE_MODEL_URL:module.GECE_MODEL_URL);}).catch(()=>{});
+  ++cityWarmEpoch;
+  // The public manifest is already loaded. Warm both immutable Gece
+  // models without waiting for GLTF or animation module evaluation.
+  const assets=window.CityBootAssets.MODEL_ASSETS;
+  const path=character==='golge'?'/party-lab/Golge_GUNCEL_ORTAK_CORE.glb':'/party-lab/gece/Gece_V73_Uzak.glb';
+  const urlFor=path=>{const a=assets.find(a=>a.path===path);return a?new URL(a.path+'?asset='+a.sha256,location.origin).href:null;};
+  const body=urlFor(path);if(body)cityModelWarm.warm(body);
+  if(character==='gece'&&cityAvatarParams.get('facecore')!=='0'){const face=urlFor('/party-lab/gece/Gece_Natural_50.glb');if(face)cityFaceWarm?.warm(face);}
+  else cityFaceWarm?.clear();
  }
  const cityModelFetch=(url,options)=>{++cityWarmEpoch;return cityModelWarm?cityModelWarm.take(url,options):cityVerifiedFetch(url,options);};
- if(cityGeceRequested)addEventListener('pagehide',()=>{++cityWarmEpoch;cityModelWarm?.clear();});
+ if(cityGeceRequested)addEventListener('pagehide',()=>{++cityWarmEpoch;cityModelWarm?.clear();cityFaceWarm?.clear();});
 const city30RemoteIds=new Set();let city30RemoteBudget=new Set();
 const city30Stats={draws:0,fallbacks:0,retries:0,ready:false,error:null};
 const CITY30_HEIGHT=76;
@@ -572,24 +579,29 @@ if(city30Requested){
  if(cityFishingPilot){let inventoryReadyCharacter=null;const update=()=>{const ch=window.CityOnline?.character||selected,st=city30Renderer?.getFishingStatus(ch);if(st?.status==='ready'&&inventoryReadyCharacter!==ch){inventoryReadyCharacter=ch;cityInventoryUI?.refresh();}};const timer=setInterval(update,500);addEventListener('pagehide',e=>{if(!e.persisted)clearInterval(timer);});}
  startCity30=()=>{
  const generation=beginCity30Attempt();if(generation===null)return;
- Promise.all([import('./city-avatar-30-adapter.mjs?v=94-idle-stop'),import('./avatar30-city-renderer.mjs?v=farm3-recovery1'),cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([adapter,view,mixamo,geceWalk,run,jump,idleTurn,seating])=>{
+ const motionModules=Promise.all([cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([mixamo,geceWalk,run,jump,idleTurn,seating])=>({walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null}));
+ Promise.all([import('./city-avatar-30-adapter.mjs?v=94-idle-stop'),import('./avatar30-city-renderer.mjs?v=farm3-preparation2'),cityGeceRequested?null:motionModules]).then(([adapter,view,legacyMotion])=>{
   if(!city30AttemptCurrent(generation))return;
   city30Bridge=adapter.createCityAvatar30Adapter({height:CITY30_HEIGHT});
-  const geceFactory=cityGeceRequested?async ({THREE,signal})=>{
+  const geceFactory=cityGeceRequested?async ({THREE,signal,id})=>{
    const [bridge,loaders]=await Promise.all([import('./gece-city-v79.mjs?v=172-perf23'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    const loader=new loaders.GLTFLoader();
    // Account-backed face cosmetics require Face Core on ordinary City entry too.
    // Explicit facecore=0 remains a legacy diagnostic escape hatch.
    if(cityAvatarParams.get('facecore')==='0')return bridge.loadGeceCityActor({THREE,signal,loader,fetchImpl:cityModelFetch});
    // Skip all old facial repair stages for the replacement head.
-   const start=performance.now(),faceCore=await import('./gece-face-core-city.mjs?v=505');
+   const start=performance.now(),faceCore=await import('./gece-face-core-city.mjs?v=506-preparation');
    // Download the exact Natural face while the matching body downloads/prepares.
    // Mount after the body is ready; the same validation and appearance pipeline stays intact.
-   const faceWarm=window.CityBootAssets?.createWarmFetch(cityVerifiedFetch,{ttl:65000});
+   const faceWarm=id==='local'?cityFaceWarm:window.CityBootAssets?.createWarmFetch(cityVerifiedFetch,{ttl:65000});
    const cancelFace=()=>faceWarm?.clear();
    if(signal?.aborted)throw Error('Avatar switch cancelled');
    signal?.addEventListener('abort',cancelFace,{once:true});
    faceWarm?.warm(faceCore.NATURAL_FACE_ASSET.url);
+   // GLTF image decoding and validation can overlap the original body parse.
+   // Use an independent loader/parser and retain ownership until the final mount.
+   const preparedFace=faceCore.prepareGeceFaceAsset({loader:new loaders.GLTFLoader(),signal,natural:true,fetchImpl:faceWarm?.take??cityVerifiedFetch});
+   const faceStarted=performance.now();
    try{
     const actor=await bridge.loadGeceCityActor({THREE,signal,loader,commonFaceBody:true,fetchImpl:cityModelFetch});
     city30Stats.geceBodyPrepareMs=performance.now()-start;
@@ -597,17 +609,18 @@ if(city30Requested){
     try{
      await new Promise(resolve=>setTimeout(resolve,0));
      if(signal?.aborted)throw Error('Avatar switch cancelled');
-     result=await faceCore.loadGeceFaceCorePreview({THREE,loader,actor,signal,natural:true,fetchImpl:faceWarm?.take??cityVerifiedFetch});
+     result=await faceCore.loadGeceFaceCorePreview({THREE,loader,actor,signal,natural:true,preparedFace});
+     city30Stats.facePreparationMs=performance.now()-faceStarted;
      if(result.faceCoreActive===true){city30Stats.faceCorePreview='active';return applyCityIrisPreview(result,'gece');}
     }catch(error){if(signal?.aborted){actor.dispose();throw error;}console.warn('Face Core unavailable',error);}
     // Never show the raw body-only legacy face. Only a fully prepared fallback is allowed.
     actor.dispose();if(signal?.aborted)throw Error('Avatar switch cancelled');
     city30Stats.faceCorePreview='legacy-fallback';
     return bridge.loadGeceCityActor({THREE,signal,loader,fetchImpl:cityVerifiedFetch});
-   }finally{cancelFace();signal?.removeEventListener('abort',cancelFace);}
+   }finally{preparedFace.dispose();cancelFace();signal?.removeEventListener('abort',cancelFace);}
   }:null;
   const golgeFactory=cityGeceRequested?async ({THREE,signal})=>{
-   const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=8'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
+   const [bridge,loaders]=await Promise.all([import('./golge-city-glb.mjs?v=9-preparation'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
    return applyCityIrisPreview(await bridge.loadGolgeCityActor({THREE,signal,loader:new loaders.GLTFLoader(),fetchImpl:cityModelFetch}),'golge');
   }:null;
   const localHairFactory=cityAvatarParams.get('hair')!=='0'?async(rig,{THREE,signal})=>{
@@ -619,12 +632,15 @@ if(city30Requested){
    const face=await import('./city-face-selection.mjs?v=1');
    return face.mountCityFace({THREE,actor:rig,character:rig.character,signal,irisOverride:cityAvatarParams.get('iris')});
   }:null;
-  const localClothingFactory=async(rig,{signal})=>{
+  const wardrobeModule=()=>import('./city-account-wardrobe.mjs?v=atelier2-preparation');
+  const localLookRead=async(character,{signal})=>{const {readAccountCityLook}=await wardrobeModule();return readAccountCityLook(character,{signal});};
+  const localClothingFactory=async(rig,{signal,lookRead})=>{
    // Account wardrobe is authoritative on every city entry, including return from a home.
-   try{const {mountAccountCityLook}=await import('./city-account-wardrobe.mjs?v=atelier2');const look=await mountAccountCityLook(rig,{signal,allowLocalHair:cityAvatarParams.get('hair')!=='0'});if(look||signal?.aborted)return look;}catch(error){if(!signal?.aborted)console.warn('Account wardrobe unavailable',error);}
+   try{const {mountAccountCityLook}=await wardrobeModule();const look=await mountAccountCityLook(rig,{signal,allowLocalHair:cityAvatarParams.get('hair')!=='0',lookRead});if(look||signal?.aborted)return look;}catch(error){if(!signal?.aborted)console.warn('Account wardrobe unavailable',error);}
    if(!cityClothingRequested||signal?.aborted)return null;const clothes=await import('./avatar-clothing-3d.mjs?v=2');return signal?.aborted?null:clothes.mountCityClothing(rig,rig.character);
   };
-  city30Renderer=view.createAvatar30CityRenderer({localHairFactory,localFaceFactory,localClothingFactory,resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?8:1,geceFactory,golgeFactory,walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null,fishingFactory:cityFishingPilot?async(rig,renderer,options)=>(await import('./avatar30-city-fishing-pilot.mjs?v=16')).prepareCityFishingActor(rig,renderer,{persistent:cityFishingPersistent,...options}):null});city30Stats.ready=true;
+  city30Renderer=view.createAvatar30CityRenderer({localHairFactory,localFaceFactory,localClothingFactory,localLookRead,resolution:matchMedia('(pointer: coarse)').matches?192:256,maxActors:cityGeceRequested?8:1,geceFactory,golgeFactory,...legacyMotion,motionReady:cityGeceRequested?motionModules:null,fishingFactory:cityFishingPilot?async(rig,renderer,options)=>(await import('./avatar30-city-fishing-pilot.mjs?v=16')).prepareCityFishingActor(rig,renderer,{persistent:cityFishingPersistent,...options}):null});city30Stats.ready=true;
+  if(cityGeceRequested&&!cityAccountPending)city30Renderer.prepareLocal(window.CityOnline?.character||selected);
  }).catch(error=>{if(city30AttemptCurrent(generation))failCity30(error);});
  };
  startCity30();
@@ -1180,7 +1196,7 @@ if(cityGeceRequested){
  },true);
 }
 window.CityHouseDeeds?.init({canvas:c,world:W,canInteract:()=>W.sceneId==='city'&&!activity&&!cityFishingMovementLocked()&&!cityInventoryUI?.isEquipmentBusy&&!document.querySelector('dialog[open]'),stop:()=>{keys.clear();resetJoy();running=false;window.CityOnline?.input(0,0,false)},notice:cityEntryNotice,enter:id=>{const target=window.CityPersonalHome.entries(W).find(v=>v.id===id);if(target)window.CityPersonalHome.remember(sessionStorage,target,location.search);location.assign(window.CityPersonalHome.homeUrl(window.CityOnline?.character||selected,id,location.search));}});
-if(cityGeceRequested){cityAccountPending=true;loadCityAccountAvatar(serial).finally(()=>{cityAccountPending=false;});}else{selectAvatar(selected);loadCityAccountAvatar(serial);}scheduleCityFrame();
+if(cityGeceRequested){cityAccountPending=true;loadCityAccountAvatar(serial).finally(()=>{cityAccountPending=false;city30Renderer?.prepareLocal(window.CityOnline?.character||selected);});}else{selectAvatar(selected);loadCityAccountAvatar(serial);}scheduleCityFrame();
 const incomingArenaRoom=cityAvatarParams.get('arenaRoom')?.trim().toUpperCase();if(/^[A-Z2-9]{5}$/.test(incomingArenaRoom||''))requestAnimationFrame(()=>openGameCenterTerminal(incomingArenaRoom));
 else if(cityAvatarParams.get('from')==='kekipoly'){
  const clean=new URL(location.href);clean.searchParams.delete('from');history.replaceState(history.state,'',clean);
