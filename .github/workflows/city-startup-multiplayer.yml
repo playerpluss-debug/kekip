@@ -10,7 +10,13 @@ on:
       - 'tests/city-motion-socket.test.cjs'
       - 'scripts/city-startup-browser.cjs'
       - 'scripts/city-model-cache-browser.cjs'
+      - 'scripts/city-startup-budget-browser.cjs'
       - 'test/city-boot-assets.test.js'
+      - 'test/city-face-preparation.test.mjs'
+      - 'public/party-lab/city-account-wardrobe.mjs'
+      - 'public/party-lab/city-account-look-read.mjs'
+      - 'public/party-lab/gece-face-core-city.mjs'
+      - 'public/party-lab/golge-city-glb.mjs'
       - 'public/party-lab/city-boot-assets.js'
       - 'public/party-lab/city.html'
       - 'public/party-lab/gece-city-v79.mjs'
@@ -26,7 +32,13 @@ on:
       - 'tests/city-motion-socket.test.cjs'
       - 'scripts/city-startup-browser.cjs'
       - 'scripts/city-model-cache-browser.cjs'
+      - 'scripts/city-startup-budget-browser.cjs'
       - 'test/city-boot-assets.test.js'
+      - 'test/city-face-preparation.test.mjs'
+      - 'public/party-lab/city-account-wardrobe.mjs'
+      - 'public/party-lab/city-account-look-read.mjs'
+      - 'public/party-lab/gece-face-core-city.mjs'
+      - 'public/party-lab/golge-city-glb.mjs'
       - 'public/party-lab/city-boot-assets.js'
       - 'public/party-lab/city.html'
       - 'public/party-lab/gece-city-v79.mjs'
@@ -64,7 +76,19 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-save --no-audit --no-fund --package-lock=false playwright@1.55.0 three@0.170.0 express@4
-      - run: node --test test/city-boot-assets.test.js test/city-avatar-recovery.test.js
+      - run: node --test test/city-boot-assets.test.js test/city-avatar-recovery.test.js test/city-face-preparation.test.mjs test/home-studio-wardrobe-sync.test.mjs
       - run: npx playwright install chromium
       - run: node scripts/city-model-cache-browser.cjs
       - run: node scripts/city-avatar-recovery-browser.cjs
+
+  startup-budget:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-audit --no-fund --package-lock=false playwright@1.55.0 three@0.170.0 express@4
+      - run: npx playwright install chromium
+      - run: node scripts/city-startup-budget-browser.cjs

@@ -68,3 +68,28 @@ test('parallel warmup starts the face before body completion and claims each onl
  const face=createWarmFetch(f),body=createWarmFetch(f);face.warm('face');const bodyPromise=body.take('body');await new Promise(r=>setImmediate(r));
  assert.deepEqual(new Set(started),new Set(['body','face']));releaseBody();await bodyPromise;assert.deepEqual(await bytes(await face.take('face')),[...data]);assert.equal(started.filter(x=>x==='face').length,1);
 });
+
+const {createStartupFrameBudget}=require('../public/party-lab/city-boot-assets');
+test('idle startup yields after costly renders, but first frame, input, ready and online paths bypass',()=>{
+ const b=createStartupFrameBudget();
+ b.afterFrame({now:100,cost:80,waiting:true});
+ assert.equal(b.shouldYield({now:110,waiting:true}),true);
+ assert.equal(b.shouldYield({now:110,waiting:true,worldVisible:false}),false);
+ b.afterFrame({now:200,cost:100,waiting:true});
+ assert.equal(b.shouldYield({now:220,waiting:true,interactive:true}),false);
+ b.afterFrame({now:300,cost:100,waiting:true});
+ assert.equal(b.shouldYield({now:310,waiting:false}),false);
+ b.afterFrame({now:400,cost:8,waiting:true});
+ assert.equal(b.shouldYield({now:401,waiting:true}),false);
+ b.afterFrame({now:500,cost:10000,waiting:true});
+ assert.equal(b.shouldYield({now:899,waiting:true}),true);assert.equal(b.shouldYield({now:900,waiting:true}),false);
+ b.afterFrame({now:1000,cost:40,waiting:true,interactive:true});
+ assert.equal(b.shouldYield({now:1001,waiting:true}),false);
+ b.afterFrame({now:1100,cost:50,waiting:true});b.reset();assert.equal(b.shouldYield({now:1101,waiting:true}),false);
+});
+test('startup gate has explicit first-frame, input, readiness and online safeguards in City entry',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../public/party-lab/city.html'),'utf8');
+ assert.match(html,/function cityInitialAvatarWaiting\(\)\{[^}]*!cityBootMarks\.has\('avatar-visible'\)[^}]*!window\.CityOnline\?\.online[^}]*getActorStatus\?\.\(\)!=='ready'/);
+ assert.match(html,/function cityStartupInteracting\(\)\{[^}]*activity\|\|keys\.size\|\|pointer!==null/);
+ assert.match(html,/worldVisible:cityBootMarks\.has\('world-frame'\)/);
+});

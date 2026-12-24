@@ -20,7 +20,7 @@ export function remoteFishingPose(net,profiles){
  else if(phase!=='reel'&&phase!=='failed')return null;
  return {phase:p,time,clip,clipTime,castDuration,castRelease:Math.min(.9,1.9/castEnd),phaseDuration:p==='cast'?castDuration:p==='display'?3:p==='disappointed'?2.4:duration(p),rodVisible:['cast','idle','reel','failed'].includes(p),fishVisible:p==='display',fish,faceCamera:p==='display',loadout:{rod}};
 }
-export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null,golgeFactory=null,runningFactory=null,jumpingFactory=null,idleTurnFactory=null,seatingFactory=null,fishingFactory=null,localHairFactory=null,localFaceFactory=null,localClothingFactory=null}={}){
+export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFactory=null,walkingFactory=null,geceWalkingFactory=null,golgeFactory=null,runningFactory=null,jumpingFactory=null,idleTurnFactory=null,seatingFactory=null,fishingFactory=null,localHairFactory=null,localFaceFactory=null,localClothingFactory=null,localLookRead=null,motionReady=null}={}){
  if(!Number.isInteger(resolution)||resolution<64||resolution>512||!Number.isInteger(maxActors)||maxActors<1)throw new RangeError('Invalid renderer limits');
  const farmGear=workshop(T);
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-1.5,1.5,1.5,-1.5,.01,100);
@@ -48,6 +48,19 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  // ready. Yield between calibration stages so the city remains responsive.
  async function prepareNativeActor(rig,id,job){
   const alive=()=>!disposed&&pending.get(id)===job&&!job.controller.signal.aborted;
+  const timings=id==='local'?(stats.localPreparationStages={}):null;
+  const record=(name,start)=>{if(timings)timings[name]=Math.round(performance.now()-start);};
+  let stageStart=performance.now();
+  // Native asset preparation may overlap module downloads, but no partially
+  // calibrated actor is ever published. Cancellation releases an unseen rig.
+  if(motionReady){
+   const signal=job.controller.signal;let cancel;
+   const aborted=new Promise(resolve=>{cancel=()=>resolve(null);signal.addEventListener('abort',cancel,{once:true});if(signal.aborted)cancel();});
+   let motion;try{motion=await Promise.race([motionReady,aborted]);}finally{signal.removeEventListener('abort',cancel);}
+   if(!motion||!alive())return false;
+   ({walkingFactory,geceWalkingFactory,runningFactory,jumpingFactory,idleTurnFactory,seatingFactory}=motion);
+  }
+  record('motionWait',stageStart);stageStart=performance.now();
   // Fishing assets arrive after publication. Preserve the neutral skeleton
   // before a turn, seated pose or emote can rotate the pelvis.
   const root=rig.model?.getObjectByName('root');
@@ -62,14 +75,16 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   }
   // Register supplied clips; retargeting is lazy on the first emote.
   if(Object.keys(EMOTE_CLIPS).length)try{rig.socialEmotes=createCityEmotes(rig);}catch(error){stats.emoteError=String(error);}
+  record('bind',stageStart);
   for(const prepare of (id==='local'?[prepareRunning,prepareJumping,prepareIdleTurn,prepareSeating]:[prepareRunning,prepareJumping,prepareSeating])){
    await new Promise(resolve=>setTimeout(resolve,0));
    if(!alive())return false;
    const start=performance.now();prepare(rig,id);
+   record(prepare.name,start);
    stats.calibrationMaxMs=Math.max(stats.calibrationMaxMs||0,performance.now()-start);
   }
   if(id==='local'&&typeof localClothingFactory==='function'&&alive()){
-   try{rig.cityClothing=await localClothingFactory(rig,{signal:job.controller.signal});}catch(error){if(alive()){stats.clothingError=String(error);console.warn('Optional city clothing unavailable',error);}}
+   stageStart=performance.now();try{rig.cityClothing=await localClothingFactory(rig,{signal:job.controller.signal,lookRead:job.lookRead});}catch(error){if(alive()){stats.clothingError=String(error);console.warn('Optional city clothing unavailable',error);}}record('clothing',stageStart);if(alive())stats.localLookMounted=!!rig.cityClothing?.look;
   }
   if(id!=='local'&&remoteLooks.get(id)?.look&&alive()){
    try{
@@ -82,10 +97,10 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    }catch(error){if(alive()){stats.remoteLookError=String(error);console.warn('Remote city outfit unavailable',error);}}
   }
   if(id==='local'&&typeof localFaceFactory==='function'&&alive()&&!rig.cityClothing?.look?.face){
-   try{rig.cityFace=await localFaceFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.faceCosmeticError=String(error);console.warn('Optional city face cosmetics unavailable',error);}}
+   stageStart=performance.now();try{rig.cityFace=await localFaceFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.faceCosmeticError=String(error);console.warn('Optional city face cosmetics unavailable',error);}}record('face',stageStart);
   }
   if(id==='local'&&typeof localHairFactory==='function'&&alive()){
-   try{rig.cityHair=await localHairFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.hairError=String(error);console.warn('Optional city hair unavailable',error);}}
+   stageStart=performance.now();try{rig.cityHair=await localHairFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.hairError=String(error);console.warn('Optional city hair unavailable',error);}}record('hair',stageStart);
   }
   return alive();
  }
@@ -93,34 +108,43 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   rig.cityHair?.dispose();rig.cityFace?.dispose();rig.cityClothing?.dispose();
   rig.socialEmotes?.dispose();rig.seater?.dispose();rig.idleTurn?.dispose();rig.jumper?.dispose();rig.runner?.dispose();rig.dispose();
  }
+ function startLocalLookRead(id,character,job){
+  if(id!=='local'||typeof localLookRead!=='function')return;
+  const start=performance.now();stats.localLookReadStart=start;
+  job.lookRead=Promise.resolve().then(()=>localLookRead(character,{signal:job.controller.signal})).catch(error=>{
+   if(!job.controller.signal.aborted)console.warn('Account wardrobe unavailable',error);return null;
+  }).then(data=>{if(pending.get(id)===job&&!job.controller.signal.aborted)stats.localLookReadMs=performance.now()-start;return data;});
+ }
  function requestGece(id){
   if(typeof geceFactory!=='function'||pending.has(id)||failed.has(id))return;
-  const job={controller:new AbortController(),generation:++generation};pending.set(id,job);stats.geceLoadStage='model';
-  Promise.resolve().then(()=>geceFactory({THREE:T,signal:job.controller.signal})).then(async actor=>{
+  const job={controller:new AbortController(),generation:++generation,startedAt:performance.now()};pending.set(id,job);startLocalLookRead(id,'gece',job);stats.geceLoadStage='model';
+  Promise.resolve().then(()=>geceFactory({THREE:T,signal:job.controller.signal,id})).then(async actor=>{
    if(disposed||pending.get(id)!==job||job.controller.signal.aborted){actor?.dispose?.();return;}
    if(!actor?.avatar||typeof actor.update!=='function'||typeof actor.dispose!=='function'){actor?.dispose?.();throw Error('Invalid Gece actor');}
    const old=actors.get(id);
    if(!old||old.character!=='gece'){actor.dispose();return;}
    const pelvis=actor.pelvis??actor.model?.getObjectByName('pelvis');if(!pelvis){actor.dispose();throw Error('Invalid Gece pelvis');}
    const rig={...actor,pelvis,geceGLB:true};stats.geceLoadStage='calibration';
-   const preparedAt=performance.now();if(id==='local')stats.localModelTiming=actor.loadTiming||null;
-   if(!await prepareNativeActor(rig,id,job)){disposeUnpublished(rig);return;}
+   const preparedAt=performance.now();if(id==='local'){stats.localModelTiming=actor.loadTiming||null;stats.localFactoryMs=preparedAt-job.startedAt;stats.localFactoryStart=job.startedAt;}
+   try{if(!await prepareNativeActor(rig,id,job)){disposeUnpublished(rig);return;}}catch(error){disposeUnpublished(rig);throw error;}
    if(id==='local')stats.localPreparationMs=performance.now()-preparedAt;
    pending.delete(id);releaseRig(id);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.geceLoads++;stats.geceLoadStage='ready';
-  }).catch(error=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.geceFailures++;stats.geceLoadStage='error';stats.geceError=String(error);console.warn('Gece GLB load failed',error);}});
+  }).catch(error=>{if(pending.get(id)===job){job.controller.abort();pending.delete(id);failed.add(id);stats.geceFailures++;stats.geceLoadStage='error';stats.geceError=String(error);console.warn('Gece GLB load failed',error);}});
  }
  function requestGolge(id){
   if(typeof golgeFactory!=='function'||pending.has(id)||failed.has(id))return;
-  const job={controller:new AbortController(),generation:++generation};pending.set(id,job);
-  Promise.resolve().then(()=>golgeFactory({THREE:T,signal:job.controller.signal})).then(async actor=>{
+  const job={controller:new AbortController(),generation:++generation,startedAt:performance.now()};pending.set(id,job);startLocalLookRead(id,'golge',job);
+  Promise.resolve().then(()=>golgeFactory({THREE:T,signal:job.controller.signal,id})).then(async actor=>{
    if(disposed||pending.get(id)!==job||job.controller.signal.aborted){actor?.dispose?.();return;}
    if(!actor?.avatar||!actor.pelvis||typeof actor.update!=='function'||typeof actor.dispose!=='function'){actor?.dispose?.();throw Error('Invalid Golge actor');}
    const old=actors.get(id);
    if(!old||old.character!=='golge'){actor.dispose();return;}
    const rig={...actor,golgeGLB:true};
-   if(!await prepareNativeActor(rig,id,job)){disposeUnpublished(rig);return;}
+   const preparedAt=performance.now();if(id==='local'){stats.localModelTiming=actor.loadTiming||null;stats.localFactoryMs=preparedAt-job.startedAt;stats.localFactoryStart=job.startedAt;}
+   try{if(!await prepareNativeActor(rig,id,job)){disposeUnpublished(rig);return;}}catch(error){disposeUnpublished(rig);throw error;}
+   if(id==='local')stats.localPreparationMs=performance.now()-preparedAt;
    pending.delete(id);releaseRig(id);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;stats.golgeLoads++;
-  }).catch(error=>{if(pending.get(id)===job){pending.delete(id);failed.add(id);stats.golgeFailures++;stats.golgeError=String(error);console.warn('Golge GLB load failed',error);}});
+  }).catch(error=>{if(pending.get(id)===job){job.controller.abort();pending.delete(id);failed.add(id);stats.golgeFailures++;stats.golgeError=String(error);console.warn('Golge GLB load failed',error);}});
  }
  // Crossfade only walk <-> run, never extend a stopped gait into idle.
  function captureLocomotion(rig){const nodes=[];for(const name of ['root','pelvis','spine','chest','neck','head','shoulder_L','elbow_L','wrist_L','hip_L','knee_L','ankle_L','shoulder_R','elbow_R','wrist_R','hip_R','knee_R','ankle_R']){const node=rig.model?.getObjectByName(name);if(node?.isBone)nodes.push({node,q:node.quaternion.clone(),p:node.position.clone()});}return nodes;}
@@ -378,6 +402,13 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function getWalkingProfile(id='local',character=null){const actor=actors.get(id);if(character&&actor?.character!==character)return null;if(actor?.golgeGLB)return actor.walkingProfile;const walk=geceWalks.get(id);if(walk)return walk.profile;const clip=walkingClips.get(id);return clip?{modelSpeed:clip.gaitProfiles[0].modelSpeed,duration:clip.duration}:null;}
  function getEyeStyle(id){return actors.get(id)?.getEyeStyle?.()??null;}
  function prepareRemote(id,character='gece',look=null,revision=0){if(disposed||id==='local')return false;character=character==='golge'?'golge':'gece';const key=character+':'+(Number.isSafeInteger(revision)?revision:0)+':'+JSON.stringify(look??null);let rig=actors.get(id);if((rig&&rig.character!==character)||(remoteLooks.has(id)&&remoteLooks.get(id).key!==key)){remove(id);rig=null;}remoteLooks.set(id,{key,look:look??null});if(rig?.geceGLB||rig?.golgeGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof nativeFactory(character)==='function'?createWaitingRig(character):createAvatar30Rig(character);actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}if(character==='gece')requestGece(id);else requestGolge(id);return false;}
+ function prepareLocal(character='gece'){
+  if(disposed)return false;character=character==='golge'?'golge':'gece';if(typeof nativeFactory(character)!=='function')return false;
+  let rig=actors.get('local');if(rig&&rig.character!==character){switchLocalCharacter(character);rig=actors.get('local');}
+  if(rig?.geceGLB||rig?.golgeGLB)return true;
+  if(!rig){if(actors.size>=maxActors)return false;rig=createWaitingRig(character);actors.set('local',rig);scene.add(rig.avatar);}
+  if(character==='gece')requestGece('local');else requestGolge('local');return false;
+ }
  function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof geceFactory==='function'?createWaitingRig('gece'):createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
  function dispose(){if(disposed)return;farmGear.dispose();disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();disposeParked(parkedLocal);parkedLocal=null;renderer.dispose();renderer.forceContextLoss();}
  function getFishing(character){const a=actors.get('local');return a?.character===character&&!a.fishingError?a.fishing??null:null;}
@@ -426,5 +457,5 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const r=rasters.get('local');if(disposed||!r?.canvas||!ctx||![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return false;
   const size=Math.min(width,height);ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(r.canvas,x+(width-size)/2,y+(height-size)/2,size,size);ctx.restore();return true;
  }
- return Object.freeze({draw,drawPreview,drawShopPreview,remove,switchLocalCharacter,invalidateLocalLook,dispose,getSpeechAnchor(id='local'){return speechAnchors.get(actors.get(id))??null;},getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
+ return Object.freeze({draw,drawPreview,drawShopPreview,remove,switchLocalCharacter,invalidateLocalLook,dispose,getSpeechAnchor(id='local'){return speechAnchors.get(actors.get(id))??null;},getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareLocal,prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
 }

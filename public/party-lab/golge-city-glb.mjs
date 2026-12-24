@@ -5,13 +5,13 @@ const aliases={root:'root',pelvis:'pelvis',spine:'spine',chest:'chest',neck:'nec
 for(const [side,suffix] of [['left','L'],['right','R']])for(const [joint,target] of Object.entries({shoulder:'shoulder',elbow:'elbow',hand:'wrist',hip:'hip',knee:'knee',foot:'ankle'}))aliases[side+'_'+joint]=target+'_'+suffix;
 export async function loadGolgeCityActor({THREE,loader,url=GOLGE_MODEL_URL,signal,fetchImpl=globalThis.fetch,cryptoImpl=globalThis.crypto}={}){
  if(!loader?.parseAsync||!cryptoImpl?.subtle)throw Error('Golge requires GLTFLoader and SHA-256');
- const res=await fetchImpl(url,{signal});if(!res.ok)throw Error('Golge HTTP '+res.status);
- const bytes=await res.arrayBuffer(),view=new DataView(bytes);
+ const started=performance.now();const res=await fetchImpl(url,{signal});if(!res.ok)throw Error('Golge HTTP '+res.status);
+ const bytes=await res.arrayBuffer(),bytesReady=performance.now(),view=new DataView(bytes);
  if(bytes.byteLength!==GOLGE_ASSET.bytes||view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2||view.getUint32(8,true)!==bytes.byteLength)throw Error('Unexpected Golge GLB');
  const hash=Array.from(new Uint8Array(await cryptoImpl.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('');
  if(hash!==GOLGE_ASSET.sha256||signal?.aborted)throw Error('Golge asset integrity or cancellation');
- const actor=createGolgeCityActor({THREE,gltf:await loader.parseAsync(bytes,new URL('.',url).href)});
- if(signal?.aborted){actor.dispose();throw Error('Golge load cancelled');}return actor;
+ const verified=performance.now(),gltf=await loader.parseAsync(bytes,new URL('.',url).href),parsed=performance.now();const actor=createGolgeCityActor({THREE,gltf});
+ if(signal?.aborted){actor.dispose();throw Error('Golge load cancelled');}return Object.freeze({...actor,loadTiming:Object.freeze({fetchMs:bytesReady-started,verifyMs:verified-bytesReady,parseMs:parsed-verified,geometryMs:performance.now()-parsed})});
 }
 export function createGolgeCityActor({THREE:T,gltf,modelHeight=1.75}){
  const model=gltf.scene,avatar=new T.Group(),normalization=new T.Group(),bones=new Map();
