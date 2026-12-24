@@ -2,13 +2,7 @@
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
 import {createHomeLook} from './home-wardrobe.mjs?v=atelier2';
 import {readCityHair} from './city-hair-selection.mjs?v=8';
-// The read belongs to one native actor generation; never cache account data.
-export async function readAccountCityLook(character,{signal,fetchImpl=globalThis.fetch}={}){
- if(!['gece','golge'].includes(character)||signal?.aborted)return null;
- const response=await fetchImpl('/api/account/home-wardrobe-read',{method:'POST',credentials:'same-origin',cache:'no-store',signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({character})});
- if(!response.ok||signal?.aborted)return null;const data=await response.json();
- return signal?.aborted||data.character!==character||!data.look||data.saved===false?null:data;
-}
+import {readAccountCityLook} from './city-account-look-read.mjs?v=1';
 export async function mountAccountCityLook(rig,{signal,fetchImpl=globalThis.fetch,allowLocalHair=true,lookRead}={}){
  if(!rig?.model||!['gece','golge'].includes(rig.character)||signal?.aborted)return null;
  const data=await (lookRead===undefined?readAccountCityLook(rig.character,{signal,fetchImpl}):lookRead);

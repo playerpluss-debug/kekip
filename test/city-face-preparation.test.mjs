@@ -29,3 +29,13 @@ test('invalid face bytes never parse or attach, even if equal length',async()=>{
  const f=fixture(),h=prepareGeceFaceAsset({...f,natural:true,cryptoImpl:webcrypto,fetchImpl:async()=>new Response(new Uint8Array(bytes.length))});
  await assert.rejects(h.take(),/hash/);h.dispose();assert.equal(f.started(),0);
 });
+
+import {readAccountCityLook} from '../public/party-lab/city-account-look-read.mjs';
+test('the job-local wardrobe read makes a single uncached authoritative character request',async()=>{
+ const data={character:'golge',saved:true,look:{colors:{top:'lavender'}}};let calls=0;
+ const fetchImpl=async(url,options)=>{calls++;assert.equal(url,'/api/account/home-wardrobe-read');assert.equal(options.method,'POST');assert.equal(options.cache,'no-store');assert.equal(options.credentials,'same-origin');assert.deepEqual(JSON.parse(options.body),{character:'golge'});return new Response(JSON.stringify(data));};
+ assert.deepEqual(await readAccountCityLook('golge',{fetchImpl}),data);assert.equal(calls,1);
+ const aborted=new AbortController();aborted.abort();assert.equal(await readAccountCityLook('golge',{fetchImpl,signal:aborted.signal}),null);assert.equal(calls,1);
+ assert.equal(await readAccountCityLook('golge',{fetchImpl:async()=>new Response(JSON.stringify({...data,character:'gece'}))}),null);
+ assert.equal(await readAccountCityLook('golge',{fetchImpl:async()=>new Response(JSON.stringify({...data,saved:false}))}),null);
+});

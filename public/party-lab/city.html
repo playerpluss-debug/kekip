@@ -579,6 +579,8 @@ if(city30Requested){
  if(cityFishingPilot){let inventoryReadyCharacter=null;const update=()=>{const ch=window.CityOnline?.character||selected,st=city30Renderer?.getFishingStatus(ch);if(st?.status==='ready'&&inventoryReadyCharacter!==ch){inventoryReadyCharacter=ch;cityInventoryUI?.refresh();}};const timer=setInterval(update,500);addEventListener('pagehide',e=>{if(!e.persisted)clearInterval(timer);});}
  startCity30=()=>{
  const generation=beginCity30Attempt();if(generation===null)return;
+ // Fetch the lightweight reader concurrently, independent of wardrobe rendering code.
+ const lookReadModule=import('./city-account-look-read.mjs?v=1').catch(error=>{console.warn('Account wardrobe reader unavailable',error);return null;});
  const motionModules=Promise.all([cityMixamoRequested?import('./avatar30-mixamo.mjs?v=6').catch(error=>{console.warn('Mixamo pilot unavailable',error);return null;}):Promise.resolve(null),cityMixamoRequested&&cityGeceRequested?import('./gece-city-walking.mjs?v=4').catch(error=>{console.warn('Gece walking unavailable',error);return null;}):Promise.resolve(null),cityRunningRequested?import('./avatar30-city-running.mjs?v=3').catch(error=>{console.warn('Shared running unavailable',error);return null;}):Promise.resolve(null),cityJumpingRequested?import('./avatar30-city-jumping.mjs?v=4').catch(error=>{console.warn('Shared jump unavailable',error);city30Stats.jumpImportError=String(error);return null;}):Promise.resolve(null),cityIdleTurnRequested?import('./avatar30-city-idle-turn.mjs?v=1').catch(error=>{city30Stats.idleTurnImportError=String(error);return null;}):Promise.resolve(null),citySeatRequested?import('./avatar30-city-seating.mjs?v=1').catch(error=>{city30Stats.seatImportError=String(error);return null;}):Promise.resolve(null)]).then(([mixamo,geceWalk,run,jump,idleTurn,seating])=>({walkingFactory:mixamo?.createEmbeddedWalking??null,geceWalkingFactory:geceWalk?.createGeceCityWalking??null,runningFactory:run?.createCityRunning??null,jumpingFactory:jump?.createCityJumping??null,idleTurnFactory:idleTurn?.createCityIdleTurn??null,seatingFactory:seating?.createCitySeating??null}));
  Promise.all([import('./city-avatar-30-adapter.mjs?v=94-idle-stop'),import('./avatar30-city-renderer.mjs?v=farm3-preparation2'),cityGeceRequested?null:motionModules]).then(([adapter,view,legacyMotion])=>{
   if(!city30AttemptCurrent(generation))return;
@@ -633,7 +635,7 @@ if(city30Requested){
    return face.mountCityFace({THREE,actor:rig,character:rig.character,signal,irisOverride:cityAvatarParams.get('iris')});
   }:null;
   const wardrobeModule=()=>import('./city-account-wardrobe.mjs?v=atelier2-preparation');
-  const localLookRead=async(character,{signal})=>{const {readAccountCityLook}=await wardrobeModule();return readAccountCityLook(character,{signal});};
+  const localLookRead=async(character,{signal})=>{const reader=await lookReadModule;return reader?reader.readAccountCityLook(character,{signal}):null;};
   const localClothingFactory=async(rig,{signal,lookRead})=>{
    // Account wardrobe is authoritative on every city entry, including return from a home.
    try{const {mountAccountCityLook}=await wardrobeModule();const look=await mountAccountCityLook(rig,{signal,allowLocalHair:cityAvatarParams.get('hair')!=='0',lookRead});if(look||signal?.aborted)return look;}catch(error){if(!signal?.aborted)console.warn('Account wardrobe unavailable',error);}
