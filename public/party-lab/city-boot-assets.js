@@ -90,5 +90,21 @@
   }
   return Object.freeze({fetch:load,stats:()=>({...stats}),whenIdle:()=>Promise.all([...writes])});
  }
- return Object.freeze({createWarmFetch,createVerifiedModelFetch,MODEL_ASSETS,MODEL_CACHE_NAME});
+ // During the first idle/offline avatar load only, reserve main-thread
+ // time for model parsing and decoding. Fast draws are not throttled.
+ // An explicit input, a ready actor or online play always bypasses the gate.
+ function createStartupFrameBudget({thresholdMs=12,maxPauseMs=400}={}){
+  let nextAt=0;
+  return Object.freeze({
+   shouldYield({now,waiting,interactive=false,worldVisible=true}){
+    if(!waiting||interactive||!worldVisible){nextAt=0;return false;}
+    return now<nextAt;
+   },
+   afterFrame({now,cost,waiting,interactive=false}){
+    nextAt=waiting&&!interactive&&Number.isFinite(cost)&&cost>thresholdMs?now+Math.min(maxPauseMs,(cost-thresholdMs)*1.25):0;
+   },
+   reset(){nextAt=0;}
+  });
+ }
+ return Object.freeze({createWarmFetch,createVerifiedModelFetch,MODEL_ASSETS,MODEL_CACHE_NAME,createStartupFrameBudget});
 });
