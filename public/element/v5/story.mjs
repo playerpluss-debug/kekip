@@ -1,3 +1,11 @@
+import {
+  gardenDeck,
+  gardenTick,
+  spawn,
+  bends,
+  winds,
+  seeds,
+} from "./garden.mjs";
 // Positions, moving decks and interaction rules are shared by both runtimes.
 // A scene change is also a checkpoint. No client supplies its own progress.
 export const titles = [
@@ -46,9 +54,30 @@ export const lines = [
 ];
 const side = (i) => (i ? 1 : -1);
 const PI = Math.PI;
-export function story(s, fire = 0) {
-  s.tale = { chapter: 0, fire, joke: false, started: s.t };
-  begin(s, 0);
+export function selectable(mode, chapter) {
+  return (
+    Number.isInteger(chapter) &&
+    (mode === 3 || mode === 4
+      ? chapter >= 0 && chapter <= 6
+      : (mode === 5 || mode === 6) && chapter >= 8 && chapter <= 10)
+  );
+}
+export function story(s, fire = 0, start = null) {
+  s.tale = { chapter: 0, fire: fire % 2, joke: false, started: s.t };
+  const chapter = selectable(fire + 3, start?.chapter)
+    ? start.chapter
+    : fire >= 2
+      ? 8
+      : 0;
+  if (chapter >= 8) s.tale.gardenStart = s.t;
+  begin(s, chapter);
+  const count =
+    limit[chapter] ?? [bends.length, winds.length, seeds.length][chapter - 8];
+  if (Number.isInteger(start?.step) && start.step > 0 && start.step < count) {
+    s.tale.step = start.step;
+    s.solids = deck(s.tale);
+    for (const p of s.players) reset(s, p);
+  }
   return s;
 }
 function begin(s, n) {
@@ -73,6 +102,7 @@ function begin(s, n) {
     a.elapsed = s.t - a.started;
     return;
   }
+  if (n === 8) a.gardenStart = s.t;
   s.solids = deck(a);
   for (const p of s.players) reset(s, p);
 }
@@ -116,6 +146,7 @@ export function station(a, i) {
   return [side(i) * 0.85, 0, 1];
 }
 export function deck(a) {
+  if (a.chapter >= 8) return gardenDeck(a);
   const out = [];
   function add(id, x, y, z, w, d, h = 0.4) {
     out.push({ id, x, y, z, w, d, h, slope: 0 });
@@ -167,6 +198,7 @@ export function reset(s, p) {
   if (n === 4) [x, y, z] = station(a, i);
   if (n === 5) [x, y, z] = [side(i) * 5, a.step * 1.2, 4];
   if (n >= 6) [x, y, z] = [side(i) * 3, 0, 3];
+  if (n >= 8) [x, y, z] = spawn(a, i);
   const b = s.solids.find(
     (b) =>
       Math.abs(x - b.x) <= b.w / 2 &&
@@ -184,7 +216,7 @@ export function reset(s, p) {
     land: 0,
     buffer: 0,
     grace: 6,
-    heading: n >= 6 ? 0 : PI,
+    heading: n === 6 || n === 7 || n === 11 ? 0 : PI,
     scene: n,
   });
 }
@@ -217,8 +249,18 @@ export function adventure(s, inputs) {
     n = a.chapter,
     P = s.players;
   const keys = P.map((_, i) => inputs[i] || {});
+  if (n >= 8) return gardenTick(s, keys, begin);
   if (n === 7) {
     a.age++;
+    if (a.age > 90) {
+      keys.forEach((k, i) => {
+        if (k.press) a.locks[i] = 1;
+      });
+      if (a.locks.every(Boolean)) {
+        begin(s, 8);
+        return [{}, {}];
+      }
+    }
     for (const p of P) {
       p.heading = 0;
       p.vx = p.vz = 0;

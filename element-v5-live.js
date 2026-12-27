@@ -72,7 +72,7 @@ module.exports = function attach(
     }
   }
   ns.on("connection", async (s) => {
-    const [{ story }, { world }, { course }] = await simulation;
+    const [{ story, selectable }, { world }, { course }] = await simulation;
     if (!s.connected) return;
     const id = s.data.owner;
     let room,
@@ -121,11 +121,14 @@ module.exports = function attach(
           return reply({ error: "Oda bulunamadı veya dolu." });
       }
       if (!r) {
-        if (rooms.size >= 100 || ![0, 1, 2, 3, 4].includes(mode))
+        if (rooms.size >= 100 || ![0, 1, 2, 3, 4, 5, 6].includes(mode))
           return reply({ error: "Oda açılamadı." });
+        const chapter = request?.chapter;
+        if (chapter != null && !selectable(mode, chapter))
+          return reply({ error: "Bu bölüm seçilemez." });
         const state =
           mode >= 3
-            ? story(world(), mode - 3)
+            ? story(world(), mode - 3, { chapter })
             : mode === 2
               ? world()
               : course(world(), mode);
