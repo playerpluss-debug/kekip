@@ -187,6 +187,38 @@
     #sound{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);z-index:4;background:#102932df;color:#ffedcb;border:1px solid #ecc98a;border-radius:16px;font:600 12px system-ui;padding:6px 10px;cursor:pointer}
     body:has(#sound:not([hidden])) footer{bottom:38px}
     .hint[data-now="true"]{outline:2px solid #ffe399;color:#ffe399}
+    /* Keep the active player's controls above the scene and the room below it. */
+    body:has(#room:not([hidden])) footer {
+      position: static;
+      width: 100%;
+      font-size: clamp(12px, 1.1vw, 16px);
+      text-shadow: 0 1px 4px #000, 0 0 6px #000;
+    }
+    body:has(#room:not([hidden])) #sound {
+      left: auto;
+      right: 6px;
+      bottom: 9px;
+      transform: none;
+    }
+    #room {
+      bottom: 4px;
+      width: max-content;
+      max-width: calc(100vw - 120px);
+      box-sizing: border-box;
+    }
+    body:has(#room:not([hidden])) .voice {
+      bottom: max(54px, 13%) !important;
+    }
+    @media(max-width: 520px) {
+      #room {left: 4px; transform: none; max-width: calc(100vw - 94px); font-size: 11px}
+      #room button {margin-left: 4px; padding: 6px}
+      body:has(#room:not([hidden])) .voice {bottom: 76px !important}
+    }
+    @media(max-height: 480px) {
+      section {padding-top: 4px; font-size: 12px}
+      .hint {margin: 4px auto; padding: 5px}
+      #partner {top: 32%}
+    }
   </style>
   <script type="importmap">
     {
