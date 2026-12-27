@@ -1,5 +1,5 @@
 import { sample } from "./sample.mjs?v=harbor7";
-import { chart } from "./atlas.mjs?v=harbor7";
+import { chart } from "./atlas.mjs?v=duel44";
 import {
   preview,
   draw,
@@ -7,7 +7,7 @@ import {
   unload,
   screen,
   resize,
-} from "./scene.mjs?v=routes43";
+} from "./scene.mjs?v=duel44";
 import { audio, installMixer, score, silence } from "./audio.mjs?v=duet42";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
@@ -88,7 +88,10 @@ function dialog(label, text, detail = "", action = "", fn = null) {
   $("action").textContent = action;
   $("action").onclick = fn;
 }
+let inputSequence = 0;
 function ctrl(...a) {
+  if (a[0] === "input" && s)
+    a.push({ seq: ++inputSequence, tick: s.t, room: s.room, level: s.id });
   if (socket?.connected) socket.emit("control", ...a);
 }
 function leave() {
@@ -1033,13 +1036,24 @@ let lastSeal, lastChange;
 function guide(state, l, count) {
   const { b, t, p } = state,
     hint = $("hint");
-  const danger = b?.warn && !b.dead;
+  const danger = (b?.warn || b?.attack) && !b.dead && !state.story?.cut;
   $("warning").hidden = !danger;
   if (danger) {
     const left = Math.max(0, b.delay - b.time);
     $("warning").style.setProperty("--left", (100 * left) / b.delay + "%");
     const name = {
-      wave: "Dalga",
+      wave: [
+        b.channel
+          ? "Dallardan çık"
+          : b.shelter
+            ? "Kök siperine geç"
+            : "Dalga • Zıpla",
+        b.channel ? "Ray dalgası" : "Kıvılcım yayı",
+        "Geri akış → ←",
+        "Kum kıskacı",
+        "Kanat dalışı",
+        "Yankı ↔",
+      ][l.world],
       root: "Kök",
       palm: "Avuç",
       stone: "Taş",
@@ -1050,7 +1064,10 @@ function guide(state, l, count) {
       echo: "Yankı",
     }[b.action];
     $("warning").textContent =
-      name + " · " + (Math.ceil(left / 6) / 10).toFixed(1) + " sn";
+      name +
+      (b.attack
+        ? " • Darbe"
+        : " · " + (Math.ceil(left / 6) / 10).toFixed(1) + " sn");
   }
   const fallen = p.findIndex((x) => x.down);
   if (fallen !== -1) {

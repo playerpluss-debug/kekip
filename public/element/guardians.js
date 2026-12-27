@@ -59,8 +59,10 @@
     b.stun = 42;
     b.age = 0;
     b.need = b.phase % 2;
-    b.armor = b.root = 0;
+    b.armor = b.root = b.shelter = b.channel = 0;
     b.action = b.last = null;
+    b.hit = b.notice = 0;
+    if (b.flank) b.flank = [];
     b.round = 0;
     s.shots.length = 0;
     s.gust = null;
@@ -115,24 +117,53 @@
       b.phase !== 2 ||
       b.carried !== 3 ||
       b.mode === "weak" ||
-      q.i > 1 ||
+      (q.i !== 0 && q.i !== 1) ||
       Math.hypot(q.x, q.y - 3) > 1.04
     )
       return false;
-    if (!b.chord[q.i]) event(s, 0, 3, q.i ? "splash" : "spark");
+    if (b.chord[q.i]) return true;
+    event(s, 0, 3, q.i ? "splash" : "spark");
     b.chord[q.i] = [300, 240, 200][s.mode];
     return true;
   }
   function zones(b, book = attacks) {
     if (!b.action || (!b.warn && !b.attack)) return [];
     const { radius, height } = book[b.action];
-    const xs = b.action === "wave" ? [-b.wave, b.wave] : [b.tx];
-    return xs.map((x) => ({ x, y: b.ty, r: radius, h: height }));
+    if (b.action !== "wave")
+      return [{ x: b.tx, y: b.ty, r: radius, h: height }];
+    // Both views and the hit test sample the same two fronts.
+    return [-1, 1].map((d) => {
+      const u = b.wave / 12;
+      let x = b.wave,
+        y = 0;
+      switch (b.world) {
+        case 1:
+          y = b.channel ? 0 : 1.8 * Math.abs(Math.sin(u * Math.PI * 2));
+          break;
+        case 2:
+          x = 12 - x;
+          break;
+        case 3:
+          x = Math.min(x, 10 - 5 * u);
+          break;
+        case 4:
+          y = 6 * (1 - u);
+          break;
+        case 5:
+          x = 12 * Math.sin(u * Math.PI);
+          break;
+        default:
+          // The broken bank shelters behind the last root.
+          if (d * b.shelter > 0) x = Math.min(x, Math.abs(b.shelter) - 1.55);
+          if (b.channel) y = 2;
+      }
+      return { x: d * x, y, r: radius, h: height };
+    });
   }
   function breakSeal(s, event) {
     const b = s.b;
     if (b.action === "root") {
-      b.root = 117;
+      b.root = 390;
       b.rx = b.tx;
       b.ry = 0;
       const bit = b.tx < 0 ? 1 : 2;
@@ -151,6 +182,7 @@
   ) {
     const b = s.b;
     if (b.stun) b.stun--;
+    if (b.notice) b.notice--;
     if (b.root && !--b.root) event(s, b.rx, b.ry, "land");
     if (++b.time >= b.delay) {
       if (b.warn) {
@@ -160,6 +192,8 @@
       } else if (b.attack) enter(b, "recover", 82 - s.mode * 10);
       else {
         select(s);
+        b.channel = b.relay;
+        b.shelter = b.root && Math.abs(b.rx) >= 7.5 ? b.rx : 0;
         // Let struggling pairs learn the tell without changing live hitboxes,
         // time windows on moving machinery or the number of hits required.
         const grace = Math.min(3, b.retries || 0) * [8, 4, 0][s.mode];
@@ -168,7 +202,7 @@
       }
     }
     if (!b.attack) return;
-    if (b.action === "wave") b.wave = 0.1 + (12 * b.time) / b.delay;
+    if (b.action === "wave") b.wave = 0.1 + (11.9 * b.time) / b.delay;
     for (const z of zones(b, book))
       s.p.forEach((p, i) => {
         if (b.hit & (1 << i) || p.down || p.inv) return;
@@ -263,6 +297,9 @@
         s.balance = sat(s.balance + (paired ? 0.011 : -0.0018));
         if (s.balance === 1) {
           b.relay = 1;
+          b.last = null;
+          b.round = 0;
+          enter(b, "guard", 12);
           s.crack[3] = 0;
           burst(s, 0, 4, "seal");
         }
@@ -303,11 +340,13 @@
           }
         }
         if (b.mode !== "weak" && !b.chord.every(Boolean)) {
+          if (b.chord.includes(1)) b.notice = 90;
           b.chord = b.chord.map((x) => Math.max(0, x - 1));
           pattern(s, burst, hurt);
           return;
         }
         if (b.mode !== "weak") {
+          b.action = null;
           enter(b, "weak", 0);
           b.root = 0;
           burst(s, 0, 3, "seal");
@@ -341,11 +380,13 @@
         ? "Köprüde Su sola, Ateş sağa"
         : "Sol dal Ateş • Sağ dal Su";
     if (b.carried === 3 && b.mode !== "weak")
-      return b.chord[0]
-        ? "Kalbe su at"
-        : b.chord[1]
-          ? "Kalbe ateş at"
-          : "İkiniz de kalbe atış yapın";
+      return b.notice && !b.chord.some(Boolean)
+        ? "Süre doldu • Kalbe yeniden vurun"
+        : b.chord[0]
+          ? "Kalbe su at"
+          : b.chord[1]
+            ? "Kalbe ateş at"
+            : "İkiniz de kalbe atış yapın";
     if (s.n[6].done && b.carried !== 3)
       return b.carried === 1
         ? "Su • Sağ notayı tut"
@@ -358,7 +399,9 @@
     const b = s.b;
     if (b.warn)
       return {
-        wave: "Dalga • Yükseğe çıkın ya da zıplayın",
+        wave: b.relay
+          ? "Dal dalgası • Köprüye çık"
+          : "Dalga • Kökün arkasına geç ya da zıpla",
         palm: "Avuç • Ortadan uzaklaşın",
         stone: "Taş • İşaretli zeminden kaçın",
         root: "Kök • Hedef kilitlendi, halkadan çık",

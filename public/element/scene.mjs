@@ -1,5 +1,5 @@
-import { procession } from "./procession.mjs?v=echo5";
-import { warden } from "./warden.mjs?v=vigil4";
+import { procession } from "./procession.mjs?v=duel44";
+import { warden } from "./warden.mjs?v=duel44";
 import { canopy } from "./canopy.mjs?v=duet42";
 import {
   direct,

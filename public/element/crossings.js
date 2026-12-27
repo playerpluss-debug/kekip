@@ -52,14 +52,14 @@
       [-3, 3, 6, "garden"],
     ],
     [
-      [-12, -8, 0],
+      [-12, -8, 0, "swing", 0.48, 0.32],
       [-8, -3, 0, "lift", 0, 2.25],
       [-3, 3, 0],
       [3, 8, 0, "lift", 0, 2.25],
-      [8, 12, 0],
+      [8, 12, 0, "swing", -0.48, 0.32],
       [-3, 3, 4, "garden"],
-      [-8, -3, -0.1],
-      [3, 8, -0.1],
+      [-8, -3, -0.1, "swing", 0.36, 0.24],
+      [3, 8, -0.1, "swing", -0.36, 0.24],
     ],
   ];
   const arenas = routes.map(
@@ -89,6 +89,7 @@
     s.arena = true;
     s.open = false;
     const b = (s.b = Object.assign(G.create(k), {
+      world: w,
       max,
       hp: max - k,
       age: 0,
@@ -110,6 +111,7 @@
       armor: 1,
     }));
     if (w === 5) {
+      b.trial.hands = [(1 << (2 * k)) - 1, (1 << (2 * k)) - 1];
       b.trial.prints = Array.from({ length: 2 * k }, (_, i) => i);
     }
     if (w === 4) b.trial.lit = (1 << (k * 2)) - 1;
@@ -119,7 +121,9 @@
         [1, 0, 2],
         [2, 1, 0],
       ][s.mode];
-      for (const record of b.song) G.trials.frost(b.trial, { record });
+      // A checkpoint restores only the recordings made on earlier decks.
+      for (const record of b.song.slice(0, k === 2 ? 3 : k))
+        G.trials.frost(b.trial, { record });
       s.crack[5] = 2;
     }
     if (w === 3) s.crack[3] = 2;
@@ -167,13 +171,13 @@
     if (!sweep && p.on >= 0) b.ty = p.y;
     else if (w === 1) b.ty = 0;
     b.flank = [];
-    if (sweep || !b.phase) return;
+    if (sweep || (!b.phase && (w !== 1 || b.relay))) return;
     const extra = (x, y, r, h) => b.flank.push({ x, y, r, h });
     if (w === 1 && !b.double)
       for (const d of [-1, 1]) extra(b.tx + 3 * d, 0, 0.65, 0.64);
     if (w === 2) extra(-b.tx, b.ty, 0.92, 1.7);
     if (w === 3) for (const d of [-1, 1]) extra(b.tx + 2.6 * d, 0, 1.04, 0.55);
-    if (w === 4) extra(-b.tx, 0, 1.12, 3.4);
+    if (w === 4) extra(-b.tx, b.phase === 2 ? 1.5 : 0, 1.12, 2.25);
     if (w === 5) {
       const mate = s.p[1 - i];
       extra(mate.x, Math.max(0, mate.y), 1.1, 1.2);
@@ -186,8 +190,8 @@
   function impact(s, emit) {
     const b = s.b;
     if (b.action === "hammer" && b.trial.hot && Math.abs(b.tx - mould(b)) < 2) {
-      if (b.phase === 2 && !b.trial.dent) {
-        b.trial.dent = 1;
+      if (b.phase === 2 && (!b.trial.dent || b.trial.dent !== b.serial - 1)) {
+        b.trial.dent = b.serial;
         b.double = true;
         emit(s, b.tx, 1, "spark");
         return;
@@ -246,9 +250,10 @@
         );
     }
     if (w === 2) {
+      b.drift = (b.drift || 0) + (b.attack && b.action === "wave" ? -1 : 1);
       for (const j of [3, 4]) {
         if (s.crack[j] > 0) s.crack[j]--;
-        move(j, b.phase === 1 ? 0.5 + 0.5 * Math.sin(b.age / 65) : 0);
+        move(j, b.phase ? 0.5 + 0.5 * Math.sin(b.drift / 65) : 0);
       }
       s.crack[5] = b.shield && !b.relay ? 0 : 2;
     }
@@ -258,11 +263,19 @@
       const raised = 1 - b.tide / 160;
       move(1, raised);
       move(2, raised);
-      s.crack[3] = b.tide < 35 ? 0 : 2;
+      if (b.glass) b.glass--;
+      s.crack[3] = b.tide < 35 && b.glass ? 0 : 2;
     }
     if (w === 4)
       for (const j of [3, 4]) move(j, 0.5 + 0.5 * Math.sin(b.age / 55 + j * 2));
     if (w === 5) {
+      // Four satellites and two tall lifts share one rotating phase.
+      // A taut recall line folds the satellites back into their home slots.
+      for (const j of [0, 4, 6, 7])
+        move(
+          j,
+          b.thread || b.phase === 3 ? 0 : 0.5 + 0.5 * Math.sin(b.age / 51 + j),
+        );
       for (let i = 0; i < 2; i++)
         move(
           i ? 3 : 1,
@@ -302,6 +315,8 @@
       [
         ["Yelkeni aç", [0, 3, "shot"], [-9, 1, "hold"]],
         ["İzi karşıya taşı", [-4, 1, "carry", 4], [-8, 3, "shot"]],
+        ["Yankıyı güverteye kaydet", [8, 3, "hold"], [-6, 1, "shot"]],
+        ["Kaydı geri getir", [8, 3, "shot"], [4, 1, "carry", -4]],
         ["Kıç halatını al", [-8, 3, "hold"], [8, 3, "hold"]],
       ],
       null,
@@ -324,9 +339,14 @@
       ],
       [
         ["Tepenin iki ipi", [-2, 7, "hold"], [2, 7, "hold"]],
+        ["Aşağı akıma dal", [8, 4, "hold"], [-4, 5, "shot"]],
         ["Çapraz yıldırım", [8, 4, "shot"], [-8, 4, "shot"]],
       ],
-      [["Kuşu yuvaya çağır", [2, 7, "hold"], [-2, 7, "hold"]]],
+      [
+        ["Batı kanadını topla", [-8, 4, "hold"], [4, 6, "shot"]],
+        ["Doğu kanadını topla", [-4, 6, "shot"], [8, 4, "hold"]],
+        ["Kuşu yuvaya çağır", [2, 7, "hold"], [-2, 7, "hold"]],
+      ],
     ],
     [
       [
@@ -484,7 +504,8 @@
       b = s.b,
       w = world(s),
       k = b.phase;
-    if (b.dead || i > 1 || b.mode === "shift") return false;
+    if (q.reflected || b.dead || (i !== 0 && i !== 1) || b.mode === "shift")
+      return false;
     const other = s.p[1 - i];
     if (
       b.chill[1 - i] &&
@@ -510,6 +531,7 @@
       !target.lit
     ) {
       b.trial.cursor = 0;
+      b.notice = 90;
       b.timers[0] = 0;
       emit(s, target.x, 1, "thaw");
       return true;
@@ -525,13 +547,41 @@
     ) {
       G.trials.forge(b.trial, { water: true });
       b.trial.dent = 0;
+      b.double = false;
+      b.notice = 100;
       emit(s, target.x, 1, "steam");
       return true;
     }
-    if (target.i !== i) return false;
+    if (w === 2 && k === 2 && b.timers[0] && i === 1 && target.i === 2) {
+      b.trial.cursor = b.timers[0] = 0;
+      b.notice = 90;
+      emit(s, target.x, 1, "thaw");
+      return true;
+    }
+    if (target.i !== i) {
+      if (w === 5 && !b.relay && !b.thread && k < 3) {
+        b.wrong = i + 1;
+        b.notice = 80;
+        emit(s, target.x, target.y, "thaw");
+        if (q.life) {
+          q.reflected = true;
+          q.v = -q.v;
+          q.vy = -q.vy;
+          q.life = Math.min(q.life, 18);
+          return false;
+        }
+        return true;
+      }
+      return false;
+    }
     if (b.relay) {
       if (w === 5 && k === 2 && !q.air) return false;
       b.timers[i] = windowFor(s);
+    } else if (w === 3 && k === 1) {
+      // The left dial heats the shared bridge mould. Early water drains away.
+      if (!i) b.timers[0] = 150;
+      else if (b.timers[0]) b.timers[1] = b.timers[0];
+      else b.notice = 65;
     } else if (w === 3 && k === 2 && !b.step) {
       if (!b.timers[i]) {
         G.trials.sand(b.trial, i ? { tide: 1 } : { glass: 1 });
@@ -541,7 +591,8 @@
       G.trials.forge(b.trial, i ? { water: true } : { fire: true });
     } else if (w === 2 && k !== 2 && i) b.shield = windowFor(s) + 120;
     else if (w === 4) {
-      if (q.air) b.timers[i] = windowFor(s);
+      if (q.air && (!k || Math.abs(s.p[i].x - target.x) < 3))
+        b.timers[i] = [210, 150, 105][s.mode];
       else return false;
     } else if (w === 5 && k === 2 && !q.air) return false;
     else b.timers[i] = windowFor(s);
@@ -597,10 +648,15 @@
       return;
     }
     b.age++;
-    if (b.wait && !--b.wait && w === 1) t.hot = t.stamp = t.dent = 0;
+    if (b.wait && !--b.wait && w === 1) {
+      t.hot = t.stamp = t.dent = 0;
+      b.expired = 90;
+    }
+    if (b.expired) b.expired--;
+    if (!b.notice) b.wrong = 0;
     if (b.shield) b.shield--;
     for (let i = 0; i < 2; i++) {
-      if (b.timers[i]) b.timers[i]--;
+      if (b.timers[i] && !--b.timers[i] && w !== 3 && !b.relay) b.notice = 75;
       if (b.touch[i]) b.touch[i]--;
       const p = s.p[i],
         q = s.p[1 - i];
@@ -613,6 +669,15 @@
           emit(s, p.x, p.y, "rescue");
         }
       }
+      if (
+        w === 4 &&
+        b.warn &&
+        b.action === "bolt" &&
+        !p.down &&
+        p.on < 0 &&
+        wind(s, p.x)
+      )
+        p.v = clamp(p.v + (b.turn ? 0.085 : -0.085), -5.6, 5.6);
       if (w === 4 && !p.down && p.y < -3.3) {
         p.x = side(i) * 1.2;
         p.y = 0.2;
@@ -677,6 +742,10 @@
         emit(s, 0, 3, "seal");
         return;
       }
+      if (w === 2 && k < 2) {
+        for (const record of b.song.slice(t.notes?.length || 0, k ? 3 : 1))
+          G.trials.frost(t, { record });
+      }
       b.thread = b.bonded = false;
       b.relay = 0;
       b.mark = 0;
@@ -685,7 +754,10 @@
       b.timers.fill(0);
       b.touch.fill(0);
       b.progress = b.step = b.wait = 0;
-      b.shield = 0;
+      b.shield = b.glass = 0;
+      b.chill.fill(0);
+      for (const p of s.p) p.cold = 0;
+      if (w === 3) s.crack[3] = 2;
       G.resolve(s, emit, () => {
         s.open = true;
       });
@@ -773,6 +845,7 @@
         if (b.timers[0] && at(1, x, 1) && both) {
           b.timers[0] = 0;
           emit(s, x, 1, "seal");
+          s.shots = [];
           if (G.trials.frost(t, { thaw: true, echo: (x + 6) / 6 })) advance();
         }
       }
@@ -784,22 +857,31 @@
         }
       } else if (k === 1) {
         if (!b.wait && pair()) {
-          b.wait = windowFor(s) + 90;
+          b.glass = 450;
+          b.wait = Math.min(450, windowFor(s) + 90);
           b.timers.fill(0);
           emit(s, 0, 2, "seal");
         }
         if (b.wait && b.tide < 35 && fill(at(0, 7, 3.3) && at(1, -7, 3.3), 35))
           advance();
       } else if (!b.step) {
-        if (t.left >= 3 && t.right >= 3 && t.left === t.right && both) {
+        const loads = weights(s);
+        if (
+          loads[0] >= 3 &&
+          loads[0] === loads[1] &&
+          both &&
+          t.left === t.right
+        ) {
           b.step = 1;
-          b.wait = windowFor(s) + 130;
+          b.glass = 450;
+          b.wait = Math.min(450, windowFor(s) + 130);
+          emit(s, 0, 2, "seal");
           b.timers.fill(0);
         }
       } else {
         if (!b.wait) {
           b.step = 0;
-          t.left = t.right = 0;
+          t.left = t.right = 2;
           b.progress = 0;
         } else if (
           b.tide < 35 &&
@@ -811,10 +893,12 @@
     } else if (w === 4) {
       for (const o of targets(s))
         if (o.kind === "hold" && s.p[o.i].on < 0 && at(o.i, o.x, o.y, 1.45))
-          b.timers[o.i] = windowFor(s);
-      if (pair()) {
+          b.timers[o.i] = [210, 150, 105][s.mode];
+      if (pair() && (k !== 2 || s.p.every((p) => p.on < 0))) {
         const n = k * 2 + b.step;
+        if (t.lit & (1 << n)) return;
         G.trials.sky(t, { beacon: n, flare: true, mist: true });
+        s.shots = [];
         emit(s, 0, 3, "seal");
         b.timers.fill(0);
         if (b.step === 1 && (k < 2 || t.lit === 63)) advance();
@@ -823,9 +907,17 @@
     } else if (k === 3) {
       // Two distinct presses, followed by a continuous shared answer.
       const joined = at(0, -0.92, 1, 1.5) && at(1, 0.92, 1, 1.5);
-      if (s.p.every((p) => !p.grip)) b.release = true;
+      if (s.p.every((p) => !p.grip)) {
+        b.release = true;
+        b.short = 0;
+      }
+      if (joined && !b.release && ++b.short > [48, 36, 26][s.mode]) {
+        b.step = b.short = 0;
+        b.notice = 90;
+      }
       if (joined && b.release && b.step < 2) {
         b.step++;
+        b.short = 1;
         b.release = false;
         emit(s, 0, 1, "seal");
       }
@@ -833,6 +925,7 @@
       if (
         b.step === 2 &&
         b.release &&
+        t.hands.every((mask) => mask === 63) &&
         fill(joined, 92) &&
         G.trials.heart(t, { answer: true })
       )
@@ -847,6 +940,10 @@
           b.timers[o.i] = k === 2 ? 100 : 55;
       if (pair()) {
         const n = t.prints.length;
+        if (n !== k * 2 + b.step) return;
+        for (const i of [0, 1]) if (b.timers[i]) t.hands[i] |= 1 << n;
+        b.step++;
+        s.shots = [];
         G.trials.heart(t, { voice: n, seal: true, release: true });
         emit(s, 0, 2, "seal");
         b.timers.fill(0);
@@ -856,6 +953,15 @@
         }
       }
     }
+  }
+  function weights(s) {
+    return s.p.map(
+      (p, i) =>
+        (s.b.trial[i ? "right" : "left"] || 0) +
+        Number(
+          !p.down && !!p.grip && p.on === 0 && Math.abs(p.x - side(i) * 4) < 1,
+        ),
+    );
   }
   function goal(s) {
     const b = s.b,
@@ -880,11 +986,37 @@
       );
     if (w === 3 && k === 2 && !b.step)
       return (
-        "Eşit yük ≥ 3 • Cam " +
-        (b.trial.left || 0) +
-        " / Su " +
-        (b.trial.right || 0)
+        "Kefeler ≥ 3 • " + weights(s).join(" / ") + " • Sonra çapraz geçin"
       );
+    if (w === 3 && b.wait)
+      return (
+        (k === 1 ? "Karşı sütunlara çık" : "Tutulma • Çapraz Tut") +
+        " • " +
+        Math.ceil(b.wait / 60) +
+        " sn"
+      );
+    if (w === 3 && k === 1 && !b.wait)
+      return b.timers[0]
+        ? "Su • Camı soğut " + Math.ceil(b.timers[0] / 60) + " sn"
+        : "Ateş • Önce sol kadranı ısıt";
+    if (w === 5 && b.wrong && b.notice && k < 3)
+      return (
+        (b.wrong === 1 ? "Ateş" : "Su") +
+        " • Yanlış iskele, iz " +
+        (b.trial.prints.length + 1)
+      );
+    if (w === 1 && b.expired && !b.trial.hot)
+      return "Damga soğudu • Ateş yeniden ısıtsın";
+    if (w === 1 && k !== 1 && !b.step && b.notice && !b.trial.hot)
+      return "Erken su • Kalıbı yeniden ısıt";
+    if (
+      w === 1 &&
+      b.warn &&
+      b.action === "hammer" &&
+      b.trial.hot &&
+      Math.abs(b.tx - mould(b)) < 2
+    )
+      return "Kalıp hedefte • Şimdi kaç";
     if (w === 1 && b.double) return "İkinci darbe • Kalıptan uzak dur";
     if (w === 1)
       return k === 1
@@ -906,15 +1038,21 @@
             (b.trial.cursor || 0) +
             "/3 • " +
             (b.timers[0] ? "Su tutsun" : "Ateş çözsün");
-    if (w === 3)
-      return !k
-        ? "İki saati birlikte tut"
-        : !b.wait
-          ? "İki kadrana atış"
-          : k === 1
-            ? "Karşı sütunları tut"
-            : "Tutulma • Ortada Tut";
-    if (w === 4) return "Fener " + (2 * k + b.step + 1) + "/6 • Havada eşleş";
+    if (w === 3) return "İki saati birlikte tut";
+    if (w === 4) {
+      const n = k * 2 + b.step;
+      const task = [
+        "Ateş alçakta Tut",
+        "Su karşı akımda Tut",
+        "Su yakından atış",
+        "Ateş alçalırken atış",
+        "Tepede birlikte uçun",
+        "Yer değiştirip uçun",
+      ][n];
+      return "Fener " + (n + 1) + "/6 • " + task;
+    }
+    if (k === 3 && b.notice && !b.step)
+      return "Uzun sürdü • Bırakıp iki kısa vurun";
     if (k === 3)
       return b.step < 2
         ? "Birlikte Tut ve bırak • " + b.step + "/2"
@@ -922,14 +1060,17 @@
           ? "Birlikte uzun Tut"
           : "Bırakın";
     return (
-      "İz " +
+      ["Kök", "Kor", "Buz", "Kum", "Rüzgâr", "Çan"][b.trial.prints.length] +
+      " " +
       (b.trial.prints.length + 1) +
       "/6 • " +
       (b.trial.prints.length % 2 ? "Birlikte Tut" : "İki renge atış")
     );
   }
   function hint(s) {
-    const b = s.b;
+    const b = s.b,
+      w = world(s),
+      k = b.phase;
     if (b.dead) return "Ortaya dönün";
     if (world(s) === 1 && b.wait && b.trial.stamp)
       return "Su • Damgayı soğutmak için " + Math.ceil(b.wait / 60) + " sn";
@@ -971,15 +1112,33 @@
       ][world(s)][b.phase];
     if (b.warn)
       return {
-        wave: "Yerden gelen dalgayı aşın",
+        wave: [
+          "",
+          b.channel ? "Ray dalgası • Zıpla" : "Kıvılcım yayı • Alçaktan geç",
+          "Geri akış • Kıyıdan içeri",
+          "Kum • Merkezden dışarı",
+          "Dalış • Akımdan çık",
+          "Yankı • Gidiş ve dönüş",
+        ][world(s)],
         hammer: "Çekiç kilitlendi • Halkadan çık",
         shard: "Buz yağmuru • İşaretten çık",
         sting: "Kuyruk • Gölgeye dikkat",
-        bolt: "Yıldırım • İletkenden uzaklaş",
+        bolt: b.turn
+          ? "Rüzgâr sağa → • İletkenden çık"
+          : "← Rüzgâr sola • İletkenden çık",
         echo: "Yankı • Çatlak zeminden ayrıl",
       }[b.action];
+    if (b.notice && w === 2 && k === 2 && !b.timers[0])
+      return "Yankıyı yeniden başlat • Son kayıttan başla";
+    if (b.notice && w !== 1 && w !== 3 && !b.timers.some(Boolean) && k < 3)
+      return "Eşleşme kaçtı • İşaretleri birlikte yenileyin";
     if (b.chill.some(Boolean))
       return "Donan arkadaşına atış yap veya yanında Tut";
+    if (world(s) === 2 && b.relay && s.mode !== 0)
+      return (
+        "Sırayı hatırla • " +
+        b.song.map((j) => ["Sol", "Orta", "Sağ"][j]).join(" · ")
+      );
     if (b.thread)
       return b.phase === 2
         ? "Akımda yükselin • İki halkayı birlikte yakalayın"
@@ -999,12 +1158,16 @@
       );
     if (world(s) === 1 && b.trial.hot && !b.trial.stamp)
       return "Isınan kalıpta hedef ol, sonra uzaklaş";
+    if (world(s) === 2 && b.phase === 2 && s.mode === 2 && b.age > 240)
+      return "Son kayıttan başla • Ateş açar, Su tutar";
     if (world(s) === 2 && b.phase === 2)
       return (
         "Vapurun kaydı • " +
         b.song.map((j) => ["Sol", "Orta", "Sağ"][j]).join(" · ") +
         " • Sondan başla"
       );
+    if (world(s) === 3 && !b.relay && b.phase === 2 && !b.step)
+      return "Kefeye atış • Yerde kendi saatinde Tut ile +1";
     if (world(s) === 3 && !b.relay && b.wait)
       return "Sütunlar geri sarıldı • " + Math.ceil(b.wait / 60) + " sn";
     if (world(s) === 4 || (world(s) === 5 && b.phase === 2))
@@ -1012,6 +1175,7 @@
     return "Turuncu Ateş • Mavi Su • Halka Tut, baklava atış";
   }
   const api = {
+    weights,
     flanks,
     layout,
     init,

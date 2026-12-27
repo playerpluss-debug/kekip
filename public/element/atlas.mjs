@@ -54,15 +54,17 @@ export function chart(s) {
     const zones = s.arena
       ? [...TempleGuardians.zones(b, Crossings.book), ...Crossings.flanks(b)]
       : TempleGuardians.zones(b);
-    if (b.action === "wave" && b.warn)
-      path(
-        [
-          [-12, b.ty + 0.3],
-          [12, b.ty + 0.3],
-        ],
-        "#ffc887",
-        3,
-      );
+    if (b.action === "wave" && b.warn) {
+      const tracks = [[], []];
+      for (let j = 0; j <= 24; j++) {
+        const front = TempleGuardians.zones(
+          { ...b, wave: j / 2 },
+          s.arena ? Crossings.book : undefined,
+        );
+        front.forEach((v, i) => tracks[i].push([v.x, v.y + v.h / 2]));
+      }
+      tracks.forEach((track) => path(track, "#ffc887", 3));
+    }
     for (const z of zones) {
       const left = x(z.x - z.r),
         top = y(z.y + z.h),
