@@ -262,7 +262,35 @@ for (const mode of [5, 6]) {
     for (const peer of [a, b]) {
       assert.equal(peer.state.tale.chapter, 8);
       assert.equal(peer.state.tale.fire, mode - 5);
-      assert.ok(peer.state.players.every(p => p.floor === "root"));
+      assert.ok(peer.state.players.every((p) => p.floor === "root"));
     }
   });
 }
+
+test("host can select a chapter, never a result, step or guest override", async (t) => {
+  const { connect } = await setup(t);
+  const host = await connect("host"),
+    guest = await connect("guest");
+  for (const chapter of [7, 11, -1, 8, 2.5, "4"]) {
+    const reply = await host.emitWithAck("enter", {
+      mode: 3,
+      code: "",
+      chapter,
+    });
+    assert.ok(reply.error);
+  }
+  const { code } = await host.emitWithAck("enter", {
+    mode: 3,
+    code: "",
+    chapter: 4,
+    step: 15,
+  });
+  await guest.emitWithAck("enter", { code, chapter: 5 });
+  host.load();
+  guest.load();
+  await until(() => host.state?.t > 0 && guest.state?.t > 0);
+  for (const p of [host, guest]) {
+    assert.equal(p.state.tale.chapter, 4);
+    assert.equal(p.state.tale.step, 0);
+  }
+});

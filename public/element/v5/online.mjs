@@ -27,7 +27,7 @@ export function reconcile(s, data, base, dt) {
     }
   });
 }
-export function enter(mode, code) {
+export function enter(mode, code, chapter) {
   return new Promise((resolve, reject) => {
     const socket = window.io("/element-v5", { forceNew: true });
     const panel = document.querySelector("#room"),
@@ -80,19 +80,21 @@ export function enter(mode, code) {
     });
     socket.on("ended", () => fail("Oda kapandı"));
     socket.on("connect", () => {
-      socket.timeout(8000).emit("enter", { mode, code }, (err, res) => {
-        if (err || res?.error) return fail(res?.error || "Oda yanıt vermedi");
-        clearTimeout(deadline);
-        code = res.code;
-        if (state && (state.seat !== res.seat || state.mode !== res.mode))
-          return fail("Oda değişti");
-        state = res;
-        if (loaded) {
-          socket.emit("loaded");
-          if (willing) socket.emit("ready");
-        }
-        resolve(net);
-      });
+      socket
+        .timeout(8000)
+        .emit("enter", { mode, code, chapter }, (err, res) => {
+          if (err || res?.error) return fail(res?.error || "Oda yanıt vermedi");
+          clearTimeout(deadline);
+          code = res.code;
+          if (state && (state.seat !== res.seat || state.mode !== res.mode))
+            return fail("Oda değişti");
+          state = res;
+          if (loaded) {
+            socket.emit("loaded");
+            if (willing) socket.emit("ready");
+          }
+          resolve(net);
+        });
     });
     socket.on("room", (r) => {
       if (!state || closed) return;
