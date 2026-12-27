@@ -1,10 +1,10 @@
 # KEKIP Element Tapınağı V5 | Aktif devir
 
-27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5 ayrı dalda. V4 kayıtları arşivdir.
+27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5 ve 6 ayrı dallarda. V4 kayıtları arşivdir.
 
 ## Buradan devam et
 
-**Sıradaki iş → Aşama 5 geri bildirimi ve Aşama 6 oyuncu testi.**
+**Sıradaki iş → Aşama 6 fiziksel cihaz ve iki oyuncu kabulü.**
 
 | Aşama | Durum | Çıktı |
 | --- | --- | --- |
@@ -13,8 +13,8 @@
 | 2 | Kullanıcı üçüncü aşamaya geçilmesini istedi | Ortak hareketler ve element fiziği |
 | 3 | Kullanıcı dördüncü aşamaya geçilmesini istedi | İki ayrı cihazda aynı macera |
 | 4 | Main’e birleşti, kullanıcı devam istedi, insan süresi bekleniyor | Yeni hikâye ve 10–15 dakikalık Kayıp İskele |
-| 5 | Kod ve test hazır, kullanıcı kabulü bekleniyor | Sanat, animasyon, ses ve arayüz |
-| 6 | Bekliyor | İki insanla oynanış ve performans kabulü |
+| 5 | Kullanıcı Aşama 6’ya geçilmesini istedi | Sanat, animasyon, ses ve arayüz |
+| 6 | Otomatik kontroller geçti, insan kabulü bekliyor | İki insanla oynanış ve performans kabulü |
 | 7 | Bekliyor | Kabul edilen tasarımı tam maceraya genişletme |
 | 8 | Bekliyor | İlerleme, geçiş ve manuel yayın |
 
@@ -77,6 +77,14 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Günlük
 
+### 27 Aralık 2026 · Aşama 6
+
+- #127 `ee939d8` üzerine element-v5-06, uygulama `79cfa10`, [taslak PR #128](https://github.com/playerpluss-debug/kekip/pull/128). İnsan kabulü, main birleşmesi ve manuel yayın bekliyor.
+- public/element/v5/index.html çevrim içi kontrol satırını kapatan oda panelini ayırıyor. Yerel Socket.IO sunucusu, sahte City hesapları, iki ayrı Chromium oturumu, girişte 65 ms yapay gecikme. Davet, hazır olma, takas, kamera dönüşü, ayrılınca bekleme ve aynı güçle geri dönüş denendi. 390×844, 844×390 ve 640×380 başlangıç ekranında iki oyuncuda da kontrol, oda, ses ve görünür altyazı alanları çakışmadı.
+- Önceki 229 test ve ayrıca test/element-camera-v5.test.cjs içindeki iki tam rota geçti. İki başlangıç dağılımında bir kamerayı döndürüp ortalarken diğerinin yönü sabit kaldı. Görsel konfor için insan testi gerekli.
+- Aynı makinede SwiftShader yazılım çizimi, ekonomik mod, 960×540 iki eşzamanlı oturum, açılışta 10 saniye boyunca her birinde yaklaşık 8,5 FPS. Test yükü altında ölçüldü. Masaüstü 60 ve telefon 30 FPS hedefleri doğrulanmadı.
+- İki yeni oyuncuyla yönlendirmesiz oturumda bölüm, süre, bekleyen taraf, ilk anlaşılmayan hedef, yanlış tuş, kamera düzeltmesi ve tekrar isteğini kaydet. Fiziksel klavye çakışmaları, telefon, düşük donanım ve uzun oturum ayrıca bekliyor.
+
 ### 27 Aralık 2026 · Aşama 5
 
 - main `ecf401e` üzerinden element-v5-05, uygulama `a0d7118`, [taslak PR #127](https://github.com/playerpluss-debug/kekip/pull/127). Kullanıcı kabulü, birleşme ve yayın bekliyor.
@@ -126,7 +134,7 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Sonraki oturum için prompt
 
-playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü, main ve #127 durumunu kontrol et. Aşama 5 içeren tabandan Aşama 6 kabulüne geç. Otomatik kontrolleri gerçek iki insanın yönlendirmesiz testiyle karıştırma. İki cihaz, klavye, gerçek kombinler, kurtarma ihtiyacı, kamera, hedef anlaşılırlığı, ses, bekleme, süre ve kare hızlarını ayrı kaydet. Oyuncu kabulü olmadan tam maceraya geçme.
+playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü ve #127–128 durumunu kontrol et. Aşama 6 fiziksel oyuncu gözlemlerini otomatik bulgulardan ayrı değerlendir. Geri bildirime göre Kayıp İskele’yi düzelt. Kullanıcı kabulünden sonra Aşama 7’ye geç.
 
 Aynı klavye ve çevrim içi kişisel kamera, ortak simülasyon, yeniden bağlanma, V4.5 ve mevcut kayıtları koru. İki başlangıç rolü ve iki ağ istemcisiyle test et. Chromium’da tuş girdileriyle görüntüleri karşılaştır. Testleri gevşetme. Dal ve PR oluştur, diff incele, devir günlüğünü ve Aşama 6 promptunu güncelle. Kullanıcı istemeden Aşama 6'ya geçme, main'e birleştirme veya Render deploy yapma.
 
