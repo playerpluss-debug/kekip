@@ -1,3 +1,5 @@
+import { articulate, prepareRig } from "./rig.mjs?v=45";
+import { gait, airborne, division, transition, frameFloor, impactWeight, fracture } from "./presentation.mjs?v=45";
 import { procession } from "./procession.mjs?v=duel44";
 import { warden } from "./warden.mjs?v=duel44";
 import { canopy } from "./canopy.mjs?v=duet42";
@@ -6,7 +8,7 @@ import {
   frame as compose,
   history as stageHistory,
 } from "./direction.mjs?v=echo5";
-import { patch, clock, motes } from "./tides.mjs?v=duet42";
+import { patch, clock, motes } from "./tides.mjs?v=45";
 import { readCityHair } from "../party-lab/city-hair-selection.mjs";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -189,7 +191,7 @@ function line(g, points, r, c, lit = false) {
   const curve = new T.CatmullRomCurve3(points.map((v) => new V(...v)));
   return mesh(
     g,
-    new T.TubeGeometry(curve, Math.max(5, points.length * 2), r, 6),
+    new T.TubeGeometry(curve, Math.max(5, points.length * 2), r, r < 0.045 ? 4 : 6),
     c,
     0,
     0,
@@ -1357,195 +1359,6 @@ function grove(l, s) {
   };
 }
 
-// Restore offsets before the actor mixer samples its next pose.
-function articulate(actor, p, i, t, dt, tug, box) {
-  if (!actor.offsets) {
-    actor.offsets = [];
-    actor.root.traverse((b) => {
-      if (b.isBone && /^(shoulder|elbow|hip|knee|ankle)_[LR]$/.test(b.name))
-        actor.offsets.push({ b, base: b.quaternion.clone(), angle: 0 });
-    });
-  }
-  for (const j of actor.offsets) {
-    const { b, base } = j,
-      [part, side] = b.name.split("_"),
-      d = side === "L" ? 1 : -1;
-    const wave = Math.sin(t * 6.5 + (d * pi) / 2);
-    const bend = p.down ? 1 : p.carry || tug ? 0.52 : p.hold > 12 ? 0.22 : 0;
-    let pose = { knee: bend, hip: -bend * 0.72, elbow: -bend * 0.55 };
-    if (p.swim)
-      pose = {
-        hip: wave * 0.48,
-        knee: 0.43 - 0.35 * wave,
-        ankle: 0.28,
-        shoulder: -1.6 + wave * 1.24,
-        elbow: -0.54 - 0.44 * Math.cos(t * 6.5 + (d * pi) / 2),
-      };
-    else if (p.hang || p.haul || p.climb)
-      pose = {
-        shoulder: -2.76,
-        elbow: p.hang ? -0.28 : -1.04,
-        hip: d > 0 ? -1.06 : -0.42,
-        knee: d > 0 ? 1.18 : 0.8,
-      };
-    else if (p.carry || tug)
-      pose.shoulder = tug ? -1.2 : p.face * (box.x - p.x) > 0 ? -0.88 : -0.45;
-    else if (p.dash) {
-      pose.shoulder = 0.55 + d * 0.24;
-      pose.hip = -0.5 + d * 0.44;
-      pose.knee = 0.68 - d * 0.42;
-    } else if (p.recoil) {
-      const release = Math.sin((pi * p.recoil) / 19);
-      pose.shoulder = i
-        ? -1.1 - release * (0.62 + 0.2 * d)
-        : -1.45 + release * 0.75;
-      pose.elbow = i ? -0.28 : -0.9 * release;
-      pose.knee = 0.36 * release;
-    } else if (p.hold > 12) {
-      const charge = Math.min(1, p.hold / 50);
-      pose.shoulder = i ? -1.3 + 0.22 * wave : -0.74 - 0.45 * charge + d * 0.22;
-      pose.elbow = i ? -0.36 + 0.22 * wave : -0.7 * charge;
-      pose.knee = charge * (i ? 0.16 : 0.38);
-    } else if (p.freeze) {
-      pose.shoulder = -0.69 - 0.24 * d;
-      pose.elbow = -0.46;
-    } else if (p.down) pose.shoulder = -0.7 + d * 0.36;
-    base.copy(b.quaternion);
-    j.angle += ((pose[part] || 0) - j.angle) * (1 - Math.exp(-dt * 16));
-    b.rotateX(j.angle);
-  }
-}
-
-// Layer accents on top of the city mixer, then undo them before its next sample.
-function prepareRig(actor) {
-  const names = [
-    "head",
-    "neck",
-    "chest",
-    "spine",
-    "shoulder_L",
-    "elbow_L",
-    "wrist_L",
-    "shoulder_R",
-    "elbow_R",
-    "wrist_R",
-    "ankle_L",
-    "ankle_R",
-  ];
-  const joints = names
-    .map((n) => actor.root.getObjectByName(n))
-    .filter((b) => b?.isBone);
-  const frames = joints.map((b) => [b, new T.Quaternion()]);
-  const vec = new V();
-  const feet = joints.filter((b) => b.name.startsWith("ankle"));
-  const sole = () =>
-    Math.min(...feet.map((b) => b.getWorldPosition(vec).y)) -
-    actor.root.position.y;
-  const rest = sole();
-  let saved = false,
-    turn = 0,
-    velocity = 0,
-    rise = 0;
-  actor.resetAccents = () => {
-    if (saved) for (const [b, q] of frames) b.quaternion.copy(q);
-    actor.root.position.y -= rise;
-    rise = 0;
-    saved = false;
-  };
-  actor.accents = (p, i, t, dt, d, mate) => {
-    const a = d?.actors[i],
-      film = !!d?.cut;
-    const talk = a && d.who === i ? d.weight : 0;
-    const settled =
-      film || (!p.down && !p.swim && !p.hang && !p.haul && p.on >= 0);
-    const idle = settled && (a ? a.mode === "idle" : Math.abs(p.v) < 0.25);
-    const breath = Math.sin(t * (i ? 2.2 : 2.68) + i * 2.4);
-    const beat = !talk
-      ? 0
-      : talk *
-        (0.65 * Math.sin(d.elapsed * 0.23) + 0.35 * Math.sin(d.elapsed * 0.47));
-    const glance =
-      idle && !film && Math.abs(mate.x - p.x) < 4
-        ? Math.sin(t * 0.94 + i) * 0.09
-        : 0;
-    const spell = a || p.down ? 0 : Math.sin(pi * Math.min(1, p.cast / 15));
-    const landing = settled && !film ? Math.sin((pi * p.land) / 10) : 0;
-    const recover =
-      !film && p.inv > 76 && !p.haul ? Math.sin((pi * (100 - p.inv)) / 24) : 0;
-    const drop =
-      !settled && !p.swim && !p.hang && !p.haul && !p.down
-        ? T.MathUtils.clamp(-p.vy / 9, -1, 1)
-        : 0;
-    const change = T.MathUtils.clamp(
-      (velocity - p.v) * p.face * 0.065,
-      -0.27,
-      0.27,
-    );
-    turn += ((film ? 0 : change) - turn) * (1 - Math.exp(-dt * 14));
-    velocity = p.v;
-    const concern = a && ["stoop", "brace"].includes(d.action) ? d.weight : 0;
-    const startled = a && d.action === "startle" ? d.weight : 0;
-    const attention = film && d.action === "point" ? -0.17 * d.weight : 0;
-    const sway = idle ? 0.027 * Math.sin(t * 1.14 + i) : 0;
-    const hand =
-      talk && !a.reach && !a.gesture
-        ? talk * (0.22 + 0.13 * Math.sin(d.elapsed * 0.082))
-        : 0;
-    for (const [b, q] of frames) {
-      q.copy(b.quaternion);
-      const [part, side] = b.name.split("_"),
-        sign = side === "L" ? 1 : -1;
-      if (part === "chest") {
-        b.rotateX(
-          0.018 * breath +
-            0.15 * landing +
-            0.13 * recover +
-            0.09 * drop +
-            turn +
-            0.15 * concern,
-        );
-        b.rotateY(spell * (i ? -0.21 : 0.26) + sway + beat * 0.045);
-        b.rotateZ(sway + spell * (i ? 0.14 : -0.08));
-      } else if (part === "head") {
-        b.rotateX(
-          attention +
-            beat * 0.062 +
-            concern * 0.16 -
-            0.13 * startled -
-            0.05 * drop +
-            0.016 * breath,
-        );
-        b.rotateY(glance + 0.06 * Math.sin(t * 1.51 + i) * Number(idle));
-        b.rotateZ(-sway * 1.7 + 0.096 * concern * (i ? 1 : -1));
-      } else if (part === "neck") b.rotateX(-0.45 * turn + 0.054 * landing);
-      else if (part === "spine") b.rotateZ(sway * 0.68);
-      else if (part === "shoulder") {
-        b.rotateZ(
-          sign *
-            (0.018 * breath +
-              0.15 * startled +
-              0.16 * landing +
-              0.18 * Math.max(0, drop)),
-        );
-        if (side === "L")
-          b.rotateX(-hand - spell * (i ? 1.08 : 0.32) + 0.08 * recover);
-      } else if (part === "elbow" && side === "L")
-        b.rotateX(-hand * 1.36 - spell * (i ? 0.38 : 0.74) - 0.16 * concern);
-      else if (part === "wrist")
-        b.rotateZ(sign * (0.044 * breath + 0.22 * spell + 0.18 * hand));
-    }
-    saved = true;
-    if (settled && feet.length === 2) {
-      rise = T.MathUtils.clamp(
-        rest - sole(),
-        idle ? -0.09 : -0.046,
-        idle ? 0.09 : 0.046,
-      );
-      actor.root.position.y += rise;
-    }
-  };
-}
-
 function build(s) {
   clear(set);
   clear(ground);
@@ -1800,11 +1613,24 @@ function build(s) {
           }
         }
       }
+      if (k === "brittle" || k === "floe") {
+        const fault = group(g, 0, 0.012, 1.13);
+        for (const d of [-1, 1]) {
+          const u = d * width * 0.43;
+          line(fault, [[0,0,0],[u*.28,-.26,0],[u*.53,-.18,0],[u,-.39,0]],.039,0x172750);
+          line(fault, [[u*.28,-.26,0],[u*.18,-.34,0],[u*.42,-.46,0]],.018,0x172750);
+        }
+        g.userData.fault = bake(fault);
+      }
+      if (k === "frozen" && l.pools[poolIndex][3] === "sand") {
+        g.userData.glass = patch(g, "glass", width, .52, 0, -.25, 1.14);
+      }
       if (forest && crystal) {
         const pane = patch(g, "prism", width, 0.62, 0, -0.31, 1.08);
         const drip = patch(g, "spray", 0.15, 0.38, 0, 0, 1.14);
         facets.set(j, { pane, drip });
       }
+      if (width > 1.4) carveLip(deck, w, width, glow, crystal, obsidian);
       bake(deck);
       g.userData.deck = deck;
       if (!s.arena && (k === "lift" || k === "swing")) {
@@ -2483,6 +2309,7 @@ function build(s) {
           (forest ? [550, 340, 210] : [720, 540, 420])[state.mode] - value,
         );
         g.scale.y = Math.min(1, 0.28 + fresh / 10, 0.28 + value / 60);
+        if (g.userData.glass) g.userData.glass.scale.y = Math.min(1, value / 75);
         const facet = facets.get(j);
         if (facet) {
           facet.pane.scale.y = 1 + Math.max(0, 1 - value / 85) * 0.56;
@@ -2494,8 +2321,13 @@ function build(s) {
           );
         }
       }
-      if (k === "brittle" || k === "floe")
-        g.rotation.z = state.crack[j] < 0 ? 0.02 * Math.sin(45 * t) : 0;
+      if (g.userData.fault) {
+        const stress = fracture(state.crack[j], state.mode);
+        g.userData.fault.visible = stress > 0;
+        g.userData.fault.scale.x = .15 + .85 * stress;
+        g.rotation.z = document.body.dataset.motion !== "0" ?
+          stress * .02 * Math.sin(45 * t) : 0;
+      }
     });
     machines.forEach(({ g, gear, heart, sprout }, j) => {
       const n = state.n[j],
@@ -2852,7 +2684,7 @@ function motesAt(parent, x, y, width, water) {
   return (t) => emit(x, y, 0.33, t, width, 1.32);
 }
 function ring(g, r, d, c, x = 0, y = 0, z = 0) {
-  return mesh(g, new T.TorusGeometry(r, d, 7, 42), c, x, y, z, true);
+  return mesh(g, new T.TorusGeometry(r, d, d < 0.04 ? 4 : 7, r < 0.5 ? 28 : 42), c, x, y, z, true);
 }
 function yPlate(n) {
   return n.done ? -0.08 : 0;
@@ -2969,6 +2801,8 @@ export async function load(players, local) {
     if (failed) throw failed.reason;
     return;
   }
+  actors.forEach((a) => a.dispose());
+  actors.length = 0;
   for (const {
     value: { actor, seat },
   } of loaded) {
@@ -3001,7 +2835,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
   if (key !== id) {
     build(s);
     key = id;
-    split = false;
+    split = dividing = false;
+    progress = 0;
     follow.forEach((v) => (v.active = false));
     if (s) {
       center = s.p[0].x;
@@ -3087,6 +2922,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
           : 0) -
         dist) *
       ease;
+    if (!direction?.cut) dist = Math.max(dist, frameFloor(p, q, center, cy, camera.aspect));
     actors.forEach((actor, i) => {
       const v = s.p[i],
         o = actor.root;
@@ -3131,15 +2967,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
       if (direction?.cut) actor.offsets = null;
       actor.update({
         dt,
-        mode: acting
-          ? acting.mode
-          : v.hang || v.haul || v.down || v.swim || v.on < 0 || s.won
-            ? "idle"
-            : Math.abs(v.v) > 4
-              ? "run"
-              : Math.abs(v.v) > 0.4
-                ? "walk"
-                : "idle",
+        mode: acting ? acting.mode : (actor.gait = gait(v, actor.gait, s.won)),
         choreography: acting?.choreo || {
           brace: v.hang ? 1 : v.haul ? 1 - v.haul / 26 : v.grip ? 0.85 : 0,
           pitch: v.dash
@@ -3157,20 +2985,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
         },
         heading: acting ? acting.heading : s.won ? 0 : v.face * 1.38,
         speed: acting ? acting.speed : Math.abs(v.v),
-        air: acting
-          ? null
-          : v.down
-            ? null
-            : v.land && v.on >= 0
-              ? { kind: "land", progress: 1 - v.land / 10 }
-              : v.swim || v.hang || v.haul
-                ? null
-                : v.on < 0
-                  ? {
-                      kind: v.vy < -7 ? "fall" : "jump",
-                      progress: Math.min(1, Math.max(0, (9 - v.vy) / 18)),
-                    }
-                  : null,
+        air: acting ? null : airborne(v),
         gesture: acting
           ? acting.gesture
           : s.won || v.signal
@@ -3182,8 +2997,7 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
       });
 
       if (!direction?.cut) articulate(actor, v, i, t, dt, tug, s.box);
-      if (s.id < 2 || s.arena)
-        actor.accents(
+      actor.accents(
           v,
           i,
           direction?.cut ? direction.time : t,
@@ -3254,15 +3068,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
   }
   back.position.x = s ? center * 0.39 : 0;
   dust.position.x = center;
-  const impact =
-    motion &&
-    s?.events.find(
-      (e) => e.k === "charge" || e.k === "phase" || e.k === "slam",
-    );
-  const shake =
-    !quiet && impact?.t
-      ? Math.sin(t * 57) * 0.078 * (1 - (s.t - impact.t) / 36)
-      : 0;
+  const shake = motion && !quiet && s
+    ? Math.sin(t * 57) * 0.078 * impactWeight(s.events, s.t) : 0;
   camera.position.set(
     center + (motion ? Math.sin(t * 0.26) * 0.19 : 0) + shake,
     cy + dist * 0.18 + shake,
@@ -3270,15 +3077,12 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
   );
   camera.lookAt(center + shake, cy + shake, 0);
   compose(camera, direction, center, cy, motion);
-  split = !!(
-    !direction?.cut &&
-    s &&
-    seat === null &&
-    (!s.arena || camera.aspect < 1.47) &&
-    (Math.abs(s.p[0].x - s.p[1].x) > (split ? 8 : 10) ||
-      Math.abs(s.p[0].y - s.p[1].y) > (split ? 5 : 7)) &&
-    camera.aspect > 1.05
-  );
+  const allowed = !!s && !direction?.cut && seat === null && camera.aspect > 1.05;
+  dividing = allowed && division(dividing, ...s.p, camera.aspect, s.arena);
+  if (!progress && dividing) leftSeat = Number(s.p[0].x > s.p[1].x);
+  progress = allowed ? transition(progress, dividing, dt, motion) : 0;
+  split = progress > 0;
+  const mix = progress * progress * (3 - 2 * progress);
   document.getElementById("game").classList.toggle("split", split);
   if (split) {
     renderer.setScissorTest(true);
@@ -3303,9 +3107,20 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
         c.position.set(x, y + 3.3, Math.max(10, 10 / c.aspect));
         c.lookAt(x, y + 1.4, 0);
       }
-      renderer.setViewport(width * i, 0, width, innerHeight);
-      renderer.setScissor(width * i, 0, width, innerHeight);
-      renderer.render(scene, c);
+      // Begin with two exact crops of the shared lens, then separate them.
+      const pane = i ^ leftSeat;
+      if (mix < 1) {
+        c.position.lerp(camera.position, 1 - mix);
+        c.quaternion.slerp(camera.quaternion, 1 - mix);
+        c.projectionMatrix.elements[8] = (pane ? 1 : -1) * (1 - mix);
+        c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+      }
+      renderer.setViewport(width * pane, 0, width, innerHeight);
+      renderer.setScissor(width * pane, 0, width, innerHeight);
+      // Both views sample the same world transforms.
+      scene.matrixWorldAutoUpdate = i === 0;
+      try { renderer.render(scene, c); }
+      finally { scene.matrixWorldAutoUpdate = true; }
     }
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, innerWidth, innerHeight);
@@ -3317,15 +3132,47 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
 }
 const views = [camera.clone(), camera.clone()];
 const follow = views.map(() => ({ x: 0, y: 0, active: false }));
-let split = false;
+let split = false, dividing = false, progress = 0, leftSeat = 0;
 export function screen(x, y, z = 0, i = 0) {
   if (split) {
     const p = new V(x, y, z).project(views[i]);
     return [
-      (i + (p.x + 1) / 2) * innerWidth * 0.5,
+      ((i ^ leftSeat) + (p.x + 1) / 2) * innerWidth * 0.5,
       (1 - p.y) * innerHeight * 0.5,
     ];
   }
   const v = new V(x, y, z).project(camera);
   return [((1 + v.x) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2];
+}
+
+// Relief below each landing. Bake into the deck so moving ledges carry their
+// own silhouette. No extra lights, timers, collision or random seed changes.
+function carveLip(deck, world, width, glow, ice, obsidian) {
+  if (obsidian) return;
+  for (const side of [-1, 1]) {
+    const end = width / 2 - 0.09;
+    const path = (points, r, tint, lit = false) => line(deck,
+      points.map(([u, v]) => [side * (end - u), -v, 1.09]), r, tint, lit);
+    if (ice || world === 2) {
+      path([[0,.14],[.14,.31],[.08,.42],[.36,.54]],.024,0x274974);
+      path([[.14,.31],[.3,.29],[.44,.21]],.016,0xedffff,true);
+    } else if (world === 0) {
+      path([[0,.11],[.04,.37],[.32,.51],[.54,.36]],.057,0x416449);
+      path([[.02,.17],[.18,.42],[.41,.39]],.018,0xc6d67b);
+    } else if (world === 1) {
+      path([[0,.09],[.06,.38],[.24,.49],[.48,.47]],.084,0x783b32);
+      for (const u of [.13,.38])
+        path([[u,.21],[u+.06,.32],[u+.11,.38]],.037,0xffbf75,true);
+    } else if (world === 3) {
+      path([[0,.12],[.21,.49],[.48,.18]],.046,0x794233);
+      path([[.08,.13],[.21,.34],[.37,.14]],.019,0xffeda6,true);
+    } else if (world === 4) {
+      for (let j=0;j<3;j++)
+        path([[0,.13+j*.08],[.19,.24+j*.09],[.55-j*.09,.22+j*.15]],
+          .035, j===0 ? glow : 0xc59984);
+    } else {
+      for (const [u,len] of [[.05,.15],[.21,.15],[.37,.34]])
+        path([[u,.2],[u,.2+len*.6],[u,.2+len]],.026,glow,true);
+    }
+  }
 }
