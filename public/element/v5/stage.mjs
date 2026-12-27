@@ -1,3 +1,4 @@
+import { release } from "./harbor.mjs";
 import * as T from "three";
 import {
   titles,
@@ -313,9 +314,27 @@ export function stage(scene, s, local, rigs) {
 
   const sight = disc(brass, 0, 0, 0, 0.7, 0.24, 0.7);
   const lock = box(brass, 0, 0, 0, 1, 1, 1, new T.DodecahedronGeometry(1));
-  const foam = Array.from({ length: 20 }, (_, j) =>
-    box(0xa8e4d9, 0, 0, 0, 0.11, 0.08, 1.7),
+  const foam = new T.InstancedMesh(
+    boxGeo,
+    new T.MeshLambertMaterial({ color: 0xa8e4d9 }),
+    20,
   );
+  foam.frustumCulled = false;
+  group.add(foam);
+  const linesToHand = [0, 1].map(() => box(brass, 0, 0, 0, 0.035, 0.035, 1));
+  const wrist = [],
+    hand = new T.Vector3(),
+    goal = new T.Vector3();
+  const rim = new T.DirectionalLight(0xffebca, 1.15);
+  rim.position.set(4, 6, -8);
+  group.add(rim);
+  const edges = new T.InstancedMesh(
+    boxGeo,
+    new T.MeshBasicMaterial({ color: ivory }),
+    64,
+  );
+  edges.frustumCulled = false;
+  group.add(edges);
   const cracks = Array.from({ length: 6 }, () => box(wood, 0, 0, 0, 1, 1, 1));
   // One reusable grain map, with countersunk nails at each end.
   const canvas = document.createElement("canvas");
@@ -358,6 +377,7 @@ export function stage(scene, s, local, rigs) {
     const a = s.tale,
       n = a.chapter;
     index = 0;
+    edges.count = 0;
     blocks.forEach((m, i) => {
       const b = s.solids[i];
       m.visible = !!b && n !== 4 && b.id !== "shaft";
@@ -365,6 +385,24 @@ export function stage(scene, s, local, rigs) {
       m.position.set(b.x, b.y - b.h / 2, b.z);
       m.scale.set(b.w, b.h, b.d);
       m.material.color.setHex(b.id.startsWith("lift") ? 0x249fa7 : wood);
+      for (const side of [-1, 1]) {
+        edges.setMatrixAt(
+          edges.count,
+          matrix
+            .makeScale(b.w, 0.025, 0.075)
+            .setPosition(b.x, b.y + 0.036, b.z + side * (b.d / 2 - 0.06)),
+        );
+        edges.setColorAt(
+          edges.count++,
+          new T.Color(
+            b.id.startsWith("lift")
+              ? 0x48ffe4
+              : b.id === "plank"
+                ? 0xffb247
+                : 0xe3b675,
+          ),
+        );
+      }
       const rows = Math.ceil(b.d * 1.8);
       for (let j = 0; j < rows; j++)
         board(
@@ -386,6 +424,8 @@ export function stage(scene, s, local, rigs) {
               board(x, b.y + 0.35, b.z + (l * b.d) / 4, 0.1, 0.12, b.d / 2);
           }
     });
+    edges.instanceMatrix.needsUpdate = true;
+    if (edges.instanceColor) edges.instanceColor.needsUpdate = true;
     trim.count = index;
     if (trim.instanceColor) trim.instanceColor.needsUpdate = true;
     trim.instanceMatrix.needsUpdate = true;
@@ -453,14 +493,21 @@ export function stage(scene, s, local, rigs) {
     sight.material.color.setHex(
       Math.abs(a.aim - target(a)) < 0.38 ? 0x46ffcd : ivory,
     );
-    foam.forEach((m, j) => {
-      m.visible = n === 4;
-      m.position.set(
-        ((j % 2) * 2 - 1) * (3 + ((j * 3) % 9)),
-        -0.83,
-        -18 + ((j * 5 + s.t * 0.05) % 30),
-      );
-    });
+    foam.visible = n === 4;
+    if (foam.visible) {
+      for (let j = 0; j < 20; j++)
+        foam.setMatrixAt(
+          j,
+          matrix
+            .makeScale(0.11, 0.08, 1.7)
+            .setPosition(
+              ((j % 2) * 2 - 1) * (3 + ((j * 3) % 9)),
+              -0.83,
+              -18 + ((j * 5 + s.t * 0.05) % 30),
+            ),
+        );
+      foam.instanceMatrix.needsUpdate = true;
+    }
     const guide = s.confirmed ? { players: s.confirmed, tale: a } : s;
     hints.forEach((el, i) => {
       const p = guide.players[i],
@@ -468,6 +515,9 @@ export function stage(scene, s, local, rigs) {
         ring = rings[i],
         hot = a.fire === i;
       ring.visible = n !== 4 && n !== 7;
+      ring.scale.setScalar(
+        near(p, pos) ? 0.86 : 1 + 0.055 * Math.sin(s.t / 13),
+      );
       ring.position.set(pos[0], pos[1] + 0.11, pos[2]);
       ring.material.color.setHex(hot ? 0xff6d18 : 0x25dfff);
       ring.material.emissive.copy(ring.material.color).multiplyScalar(0.52);
@@ -517,11 +567,24 @@ export function stage(scene, s, local, rigs) {
       if (el.textContent !== label) el.textContent = label;
       el.style.borderColor = hot ? "#ff9960" : "#57deff";
       const footer = el.nextElementSibling;
+      const now = release(a, i);
+      el.dataset.now = String(now);
       const controls =
         (hot ? "Ateş" : "Su") +
-        "  ·  " +
-        (second ? "Oklar / Sağ Shift / L" : "WASD / Boşluk / F") +
-        (n === 4 ? "" : "  ·  " + (second ? "P" : "T") + " takas");
+        " · " +
+        (n === 7
+          ? "Hatıra fotoğrafı"
+          : n === 4
+            ? (second ? "← / →" : "A / D") +
+              (i === driver(a) ? " dümen" : " nişan")
+            : now
+              ? key + " bırak"
+              : !near(p, pos)
+                ? second
+                  ? "Oklarla ilerle · Sağ Shift ile zıpla"
+                  : "WASD ile ilerle · Boşluk ile zıpla"
+                : (second ? "P" : "T") + " ile güç değiştir");
+      footer.hidden = n === 7;
       if (footer.textContent !== controls) footer.textContent = controls;
       el.style.background =
         "linear-gradient(to right,#12545beb " + progress(a) + "%,#0a2135ed 0)";
@@ -533,6 +596,30 @@ export function stage(scene, s, local, rigs) {
     if (voice.textContent !== line) voice.textContent = line;
     if (n === 7) voice.style.bottom = "9%";
   }
+  paint.pose = (actor, i) => {
+    const a = s.tale,
+      n = a.chapter,
+      p = s.players[i],
+      line = linesToHand[i];
+    line.visible = false;
+    if (n !== 4 && n !== 0 && n !== 3 && n !== 7) return;
+    const pos = station(a, i);
+    if (n !== 4 && n !== 7 && (!near(p, pos) || Math.hypot(p.vx, p.vz) > 0.4))
+      return;
+    if (n === 0) goal.set(0, buoy.position.y + 0.72, 6);
+    if (n === 3) goal.set(pos[0], pos[1] + 0.92, pos[2] - 1.3);
+    if (n === 4) {
+      const helm = driver(a) === i;
+      goal.set(p.x + (helm ? -0.36 : 0), helm ? 1.23 : 1, helm ? 5.14 : 5.78);
+    }
+    if (n === 7) goal.set(p.x + 0.54, 1.68, p.z + 0.25);
+    if (!actor.reach(goal, n === 7 ? 0.82 : 1) || n === 7) return;
+    wrist[i] ??= actor.root.getObjectByName("wrist_R");
+    if (!wrist[i]) return;
+    wrist[i].getWorldPosition(hand);
+    line.visible = true;
+    beam(line, hand.toArray(), goal.toArray());
+  };
   let done = false;
   paint.photo = (renderer, actors) => {
     if (s.tale.chapter !== 7 || done) return;
@@ -540,6 +627,7 @@ export function stage(scene, s, local, rigs) {
     for (const actor of actors)
       for (let i = 0; i < 10; i++)
         actor.update({ heading: 0, dt: 0.08, mode: "idle" });
+    actors.forEach(paint.pose);
     const camera = new T.PerspectiveCamera(34, 600 / 420, 0.1, 100);
     camera.position.set(0, 1.45, 5.6);
     camera.lookAt(0, 1, 1);

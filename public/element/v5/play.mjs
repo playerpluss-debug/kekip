@@ -1,3 +1,4 @@
+import { harbor } from "./harbor.mjs";
 import { story } from "./story.mjs";
 import { stage } from "./stage.mjs";
 import { course } from "./duet.mjs";
@@ -101,6 +102,9 @@ export async function play(canvas, context, low, signal, mode, net) {
     renderer.shadowMap.enabled = !low;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     const animate = lake(scene, s, low);
+    const sound = s.tale
+      ? harbor(document.querySelector("#sound"), abort.signal, net?.seat)
+      : null;
     const paint = s.tale
       ? stage(scene, s, net?.seat, rigs)
       : s.duet
@@ -142,13 +146,19 @@ export async function play(canvas, context, low, signal, mode, net) {
       }
       animate(s.t / 60);
       paint?.();
+      sound?.(s.tale);
       actors.forEach((a, i) => {
         const p = s.players[i],
           speed = Math.hypot(p.vx, p.vz);
         a.root.position.set(p.x, p.y, p.z);
         a.update({
           dt: elapsed,
-          heading: p.heading,
+          heading:
+            s.tale?.chapter === 0 && s.tale.charge
+              ? Math.atan2(-p.x, 6 - p.z)
+              : s.tale?.chapter === 3 && s.tale.clock
+                ? Math.PI
+                : p.heading,
           speed,
           mode: speed < 0.15 ? "idle" : speed < 3 ? "walk" : "run",
           air: !p.floor
@@ -160,6 +170,7 @@ export async function play(canvas, context, low, signal, mode, net) {
               ? { kind: "land", progress: 1 - p.land / 9 }
               : null,
         });
+        paint?.pose?.(a, i);
         const shadow = shadows[i];
         shadow.visible = !!p.floor;
         shadow.position.set(p.x, p.y + 0.025, p.z);

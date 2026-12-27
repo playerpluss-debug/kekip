@@ -184,6 +184,9 @@
     .hint {
       border-bottom: 3px solid transparent;
     }
+    #sound{position:fixed;bottom:4px;left:50%;transform:translateX(-50%);z-index:4;background:#102932df;color:#ffedcb;border:1px solid #ecc98a;border-radius:16px;font:600 12px system-ui;padding:6px 10px;cursor:pointer}
+    body:has(#sound:not([hidden])) footer{bottom:38px}
+    .hint[data-now="true"]{outline:2px solid #ffe399;color:#ffe399}
   </style>
   <script type="importmap">
     {
@@ -197,6 +200,7 @@
   </script>
   <body>
     <canvas></canvas>
+    <button hidden id="sound" type="button">Sesi aç</button>
     <aside hidden>
       <section>
         01　 GECE

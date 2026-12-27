@@ -1,0 +1,144 @@
+import { cycle, helmsman } from "./story.mjs";
+export function release(a, i) {
+  if (a.chapter !== 3 && a.chapter !== 5) return false;
+  return (
+    !a.locks[i] &&
+    (a.clock >= cycle(a) - 90 ||
+      (a.chapter === 3 &&
+        a.clock === (helmsman(a) === i ? 180 : 360) &&
+        !a.marks[i]))
+  );
+}
+export function snapshot(a) {
+  return {
+    chapter: a.chapter,
+    step: a.step,
+    fire: a.fire,
+    miss: !!a.miss,
+    hit: a.cleared,
+    bell: [release(a, 0), release(a, 1)],
+    joke: !!a.spoken,
+    phase: a.phase,
+  };
+}
+export function cue(old, next, seat) {
+  if (!old) return;
+  if (old.chapter !== next.chapter)
+    return next.chapter === 7 ? "camera" : "pass";
+  if (next.miss && !old.miss) return "miss";
+  if (next.hit && !old.hit) return "hit";
+  if (
+    next.bell.some((v, i) => v && !old.bell[i] && (seat == null || i === seat))
+  )
+    return "bell";
+  if (next.step !== old.step || next.phase !== old.phase) return "pass";
+  if (next.fire !== old.fire || (next.joke && !old.joke)) return "click";
+}
+// Wind and spray are filtered noise. Short transients mark individual actions.
+export function harbor(button, signal, seat) {
+  let ctx,
+    bus,
+    noise,
+    previous,
+    enabled = false;
+  const options = { signal };
+  button.hidden = false;
+  const sync = () => {
+    if (bus)
+      bus.gain.setTargetAtTime(
+        enabled && !document.hidden ? 0.38 : 0,
+        ctx.currentTime,
+        0.025,
+      );
+    button.textContent = enabled ? "Sesi kapat" : "Sesi aç";
+    button.setAttribute("aria-pressed", String(enabled));
+  };
+  function spray(hz, level, seconds) {
+    const source = ctx.createBufferSource(),
+      filter = ctx.createBiquadFilter(),
+      gain = ctx.createGain();
+    source.buffer = noise;
+    source.loop = !seconds;
+    filter.type = "bandpass";
+    filter.frequency.value = hz;
+    gain.gain.value = level;
+    source.connect(filter).connect(gain).connect(bus);
+    const t = ctx.currentTime;
+    if (seconds) {
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+      source.start(t);
+      source.stop(t + seconds);
+    } else {
+      const swell = ctx.createOscillator(),
+        depth = ctx.createGain();
+      swell.frequency.value = 0.18;
+      depth.gain.value = level * 0.6;
+      swell.connect(depth).connect(gain.gain);
+      swell.start();
+      source.start();
+    }
+  }
+  button.addEventListener(
+    "click",
+    async () => {
+      try {
+        if (!ctx) {
+          ctx = new AudioContext();
+          bus = ctx.createGain();
+          bus.gain.value = 0;
+          bus.connect(ctx.destination);
+          noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+          const data = noise.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+          spray(460, 0.16);
+          spray(1900, 0.035);
+        }
+        enabled = !enabled;
+        sync();
+        if (enabled) await ctx.resume();
+      } catch {
+        button.textContent = "Ses kullanılamıyor";
+        button.disabled = true;
+        enabled = false;
+        ctx?.close();
+      }
+    },
+    options,
+  );
+  document.addEventListener("visibilitychange", sync, options);
+  signal.addEventListener(
+    "abort",
+    () => {
+      button.hidden = true;
+      ctx?.close();
+    },
+    { once: true },
+  );
+  sync();
+  return (a) => {
+    const next = snapshot(a),
+      event = cue(previous, next, seat);
+    previous = next;
+    if (!enabled || !event || document.hidden) return;
+    const [hz, seconds] = {
+      hit: [130, 0.45],
+      miss: [550, 0.82],
+      camera: [3900, 0.12],
+      pass: [820, 0.3],
+      click: [2400, 0.09],
+      bell: [2900, 0.15],
+    }[event];
+    spray(hz, 0.7, seconds);
+    if (event === "bell" || event === "pass") {
+      const o = ctx.createOscillator(),
+        g = ctx.createGain(),
+        t = ctx.currentTime;
+      o.frequency.value = event === "bell" ? 1130 : 570;
+      g.gain.value = 0.12;
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.48);
+      o.connect(g).connect(bus);
+      o.start(t);
+      o.stop(t + 0.5);
+    }
+  };
+}
