@@ -1,10 +1,10 @@
 # KEKIP Element Tapınağı V5 | Aktif devir
 
-27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5 ayrı dalda. V4 kayıtları arşivdir.
+27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5–8 ayrı dallarda. V4 kayıtları arşivdir.
 
 ## Buradan devam et
 
-**Sıradaki iş → Aşama 5 geri bildirimi ve Aşama 6 oyuncu testi.**
+**Sıradaki iş → Kullanıcı değerlendirmesi, fiziksel cihaz kabulü ve istenirse #127–130 birleşmesi.**
 
 | Aşama | Durum | Çıktı |
 | --- | --- | --- |
@@ -13,10 +13,10 @@
 | 2 | Kullanıcı üçüncü aşamaya geçilmesini istedi | Ortak hareketler ve element fiziği |
 | 3 | Kullanıcı dördüncü aşamaya geçilmesini istedi | İki ayrı cihazda aynı macera |
 | 4 | Main’e birleşti, kullanıcı devam istedi, insan süresi bekleniyor | Yeni hikâye ve 10–15 dakikalık Kayıp İskele |
-| 5 | Kod ve test hazır, kullanıcı kabulü bekleniyor | Sanat, animasyon, ses ve arayüz |
-| 6 | Bekliyor | İki insanla oynanış ve performans kabulü |
-| 7 | Bekliyor | Kabul edilen tasarımı tam maceraya genişletme |
-| 8 | Bekliyor | İlerleme, geçiş ve manuel yayın |
+| 5 | Kullanıcı Aşama 6’ya geçilmesini istedi | Sanat, animasyon, ses ve arayüz |
+| 6 | Otomatik kontroller geçti, insan kabulü bekliyor | İki insanla oynanış ve performans kabulü |
+| 7 | Göğe Asılı Bahçe kodlandı, oyuncu değerlendirmesi bekleniyor | Kabul edilen tasarımı tam maceraya genişletme |
+| 8 | Kod ve yerel test hazır, birleşme ve yayın bekliyor | İlerleme, geçiş ve manuel yayın |
 
 Her aşama sonunda bu tabloyu, sıradaki işi ve aşağıdaki günlüğü güncelle. Uygulama commit'i, dal, PR, değişen yollar, gerçekten denenenler, başarısızlıklar, açık kararlar ve sonraki aşama için doğrudan çalıştırılabilir prompt bırak. Kodlandı, test edildi, insan onayı aldı, main'e birleşti ve yayımlandı durumlarını ayrı yaz. Bir sonraki oturum için kullanıcıdan geçmişi derlemesini isteme.
 
@@ -77,6 +77,31 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Günlük
 
+### 27 Aralık 2026 · Aşama 8
+
+- #129 `d73fa44` tabanından element-v5-08, uygulama `aa0d810`, [taslak PR #130](https://github.com/playerpluss-debug/kekip/pull/130). #127–130 incelemede açık ve birleştirilebilir. Kullanıcı kabulü, main ve Render yayını bekliyor.
+- public/element/v5/ içinde index.html, journey.mjs, touch.mjs, story.mjs, play.mjs, online.mjs. Sunucuda element-v5-live.js. test/element-journey-v5.test.cjs ve test/element-v5-online.test.cjs. 10 oynanabilir bölüm. V5 tarayıcı anahtarı kekip.element.v5.1 ile başlar. City kullanıcı adı, yerel veya ağ oyunu ve dünyaya göre ayrılır. V4 ve veritabanı değişmedi. Tarayıcı verileri temizlenirse kayıt kaybolur. Yerel devam en ileri adımı, yeni oda bölüm başlangıcını kullanır. Rolü menüdeki seçim belirler. Etkin odada misafir ilerlemeyi değiştiremez. Süre o oturuma aittir.
+- node --test test/element*.cjs 244/244 geçti. 70 adımın her birinden iki güç dağılımında ilerleme, kayıt ayrımı, bozuk veri, depolama engeli ve geçersiz bölüm denendi. Chromium dokunmatik emülasyonu 844×390 ve 390×844. İki ayrı temasla yürürken eşzamanlı zıplama, yüksek kontrast, menüye dönüş, değirmende devam ve Rüzgâr Yelkeni’nde iki ayrı tarayıcı oturumuyla davet ve yeniden giriş çalıştı. Örnek City hesapları kullanıldı. Altyazı çevrim içi yatay ekranda karakterin üstüne denk geldi, üst bölgeye taşınıp tekrar incelendi.
+- Yerel önbelleksiz sunucuda ilk istemcide 77 yanıt toplam 44.943.813 bayt. En büyük üç GLB yaklaşık 42 MB. Mevcut sürümlü model önbelleğini koru. İki istemcili ayrı örnekte dört saniyede 165 durum mesajı toplam 92.337 JSON baytı. Render kapasitesi, gerçek CDN ve mobil FPS ölçülmedi.
+- Yayın kontrolü için #130 → #129 → #128 → #127 sırasıyla güncel hedefleri kontrol ederek birleştir. main ile test edilen dosyaları karşılaştır. Render manuel hedefi https://kekipcity-temp.onrender.com . City girişiyle /element/v5/ içinde yerel ve davetli oyunu, V4 erişimini ve yeniden bağlanmayı doğrula. Gerekirse önceki çalışan Render sürümüne dön. Şema geri alımı veya kullanıcı verisi silme gerekmez. Yeni sürümde açık odalar yeniden kurulabilir.
+
+
+### 27 Aralık 2026 · Aşama 7
+
+- Kullanıcı Aşama 6 sonrasında devam istedi. #128 `41151cf` üzerine element-v5-07, uygulama `7977426`, [taslak PR #129](https://github.com/playerpluss-debug/kekip/pull/129). Öncesinde #127 ve #128 var. İnsan kabulü, main birleşmesi ve manuel yayın bekliyor.
+- Bir yeni dünya seçildi, bölüm sayısı ve boss kararı açık. City oturumuyla /element/v5/ parkur listesindeki Göğe Asılı Bahçe seçeneklerinden birini aç veya Kayıp İskele fotoğrafında komut çıkınca iki oyuncu da eylem tuşuna yeniden bassın. Yerelde F ve L, çevrim içi her iki cihazda F. Geçiş için iki onay gerekir. Kayıt sistemi değişmedi.
+- Altı geçitte biri halkada durup yaprak açar, diğeri ilerideki halkaya varıp geçidi sabitler. Roller sırayla değişir. Sekiz kapıda aynı yelkeni iki kişinin konumu yönlendirir. Kaçırılan kapı tekrarlanır. Beş tohum devrinde yakınlaşıp eyleme basılır. Gece ile Gölge birlikte yetiştirdikleri bahçeyi yarınki buluşmaları için seçerler.
+- public/element/v5/ içinde garden.mjs, bloom.mjs, story.mjs, stage.mjs, index.html. Sunucuda element-v5-live.js iki ek mod kabul ediyor. test/garden-pilot.mjs, test/element-garden-v5.test.cjs ve test/element-v5-online.test.cjs. node --test test/element*.cjs 239/239 geçti.
+- Yerel Chromium ve örnek City hesaplarıyla fotoğraftan geçiş ve doğrudan iki klavye tekrarı denendi. İlk test sürücüsü, oyuncular yaklaşmadan devir tuşuna basıyordu. Yakınlık koşulu düzeltildikten sonra 4.994 ve 4.982 simülasyon adımında final görüldü. İki ayrı tarayıcı oturumunda davet, ayrılma, duraklama ve geri dönüş denendi. İlk ağ denemesinde test sunucusu tek oda bitince kapandı. İki odayı da bekleyen tekrarda dört Socket.IO istemcisi iki güç dağılımında 83,9 ve 84 saniyede düşmeden tamamladı. Gerçek insan süresi, kıyafetler ve fiziksel telefon hâlâ açık.
+
+### 27 Aralık 2026 · Aşama 6
+
+- #127 `ee939d8` üzerine element-v5-06, uygulama `79cfa10`, [taslak PR #128](https://github.com/playerpluss-debug/kekip/pull/128). İnsan kabulü, main birleşmesi ve manuel yayın bekliyor.
+- public/element/v5/index.html çevrim içi kontrol satırını kapatan oda panelini ayırıyor. Yerel Socket.IO sunucusu, sahte City hesapları, iki ayrı Chromium oturumu, girişte 65 ms yapay gecikme. Davet, hazır olma, takas, kamera dönüşü, ayrılınca bekleme ve aynı güçle geri dönüş denendi. 390×844, 844×390 ve 640×380 başlangıç ekranında iki oyuncuda da kontrol, oda, ses ve görünür altyazı alanları çakışmadı.
+- Önceki 229 test ve ayrıca test/element-camera-v5.test.cjs içindeki iki tam rota geçti. İki başlangıç dağılımında bir kamerayı döndürüp ortalarken diğerinin yönü sabit kaldı. Görsel konfor için insan testi gerekli.
+- Aynı makinede SwiftShader yazılım çizimi, ekonomik mod, 960×540 iki eşzamanlı oturum, açılışta 10 saniye boyunca her birinde yaklaşık 8,5 FPS. Test yükü altında ölçüldü. Masaüstü 60 ve telefon 30 FPS hedefleri doğrulanmadı.
+- İki yeni oyuncuyla yönlendirmesiz oturumda bölüm, süre, bekleyen taraf, ilk anlaşılmayan hedef, yanlış tuş, kamera düzeltmesi ve tekrar isteğini kaydet. Fiziksel klavye çakışmaları, telefon, düşük donanım ve uzun oturum ayrıca bekliyor.
+
 ### 27 Aralık 2026 · Aşama 5
 
 - main `ecf401e` üzerinden element-v5-05, uygulama `a0d7118`, [taslak PR #127](https://github.com/playerpluss-debug/kekip/pull/127). Kullanıcı kabulü, birleşme ve yayın bekliyor.
@@ -126,7 +151,7 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Sonraki oturum için prompt
 
-playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü, main ve #127 durumunu kontrol et. Aşama 5 içeren tabandan Aşama 6 kabulüne geç. Otomatik kontrolleri gerçek iki insanın yönlendirmesiz testiyle karıştırma. İki cihaz, klavye, gerçek kombinler, kurtarma ihtiyacı, kamera, hedef anlaşılırlığı, ses, bekleme, süre ve kare hızlarını ayrı kaydet. Oyuncu kabulü olmadan tam maceraya geçme.
+playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü ve main ile #127–130 durumlarını kontrol et. Kullanıcı isterse güncel dalları birleştirip dosya farkını doğrula. Render yayınını kullanıcı yapar. Fiziksel telefon, iki gerçek oyuncu, düşük donanım ve uzun oturum sonuçlarını ayrı kaydet.
 
 Aynı klavye ve çevrim içi kişisel kamera, ortak simülasyon, yeniden bağlanma, V4.5 ve mevcut kayıtları koru. İki başlangıç rolü ve iki ağ istemcisiyle test et. Chromium’da tuş girdileriyle görüntüleri karşılaştır. Testleri gevşetme. Dal ve PR oluştur, diff incele, devir günlüğünü ve Aşama 6 promptunu güncelle. Kullanıcı istemeden Aşama 6'ya geçme, main'e birleştirme veya Render deploy yapma.
 
