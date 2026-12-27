@@ -7,8 +7,7 @@ function instruction(s, i, key) {
     n = d.stage,
     hot = i === d.fire,
     p = s.players[i];
-  if (n === 4)
-    return "Birlikte başardınız · Yeniden oynamak için sayfayı yenile";
+  if (n === 4) return "Birlikte başardınız";
   if (p.flight)
     return n === 2 ? "Karşı kıyıya uçuyorsun" : "Buhar sizi yükseltiyor";
   if (n === 1 && d.count === 3) return "Metalden geç · Soldaki halkana ilerle";
@@ -51,7 +50,7 @@ function instruction(s, i, key) {
     ? key + (lever ? " şimdi fırlat!" : " şimdi buharlaştır!")
     : "Eşinin güç vermesini bekle";
 }
-export function effects(scene, s) {
+export function effects(scene, s, local) {
   const hints = [...document.querySelectorAll(".hint")];
   const mesh = (geometry, color) => {
     const m = new T.Mesh(
@@ -154,19 +153,21 @@ export function effects(scene, s) {
     });
     hints.forEach((el, i) => {
       const hot = i === d.fire,
-        key = i ? "L" : "F",
-        swap = i ? "P" : "T";
+        key = i && local == null ? "L" : "F",
+        swap = i && local == null ? "P" : "T";
       const label =
         names[n] +
         " · " +
         (hot ? "Ateş" : "Su") +
         "　" +
-        instruction(s, i, key);
+        (local != null && !s.t
+          ? "İki oyuncu hazır olduğunda başlar"
+          : instruction(s, i, key));
       if (el.textContent !== label) el.textContent = label;
       el.style.borderBottom = "3px solid " + (hot ? "#ff9356" : "#42dfff");
       const footer = el.nextElementSibling;
       const line =
-        (i
+        (i && local == null
           ? "Oklar · Sağ Shift · , / . · Enter"
           : "WASD · Boşluk · Q / E · R") +
         "　" +

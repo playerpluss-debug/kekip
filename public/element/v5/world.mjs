@@ -1,3 +1,4 @@
+import { adventure, reset } from "./story.mjs";
 import { link, fly, restore } from "./duet.mjs";
 // Coordinates are metres. Surface origins are at the centre of the top face.
 export function world() {
@@ -65,6 +66,7 @@ function move(p, axis, delta, blocks) {
   }
 }
 export function tick(s, inputs = []) {
+  if (s.tale) inputs = adventure(s, inputs);
   if (s.duet) link(s, inputs);
   const old = s.raft.z;
   s.raft.z = -11.5 + 1.16 * Math.cos((++s.t * Math.PI) / 180);
@@ -129,7 +131,8 @@ export function tick(s, inputs = []) {
     if (p.y < -2.4 || Math.abs(p.x) > 30 || Math.abs(p.z) > 35) {
       const deaths = p.deaths + 1;
       Object.assign(p, world().players[p.seat], { deaths });
-      restore(s, p);
+      if (s.tale) reset(s, p);
+      else restore(s, p);
     }
   }
 }
@@ -143,11 +146,12 @@ export function camera(p) {
     x: p.x,
     z: p.z,
     d: 5.3,
+    scene: p.scene,
     deaths: p.deaths,
   };
 }
 export function follow(c, p, blocks, turn = 0, center = false) {
-  if (c.deaths !== p.deaths) Object.assign(c, camera(p));
+  if (c.deaths !== p.deaths || c.scene !== p.scene) Object.assign(c, camera(p));
   if (center) c.yaw = Math.PI - p.heading;
   c.yaw += turn * 0.044;
   // Smooth the shoulder target. Keep yaw fixed while strafing to prevent feedback.
