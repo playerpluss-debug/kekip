@@ -1,3 +1,92 @@
+# KEKIP Element Tapınağı V5 | Aktif devir
+
+27 Aralık 2026 · Başlangıç noktası main `1be162a` · V4.5 #122 birleşti. V5 henüz kodlanmadı. Bu kayıt yalnızca tasarım ve geliştirme planıdır. Aşağıdaki V4 arşivi geçmiş kararları açıklar. Çelişki halinde V5 geçerlidir.
+
+## Buradan devam et
+
+**Sıradaki iş → Aşama 1, Kayıp İskele hareket ve kamera denemesi.** Kullanıcı “sıradaki aşamaya geç” dediğinde bu dosyanın aktif bölümünü oku. GitHub'da main, çalışma dalı ve açık PR'ları karşılaştır. Yarım iş varsa üzerine devam et. Bitmiş işi baştan yapma. Sonuçları aynı dosyaya kaydet.
+
+| Aşama | Durum | Çıktı |
+| --- | --- | --- |
+| 0 | Plan kaydedildi | Tasarım kararları ve iş sırası |
+| 1 | Sırada | Gerçek 3D kontrol ve bağımsız kameralar |
+| 2 | Bekliyor | Ortak hareketler ve element fiziği |
+| 3 | Bekliyor | İki ayrı cihazda aynı macera |
+| 4 | Bekliyor | Yeni hikâye ve 10–15 dakikalık Kayıp İskele |
+| 5 | Bekliyor | Sanat, animasyon, ses ve arayüz |
+| 6 | Bekliyor | İki insanla oynanış ve performans kabulü |
+| 7 | Bekliyor | Kabul edilen tasarımı tam maceraya genişletme |
+| 8 | Bekliyor | İlerleme, geçiş ve manuel yayın |
+
+Her aşama sonunda bu tabloyu, sıradaki işi ve aşağıdaki günlüğü güncelle. Uygulama commit'i, dal, PR, değişen yollar, gerçekten denenenler, başarısızlıklar, açık kararlar ve sonraki aşama için doğrudan çalıştırılabilir prompt bırak. Kodlandı, test edildi, insan onayı aldı, main'e birleşti ve yayımlandı durumlarını ayrı yaz. Bir sonraki oturum için kullanıcıdan geçmişi derlemesini isteme.
+
+## Kullanıcının kesin kararları
+
+- Baştan tasarım serbest. Eski oda sayısı, yatay fizik, görsel dil, aile hikâyesi, bosslar ve bulmaca şablonları zorunlu değil. Bir sistemi ancak yeni oyun içinde işe yarıyorsa taşı.
+- Gece ile Gölge sevgili. Ateş ve Su değiştirilebilir güçler. Karakter kimliği, güç ve oyuncu koltuğu birbirinden bağımsız. Akrabalık anlatısını diyalog, altyazı, özet, görev ve final dahil V5'ten çıkar. İlişkilerini gündelik şakalar, anlaşmazlıklar, güven ve birbirlerinin planına uyum sağlama üzerinden göster.
+- Yatay zeminde X ve Z, yükseklikte Y. İleri, geri, çapraz, dönme, farklı yükseklikler, yapının arkasına dolanma, aşağı inme ve geri dönme gerçekten oynanabilir. Uzakta görülen önemli bir yere yürüyerek ulaşılmalı.
+- Aynı klavyede varsayılan sabit dikey bölünme. Sol daima oyuncu 1, sağ daima oyuncu 2. Karşılaşma, uzaklaşma, yer değiştirme, güç takası veya yeniden doğma kameraları birleştirmez ve tarafları değiştirmez. Ortak kadraj yalnızca bilinçli yönetilen kısa film anlarında mümkün. Kontrol geri verilmeden iki görüş geri gelir. İlk aşamada ortak çekim yok.
+- Çevrim içinde her cihaz kendi karakterini tam ekran izler. Diğer oyuncu uzaklaşınca kamera onu kovalamaz. Gerektiğinde yön işareti ve ortak hedef bilgisi verilir.
+- It Takes Two, iki oyuncu arasında iletişim, kamera rahatlığı, tempo ve mekanik çeşitlilik için kalite referansı. Karakterler, sahneler, sanat ve bulmacalar KEKIP'e özgü.
+
+## Üretim yöntemi
+
+V4.5 erişilebilir kalsın. Ayrı dalda, City oturum korumasını doğrulayarak örneğin `/element/v5/` altında izole prototip oluştur. Mevcut kayıtları, hesapları ve diğer oyunları değiştirme. Yeni kayıtlar ayrı sürüm anahtarı kullanır. V4'ü bozma koşulu V5'in tasarımını sınırlandırmaz. Yerel ve ağ simülasyonunu aynı sabit adım mantığına göre tasarla. Ücretli hizmet ekleme. Mevcut Three.js 0.170.0, karakter yükleyicileri ve ücretsiz lisanslı kaynakları değerlendir. Büyük dosyaları Render'a taşıma. Gizli bilgi veya giriş bilgisi kaydetme. Render deploy yapma. PR'ı diff incelemesi ve kullanıcı birleştirme talebi olmadan main'e alma.
+
+### 1 · Yürümek ve kamerayı yönetmek keyifli mi?
+
+Dal önerisi `element-v5-01`. Önce güncel repo içinde public/element, element-live.js, public/party-lab/arena-world-actor.mjs, şehir kimlik doğrulaması ve statik dosya yönlendirmesini incele. Çıktı gerçek modellerle açılan, tek hesapla aynı klavyeden oynanabilen kısa bir parkur. Oyuna nasıl girileceğini devirde yaz.
+
+- Alanı deniz feneri çevresinde kur. Başlangıç iskelesinden ileri yürü, depoyu iki farklı taraftan dolaş, rampadan üst güverteye çık, hareketli salı geç, aşağıdaki iskeleye geri in. Bir oyuncu köprünün üstünden, diğeri aynı anda altından geçebilsin. En az bir viraj oyuncuyu başlangıç görüş yönünü tamamen değiştirmeye zorlasın. İlk denemede boss, uzun film ve altı dünya yok.
+- Önerilen başlangıç düzeni P1 WASD, Space, Q/E kamera, R ortala. P2 oklar, sağ Shift, virgül/nokta kamera, Enter ortala. Türkçe klavye ve sayısal tuş takımı olmayan dizüstünü hesaba kat. Tuş atamalarını değiştirilebilir tut. İki fare gerektirme. Yardımlı takip sayesinde kamera tuşu kullanmadan da parkur geçilebilsin. İleri basılıyken otomatik dönüş karakteri kendi etrafında döndürmesin.
+- Kameraya göre hareket, çapraz hız normalizasyonu, ivme, fren, dönüş, zıplama tamponu, kenardan ayrılma toleransı, eğim, tavan, hareketli zemin, düşüş ve kişisel güvenli dönüş. Animasyon hızı yürüyüşle eşleşsin. Ayak kayması ve boşta yürüme kontrol edilsin.
+- İki bağımsız üçüncü şahıs kamerası. Duvar ve tavan çarpışması, dar geçitte yaklaşma ve engel kalkınca yumuşak dönüş. Kamera platform zıplamasını birebir kopyalamasın. Tek sahne ve iki viewport kullan. Görüşlerin en-boy oranını ayrı hesapla. Karakter kaybolduğunda diğerinin kamerasını oynatma.
+- Gece ve Gölge'nin gerçek modellerini ve mevcut görünüm yolunu kullan. V4'te WebGL açılamayınca menü çalışmıyor ve kartlar “Hazırlanıyor…” yazısında kalıyordu. Başlangıç hata arayüzünü çizim modülünden bağımsız yükle. WebGL veya GLB hatasında anlaşılır mesaj, tekrar dene ve şehre dönüş sağla.
+
+**Kabul.** İki oyuncu zıt yönlerde aynı anda yürüyüp zıplasın. En az on kez karşılaşma ve ayrılmada sıfır otomatik birleşme, sıfır taraf değişimi. Bir oyuncu kamerasını döndürürken diğerinin kadrajı değişmesin. Üst ve alt yol, duvar köşesi, dar geçit, sal, düşüş, yeniden doğma, odak kaybı ve yeniden boyutlandırmayı dene. 16:9, 16:10 ve 4:3 kadrajları kontrol et. Gerçek tuşlarla Chromium oynanışı, iki karakterli ekran örnekleri, hareket ve kamera birim testleri, V4 regresyonu, çizim çağrıları ve kare sürelerini kaydet. Yazılım çizimiyle gerçek GPU ölçümünü ayır. Bu aşamanın sonunda yalnız dolaşma ve kamera hissi için kullanıcı değerlendirmesi iste.
+
+### 2 · Birinin hareketi diğerinin dünyasını değiştirsin
+
+Önce üç küçük deneme üret. İlki Su'nun yönlendirdiği akışı Ateş'in buhara çevirip arkadaşını yükseltmesi. İkincisi Ateş'in akıttığı metali Su'nun farklı noktalarda dondurup rota yapması. Üçüncüsü birinin karşı ağırlıkla arkadaşını fırlatması ve öbürünün dönüş yolunu kurması. İlk önce güvenli deneme, sonra zamanlama, son olarak beklenmedik birleşim. İki tarafta da sebep ve sonuç görünür olsun. Her denemeyi roller tersken tekrarla. Tek oyuncu bekleyerek geçiyorsa yeniden tasarla.
+
+### 3 · İki cihaz
+
+Sunucu otoritesi, yetki kontrolü, oda, davet, hazır, geç yüklenme, kopma, yeniden katılma, oyuncu konum düzeltmesi ve ortak nesneler. Kamera yerel kalır. İki bağımsız tarayıcıda farklı yönlere bakarken aynı sal ve ortak mekanizmaların tutarlılığını ölç. Sahte hesap testini gerçek hesap kabulünden ayır.
+
+### 4 · Kayıp İskele hikâye taslağı
+
+Gece ile Gölge ilk buluşmalarında suya düşürdükleri fotoğraf makinesini yıllar sonra hâlâ çalışan bir şamandıranın içinde bulur. Son karede henüz gitmedikleri bir deniz fenerinde ikisi birlikte görünür. Gece fotoğrafın izini sürmek, Gölge önce tekneyi kurtarmak ister. İki amaç aynı rotada buluşur. Bu taslak değişebilir. Sevgili olmaları sabit.
+
+İskele çökerken kaçış → ayrı katlarda birbirine yol açma → büyük değirmeni birlikte sürme → biri yön verirken diğerinin engelleri açtığı kayık yolculuğu → fenere varış ve fotoğrafın çekilmesi. En az bir isteğe bağlı ortak şaka ve başarısızlıktan hızlı dönüş ekle. “Kemer açık” yazısına ihtiyaç duymadan iki oyuncu da başarıyı dünyada görebilsin.
+
+### 5 · Sunum
+
+Önce oynanabilir yüzeyler ve karakter silueti, sonra malzeme, bitki, ışık ve atmosfer. İp, el, ayak, göz ve ikili kurtarma temasını gerçek kıyafetlerle dene. Ses ve kamera iki oyuncunun aynı anı anlamasına yardım etsin. Tuş dizisi yerine oyuncunun kendi ekranında ilgili eylemi göster. Kurtarma yalnız koşulları sağlandığında önerilsin. Ses kapalı ve düşük grafikte kritik işaretler kaybolmasın.
+
+### 6 · Devam kararı
+
+Oyunu bilmeyen iki kişiyle yönlendirmesiz oyna. Nerede durduklarını, birbirlerine ne söylediklerini, bekleme süresini, kamera düzeltmelerini, kontrol hatalarını ve tekrar oynamak istedikleri anları kaydet. Klavye tuş çakışmaları, iki cihaz, fiziksel telefon, düşük donanım ve uzun oturumu ayrı raporla. 60 FPS masaüstü ve 30 FPS mobil hedef. Kamera rahatsızsa, sıradaki hedef anlaşılmıyorsa veya sürekli bir kişi bekliyorsa aynı bölümü düzelt. Kullanıcı ilk bölümü beğenmeden dünyaları çoğaltma.
+
+### 7 · Tam macera
+
+Her yeni bölüm için farklı ortak eylem, mekânsal sürpriz, tempo değişikliği ve ilişkinin geliştiği bir olay tanımla. Eski altı dünya fikir havuzu. Bölüm sayısı ve bosslar ilk bölüm kabulünden sonra kararlaştırılır. Her dünyayı kendi oynanabilir denemesiyle doğrula. Renk değiştirerek aynı arena düzenini çoğaltma.
+
+### 8 · Geçiş
+
+Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, mobil kontroller, CDN ve Render yükü, geri dönüş planı, son test ve PR incelemesi. Manuel yayın hedefi https://kekipcity-temp.onrender.com . Yayını kullanıcı yapar.
+
+## Günlük
+
+- 27 Aralık 2026 · Aşama 0 · Yalnız devir kaydı. V4.5'in 151/151 sonucu V5 için kabul sayılmaz. Canlı tarayıcı WebGL başlatamadı. Önceki elle oynama V4.5'in yerel ilk alanında gerçekleşti. Sırada Aşama 1 var.
+
+## Sonraki oturum için prompt
+
+playerpluss-debug/kekip deposunda main dalındaki ELEMENT-DEVIR.md dosyasının aktif V5 bölümünü oku. Güncel dalları ve PR'ları kontrol et. Yalnız V5 Aşama 1'i ayrı element-v5-01 dalında uygula. Kayıp İskele'yi iki gerçek karakter, bağımsız sabit bölünmüş kameralar ve serbest 3D hareketle aynı klavyeden oynanabilir yap. Dosyadaki tüm Aşama 1 kabul kontrollerini uygula. Gerçek tuşlarla oyna, sorunları düzelt, yeniden dene. Kaynakları ve ölçümleri doğrula. Çalışmayı GitHub'a kaydet, diff incele, PR aç, devir günlüğünü ve sonraki promptu güncelle. Oynanabilir denemeyi nasıl açacağımı belirt. Benden oyun hissi değerlendirmesi bekle. Aşama 2'ye geçme, main'e birleştirme, Render deploy yapma.
+
+---
+
+## V4 arşivi · Geçmiş aşamaların kayıtları
+
 # KEKIP Element Tapınağı V4
 
 ## Yol haritası ve devir
