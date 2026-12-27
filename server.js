@@ -68,6 +68,7 @@ function sameOriginSocket(req, done) {
 const io = new Server(server, { allowRequest: sameOriginSocket, maxHttpBufferSize: 64 * 1024, perMessageDeflate: process.env.KEKIP_WS_COMPRESSION === 'true' ? { threshold: 1024, serverNoContextTakeover: true, clientNoContextTakeover: true, concurrencyLimit: 4, zlibDeflateOptions: { level: 3 } } : false });
 const homeLive=require('./home-live').attachHomeLive(io,accounts,{isDraining:()=>draining});
 require('./element-live')(io,accounts);
+require('./element-v5-live')(io,accounts);
 const arenaWorld=process.env.KEKIP_ARENA_WORLD_ENABLED!=='false'?require('./arena-world-live').attachArenaWorldLive(io,accounts,{isDraining:()=>draining}):null;
 // The retired Avatar Life beta is archived in the earlier cleanup revision.
 // Preserve the previous default HTTP response for obsolete links.

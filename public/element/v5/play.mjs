@@ -7,7 +7,7 @@ import { loadBoardActor } from "../../party-lab/arena-world-actor.mjs";
 import { world, tick, camera, follow } from "./world.mjs";
 import { keyboard, views } from "./keys.mjs";
 import { lake } from "./lake.mjs";
-export async function play(canvas, context, low, signal, mode) {
+export async function play(canvas, context, low, signal, mode, net) {
   signal.throwIfAborted();
   const renderer = new T.WebGLRenderer({ canvas, context });
   const scene = new T.Scene(),
@@ -26,6 +26,7 @@ export async function play(canvas, context, low, signal, mode) {
     closed = true;
     abort.abort();
     cancelAnimationFrame(frame);
+    net?.close();
     keys?.dispose();
     actors.forEach((a) => a.dispose());
     scene.traverse((o) => {
@@ -56,11 +57,11 @@ export async function play(canvas, context, low, signal, mode) {
           loader,
           character,
           signal: abort.signal,
-          useAccount: true,
+          useAccount: !net || net.seat === i,
           appearance: {
             character,
             preview: {
-              hair: readCityHair(character) || {
+              hair: ((!net || net.seat === i) && readCityHair(character)) || {
                 style: i ? "naturalLayers" : "bunsNatural",
                 color: "original",
                 fit: [1, 1, 1, 0, 0],
@@ -92,8 +93,9 @@ export async function play(canvas, context, low, signal, mode) {
     renderer.shadowMap.enabled = !low;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     const animate = lake(scene, s, low);
-    const paint = s.duet ? effects(scene, s) : null;
+    const paint = s.duet ? effects(scene, s, net?.seat) : null;
     keys = keyboard(window);
+    if (net) net.start(s, keys, rigs[net.seat]);
     renderer.info.autoReset = false;
     renderer.setScissorTest(true);
     let last = performance.now(),
@@ -104,13 +106,19 @@ export async function play(canvas, context, low, signal, mode) {
     function draw(now) {
       const elapsed = Math.min(0.25, (now - last) / 1000);
       last = now;
+      net?.update(s, elapsed);
       debt += elapsed;
       while (debt >= 1 / 60) {
-        const input = rigs.map((c) => keys.read(c));
-        tick(s, input);
-        rigs.forEach((c, i) =>
-          follow(c, s.players[i], s.solids, input[i].turn, input[i].center),
-        );
+        if (net) {
+          const { turn, center } = net.camera();
+          follow(rigs[net.seat], s.players[net.seat], s.solids, turn, center);
+        } else {
+          const input = rigs.map((c) => keys.read(c));
+          tick(s, input);
+          rigs.forEach((c, i) =>
+            follow(c, s.players[i], s.solids, input[i].turn, input[i].center),
+          );
+        }
         debt -= 1 / 60;
       }
       animate(s.t / 60);
@@ -145,7 +153,7 @@ export async function play(canvas, context, low, signal, mode) {
         renderer.setSize(w, h);
       }
       renderer.info.reset();
-      for (const [i, left, width, height] of views(w, h)) {
+      for (const [i, left, width, height] of views(w, h, net?.seat)) {
         const c = rigs[i],
           lens = lenses[i];
         lens.aspect = width / height;

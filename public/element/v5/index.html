@@ -95,6 +95,61 @@
     main p {
       margin: 9px;
     }
+    #room {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #112b36ec;
+      padding: 8px 14px;
+      border-radius: 18px;
+      text-align: center;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+    #room button,
+    #room a {
+      padding: 6px 10px;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+    #room span {
+      user-select: all;
+    }
+    input {
+      padding: 8px;
+      border-radius: 8px;
+      border: 0;
+    }
+    main {
+      overflow: auto;
+    }
+    #partner {
+      position: absolute;
+      top: 28%;
+      right: 12px;
+      color: white;
+      background: #13282edb;
+      border-radius: 16px;
+      padding: 5px 11px;
+      font-size: 14px;
+    }
+    #partner b {
+      display: inline-block;
+      color: #ffcd81;
+    }
+    #room .exit {
+      background: #22484a;
+      color: white;
+    }
+    #room {
+      max-width: 94vw;
+      white-space: normal;
+      padding: 6px 9px;
+    }
+    #room button {
+      font-size: 12px;
+    }
   </style>
   <script type="importmap">
     {
@@ -123,7 +178,21 @@
     <main>
       <small>ELEMENT TAPINAĞI　/　05</small>
       <h1>Kayıp İskele</h1>
-      <p id="status">İki kişi · Tek klavye</p>
+      <p id="status">Birlikte oyna</p>
+      <p>
+        <select id="link" aria-label="Bağlantı">
+          <option>Tek klavye</option>
+          <option>Çevrim içi · Oda aç / geri dön</option>
+          <option>Çevrim içi · Davetle katıl</option>
+        </select>
+      </p>
+      <input
+        hidden
+        id="invite"
+        aria-label="Davet kodu"
+        maxlength="10"
+        placeholder="10 karakterli davet kodu"
+      />
       <p>
         <select id="mode" aria-label="Parkur">
           <option>İş birliği · Gece Ateş</option>
@@ -143,10 +212,24 @@
         </select></label
       >
     </main>
+    <div id="partner" hidden><b>↑</b> <span></span></div>
+    <div id="room" hidden>
+      <span></span><button hidden>Hazırım</button
+      ><button class="exit">Odadan çık</button>
+    </div>
     <script type="module">
       const $ = (s) => document.querySelector(s),
-        button = $("button");
+        button = $("#start");
+      let net;
+      $("#link").onchange = () => {
+        const joining = $("#link").selectedIndex === 2;
+        $("#invite").hidden = !joining;
+        $("#mode").hidden = joining;
+      };
+
       function error(msg) {
+        net?.close();
+        $("#room").hidden = true;
         $("main").hidden = false;
         $("aside").hidden = true;
         $("#status").textContent = msg;
@@ -159,7 +242,18 @@
         error("Grafik bağlantısı kesildi.");
       });
       button.onclick = async () => {
+        const type = $("#link").selectedIndex,
+          code = $("#invite").value.trim().toUpperCase(),
+          mode = $("#mode").selectedIndex;
+        if (type === 2 && !/^[A-F0-9]{10}$/.test(code)) {
+          $("#status").textContent = "Davet kodunu kontrol et.";
+          return;
+        }
         button.hidden = true;
+        $("#link").disabled =
+          $("#mode").disabled =
+          $("#invite").disabled =
+            true;
         let msg = "City oturumu doğrulanamadı. Şehre dönüp giriş yap.";
         try {
           $("#status").textContent = "City oturumu kontrol ediliyor…";
@@ -177,6 +271,24 @@
               antialias: !$("label select").selectedIndex,
             });
           if (!gl) throw Error(msg);
+          if (type) {
+            msg = "Oda bağlantısı kurulamadı.";
+            $("#status").textContent = "Odaya bağlanılıyor…";
+            await new Promise((ok, bad) => {
+              const script = document.createElement("script");
+              script.src = "/socket.io/socket.io.js";
+              script.onload = ok;
+              script.onerror = bad;
+              document.head.append(script);
+            });
+            const { enter } = await import("./online.mjs");
+            try {
+              net = await enter(mode, type === 2 ? code : "");
+            } catch (e) {
+              msg = e.message;
+              throw e;
+            }
+          }
           $("#status").textContent = "Gece ve Gölge iskeleye geliyor…";
           msg =
             "Sahne veya karakter modelleri yüklenemedi. Bağlantını kontrol et.";
@@ -187,7 +299,8 @@
               gl,
               $("label select").selectedIndex,
               startup.signal,
-              document.querySelector("#mode").selectedIndex,
+              net?.mode ?? mode,
+              net,
             ),
           );
           let timer;
