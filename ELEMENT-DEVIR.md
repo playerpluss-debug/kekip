@@ -1,17 +1,17 @@
 # KEKIP Element Tapınağı V5 | Aktif devir
 
-27 Aralık 2026 · Başlangıç noktası main `1be162a` · V4.5 #122 birleşti. V5 Aşama 1 ve 2 ayrı dallarda kodlandı ve test edildi. Aşağıdaki V4 arşivi geçmiş kararları açıklar. Çelişki halinde V5 geçerlidir.
+27 Aralık 2026 · Başlangıç noktası main `1be162a` · V4.5 #122 birleşti. V5 Aşama 1, 2 ve 3 ayrı dallarda kodlandı ve test edildi. Aşağıdaki V4 arşivi geçmiş kararları açıklar. Çelişki halinde V5 geçerlidir.
 
 ## Buradan devam et
 
-**Sıradaki iş → Aşama 2 için kullanıcı geri bildirimi.** Kullanıcı devam istediğinde Aşama 3’e geç.
+**Sıradaki iş → Aşama 3 geri bildirimi.** Kullanıcı devam istediğinde Aşama 4’e geç.
 
 | Aşama | Durum | Çıktı |
 | --- | --- | --- |
 | 0 | Plan kaydedildi | Tasarım kararları ve iş sırası |
 | 1 | Kullanıcı ikinci aşamaya geçilmesini istedi | Gerçek 3D kontrol ve bağımsız kameralar |
-| 2 | Kod ve test hazır, insan denemesi bekleniyor | Ortak hareketler ve element fiziği |
-| 3 | Bekliyor | İki ayrı cihazda aynı macera |
+| 2 | Kullanıcı üçüncü aşamaya geçilmesini istedi | Ortak hareketler ve element fiziği |
+| 3 | Kod ve test hazır, gerçek cihaz kabulü bekleniyor | İki ayrı cihazda aynı macera |
 | 4 | Bekliyor | Yeni hikâye ve 10–15 dakikalık Kayıp İskele |
 | 5 | Bekliyor | Sanat, animasyon, ses ve arayüz |
 | 6 | Bekliyor | İki insanla oynanış ve performans kabulü |
@@ -77,6 +77,15 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Günlük
 
+### 27 Aralık 2026 · Aşama 3
+
+- Kullanıcı devam istedi. #123 ve #124 açık. `element-v5-03` dalı, `element-v5-02` üzerindeki `819a7be` temelinden oluşturuldu. Uygulama `ea89a41`, [taslak PR #125](https://github.com/playerpluss-debug/kekip/pull/125) hedefi element-v5-02. Diff incelendi. Main birleşmesi, insan kabulü ve Render yayını yok.
+- Bu dalı yapılandırılmış KEKIP ortamında npm start ile çalıştır. İki cihaz aynı sunucuya farklı tamamlanmış City hesaplarıyla bağlansın. /element/v5/ sayfasında ev sahibi Çevrim içi · Oda aç / geri dön seçeneği ile parkuru ve ilk gücü seçip İskeleye çık düğmesine bassın. Diğer oyuncu Çevrim içi · Davetle katıl seçeneğine 10 karakterli kodu yazsın. İki kişi de Hazırım dediğinde oyun başlar. İkisinde de WASD, Boşluk, Q/E, R, F ve T kullanılır. Tek klavye seçeneği ikiye bölünmüş görünümü korur.
+- server.js mevcut Socket.IO örneğine element-v5-live.js bağlar. /element-v5 ad alanı City oturumunu girişte ve dakikada bir denetler. İki koltuk, sıra numarası ve hız denetimi, eski girdiyi temizleme, sunucuda 60 Hz sabit adım, saniyede 20 durum iletimi. public/element/v5/online.mjs ağ ve görsel düzeltme, play.mjs yerel tam ekran, effects.mjs ipuçları, index.html davet ve hazır arayüzü. Kamera açısı gönderilmez. Kişisel kayıt yazılmaz.
+- Bağlantı kesildiğinde oda durur. Aynı hesap 90 saniye içinde dönebilir. Gerekirse Oda aç / geri dön seçilip yeniden Hazırım denir. Odadan çık iki kişiyi de sonlandırır. Başlamamış oda 10 dakika sonra kapanır. Odalar tek süreç belleğinde. Sunucu yeniden başlatılırsa kaybolur. Yerel oyuncunun gardırobu okunur, diğer karakter varsayılan görünümle çizilir.
+- node --test test/element*.cjs sonucunda 211/211 geçti. test/element-v5-online.test.cjs içindeki 12 yeni test iki rol dağılımında tam parkuru gerçek Socket.IO istemcileriyle bitirdi, sal konumunu, hileli girdi reddini, gecikmiş durumları, kopma, yeniden giriş ve temizlemeyi de kapsadı. İki bağımsız Chromium bağlamında gerçek GLB ve klavye olaylarıyla iki rol dağılımında buhar, döküm alanına ulaşma ve takas denendi. Kamera dönüşü, yükleme bekleme, bağlantı kesme ve geri dönme denendi. İlk sabit süreli tuş denemesi ikinci dağılımda zaman aşımına uğradı. Hazır ipucuna göre tekrarlandı ve sunucu tarafında 65 ms yapay giriş gecikmesiyle geçti. Hesaplar taklit, gerçek cihaz testi yok.
+- Yerel dört saniyelik ölçümde iki Node istemcisi ve sunucu aynı süreçte toplam 251 ms CPU kullandı. İki istemciye iletilen 165 durumun toplam JSON boyutu 86.715 bayt, taşıma ek yükü hariç. Chromium SwiftShader 640×380 Ekonomik modda yeniden katılım çevresindeki kısa tarayıcı zamanlayıcı örneğinde 367 ms’ye varan aralık görüldü. Gerçek GPU performansı, fiziksel ağ ve Render kapasitesi doğrulanmadı.
+
 ### 27 Aralık 2026 · Aşama 2
 
 - Aşama 1 görüntülerinden sonra kullanıcı devam istedi. İki insanla oynanış kabulü henüz yapılmadı. #123 açık olduğundan `element-v5-02` dalı `1171925` üzerinden açıldı. Uygulama `301d4b1`, [taslak PR #124](https://github.com/playerpluss-debug/kekip/pull/124) hedefi `element-v5-01`. Main birleşmesi, Render yayını ve online uygulama yok.
@@ -101,11 +110,9 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Sonraki oturum için prompt
 
-Kullanıcı devam istediğinde playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü, main, #123, #124 ve iki V5 dalını karşılaştır. Yalnız Aşama 3 üzerinde çalış. Güncel Aşama 2 kodundan element-v5-03 dalı aç. Mevcut V4.5 ve tek klavye deneyimini koru. City oturum denetimini ve element-live.js oda yaşam döngüsünü incele. Kişisel hesap ve gardırop verilerini yazma. Ücretli altyapı ekleme.
+Kullanıcı devam istediğinde playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü, main ve #123, #124, #125 durumlarını incele. Aşama 3’ü içeren en güncel tabandan element-v5-04 dalı aç. Yalnız Aşama 4 kapsamında Kayıp İskele’yi 10–15 dakikalık özgün bir maceraya dönüştür. Gece ve Gölge sevgili. İlk buluşmada kaybolan fotoğraf makinesi, şamandıra ve henüz gitmedikleri fenerde çekilmiş kareyle başla. Diyaloğu kısa tut. İskele çöküşü, farklı katlarda birbirine yol açma, değirmen, tekneyle yönlendirme ve engel temizleme, fenerde ortak fotoğraf ve isteğe bağlı bir şaka tasarla. Bölümü iki güç dağılımında da karşılıklı iş gerektirecek biçimde kur.
 
-İki farklı hesap ve cihaz için davet, oda, hazır olma, model yükleme beklemesi, kopma, yeniden katılım ve oda temizliği kur. Sunucuda world ve duet sabit adımlarını paylaş. Yalnız doğrulanmış oyuncu girdisi kabul et. Konum, koltuk, güç ve sonuç otoritesi sunucuda kalsın. Girdi sıra numarası, tekrar engeli, hız sınırı, anlık durum eşitlemesi ve yumuşak düzeltme uygula. Her cihaz kendi karakterini tam ekranda izlesin. Kamera yerel kalsın. Güç takası, sal, kontrol noktaları ve ortak zamanlamalar iki ekranda tutarlı olsun.
-
-İki Chromium bağlamında gerçek tuşlarla iki rol dağılımını, gecikme ve yeniden katılımı dene. Mevcut testleri koru. Gerçek hesap kabulünü taklitlerden ayır. Sunucu maliyeti ve kare sürelerini ölç. PR ve diff incelemesi yap, devir günlüğünü ve Aşama 4 promptunu güncelle. Kullanıcı istemeden Aşama 4, main birleşmesi veya Render yayını yapma.
+Yeni durumları sunucuda doğrula. Mevcut ağ paketi sabit geometri ve ek platformlar varsayıyor, hareketli veya yıkılan parçaları da senkronize et. Tek klavye sabit bölünmüş kamera ve çevrim içi kişisel tam ekran korunacak. Kopma, kontrol noktası, geç yükleme ve geri dönüşleri dene. V4.5, hesap ve gardırop kayıtlarını koru. Mevcut testleri gevşetmeden yenilerini ekle. Chromium ve iki ağ istemcisinde gerçek girdilerle oynayıp süre, takılma, kamera ve performansı ölç. İnsan kabulünü otomatik testlerden ayır. PR aç, diff incele, devir ve Aşama 5 promptunu güncelle. Kullanıcı istemeden main birleşmesi, deploy ve Aşama 5 yapma.
 
 ---
 
