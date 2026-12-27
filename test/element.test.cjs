@@ -261,6 +261,8 @@ function run(id, m = 0) {
         shot(0, 1);
         shot(1, 2);
         walk(1, -5, true);
+        t(0, aim(s.p[1], 7, 1));
+        wait(65);
         freeze(0);
         wait(9);
         walk(1, 3, true);
@@ -289,7 +291,10 @@ function run(id, m = 0) {
         shot(1, 4);
         break;
       case 4:
-        shot(0, 0);
+        t(aim(s.p[0], -9, 6), 0);
+        wait(10);
+        t(0, aim(s.p[1], -9, 6));
+        wait(55);
         shot(1, 1);
         walk(0, -8, true);
         wait(145);
@@ -331,6 +336,13 @@ function run(id, m = 0) {
         wait(20);
         duo(1);
         shot(0, 2);
+        wait(30);
+        t(4, 4);
+        wait(19);
+        t(aim(s.p[0], 0, 0.18), 0);
+        wait(9);
+        t(0, aim(s.p[1], 0, 0.18));
+        wait(28);
         pair(0, true);
         pair(-7, true);
         for (const i of [0, 1]) {
@@ -351,6 +363,10 @@ function run(id, m = 0) {
         duo(3);
         break;
       case 8:
+        walk(1, -0.4);
+        walk(0, -1.9);
+        t(144, 32912);
+        wait(86);
         shot(1, 0);
         pair(-1);
         pair(5);
@@ -380,6 +396,11 @@ function run(id, m = 0) {
         shot(1, 0);
         shot(0, 1);
         wait(30);
+        walk(0, -2);
+        walk(1, 2);
+        for (let n = 0; n < 60; n++) t(8, 8);
+        walk(0, -0.7);
+        walk(1, 0.7);
         freeze(1);
         wait(23);
         walk(1, 9);

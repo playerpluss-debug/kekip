@@ -207,6 +207,7 @@ test("A rising lift under a low solid roof releases its rider without tunnelling
   try {
     l.slabs[5][1] = 11;
     s.n[1].done = s.n[2].done = true;
+    s.imprint = 1; // The forge must have released the lift.
     Object.assign(s.p[0], { x: 9, y: 0, on: 3 });
     let peak = 0;
     for (let n = 0; n < 190; n++) {

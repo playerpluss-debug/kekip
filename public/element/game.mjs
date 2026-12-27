@@ -7,7 +7,7 @@ import {
   unload,
   screen,
   resize,
-} from "./scene.mjs?v=duet42";
+} from "./scene.mjs?v=routes43";
 import { audio, installMixer, score, silence } from "./audio.mjs?v=duet42";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
@@ -906,6 +906,40 @@ function frame(ms) {
         s.t < 245
           ? "Atışı tut • Akışı yönlendir • Dolunca bırak"
           : "Ateş • Yürürken Tut’a iki kez dokun";
+  }
+  if (!s.b && !s.story?.cut && !s.p.some((p) => p.down)) {
+    const trial = Temple.trials[s.id],
+      age = s.t - (s.since || 0);
+    if (s.id === 4 && !s.imprint && s.p.some((p) => p.y < 2))
+      $("hint").textContent = "Sağ uçta Tut • Güverteye dön";
+    else if (s.clue)
+      $("hint").textContent = [
+        "Eşin yerde Tut’a bassın",
+        "Kıyıyı soğut",
+        "Eşin atış yapsın",
+        "Uzakta Tut’u bırakma",
+        "Eşin havalansın",
+        "Aynı anda ateş edin",
+      ][l.world];
+    else if (trial && s.imprint && s.t - s.imprint < 145)
+      $("hint").textContent = trial[2];
+    else if (trial && !s.imprint && age > 240)
+      $("hint").textContent = trial[age > [470, 720, 940][s.mode] ? 1 : 0];
+    else if (s.id === 9 && age > 300 && age < 630)
+      $("hint").textContent = "Üst balkonda Tut • Karşı akımı kendine çevir";
+    else if (s.id === 1 && s.room === 2 && age > 260 && age < 530)
+      $("hint").textContent = "Su • Üst filizde Tut, kor daha geç çatlasın";
+    else if (s.id === 1 && s.room === 3 && s.n[2].done && !s.open)
+      $("hint").textContent =
+        "Yukarıda milin üzerinde Tut • Işık biraz daha dayanır";
+    else if (s.id === 5 && age > 300 && age < 610)
+      $("hint").textContent =
+        "Su dalarak salı sürer • Ateş kıyıda Tut ile frenler";
+    else if (s.id === 1 && s.room === 1 && age > 220 && age < 550)
+      $("hint").textContent =
+        "Tut ve püskürt • Su yükü kaldırır, Ateş sabitler";
+    else if ([3, 7, 11].includes(s.id) && age > 280 && age < 580)
+      $("hint").textContent = "Kıyıda Tut • Ateş rayı sola, Su sağa çeker";
   }
   $("hint").hidden =
     !$("hint").textContent || (!$("lines").hidden && !(s.id === 1 && b?.warn));
