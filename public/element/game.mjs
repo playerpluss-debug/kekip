@@ -1,3 +1,4 @@
+import { inputSources, preference, ownPointer } from "./presentation.mjs?v=45";
 import { sample } from "./sample.mjs?v=harbor7";
 import { chart } from "./atlas.mjs?v=duel44";
 import {
@@ -7,7 +8,7 @@ import {
   unload,
   screen,
   resize,
-} from "./scene.mjs?v=duel44";
+} from "./scene.mjs?v=45";
 import { audio, installMixer, score, silence } from "./audio.mjs?v=duet42";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
@@ -53,6 +54,9 @@ $("motion").onclick = () => {
   cameraMode();
 };
 cameraMode();
+for (const [key, text] of [["large", "Büyük altyazı"], ["contrast", "Yüksek kontrast"]])
+  preference($(key), document.body, key, text, read, write);
+const held = inputSources();
 let socket,
   r,
   s,
@@ -159,8 +163,7 @@ $("restart").onclick = () => {
   map();
 };
 installMixer(() => {
-  keys.fill(0);
-  tapped.fill(0);
+  releaseAll();
   if (ready && !s.won && $("overlay").hidden) pause();
 });
 function allowed(n) {
@@ -443,8 +446,6 @@ function reset() {
   ready = paused = loading = false;
   s = null;
   previous = null;
-  keys.fill(0);
-  tapped.fill(0);
 }
 async function begin() {
   if (loading) return;
@@ -572,8 +573,7 @@ function showLines(state) {
   $("game").classList.toggle("film", film);
   $("votes").hidden = !film;
   if (film) {
-    keys.fill(0);
-    tapped.fill(0);
+    if (owners.size || keys.some(Boolean) || tapped.some(Boolean)) releaseAll();
     $("floorplan").hidden = true;
     $("atlas").setAttribute("aria-pressed", "false");
     for (const [j, id] of ["voteA", "voteB"].entries()) {
@@ -615,10 +615,12 @@ function transmit(mask) {
   sent = mask;
   sentAt = time;
 }
-function change(i, b, on) {
+function change(i, b, on, source) {
   if (!ready || s?.story?.cut || (on && !$("overlay").hidden)) return;
   if (on && local) tapped[i] |= b & 28;
-  keys[i] = on ? keys[i] | b : keys[i] & ~b;
+  held.set(source, i, on ? b : 0);
+  const bits = held.mask(i);
+  keys[i] = (bits & 16 ? keys[i] & ~127 : 0) | bits;
   if (!local) transmit(keys[seat] | pads[seat]);
 }
 const layout = {
@@ -666,34 +668,35 @@ for (const name of ["keydown", "keyup"])
           : seat,
         layout[e.code],
         name === "keydown",
+        e.code,
       );
     }
   });
 const stick = $("stick");
 function releaseAll() {
+  held.clear();
   keys.fill(0);
   tapped.fill(0);
   pads.fill(0);
+  stick.mask = 0;
   stick.firstChild.style.transform = "";
   for (const [el, id] of owners) {
+    owners.delete(el);
     if (el.hasPointerCapture(id)) el.releasePointerCapture(id);
   }
   owners.clear();
+  sent = 0;
+  sentAt = -Infinity;
 }
 const owners = new Map();
 function capture(el, e) {
   if (owners.has(el) || !ready || !$("overlay").hidden || s.story?.cut)
     return false;
-  el.setPointerCapture(e.pointerId);
-  owners.set(el, e.pointerId);
-  el.addEventListener(
-    "lostpointercapture",
-    () => {
-      if (owners.get(el) === e.pointerId) owners.delete(el);
-    },
-    { once: true },
-  );
-  return true;
+  return ownPointer(owners, el, e.pointerId, (event) => {
+    if (el === stick) steer(null);
+    else if (el === canvas || el === fire) releaseAim(event);
+    else change(seat, +el.dataset.key, false, el);
+  });
 }
 function steer(e) {
   const rect = stick.getBoundingClientRect();
@@ -702,9 +705,9 @@ function steer(e) {
     : 0;
   stick.firstChild.style.transform = "translateX(" + x * 29 + "px)";
   const mask = x < -0.16 ? 1 : x > 0.16 ? 2 : 0;
-  if ((keys[seat] & 3) !== mask) {
-    keys[seat] = (keys[seat] & ~3) | mask;
-    if (!local) ctrl("input", keys[seat]);
+  if (stick.mask !== mask) {
+    stick.mask = mask;
+    change(seat, mask, !!mask, stick);
   }
 }
 stick.onpointerdown = (e) => {
@@ -714,13 +717,11 @@ stick.onpointerdown = (e) => {
 stick.onpointermove = (e) => {
   if (stick.hasPointerCapture(e.pointerId)) steer(e);
 };
-stick.onlostpointercapture = () => steer(null);
 for (const b of document.querySelectorAll("[data-key]")) {
   b.onpointerdown = (e) => {
     if (!capture(b, e)) return;
-    change(seat, +b.dataset.key, true);
+    change(seat, +b.dataset.key, true, b);
   };
-  b.onlostpointercapture = () => change(seat, +b.dataset.key, false);
 }
 function away() {
   releaseAll();
@@ -965,7 +966,7 @@ function frame(ms) {
         ? messages[v.msg]
         : (x < 0 ? "‹ " : x > innerWidth ? "› " : "") +
           (v.down ? "Tut • " + Math.ceil(v.down / 60) + " sn" : sides[i]) +
-          (!s.arena && v.hold > 12
+          (!s.arena && !v.down && v.hold > 12
             ? i
               ? v.hold >= 50
                 ? " · Dalga hazır"
@@ -1004,7 +1005,7 @@ function aim(e, origin) {
     (keys[seat] & 127) |
     128 |
     ((Math.round((angle * 128) / Math.PI) & 255) << 8);
-  change(seat, 16, true);
+  change(seat, 16, true, e.currentTarget);
 }
 canvas.onpointerdown = (e) => {
   if (!ready || s?.story?.cut || !$("overlay").hidden) return;
@@ -1014,12 +1015,11 @@ canvas.onpointerdown = (e) => {
 canvas.onpointermove = (e) => {
   if (canvas.hasPointerCapture(e.pointerId)) aim(e);
 };
-function releaseAim() {
+function releaseAim(e) {
   if (local && tapped[seat] & 16) tapped[seat] |= keys[seat] & ~127;
-  keys[seat] &= 127;
-  change(seat, 16, false);
+  change(seat, 16, false, e.currentTarget);
+  if (!(keys[seat] & 16)) keys[seat] &= 127;
 }
-canvas.onlostpointercapture = releaseAim;
 const fire = document.querySelector('[data-key="16"]');
 fire.onpointermove = (e) => {
   if (!fire.hasPointerCapture(e.pointerId)) return;
@@ -1028,7 +1028,6 @@ fire.onpointermove = (e) => {
   if (Math.hypot(origin[0] - e.clientX, origin[1] - e.clientY) > 10)
     aim(e, origin);
 };
-fire.onlostpointercapture = releaseAim;
 
 // Distinguish an expiring invitation from a general clue. Only active nodes
 // can ask for a reply. Count from simulation time so pauses cost nothing.
@@ -1038,6 +1037,7 @@ function guide(state, l, count) {
     hint = $("hint");
   const danger = (b?.warn || b?.attack) && !b.dead && !state.story?.cut;
   $("warning").hidden = !danger;
+  $("warning").dataset.phase = b?.warn ? "prepare" : "strike";
   if (danger) {
     const left = Math.max(0, b.delay - b.time);
     $("warning").style.setProperty("--left", (100 * left) / b.delay + "%");
