@@ -7,8 +7,8 @@ import {
   unload,
   screen,
   resize,
-} from "./scene.mjs?v=pressure41";
-import { audio, installMixer, score, silence } from "./audio.mjs?v=bell6";
+} from "./scene.mjs?v=duet42";
+import { audio, installMixer, score, silence } from "./audio.mjs?v=duet42";
 const { levels, worlds, start, tick } = Temple;
 const $ = (id) => document.getElementById(id),
   show = (id) =>
@@ -889,6 +889,24 @@ function frame(ms) {
     if (b.dead) $("status").textContent = Crossings.goal(s);
   }
   guide(s, l, n);
+  if (!s.b && !s.p.some((p) => p.down) && !s.story?.cut) {
+    const tip = $("hint");
+    if (s.n.some((n) => n.hot > s.t && !n.forged))
+      tip.textContent = "Metal kızgın • Su ile soğut";
+    else if (s.n.some((n, j) => n.fill && !n.done && l.nodes[j][0] === "ice"))
+      tip.textContent = "Çatlak buza su tut • Termal şok";
+    else if (s.n.some((n) => n.fill && !n.done))
+      tip.textContent = "Akışı hedefte tut";
+    else if (s.p[1].swim)
+      tip.textContent = "Su • Tut ile dal, zıpla ile yüzeye çık";
+    else if (l.wind && !s.mistUntil && s.t - (s.since || 0) < 240)
+      tip.textContent = "Rüzgârda atışları çarpıştır • Sis yolu gösterir";
+    else if (!s.id && !s.room && !s.open && s.t < 480)
+      tip.textContent =
+        s.t < 245
+          ? "Atışı tut • Akışı yönlendir • Dolunca bırak"
+          : "Ateş • Yürürken Tut’a iki kez dokun";
+  }
   $("hint").hidden =
     !$("hint").textContent || (!$("lines").hidden && !(s.id === 1 && b?.warn));
   const points = s.p.map((p, i) => screen(p.x, p.y + 1.93, 0, i));
@@ -910,9 +928,11 @@ function frame(ms) {
         ? messages[v.msg]
         : (x < 0 ? "‹ " : x > innerWidth ? "› " : "") +
           (v.down ? "Tut • " + Math.ceil(v.down / 60) + " sn" : sides[i]) +
-          (s.id < 2 && v.hold > 12
+          (!s.arena && v.hold > 12
             ? i
-              ? " · Akış"
+              ? v.hold >= 50
+                ? " · Dalga hazır"
+                : " · Akış"
               : v.hold >= 50
                 ? " · Bırak"
                 : " · " + Math.floor(2 * v.hold) + "%"

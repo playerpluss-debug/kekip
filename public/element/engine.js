@@ -453,12 +453,13 @@
       })),
       n: l.nodes.map(() => ({ done: false, bits: 0, time: 0 })),
       ice: l.pools.map(() => 0),
-      cells: l.pools.map(([x, r]) =>
-        id < 2 ? Array(Math.ceil((r - x) / 1.65)).fill(0) : [],
-      ),
+      cells: l.pools.map(([x, r]) => Array(Math.ceil((r - x) / 1.65)).fill(0)),
       motion: l.slabs.map(() => 0),
       crack: l.slabs.map(() => 0),
       box: l.box && { x: l.box[0], y: l.box[1], v: 0, vy: 0, on: -1 },
+      mistUntil: 0,
+      sand: {},
+      dashUntil: 0,
       vapor: null,
       steamUntil: 0,
       rescueUntil: 0,
@@ -488,7 +489,7 @@
         return [x + dx * u, r + dx * u, y + dy * u, k, s.crack[j] > 0];
       });
     l.pools.forEach(([x, r, y], j) =>
-      s.id < 2
+      !s.arena
         ? Array.from({ length: Math.ceil((r - x) / 1.65) }, (_, k) => {
             const w = (r - x) / Math.ceil((r - x) / 1.65);
             a.push([
@@ -591,6 +592,8 @@
       buffer: 0,
       grace: 0,
       spent: true,
+      dash: 0,
+      tapDir: 0,
       anchorX: helper.x,
       anchorY: helper.y,
     });
@@ -610,6 +613,7 @@
       return;
     }
     p.on = -1;
+    p.dash = p.recoil = p.freeze = p.tapDir = 0;
     p.hold = p.grace = p.buffer = p.grip = 0;
     p.down = [210, 155, 105][s.mode];
     p.v = p.vy = p.hang = p.haul = 0;
@@ -630,14 +634,48 @@
     steam: 3,
     mirror: 3,
   };
-  function react(s, j, i) {
+  // Only marked receivers store a partial reaction. A stream is useful at
+  // close range, but distant shots still work in deliberate succession.
+  const material = {
+    heat: "metal",
+    ice: "ice",
+    vine: "roots",
+    seed: "seed",
+    wheel: "hydraulic",
+  };
+  function react(s, j, i, q) {
     const l = layout(s),
       [k, x, y, link] = l.nodes[j],
       n = s.n[j];
     if (n.done || !live(s, link)) return;
+    // A partly melted ice lock fractures on a quick cold return.
+    if (k === "ice" && i && n.fill > 0 && n.cool - s.t >= 90) {
+      n.fill = 1;
+      n.done = true;
+      n.at = s.t;
+      burst(s, x, y, "fracture");
+      return;
+    }
     const need = traits[k];
     if (!need || !(need & (1 << i))) return;
     if (k === "mirror" && i !== Number(n.bits === 1)) return;
+    if (material[k]) {
+      n.fill = Math.min(
+        1,
+        (n.fill || 0) +
+          (q.blast ||
+          q.surge ||
+          k === "wheel" ||
+          (k === "heat" && l.wind && s.mistUntil > s.t)
+            ? 1
+            : q.stream
+              ? 0.25
+              : 0.5),
+      );
+      n.cool = s.t + 150;
+      if (n.fill < 1) return;
+      if (k === "heat") n.hot = s.t + 180;
+    }
     // Repeated jets from one side must not renew the partner's window.
     if (n.bits & (1 << i)) return;
     if (!n.bits) n.first = s.t;
@@ -672,7 +710,9 @@
         });
     }
   }
-  function shoot(s, p, i, key, blast = false) {
+  function shoot(s, p, i, key, charged = false, jet = false) {
+    const blast = charged && !i,
+      surge = charged && !!i;
     let angle =
       key & 128
         ? ((key >>> 8) * Math.PI) / 128
@@ -695,10 +735,15 @@
     if (abs(dx) > 0.01) p.face = Math.sign(dx);
     p.ax = dx;
     p.ay = dy;
-    p.cd = i ? 21 : 25;
-    const stream = s.id < 2 && p.hold > 12 && !blast;
+    if (!jet) p.cd = i ? 21 : 25;
+    const stream = jet || (!charged && s.id < 2 && p.hold > 12);
     const speed = s.id >= 2 ? 13 : blast ? 16 : i ? 15 : stream ? 10 : 22;
     if (s.id < 2) p.cd = blast ? 23 : stream ? 4 : i ? 13 : 12;
+    if (charged) {
+      p.cd = 28;
+      p.recoil = 18;
+      burst(s, p.x, p.y + 1, i ? "surge" : "flare");
+    }
     p.cast = 14;
     s.shots.push({
       ...(s.arena ? { air: p.on < 0 } : {}),
@@ -710,17 +755,85 @@
       vy: dy * speed,
       stream,
       blast,
-      life: s.id >= 2 ? 67 : stream ? (i ? 32 : 33) : i ? 48 : 42,
+      ...(surge ? { surge: true } : {}),
+      life: charged
+        ? 36
+        : jet
+          ? 19
+          : s.id >= 2
+            ? 67
+            : stream
+              ? i
+                ? 32
+                : 33
+              : i
+                ? 48
+                : 42,
     });
   }
   function detonate(s, q, a) {
     const { x, y } = q;
     layout(s).nodes.forEach(([, cx, cy], j) => {
-      if (Math.hypot(x - cx, y - cy) < 2.45 && !blocked(s, a, x, y, cx, cy))
-        F.impact(s, j, q, burst);
+      if (blocked(s, a, x, y, cx, cy)) return;
+      const range = Math.hypot(x - cx, y - cy);
+      if (s.id < 2 && range < 2.45) F.impact(s, j, q, burst);
+      else if (s.id >= 2 && range < 1.65 && material[layout(s).nodes[j][0]])
+        react(s, j, 0, q);
     });
     burst(s, x, y, "blast");
     return false;
+  }
+  function cellAt(s, j, x) {
+    const [l, r] = layout(s).pools[j],
+      count = s.cells[j].length;
+    return clamp(Math.floor(((x - l) * count) / (r - l)), 0, count - 1);
+  }
+  function solidify(s, j, x, radius, life) {
+    const cells = s.cells[j],
+      c = cellAt(s, j, x);
+    for (
+      let k = Math.max(0, c - radius);
+      k <= Math.min(c + radius, cells.length - 1);
+      k++
+    )
+      cells[k] = Math.max(cells[k], life);
+    s.ice[j] = Math.max(...cells);
+  }
+  function surface(s, j, q, x, h, k) {
+    const c = cellAt(s, j, x),
+      cells = s.cells[j];
+    if (k === "sand") {
+      const key = j + "-" + c;
+      if (q.i) {
+        if (s.sand[key]?.heat > s.t) {
+          solidify(s, j, x, 0, 450);
+          delete s.sand[key];
+          burst(s, x, h, "glass");
+        } else {
+          s.sand[key] = { wet: s.t + 240 };
+          burst(s, x, h, "splash");
+        }
+      } else {
+        s.sand[key] = { heat: s.t + 150 };
+        burst(s, x, h, "flare");
+      }
+      return;
+    }
+    if (q.i) {
+      solidify(
+        s,
+        j,
+        x,
+        q.surge ? 1 : 0,
+        s.id < 2 ? [550, 340, 210][s.mode] : [720, 540, 420][s.mode],
+      );
+      if (k === "water" && !s.p[1].down) s.p[1].freeze = 15;
+    } else {
+      // A fire hit starts a short visible thaw. Obsidian fractures immediately.
+      cells[c] = k === "water" && !q.blast ? Math.min(cells[c], 30) : 0;
+      s.ice[j] = Math.max(...cells);
+    }
+    burst(s, x, h, q.i ? (k === "lava" ? "obsidian" : "frost") : "steam");
   }
   function advance(s, q, a) {
     const l = layout(s),
@@ -736,7 +849,38 @@
       q.x += q.v / 180;
       q.y += q.vy / 180;
       const { x, y } = q;
+      if (
+        q.surge &&
+        s.box &&
+        !layout(s).heavy &&
+        !s.box.held &&
+        s.box.on >= 0 &&
+        abs(x - s.box.x) < 0.58 &&
+        y >= s.box.y &&
+        y <= s.box.y + 1.14 &&
+        !blocked(s, a.slice(0, -1), ox, oy, x, y)
+      ) {
+        s.box.v = Math.sign(q.v) * 12;
+        burst(s, x, y, "surge");
+        return false;
+      }
       if (blocked(s, a, ox, oy, x, y)) {
+        if (i < 2 && !s.arena) {
+          const target = a.find(
+            ([u, r, h, k, off]) =>
+              k === "frozen" &&
+              !off &&
+              x >= u &&
+              x <= r &&
+              y <= h &&
+              y >= h - 0.46,
+          );
+          if (target) {
+            const j = target[5];
+            surface(s, j, q, x, target[2], l.pools[j][3]);
+            return false;
+          }
+        }
         q.x = ox;
         q.y = oy;
         if (q.blast) return detonate(s, q, a);
@@ -755,6 +899,7 @@
         if (s.arena && C.projectile(s, q, burst)) return false;
         const other = s.shots.find(
           (z) =>
+            (s.id < 2 || (!z.stream && !q.stream)) &&
             z.i === 1 - i &&
             z.life > 0 &&
             Math.hypot(z.x - x, z.y - y) < 0.35 &&
@@ -762,6 +907,14 @@
         );
         if (other) {
           other.life = 0;
+          if (
+            l.wind &&
+            s.t >= s.mistUntil &&
+            l.wind.some(([u, r, h]) => x >= u - 1 && x <= r + 1 && y < h + 1)
+          ) {
+            s.mistUntil = s.t + 300;
+            burst(s, x, y, "mist");
+          }
           if (
             s.t >= s.steamUntil &&
             s.p.every(
@@ -811,34 +964,50 @@
             F.impact(s, j, q, burst);
             return false;
           }
+          const n = s.n[j];
+          if (k === "heat" && n.done && !n.forged && n.hot > s.t && i) {
+            n.forged = true;
+            burst(s, u, v, "temper");
+            // Quench the nearest lip only. No floating geometry is spawned.
+            l.pools.forEach(([left, right, h, type], index) => {
+              if (
+                type === "lava" &&
+                Math.min(abs(left - u), abs(right - u)) <= 3 &&
+                abs(h - v) < 2
+              )
+                solidify(s, index, u, 1, 900);
+            });
+            s.duet = true;
+            return false;
+          }
+          if (k === "heat" && n.done && !i && q.blast && !n.forged) {
+            n.hot = s.t + 180;
+            return false;
+          }
           if (
             !s.n[j].done &&
             live(s, link) &&
             traits[k] &&
             Math.hypot(x - u, y - v) < 0.79
           ) {
-            react(s, j, i);
+            if (q.blast && material[k]) return detonate(s, q, a);
+            react(s, j, i, q);
             burst(s, x, y, i ? "splash" : "spark");
             return false;
           }
         }
         for (let j = 0; j < l.pools.length; j++) {
           const [u, r, h, k, d] = pool(s, j);
-          if (x > u && x < r && y < h + 0.19 && y > h - d && k !== "sand") {
-            if (s.id < 2) {
-              if (i && y < h - 0.35 && k === "water") continue;
-              const cell = Math.floor(
-                ((x - u) * Math.ceil((r - u) / 1.65)) / (r - u),
-              );
-              if (!i && !s.cells[j][cell] && k === "lava") continue;
-              s.cells[j][cell] = i ? [550, 340, 210][s.mode] : 0;
-              s.ice[j] = s.cells[j].reduce((m, v) => Math.max(m, v || 0), 0);
-              // Surface evaporation is cosmetic. Only authored boilers create a current.
-            } else {
-              if (!i && k === "lava" && !s.ice[j]) continue;
+          if (x > u && x < r && y < h + 0.19 && y > h - d) {
+            if (s.arena) {
+              if (k === "sand" || (!i && k === "lava" && !s.ice[j])) continue;
               s.ice[j] = i ? [600, 390, 220][s.mode] : 0;
+              burst(s, x, h, i ? "obsidian" : "steam");
+            } else {
+              if (i && y < h - 0.35 && k === "water") continue;
+              if (!i && !s.cells[j][cellAt(s, j, x)] && k === "lava") continue;
+              surface(s, j, q, x, h, k);
             }
-            burst(s, x, h, i ? (k === "lava" ? "obsidian" : "frost") : "steam");
             return false;
           }
         }
@@ -854,16 +1023,14 @@
       return C.step(s, burst, hurt);
     }
     const l = layout(s);
-    if (s.id < 2) {
-      F.update(s, burst, hurt);
-      s.cells.forEach((cells, j) => {
-        cells.forEach((v, k) => {
-          if (v) cells[k]--;
-        });
-        s.ice[j] = cells.reduce((m, v) => Math.max(m, v || 0), 0);
+    if (s.id < 2) F.update(s, burst, hurt);
+    s.cells.forEach((cells, j) => {
+      cells.forEach((v, k) => {
+        if (v) cells[k]--;
       });
-      return;
-    }
+      s.ice[j] = cells.reduce((m, v) => Math.max(m, v || 0), 0);
+    });
+    if (s.id < 2) return;
     l.slabs.forEach(([x, r, y, k, dx, dy, link], j) => {
       if (s.crack[j] > 0) s.crack[j]--;
       if (!dx && !dy) return;
@@ -895,13 +1062,9 @@
           p.y += d * dy;
         }
     });
-    s.ice.forEach((n, j) => {
-      if (n) {
-        if (n === 1) burst(s, l.pools[j][0], l.pools[j][2], "thaw");
-        s.ice[j]--;
-      }
-    });
     s.n.forEach((n, j) => {
+      if (!n.done && n.fill && s.t > n.cool)
+        n.fill = Math.max(0, n.fill - 1 / 90);
       if (n.time && !--n.time && !n.done) n.bits = 0;
       const [k, x, y, link] = l.nodes[j];
       if (
@@ -1058,9 +1221,13 @@
       mate = s.p[1 - i],
       jump = key & 4 && !(p.keys & 4),
       dir = !!(key & 2) - !!(key & 1);
+    const tap = key & 8 && !(p.keys & 8);
     p.keys = key;
 
     for (const k of [
+      "freeze",
+      "recoil",
+      "dash",
       "cd",
       "cast",
       "signal",
@@ -1104,6 +1271,7 @@
     }
     if (p.climb) p.climb--;
     if (p.hang) {
+      p.hold = 0;
       // A grab can arrive a few snapshots after the jump edge. Keep the
       // climb intentional: hold toward the lip with jump, or tap jump again.
       if (jump || (dir === p.face && key & 4 && ++p.grabAge >= 6)) {
@@ -1121,13 +1289,19 @@
     const floor = a[p.on],
       slide = floor?.[3] === "ice" || floor?.[3] === "frozen";
     if (dir && !(key & 128)) p.face = dir;
-    if (s.id < 2) {
+    if (!s.arena) {
       if (key & 16) {
+        if (!p.hold) p.jetAt = s.t + 13;
         p.hold = Math.min(90, (p.hold || 0) + 1);
         p.aimKey = key;
+        if (p.hold === 50) burst(s, p.x, p.y + 1, i ? "pressure" : "kindle");
         if (!p.cd) shoot(s, p, i, key);
+        else if (s.id >= 2 && s.t >= p.jetAt && p.cd > 4 && !p.recoil) {
+          shoot(s, p, i, key, false, true);
+          p.jetAt = s.t + 7;
+        }
       } else {
-        if (!i && p.hold >= 50) shoot(s, p, i, p.aimKey, true);
+        if (p.hold >= 50) shoot(s, p, i, p.aimKey, true);
         p.hold = 0;
       }
       if (
@@ -1149,11 +1323,14 @@
         p.x > r ||
         p.y >= h - 0.08 ||
         p.y < h - d - 0.15 ||
-        (s.id >= 2 && s.ice[j])
+        (s.arena ? s.ice[j] : s.cells[j][cellAt(s, j, p.x)])
       )
         continue;
-      if (k === "sand") p.v -= 0.38;
-      else if ((k === "water") !== !!i) hurt(s, p);
+      if (k === "sand") {
+        const damp = s.sand[j + "-" + cellAt(s, j, p.x)]?.wet > s.t;
+        if (damp) p.v *= 0.8;
+        else p.v -= 0.38;
+      } else if ((k === "water") !== !!i) hurt(s, p);
       else if (i) {
         p.swim = true;
         p.v +=
@@ -1190,6 +1367,41 @@
     p.v +=
       (dir * (p.cold ? 2 : p.carry ? 3.4 : p.swim ? 4.4 : 5.6) - p.v) *
       (slide ? (s.arena ? 0.14 : 0.045) : p.on >= 0 ? 0.45 : 0.22);
+    // Double-tap grip on a continuous floor. No air speed or jump carry-over.
+    if (
+      !i &&
+      !s.b &&
+      tap &&
+      dir &&
+      !(key & 20) &&
+      !p.carry &&
+      !mate.haul &&
+      supported(p, a) &&
+      !p.spent &&
+      s.t >= s.dashUntil
+    ) {
+      if (p.tapDir === dir && s.t - p.tapAt <= 16) {
+        p.dash = 9;
+        s.dashUntil = s.t + 120;
+        burst(s, p.x, p.y + 0.45, "dash");
+      }
+      p.tapAt = s.t;
+      p.tapDir = dir;
+    }
+    if (p.dash) {
+      const end = p.x + p.tapDir * 0.23;
+      if (
+        dir !== p.tapDir ||
+        !supported(p, a) ||
+        p.buffer ||
+        p.carry ||
+        end < floor[0] + 0.24 ||
+        end > floor[1] - 0.24
+      ) {
+        p.dash = 0;
+        p.v = clamp(p.v, -5.6, 5.6);
+      } else p.v = 13.8 * p.tapDir;
+    }
     const boost =
       mate.grip &&
       supported(mate, a) &&
@@ -1207,6 +1419,8 @@
       p.buffer = p.grace = 0;
       p.on = -1;
     }
+    if (p.swim && i && key & 8 && !(key & 4)) p.vy = Math.max(-4, p.vy - 0.35);
+    if (p.swim && i && key & 16 && dir) p.v = clamp(p.v + dir * 0.44, -6, 6);
     if (p.swim && key & 4) p.vy = Math.max(p.vy, 5);
     if (
       l.wind?.some(
@@ -1226,6 +1440,7 @@
     }
     p.vy = Math.max(-17, p.vy - (p.swim ? 0.14 : 0.4));
     integrate(p, a, 0.24, 1.43);
+    if (p.dash) p.v = clamp(p.v, -5.6, 5.6);
     if (
       p.on >= 0 &&
       ["brittle", "floe"].includes(a[p.on][3]) &&
@@ -1311,6 +1526,12 @@
       }
     }
     if (s.p.every((p) => p.down)) {
+      for (const n of s.n) {
+        if (!n.done) n.fill = 0;
+        delete n.hot;
+      }
+      s.mistUntil = 0;
+      s.sand = {};
       s.vapor = s.gust = null;
       s.shots = [];
       s.duet = false;
@@ -1423,6 +1644,7 @@
         const { t, secrets, deaths, rescues } = s;
         Object.assign(s, start(s.id, s.mode, 1), {
           t,
+          dashUntil: s.dashUntil,
           steamUntil: s.steamUntil,
           rescueUntil: s.rescueUntil,
           since: t,
@@ -1458,6 +1680,7 @@
         const memory = s.memory || s.secrets;
         Object.assign(s, start(s.id, s.mode, s.room + 1), {
           t,
+          dashUntil: s.dashUntil,
           steamUntil: s.steamUntil,
           rescueUntil: s.rescueUntil,
           since: t,
@@ -1488,6 +1711,7 @@
       secrets,
       rain,
       memory,
+      dashUntil: s.dashUntil,
       steamUntil: s.steamUntil,
       rescueUntil: s.rescueUntil,
     };
@@ -1510,6 +1734,7 @@
     for (const key of ["t", "deaths", "rescues", "secrets", "rain", "memory"])
       if (Number.isFinite(mark[key])) s[key] = mark[key];
     for (const [key, duration] of [
+      ["dashUntil", 120],
       ["steamUntil", 360],
       ["rescueUntil", 180],
     ])

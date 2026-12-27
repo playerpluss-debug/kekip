@@ -72,6 +72,43 @@ const fragments = {
  float f=1.-smoothstep(.04,.12+.3*st.x+.14*n,d);
  f*=.68+.32*smoothstep(.18,.52,n+.28-d);
  gl_FragColor=vec4(mix(vec3(1.,.13,.01),vec3(1.,.94,.51),f*n+.35*f)+vec3(.6,.53,.47)*pow(f,7.),f*(1.-smoothstep(.56,1.,st.x)));`,
+  // Inward-moving embers versus two opposing standing waves.
+  kindle: `
+    vec2 p=st*2.-1.;
+    float r=length(p), a=atan(p.y,p.x);
+    float n=field(p*4.+vec2(time,-time*2.));
+    float curl=sin(a*5.+r*11.+time*6.+n*4.);
+    float rim=abs(r-.52-.17*curl-.14*(n-.5));
+    float fire=exp(-rim*14.)*(.25+.75*n);
+    float coal=pow(max(0.,sin(a*17.+5.*n)),20.)*pow(max(0.,sin(15.*r+time*8.)),6.);
+    gl_FragColor=vec4(1.,.18+fire,.025+.44*fire,(fire+coal+.36*exp(-5.*r))*(1.-smoothstep(.73,1.,r))); `,
+  pressure: `
+    vec2 p=st*2.-1.;
+    float r=length(p), a=atan(p.y,p.x)+time*3.;
+    float n=field(st*8.+time*.4);
+    float d=abs(r-.58-.14*sin(2.*a+.8*n));
+    float foam=exp(-d*44.);
+    float ribbon=exp(-d*12.)*(.4+.6*cos(2.*a-1.2));
+    float spray=smoothstep(.67,.79,n)*smoothstep(.4,.75,r);
+    gl_FragColor=vec4(vec3(.14,.75,1.)+foam*.85,(foam*.62+ribbon+spray)*(1.-smoothstep(.81,.98,r))); `,
+  breaker: `
+    vec2 p=st*2.-1.;
+    float n=field(vec2(p.x*5.-time*5.,p.y*4.));
+    float edge=.45-p.y*p.y*1.1+.18*(n-.5);
+    float d=edge-p.x;
+    float crest=exp(-abs(d)*30.);
+    float wave=smoothstep(-.04,.05,d)*exp(-max(0.,d)*3.5);
+    float foam=smoothstep(.57,.73,n)*exp(-abs(d-.13)*4.);
+    gl_FragColor=vec4(vec3(.05,.52,.99)+vec3(.88,.66,.38)*(crest+foam+.38*wave),(crest+wave+foam)*smoothstep(0.,.25,st.x)*(1.-smoothstep(.78,.99,abs(p.y))));`,
+  temper: `
+    vec2 p=2.*st-1.;
+    float n=field(p*4.+vec2(0.,-time*.94));
+    float r=length(p);
+    float vein=exp(-abs(n-.49)*66.);
+    float edge=progress*1.14+.14*(n-.5);
+    vec3 col=mix(vec3(1.,.32,.06),vec3(.25,.92,1.),smoothstep(-.07,.07,edge-r));
+    float wave=exp(-abs(edge-r)*19.);
+    gl_FragColor=vec4(col+.6*wave+.42*vein,(wave+vein*.76)*(1.-smoothstep(.58,1.,r))*(1.-progress));`,
   vapor: `
   float age=clamp(progress,0.,1.);
   float rise=smoothstep(0.,.61,age);

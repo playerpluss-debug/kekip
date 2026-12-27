@@ -542,6 +542,35 @@ export class Soundscape {
         }
         break;
       }
+      case "kindle":
+      case "pressure":
+        sound(
+          key === "kindle" ? "reed" : "flute",
+          key === "kindle" ? 190 : 410,
+          0.27,
+          0.08,
+          0,
+          key === "kindle" ? 460 : 820,
+        );
+        air(830, 0.2, 0.07, 0.01, 1800);
+        break;
+      case "dash":
+      case "flare":
+        air(1400, 0.21, 0.16, 0, 220);
+        sound("drum", 146, 0.22, 0.09);
+        break;
+      case "surge":
+      case "mist":
+        air(320, 0.54, 0.14, 0, 2400);
+        sound("flute", 540, 0.33, 0.064, 0.04, 172);
+        break;
+      case "fracture":
+      case "glass":
+      case "temper":
+        air(2200, 0.37, 0.13, 0.01, 470);
+        bell(713, 0.73, 0.11, -0.18);
+        bell(1069, 0.55, 0.075, 0.23);
+        break;
       case "steam":
       case "blast":
       case "obsidian":

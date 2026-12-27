@@ -365,3 +365,23 @@ test("A reconnect during a shot restores the score without replaying dialogue or
   assert.equal(a.beds.length, 3);
   assert.ok(![...a.active].some((v) => v.bus === "film"));
 });
+
+test("Element charge, discharge and transformation sounds share the voice budget", () => {
+  const a = new Soundscape(context());
+  frame(a, E.start(2));
+  const before = a.active.size;
+  for (const key of [
+    "kindle",
+    "pressure",
+    "surge",
+    "dash",
+    "flare",
+    "temper",
+    "fracture",
+    "mist",
+    "glass",
+  ])
+    for (let i = 0; i < 12; i++) a.cue(key, 0, 1);
+  assert.ok(a.active.size > before && a.peak <= 48);
+  a.stop();
+});

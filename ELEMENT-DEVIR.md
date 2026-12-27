@@ -2,7 +2,7 @@
 
 ## Yol haritası ve devir
 
-**V4.1 yayın adayı • Fizik paketi uygulandı, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
+**V4.2 yayın adayı • Element yetenekleri uygulandı, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
 
 | Aşama | Kapsam | Durum |
 | --- | --- | --- |
@@ -256,3 +256,14 @@ Sunucu, `kekip_element_marks` tablosunu gerektiğinde oluşturur. İşlem başar
 Yerel Chromium'da iki bağımsız oturum, gerçek oda sunucusu ve taklit hesap/veritabanıyla buhar sırasında durma ve aynı bekleme saatiyle devam doğrulandı. Ayrı WebGL kontrolünde 25 alan karakter modelleri yüklenmeden çizildi. Buhar saydamlığı beş anda okundu, son karede sıfıra indi. Kamera 12 birim ayrılıkta bölündü, 9'da korundu, 6'da birleşti. Tam karakter animasyonlarının insan gözüyle kabulü, telefon performansı ve canlı ağ koşulları açık.
 
 Sıradaki paket V4.2 özgün Ateş ve Su yetenekleri. Ardından V4.3 dünya ve bulmacalar, V4.4 mücadele ve boss dengesi, V4.5 görsel kalite, animasyon, deneyim ve performans. Bu paketler başlatılmadı.
+
+## V4.2 — Ateş ve Su
+
+V4.1 kullanıcı tarafından yayımlandı. V4.2 kodu ve yerel testleri tamamlandı. Manuel yayın ve cihaz kabulü açık.
+
+- Atışa dokunarak tek atış yapın, tutarak akışı yönlendirin. 50 adımda (0,83 saniye) hazır sesi gelir. Bırakınca Ateş alan patlaması, Su hafif kasayı iten ve su veya lavda en fazla üç hücreyi katılaştıran bir dalga üretir. Ağır kasalar ortak tutuş ister. Beş geçiş arenasında mevcut hassas atış düzeni korunur.
+- Ateş yürürken 16 adım içinde Tut'a iki kez basarak aynı zeminde en fazla 9 adım hamle yapar. Yenilenme 2 saniye. Boss sahnelerinde kapalıdır. Su yüzerken Tut ile dalar, zıplama ile yükselir, yön ve akışla hızlanır.
+- Ormanda besleme, kök yakma, vana ve kazanlar korunur. Volkan ve Kalp'te sıcak metali 3 saniye içinde soğutmak Ahenk verir ve yakındaki lav kıyısını sertleştirir. Kısmen erimiş buz kilidine bir saniye içinde su göndermek termal şok yaratır. Kum ıslanınca sürüklenme azalır, ısıtılıp 2,5 saniye içinde soğutulunca 7,5 saniyelik cam oluşur. Rüzgâr yakınında atış çarpışması 5 saniyelik sisle akımları gösterir. Sis sırasında rüzgârlı odalarda ısı alıcıları daha hızlı dolar. Ayna sırası ve ortak mühür zamanlaması korunur.
+- Rota yüzeyleri en çok 1,65 birimlik hücrelere ayrıldı. V4.1 buhar sınırları değişmedi. 60 Hz motor temasları, kaynakları ve beklemeleri yönetir. Kopmada şarj iptal edilir. İstemci aynı veriden el hareketi, dalga, köz, soğuma ve sis efektleri üretir. Mevcut ses motoru kullanılır.
+- Önceki 81 test geçti. Buz ve lav sürücüsü artık yüzeyi ayrı atışlarla hazırlar. Dokuz yeni testle toplam 90 farklı kontrol geçti. İki Chromium oturumunda yerel Socket.IO, buhar sırasında dönüş, şarj ve bırakma kontrol edildi. WebGL ile 25 alan çizildi, efekt kareleri incelendi. Hesaplar ve veritabanı taklittir. Büyük GLB dosyaları alınamadığı için Gece ve Gölge üzerinde kıyafet ve animasyon kabulü, gerçek mobil cihazlar ve canlı gecikme açık.
+- Sıradaki V4.3 dünya ve bulmaca tasarımı. Bu pakette başlatılmadı.

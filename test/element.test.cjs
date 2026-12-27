@@ -197,6 +197,20 @@ function run(id, m = 0) {
     }
     wait();
   };
+  // Paint a crossing from the far lip back toward the shooter. Every
+  // bearing is an ordinary water shot, with its actual recovery time.
+  const freeze = (j) => {
+    const [left, right, y] = l.pools[j],
+      count = s.cells[j].length;
+    for (let n = 0; n < count; n++) {
+      const k = s.p[1].x < left ? count - 1 - n : n;
+      const x = left + ((right - left) * (k + 0.5)) / count;
+      while (s.p[1].cd) t();
+      t(0, aim(s.p[1], x, y + (id === 4 ? 0.16 : 0.22)));
+      wait(3);
+    }
+    wait(32);
+  };
   const shot = (i, j) => {
     const [, x, y] = l.nodes[j];
     for (
@@ -247,7 +261,7 @@ function run(id, m = 0) {
         shot(0, 1);
         shot(1, 2);
         walk(1, -5, true);
-        t(0, 144 | (232 << 8));
+        freeze(0);
         wait(9);
         walk(1, 3, true);
         walk(0, -1, true);
@@ -284,23 +298,26 @@ function run(id, m = 0) {
         shot(0, 2);
         walk(1, 8);
         wait(25);
-        t(0, 144 | (137 << 8));
+        freeze(0);
         wait(30);
-        walk(0, 8);
+        for (let n = 0; n < 10; n++) t(2);
+        walk(0, 8, true);
         duo(4);
-        pair(11);
+        pair(10);
         break;
       case 5:
         shot(0, 0);
         shot(1, 1);
         duo(2);
         wait(32);
-        t(0, 144 | (245 << 8));
+        freeze(0);
         wait(12);
         for (const i of [0, 1]) {
           if (i) {
-            t(0, 144 | (245 << 8));
+            freeze(0);
             wait(28);
+            walk(1, -3);
+            walk(1, 3, true);
           }
           lift(i, 7, 5);
           walk(i, 3, true);
@@ -343,6 +360,7 @@ function run(id, m = 0) {
         pair(4);
         duo(3);
         shot(0, 4);
+        pair(1);
         pair(-3, true);
         pair(-7, true);
         break;
@@ -362,7 +380,7 @@ function run(id, m = 0) {
         shot(1, 0);
         shot(0, 1);
         wait(30);
-        t(0, 144 | (245 << 8));
+        freeze(1);
         wait(23);
         walk(1, 9);
         walk(1, 11, true);
