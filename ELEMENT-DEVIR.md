@@ -1,16 +1,16 @@
 # KEKIP Element Tapınağı V5 | Aktif devir
 
-27 Aralık 2026 · Başlangıç noktası main `1be162a` · V4.5 #122 birleşti. V5 Aşama 1 ayrı dalda kodlandı ve test edildi. Aşağıdaki V4 arşivi geçmiş kararları açıklar. Çelişki halinde V5 geçerlidir.
+27 Aralık 2026 · Başlangıç noktası main `1be162a` · V4.5 #122 birleşti. V5 Aşama 1 ve 2 ayrı dallarda kodlandı ve test edildi. Aşağıdaki V4 arşivi geçmiş kararları açıklar. Çelişki halinde V5 geçerlidir.
 
 ## Buradan devam et
 
-**Sıradaki iş → Kullanıcı Kayıp İskele’de hareket ve kamera hissini değerlendirecek.** Geri bildirim gelmeden Aşama 2'ye geçme.
+**Sıradaki iş → Aşama 2 için kullanıcı geri bildirimi.** Kullanıcı devam istediğinde Aşama 3’e geç.
 
 | Aşama | Durum | Çıktı |
 | --- | --- | --- |
 | 0 | Plan kaydedildi | Tasarım kararları ve iş sırası |
-| 1 | Kod ve test hazır, oyuncu onayı bekliyor | Gerçek 3D kontrol ve bağımsız kameralar |
-| 2 | Bekliyor | Ortak hareketler ve element fiziği |
+| 1 | Kullanıcı ikinci aşamaya geçilmesini istedi | Gerçek 3D kontrol ve bağımsız kameralar |
+| 2 | Kod ve test hazır, insan denemesi bekleniyor | Ortak hareketler ve element fiziği |
 | 3 | Bekliyor | İki ayrı cihazda aynı macera |
 | 4 | Bekliyor | Yeni hikâye ve 10–15 dakikalık Kayıp İskele |
 | 5 | Bekliyor | Sanat, animasyon, ses ve arayüz |
@@ -77,6 +77,15 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Günlük
 
+### 27 Aralık 2026 · Aşama 2
+
+- Aşama 1 görüntülerinden sonra kullanıcı devam istedi. İki insanla oynanış kabulü henüz yapılmadı. #123 açık olduğundan `element-v5-02` dalı `1171925` üzerinden açıldı. Uygulama `301d4b1`, [taslak PR #124](https://github.com/playerpluss-debug/kekip/pull/124) hedefi `element-v5-01`. Main birleşmesi, Render yayını ve online uygulama yok.
+- Aşama 1'deki açılış adımlarını yeni dalda uygula. /element/v5/ menüsünde Gece’nin ilk gücünü veya Serbest keşif seçeneğini seç. Güç tuşları Gece F, Gölge L. T veya P iki gücü takas eder. Uçuş ve köprü kurulmadan önceki karşı kıyı görevi sırasında takas kilitli. Kamera ve karakter koltuğa bağlı.
+- Su halkada güç tuşunu basılı tutar. Ateş hazır uyarısında basar. İkisi buharla yükselir. Dökümde Ateş basılı tutar, Su mavi aralıkta her basamak için yeniden basar. Üç metal basamaktan sola doğru geçilir. Ateş ağırlığı çeker, Su hazır olunca tuşa basıp fırlar ve karşıda yeniden basarak köprüyü indirir. İkisi fener ocağında kazanı döker, beş saniye içinde yeniden buhar oluşturur. Düşüş kişisel, kontrol noktaları ortak.
+- public/element/v5/ içinde duet.mjs sabit adımlı mekanizmaları, effects.mjs sahne ve ipuçlarını üstleniyor. world, lake, play, keys ve index güncellendi. test/element-duet-v5.test.cjs ile 16 yeni test. Önceki testlerle 199/199 geçti. Tek oyuncu, pasif tuş, zaman aşımı, takas, uçuşta takas kilidi, düşüş ve iki dağılım kontrol edildi.
+- Chromium 133 ve gerçek GLB modelleriyle iki başlangıç rolünde de klavye olaylarıyla baştan sona geçildi. Giriş ve gardırop yanıtları yerel taklit, parkur zamanı kontrollü, koordinat ataması yok. İlk finalde kamera Gölge’nin tepesine sıkıştı. Kule kaydırıldı ve iki dağılımla tekrar denendi. Ekonomik ayarda finalde iki görünüm toplam 98 çizim çağrısı.
+- Ayrı gerçek zamanlı SwiftShader ölçümleri 960×540, ilk 30 kare aralığının medyanı ve maksimumu Dengeli 358,5 / 1950 ms, Ekonomik 108,5 / 717 ms. Aynı ortamda başka testler de çalıştığından doğrudan sürüm karşılaştırması yapılamaz. Belirgin takılma var. Fiziksel GPU, gerçek hesap, klavye çakışmaları ve iki insanla eğlence değerlendirmesi açık. Denemeler sabit halkalarda, uçuşlar hesaplanmış yaylar üzerinde. Serbest hedefli elementler ve tam hikâye bölümü henüz yok.
+
 ### 27 Aralık 2026 · Aşama 1
 
 - main `6b29007` temelinde `element-v5-01` dalı, uygulama `c8769d0`, [taslak PR #123](https://github.com/playerpluss-debug/kekip/pull/123). İnsan kabulü, main birleşmesi ve Render yayını bekliyor. V4.5 #122 birleşmişti. Diff kontrolünde yalnız public/element/v5/, test/element-v5.test.cjs ve bu devir belgesi var.
@@ -92,11 +101,11 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Sonraki oturum için prompt
 
-Yalnız kullanıcı hareketi ve kamerayı onaylayıp devam istediğinde playerpluss-debug/kekip deposunda V5 Aşama 2'yi başlat. ELEMENT-DEVIR.md aktif bölümünü oku. main, #123 ve element-v5-01 geçmişini karşılaştır. Aşama 1'in güncel halini içeren tabandan element-v5-02 dalı aç. Açık kullanıcı düzeltmelerini önce ele al. V4.5, hesaplar ve kayıtlar korunacak. Otomatik birleşme ve Render yayını yok.
+Kullanıcı devam istediğinde playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü, main, #123, #124 ve iki V5 dalını karşılaştır. Yalnız Aşama 3 üzerinde çalış. Güncel Aşama 2 kodundan element-v5-03 dalı aç. Mevcut V4.5 ve tek klavye deneyimini koru. City oturum denetimini ve element-live.js oda yaşam döngüsünü incele. Kişisel hesap ve gardırop verilerini yazma. Ücretli altyapı ekleme.
 
-Kayıp İskele'ye üç kısa ortak mekanizma ekle. Su oyuncusunun yönlendirdiği akışı Ateş buhar sütununa çevirecek. Ateş erimiş metal akıtacak, Su farklı noktalarda soğutarak basamak oluşturacak. Bir oyuncu karşı ağırlıkla diğerini fırlatacak, karşıya geçen kişi dönüş yolunu kuracak. Her mekanizmayı önce güvenli alanda öğret, sonra zamanlama iste ve sonunda ikisini birleştir. İki taraf da eylemin sonucu ile ortağının katkısını görebilsin. Güç takasında karakter, kıyafet, kamera ve tuş sahipliği sabit kalsın. Gece ve Gölge sevgili. Boşta bekleyen oyuncuyla geçilebilen rotaları düzelt.
+İki farklı hesap ve cihaz için davet, oda, hazır olma, model yükleme beklemesi, kopma, yeniden katılım ve oda temizliği kur. Sunucuda world ve duet sabit adımlarını paylaş. Yalnız doğrulanmış oyuncu girdisi kabul et. Konum, koltuk, güç ve sonuç otoritesi sunucuda kalsın. Girdi sıra numarası, tekrar engeli, hız sınırı, anlık durum eşitlemesi ve yumuşak düzeltme uygula. Her cihaz kendi karakterini tam ekranda izlesin. Kamera yerel kalsın. Güç takası, sal, kontrol noktaları ve ortak zamanlamalar iki ekranda tutarlı olsun.
 
-Dünya durumunu sabit adımda ve çizimden ayrı tut. Girdi kenarlarını, etki süresini, yeniden denemeyi ve sıkışma riskini test et. Her rol dağılımında iki gerçek model ve Chromium tuş girdileriyle oyna. Tek oyunculu atlatma denemeleri, iki oyuncunun farklı yükseklikleri, düşüş ve kamera regresyonlarını ekle. Mevcut testleri gevşetme. Performansı aynı koşullarda ölç. Diff incele, PR aç, bu günlüğü ve tabloyu güncelle, Aşama 3 için prompt bırak. Kullanıcı onayı olmadan online geliştirmeye geçme.
+İki Chromium bağlamında gerçek tuşlarla iki rol dağılımını, gecikme ve yeniden katılımı dene. Mevcut testleri koru. Gerçek hesap kabulünü taklitlerden ayır. Sunucu maliyeti ve kare sürelerini ölç. PR ve diff incelemesi yap, devir günlüğünü ve Aşama 4 promptunu güncelle. Kullanıcı istemeden Aşama 4, main birleşmesi veya Render yayını yapma.
 
 ---
 
