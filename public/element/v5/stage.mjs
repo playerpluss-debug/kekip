@@ -461,8 +461,9 @@ export function stage(scene, s, local, rigs) {
         -18 + ((j * 5 + s.t * 0.05) % 30),
       );
     });
+    const guide = s.confirmed ? { players: s.confirmed, tale: a } : s;
     hints.forEach((el, i) => {
-      const p = s.players[i],
+      const p = guide.players[i],
         pos = station(a, i),
         ring = rings[i],
         hot = a.fire === i;
@@ -512,7 +513,7 @@ export function stage(scene, s, local, rigs) {
         (limit[n] > 1 ? " " + (a.step + 1) + "/" + limit[n] : "") +
         " · " +
         arrow +
-        task(s, i, key);
+        task(guide, i, key);
       if (el.textContent !== label) el.textContent = label;
       el.style.borderColor = hot ? "#ff9960" : "#57deff";
       const footer = el.nextElementSibling;

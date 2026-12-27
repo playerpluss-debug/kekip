@@ -132,3 +132,22 @@ test("photo needs a continuous shared pose", () => {
   assert.equal(s.tale.charge, 0);
   until(s, (a) => a.chapter === 7);
 });
+test("interaction hints use confirmed positions during visual correction", () => {
+  const s = structuredClone(starts[0]),
+    frame = structuredClone(s);
+  frame.players[0].z -= 1.5;
+  reconcile(s, { ...frame, z: s.raft.z, extra: [] }, 1, 0.01);
+  assert.equal(s.confirmed[0].z, frame.players[0].z);
+  assert.notEqual(s.players[0].z, s.confirmed[0].z);
+});
+test("a disconnected session can serialize and resume mid-lift", () => {
+  const s = structuredClone(starts[2]);
+  until(s, (a) => a.charge === 95);
+  const recovered = JSON.parse(JSON.stringify(s));
+  for (let i = 0; i < 360; i++) {
+    play(s);
+    play(recovered);
+  }
+  assert.deepEqual(recovered.tale, s.tale);
+  assert.deepEqual(recovered.players, s.players);
+});

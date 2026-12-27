@@ -8,6 +8,7 @@ export function reconcile(s, data, base, dt) {
   if (!s.duet) s.raft.z = data.z;
   if (data.tale) {
     s.tale = data.tale;
+    s.confirmed = data.players;
     s.solids = deck(s.tale);
   } else s.solids.length = base;
   s.solids.push(...data.extra);
