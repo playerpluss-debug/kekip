@@ -348,6 +348,8 @@ module.exports = function attach(io, accounts) {
     });
     s.on("disconnect", () => {
       if (v?.socket === s) {
+        // Releasing a lost key must not synthesize a charged attack on resume.
+        if (r.game) for (const p of r.game.p) p.hold = p.tapDir = 0;
         v.socket = null;
         v.ready = v.loaded = false;
         for (const x of r.players) x.keys = x.edges = 0;
@@ -374,6 +376,8 @@ module.exports = function attach(io, accounts) {
         if (now - x.at < 600) {
           keys[x.seat] = x.keys | x.edges;
           if (x.edges & 16 && !(x.keys & 16)) keys[x.seat] |= x.bearing;
+        } else if (r.game.p[x.seat].hold) {
+          r.game.p[x.seat].hold = 0;
         }
         x.edges = 0;
       }

@@ -1,4 +1,4 @@
-import { Soundscape, settings, defaults } from "./soundscape.mjs?v=bell6";
+import { Soundscape, settings, defaults } from "./soundscape.mjs?v=duet42";
 const key = "kekip.element.mix.v1";
 export function readMix(storage) {
   try {

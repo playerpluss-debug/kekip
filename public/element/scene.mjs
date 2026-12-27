@@ -1,12 +1,12 @@
 import { procession } from "./procession.mjs?v=echo5";
 import { warden } from "./warden.mjs?v=vigil4";
-import { canopy } from "./canopy.mjs?v=pressure41";
+import { canopy } from "./canopy.mjs?v=duet42";
 import {
   direct,
   frame as compose,
   history as stageHistory,
 } from "./direction.mjs?v=echo5";
-import { patch, clock, motes } from "./tides.mjs?v=pressure41";
+import { patch, clock, motes } from "./tides.mjs?v=duet42";
 import { readCityHair } from "../party-lab/city-hair-selection.mjs";
 import * as T from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -1390,9 +1390,26 @@ function articulate(actor, p, i, t, dt, tug, box) {
       };
     else if (p.carry || tug)
       pose.shoulder = tug ? -1.2 : p.face * (box.x - p.x) > 0 ? -0.88 : -0.45;
-    else if (p.hold > 12)
-      pose.shoulder = i ? -1.23 : -0.74 - 0.45 * Math.min(1, p.hold / 50);
-    else if (p.down) pose.shoulder = -0.7 + d * 0.36;
+    else if (p.dash) {
+      pose.shoulder = 0.55 + d * 0.24;
+      pose.hip = -0.5 + d * 0.44;
+      pose.knee = 0.68 - d * 0.42;
+    } else if (p.recoil) {
+      const release = Math.sin((pi * p.recoil) / 19);
+      pose.shoulder = i
+        ? -1.1 - release * (0.62 + 0.2 * d)
+        : -1.45 + release * 0.75;
+      pose.elbow = i ? -0.28 : -0.9 * release;
+      pose.knee = 0.36 * release;
+    } else if (p.hold > 12) {
+      const charge = Math.min(1, p.hold / 50);
+      pose.shoulder = i ? -1.3 + 0.22 * wave : -0.74 - 0.45 * charge + d * 0.22;
+      pose.elbow = i ? -0.36 + 0.22 * wave : -0.7 * charge;
+      pose.knee = charge * (i ? 0.16 : 0.38);
+    } else if (p.freeze) {
+      pose.shoulder = -0.69 - 0.24 * d;
+      pose.elbow = -0.46;
+    } else if (p.down) pose.shoulder = -0.7 + d * 0.36;
     base.copy(b.quaternion);
     j.angle += ((pose[part] || 0) - j.angle) * (1 - Math.exp(-dt * 16));
     b.rotateX(j.angle);
@@ -2239,6 +2256,43 @@ function build(s) {
     stone(crate, 0, 0.31, 0.63, 0.12, 0.41, 0.08, glow, 1, true);
     bake(crate);
   }
+  const coils = colors.map((_, i) =>
+    patch(set, i ? "pressure" : "kindle", 1.6, 1.6, 0, 0, 0.67),
+  );
+  const streams = forest
+    ? null
+    : colors.map((_, i) => patch(set, i ? "jet" : "torch", 1, 1, 0, 0, 0.36));
+  const breaker = patch(set, "breaker", 1.72, 2.16, 0, 0, 0.61);
+  const wake = patch(set, "torch", 2.5, 0.91, 0, 0, 0.53);
+  const quench = patch(set, "temper", 3.1, 3.1, 0, 0, 0.73);
+  const metal = l.nodes.map(([kind, x, y]) =>
+    ["heat", "ice", "vine", "seed", "wheel"].includes(kind)
+      ? patch(
+          set,
+          kind === "heat" || kind === "vine" ? "ember" : "frost",
+          1.72,
+          1.82,
+          x,
+          y,
+          0.45,
+        )
+      : null,
+  );
+  const dunes = [];
+  l.pools.forEach(([left, right, h, type], j) => {
+    if (type !== "sand") return;
+    const width = (right - left) / s.cells[j].length;
+    s.cells[j].forEach((_, k) =>
+      dunes.push([
+        j + "-" + k,
+        patch(set, "ember", width, 0.74, left + width * (k + 0.5), h + 0.1, 1),
+        patch(set, "sea", width, 0.34, left + width * (k + 0.5), h, 1),
+      ]),
+    );
+  });
+  const traces = (l.wind || []).map(([x, r, h]) =>
+    patch(set, "veil", r - x, h + 1, (x + r) / 2, h / 2, 0.46),
+  );
   const vapor = patch(set, "vapor", 4.3, 5.7, 0, 0, 0.29);
   const gusts = (l.wind || []).map(([x, r, h]) =>
     patch(set, "wind", r - x, h + 2, (x + r) / 2, h / 2, 0),
@@ -2294,8 +2348,8 @@ function build(s) {
     );
     hearth.intensity = source && quality >= 1 ? 8 + Math.sin(18 * t) * 1.4 : 0;
     if (source) hearth.position.set(source[0], source[1] + 0.8, 0.8);
-    heat.forEach((g, j) => (g.visible = forest ? true : !state.ice[j]));
-    if (forest)
+    heat.forEach((g, j) => (g.visible = !state.arena || !state.ice[j]));
+    if (!state.arena)
       for (const [flame, j, k] of lavaTips) {
         flame.visible = !state.cells[j][k];
         const close = state.p.some(
@@ -2345,13 +2399,16 @@ function build(s) {
                 p.on !== j,
             ),
         );
-      if (forest && k === "frozen") {
+      if (!state.arena && k === "frozen") {
         const index = a[j][5],
           [start, end] = l.pools[index],
           cells = state.cells[index];
         const value =
           cells[Math.round(((x - start) * cells.length) / (end - start))];
-        const fresh = [550, 340, 210][state.mode] - value;
+        const fresh = Math.max(
+          0,
+          (forest ? [550, 340, 210] : [720, 540, 420])[state.mode] - value,
+        );
         g.scale.y = Math.min(1, 0.28 + fresh / 10, 0.28 + value / 60);
         const facet = facets.get(j);
         if (facet) {
@@ -2418,6 +2475,83 @@ function build(s) {
         sprout.scale.y = Math.min(1, (state.t - (n.at || 0)) / 60);
       }
     });
+    const active = !direction?.cut;
+    traces.forEach((g, j) => {
+      g.visible = active && state.mistUntil > state.t;
+      g.scale.x = 0.7 + 0.18 * Math.sin(t * 3 + j);
+    });
+    dunes.forEach(([id, hot, wet]) => {
+      hot.visible = state.sand[id]?.heat > state.t;
+      wet.visible = state.sand[id]?.wet > state.t;
+    });
+    metal.forEach((g, j) => {
+      if (!g) return;
+      const n = state.n[j];
+      g.visible =
+        active &&
+        !forest &&
+        ((n.hot > state.t && !n.forged) || (!n.done && n.fill > 0));
+      g.scale.setScalar((n.fill || 0) * (0.92 + 0.1 * Math.sin(t * 5)));
+    });
+    const conversion = state.events.findLast((e) =>
+      ["glass", "temper", "fracture"].includes(e.k),
+    );
+    quench.visible = active && !!conversion;
+    if (quench.visible) {
+      quench.position.set(conversion.x, conversion.y, 0.73);
+      quench.material.uniforms.progress.value = (state.t - conversion.t) / 36;
+    }
+    const front = state.shots.find((q) => q.surge);
+    breaker.visible = active && !!front;
+    if (breaker.visible) {
+      breaker.position.set(front.x, front.y, 0.62);
+      breaker.rotation.z = Math.atan2(front.vy, front.v);
+    }
+    const runner = state.p[0];
+    wake.visible = active && !!runner.dash;
+    wake.position.set(
+      runner.x - (runner.tapDir || 1) * 1.04,
+      runner.y + 0.58,
+      0.45,
+    );
+    wake.scale.x = -(runner.tapDir || 1);
+    state.p.forEach((p, i) => {
+      const coil = coils[i];
+      coil.visible = active && !p.down && p.hold >= 12;
+      if (coil.visible) {
+        coil.position.set(
+          p.x + 0.55 * (p.ax ?? p.face),
+          p.y + 1 + 0.55 * (p.ay || 0),
+          0.68,
+        );
+        coil.scale.setScalar(
+          0.34 +
+            0.65 * Math.min(1, p.hold / 50) +
+            (p.hold >= 50 ? 0.09 * Math.sin(t * 13) : 0),
+        );
+      }
+      if (!streams) return;
+      const flow = streams[i];
+      flow.visible = coil.visible && !!p.cast && Number.isFinite(p.ax);
+      if (flow.visible) {
+        let len = 0.4;
+        for (const q of state.shots)
+          if (
+            q.i === i &&
+            q.stream &&
+            q.v * p.ax + q.vy * p.ay > 0 &&
+            Math.abs((q.x - p.x) * p.ay - (q.y - p.y - 1) * p.ax) < 0.68
+          )
+            len = Math.max(len, Math.hypot(q.x - p.x, q.y - p.y - 1));
+        flow.scale.set(len, i ? 0.61 : 0.99, 1);
+        flow.position.set(
+          p.x + p.ax * (0.35 + len / 2),
+          p.y + 1 + p.ay * (0.35 + len / 2),
+          0.36,
+        );
+        flow.rotation.z = Math.atan2(p.ay, p.ax);
+      }
+    });
     vapor.visible = !!state.vapor && !direction?.cut;
     if (vapor.visible) {
       const { x, y, at } = state.vapor;
@@ -2454,7 +2588,10 @@ function build(s) {
           v.y + 0.73 + 0.07 * Math.sin(t * 5),
           i ? 0.56 : 0.06,
         );
-      const ready = Math.min(1, Math.max(0, 1 - (state.steamUntil - state.t) / 360));
+      const ready = Math.min(
+        1,
+        Math.max(0, 1 - (state.steamUntil - state.t) / 360),
+      );
       g.scale.setScalar(v.cast ? 1 : 0.32 + 0.22 * ready);
     });
     returns.forEach((g, i) => {
@@ -2468,6 +2605,7 @@ function build(s) {
     });
     trails.forEach((g) => (g.visible = false));
     state.shots.forEach(({ i, x, y, v, vy }, j) => {
+      if (state.shots[j].surge) return;
       const n = state.shots[j].stream ? 2 : quality < 1 ? 3 : 5;
       for (let m = 0; m < n; m++) {
         const id = j * 21 + i * 7 + m;
@@ -2910,10 +3048,18 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
                 : "idle",
         choreography: acting?.choreo || {
           brace: v.hang ? 1 : v.haul ? 1 - v.haul / 26 : v.grip ? 0.85 : 0,
-          pitch: v.cast
-            ? (i ? 0.07 : 0.24) * Math.sin((v.cast * pi) / 15)
-            : settling * 0.18 + (v.down ? 0.32 : 0),
-          twist: v.cd ? Math.sin(v.cd * 0.24) * (i ? 0.31 : 0.47) : 0,
+          pitch: v.dash
+            ? 0.47
+            : v.recoil
+              ? (i ? 0.32 : -0.27) * Math.sin((pi * v.recoil) / 19)
+              : v.cast
+                ? (i ? 0.07 : 0.24) * Math.sin((v.cast * pi) / 15)
+                : settling * 0.18 + (v.down ? 0.32 : 0),
+          twist: v.recoil
+            ? (i ? 0.52 : -0.34) * Math.sin((pi * v.recoil) / 19)
+            : v.cd
+              ? Math.sin(v.cd * 0.24) * (i ? 0.31 : 0.47)
+              : 0,
         },
         heading: acting ? acting.heading : s.won ? 0 : v.face * 1.38,
         speed: acting ? acting.speed : Math.abs(v.v),
@@ -2960,6 +3106,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
           : v.inv > 76
             ? 3.6
             : 1.65;
+      if (v.hold >= 12 && !acting)
+        lights[i].intensity += Math.min(3, v.hold * 0.06);
       if (quiet) lights[i].intensity = Math.min(1.45, lights[i].intensity);
       if (
         !acting &&
@@ -3047,7 +3195,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
       c.aspect = camera.aspect * 0.5;
       c.updateProjectionMatrix();
       const tracked = follow[i];
-      const tx = (s.id === 1 || s.arena) && s.b ? v.x * 0.68 : v.x + v.face * 0.37;
+      const tx =
+        (s.id === 1 || s.arena) && s.b ? v.x * 0.68 : v.x + v.face * 0.37;
       const blend = tracked.active ? 1 - Math.exp(-dt * 12) : 1;
       tracked.active = true;
       tracked.x += (tx - tracked.x) * blend;
