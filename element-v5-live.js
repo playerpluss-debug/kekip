@@ -1,5 +1,6 @@
 const { randomBytes } = require("node:crypto");
 const simulation = Promise.all([
+  import("./public/element/v5/story.mjs"),
   import("./public/element/v5/world.mjs"),
   import("./public/element/v5/duet.mjs"),
 ]);
@@ -13,7 +14,14 @@ const neutral = () => ({
 });
 function frame(room) {
   const { t, players, duet, raft, solids } = room.state;
-  return { t, players, duet, z: raft.z, extra: solids.slice(room.base) };
+  return {
+    t,
+    players,
+    duet,
+    z: raft.z,
+    tale: room.state.tale,
+    extra: room.state.tale ? [] : solids.slice(room.base),
+  };
 }
 module.exports = function attach(
   io,
@@ -64,7 +72,7 @@ module.exports = function attach(
     }
   }
   ns.on("connection", async (s) => {
-    const [{ world }, { course }] = await simulation;
+    const [{ story }, { world }, { course }] = await simulation;
     if (!s.connected) return;
     const id = s.data.owner;
     let room,
@@ -113,9 +121,14 @@ module.exports = function attach(
           return reply({ error: "Oda bulunamadı veya dolu." });
       }
       if (!r) {
-        if (rooms.size >= 100 || ![0, 1, 2].includes(mode))
+        if (rooms.size >= 100 || ![0, 1, 2, 3, 4].includes(mode))
           return reply({ error: "Oda açılamadı." });
-        const state = mode === 2 ? world() : course(world(), mode);
+        const state =
+          mode >= 3
+            ? story(world(), mode - 3)
+            : mode === 2
+              ? world()
+              : course(world(), mode);
         let key;
         do {
           key = randomBytes(5).toString("hex").toUpperCase();
@@ -184,7 +197,7 @@ module.exports = function attach(
     });
   });
   let tick;
-  simulation.then(([m]) => (tick = m.tick));
+  simulation.then(([, m]) => (tick = m.tick));
   const timer = setInterval(() => {
     const now = performance.now(),
       date = Date.now();

@@ -1,3 +1,5 @@
+import { story } from "./story.mjs";
+import { stage } from "./stage.mjs";
 import { course } from "./duet.mjs";
 import { effects } from "./effects.mjs";
 import { readCityHair } from "../../party-lab/city-hair-selection.mjs";
@@ -11,7 +13,12 @@ export async function play(canvas, context, low, signal, mode, net) {
   signal.throwIfAborted();
   const renderer = new T.WebGLRenderer({ canvas, context });
   const scene = new T.Scene(),
-    s = mode === 2 ? world() : course(world(), mode),
+    s =
+      mode >= 3
+        ? story(world(), mode - 3)
+        : mode === 2
+          ? world()
+          : course(world(), mode),
     rigs = s.players.map(camera),
     lenses = rigs.map(() => new T.PerspectiveCamera(59, 1, 0.055, 120));
   const loader = new GLTFLoader(),
@@ -32,6 +39,7 @@ export async function play(canvas, context, low, signal, mode, net) {
     scene.traverse((o) => {
       o.shadow?.dispose();
       o.geometry?.dispose();
+      o.material?.map?.dispose();
       o.material?.dispose();
       if (o.isInstancedMesh) o.dispose();
     });
@@ -93,7 +101,11 @@ export async function play(canvas, context, low, signal, mode, net) {
     renderer.shadowMap.enabled = !low;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     const animate = lake(scene, s, low);
-    const paint = s.duet ? effects(scene, s, net?.seat) : null;
+    const paint = s.tale
+      ? stage(scene, s, net?.seat, rigs)
+      : s.duet
+        ? effects(scene, s, net?.seat)
+        : null;
     keys = keyboard(window);
     if (net) net.start(s, keys, rigs[net.seat]);
     renderer.info.autoReset = false;
@@ -152,6 +164,7 @@ export async function play(canvas, context, low, signal, mode, net) {
         renderer.setPixelRatio(low ? 0.7 : Math.min(1.35, devicePixelRatio));
         renderer.setSize(w, h);
       }
+      if (paint?.photo) paint.photo(renderer, actors);
       renderer.info.reset();
       for (const [i, left, width, height] of views(w, h, net?.seat)) {
         const c = rigs[i],
