@@ -2293,6 +2293,77 @@ function build(s) {
   const traces = (l.wind || []).map(([x, r, h]) =>
     patch(set, "veil", r - x, h + 1, (x + r) / 2, h / 2, 0.46),
   );
+  // Animated roots share the lift transform. All leaves are baked once.
+  const roots = [];
+  if (s.id === 1 && s.room === 0)
+    for (const side of [-1, 1]) {
+      const root = group(set, side * 5, 0, -0.54);
+      for (const sign of [-1, 1]) {
+        line(
+          root,
+          [
+            [0, 0, 0],
+            [sign * 0.36, 1, 0.12],
+            [-sign * 0.24, 2.6, 0],
+            [sign * 1.24, 4, 0],
+          ],
+          0.12,
+          0x538456,
+        );
+        for (let i = 1; i < 6; i++) {
+          const leaf = stone(
+            root,
+            sign * (0.25 + i * 0.11),
+            i * 0.63,
+            0.21,
+            0.17,
+            0.65,
+            0.09,
+            i % 2 ? 0x95d759 : 0x36ab88,
+          );
+          leaf.rotation.z = -sign * 0.92;
+        }
+      }
+      bake(root);
+      roots.push(root);
+    }
+  const rope = s.id === 10 ? group(set, 0, 0.9, 0.53) : null;
+  if (rope) {
+    for (const sign of [-1, 1]) {
+      line(
+        rope,
+        [
+          [0, 0, 0],
+          [sign * 0.67, -0.15, 0],
+          [sign * 1.36, -0.15, 0],
+          [sign * 2, 0, 0],
+        ],
+        0.045,
+        gold,
+        true,
+      );
+      for (let i = 0; i < 4; i++)
+        stone(
+          rope,
+          sign * (1.72 + i * 0.11),
+          0,
+          0,
+          0.07,
+          0.28,
+          0.09,
+          sign === 1 ? colors[1] : colors[0],
+          1,
+          true,
+        );
+    }
+    bake(rope);
+  }
+  const memory = l.relic
+    ? patch(set, "shaft", 1.4, 3.6, l.relic[0], l.relic[1] + 1.4, -0.5)
+    : null;
+  const vapourPath = (l.wind || []).map(([x, r, h]) =>
+    patch(set, "cloud", r - x, 0.9, (x + r) / 2, 0.25, 0.21),
+  );
   const vapor = patch(set, "vapor", 4.3, 5.7, 0, 0, 0.29);
   const gusts = (l.wind || []).map(([x, r, h]) =>
     patch(set, "wind", r - x, h + 2, (x + r) / 2, h / 2, 0),
@@ -2321,7 +2392,9 @@ function build(s) {
   animate = (state, t, direction) => {
     const a = terrain(state);
     portal.visible =
-      state.n.every((n) => n.done) && (!state.arena || !!state.b?.dead);
+      Temple.cleared(state) &&
+      state.n.every((n) => n.done) &&
+      (!state.arena || !!state.b?.dead);
     jewel.visible =
       !!l.relic && !state.secrets && !(state.id === 0 && state.crack[9]);
     if (forest) {
@@ -2558,8 +2631,27 @@ function build(s) {
       vapor.position.set(x, y + 1.82, 0.29);
       vapor.material.uniforms.progress.value = (state.t - at) / 75;
     }
+    roots.forEach(
+      (root, i) => (root.scale.y = Math.max(0.03, state.motion[i + 1])),
+    );
+    if (rope) {
+      const pull = state.tension / [24, 40, 56][state.mode];
+      rope.visible = !state.arena && !state.imprint;
+      rope.scale.set(1 + 0.3 * pull, 1 - 0.72 * pull, 1);
+      rope.position.y = 0.84 + 0.14 * pull;
+    }
+    if (memory) {
+      memory.visible = jewel.visible && !direction?.cut;
+      memory.scale.x = state.clue ? 1.3 : 0.52 + 0.17 * Math.sin(t * 3);
+    }
     gusts.forEach((g, j) => {
-      g.visible = Temple.live(state, l.wind[j][3]);
+      const enabled = Temple.cleared(state) && Temple.live(state, l.wind[j][3]);
+      vapourPath[j].visible = enabled;
+      vapourPath[j].position.y = 0.3 + 0.14 * Math.sin(t * 4 + j);
+      g.visible = enabled && (state.id !== 8 || state.mistUntil > state.t);
+      if (state.id === 9)
+        g.rotation.z =
+          state.vane && state.vane * g.position.x < 0 ? -state.vane * 0.29 : 0;
       g.position.y = l.wind[j][2] * 0.5 + Math.sin(t * 4);
     });
     shadows.forEach((g, i) => {
@@ -3009,6 +3101,8 @@ export function draw(s, t, dt, map = false, world = 0, seat = null) {
           i ? 0.32 : -0.26,
         );
       const tug = s.p[1 - i].haul;
+      if (s.id === 10 && s.tension && !s.imprint && v.grip)
+        o.rotation.z += (-Math.sign(v.x) * 0.22 - o.rotation.z) * ease;
       if (tug && v.grip) o.rotation.z += (v.face * 0.21 - o.rotation.z) * ease;
       o.position.lerp(
         target,

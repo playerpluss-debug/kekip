@@ -477,7 +477,10 @@
     function ray(j, enabled) {
       const next = a[j + 1].done;
       const receiver = next ? j + 3 : j + 1;
-      enabled = enabled && a[receiver + 1].done;
+      enabled =
+        enabled &&
+        (a[receiver + 1].done ||
+          (id === 13 && s.focus && a[receiver].value > 0));
       // Horizontal incident ray, reflected about a mirror tangent.
       const n = a[j],
         sign = id === 4 ? 1 : -1,
@@ -509,6 +512,13 @@
       } else {
         boiler(2);
         drive(1, a[2].done ? (1 - Math.cos((s.t - a[2].at) / 54)) / 2 : 0);
+        // A second pair of hands at the spindle retains the light during a plate swap.
+        if (
+          a[2].done &&
+          s.p.some((p) => p.grip && p.on === 1 && p.y > 5 && !p.down)
+        )
+          s.focus = 45;
+        else if (s.focus) s.focus--;
         ray(3, a[2].done);
       }
     } else if (id === 1) {
@@ -542,19 +552,47 @@
         );
         if (call && s.motion[j] > 0.05) a[j - 1].recall = true;
         if (s.motion[j] === 0) a[j - 1].recall = false;
-        drive(j, +(a[j - 1].done && !a[j - 1].recall), 0.009);
+        // A held stream feeds the living branch while its rider prunes above.
+        const irrigated = s.p[1].hold > 12 && s.p[1].on === j;
+        drive(
+          j,
+          +(a[j - 1].done && !a[j - 1].recall),
+          irrigated ? 0.013 : 0.009,
+        );
       }
       s.crack[5] = a[3].done ? 0 : 2;
       s.crack[6] = a[2].done ? 0 : 2;
       latch(joint(0, 1) && joint(2, 3));
     } else if (id === 11) {
-      drive(1, a[0].done ? cycleLift(a[0].at) : 0);
-      drive(3, a[1].done ? cycleLift(a[1].at) : 0);
+      const [fire, water] = s.p;
+      const brake = fire.grip && fire.on >= 0 && !fire.down && fire.hold > 12;
+      const load =
+        water.grip && water.on >= 0 && !water.down && water.hold > 12;
+      for (const j of [1, 3]) {
+        const plate = a[(j - 1) / 2];
+        drive(
+          j,
+          brake
+            ? s.motion[j]
+            : plate.done
+              ? load
+                ? 1
+                : cycleLift(plate.at)
+              : 0,
+        );
+      }
       if (joint(2, 3))
         s.balance = Math.max(s.balance, Math.min(a[2].value, a[3].value));
       latch(joint(2, 3));
-    } else if (id === 12) latch(joint(0, 1));
-    else if (b) Guardians.forest(s, { burst, drive, hurt, boiler, latch });
+    } else if (id === 12) {
+      // The upper seed shades an existing crust. Only slow the last cracks, never create a cell.
+      if (a[1].done && s.p[1].grip && s.p[1].on === 5 && !s.p[1].down)
+        for (let j = 0; j < s.cells[0].length; j++) {
+          const life = s.cells[0][j];
+          if (life > 1 && life < 90 && s.t % 2 === 0) s.cells[0][j]++;
+        }
+      latch(joint(0, 1));
+    } else if (b) Guardians.forest(s, { burst, drive, hurt, boiler, latch });
     // A safe landing stays valid only on permanent ledges.
     if (s.mode < 2)
       for (const [i, p] of s.p.entries()) {

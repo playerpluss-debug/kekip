@@ -161,6 +161,7 @@
         [-7, 5, -1.4],
         [5, 13, 0, "ice"],
         [-2, 1, 0.02, "brittle"],
+        [10.3, 12.9, 0, "lift", 0, 5],
       ],
       pools: [[-7, 5, 0, "water", 1.4]],
       nodes: [
@@ -189,6 +190,7 @@
         [-7, 5, 5, "ice"],
         [-11, -8, 5, "brittle"],
         [10, 14, 7, "brittle"],
+        [-6, -4, 0.13, "swing", 5, 0, "1"],
       ],
       pools: [[-6, 1, 0.04, "water", 1.34]],
       nodes: [
@@ -457,6 +459,8 @@
       motion: l.slabs.map(() => 0),
       crack: l.slabs.map(() => 0),
       box: l.box && { x: l.box[0], y: l.box[1], v: 0, vy: 0, on: -1 },
+      imprint: 0,
+      tension: 0,
       mistUntil: 0,
       sand: {},
       dashUntil: 0,
@@ -653,6 +657,7 @@
       n.fill = 1;
       n.done = true;
       n.at = s.t;
+      if (s.id === 4) stamp(s, x, y);
       burst(s, x, y, "fracture");
       return;
     }
@@ -673,6 +678,10 @@
               : 0.5),
       );
       n.cool = s.t + 150;
+      if (s.id === 4 && k === "ice") {
+        n.fill = 0.5;
+        return;
+      }
       if (n.fill < 1) return;
       if (k === "heat") n.hot = s.t + 180;
     }
@@ -913,6 +922,7 @@
             l.wind.some(([u, r, h]) => x >= u - 1 && x <= r + 1 && y < h + 1)
           ) {
             s.mistUntil = s.t + 300;
+            if (s.id === 8) stamp(s, x, y);
             burst(s, x, y, "mist");
           }
           if (
@@ -967,6 +977,7 @@
           const n = s.n[j];
           if (k === "heat" && n.done && !n.forged && n.hot > s.t && i) {
             n.forged = true;
+            if (s.id === 2) stamp(s, u, v);
             burst(s, u, v, "temper");
             // Quench the nearest lip only. No floating geometry is spawned.
             l.pools.forEach(([left, right, h, type], index) => {
@@ -980,7 +991,13 @@
             s.duet = true;
             return false;
           }
-          if (k === "heat" && n.done && !i && q.blast && !n.forged) {
+          if (
+            k === "heat" &&
+            n.done &&
+            !i &&
+            (q.blast || n.hot <= s.t || !n.hot) &&
+            !n.forged
+          ) {
             n.hot = s.t + 180;
             return false;
           }
@@ -1045,7 +1062,35 @@
             ? Math.min(1, prev + 0.018)
             : 0.5 - 0.5 * Math.cos((s.t - start) / (k === "swing" ? 32 : 56));
       }
+      if (k === "lift" && (s.id === 2 || s.id === 6) && !cleared(s))
+        s.motion[j] = 0;
       if (k === "lift") s.motion[j] = clamp((s.motion[j] - 0.07) / 0.86, 0, 1);
+      // Hold the winch on a stable bank to brake the suspended crossing.
+      if (k === "swing" && live(s, link)) {
+        const operator = s.p.findIndex(
+          (p) => p.grip && !p.down && !p.haul && p.on >= 0 && p.on !== j,
+        );
+        if (s.id === 5) {
+          // A current from the lower channel carries the ferry. Fire brakes it.
+          const flow = s.p[1].swim && s.p[1].grip;
+          s.motion[j] = clamp(
+            prev + (operator === 0 ? 0 : flow ? 0.014 : -0.006),
+            0,
+            1,
+          );
+        } else if (operator >= 0 || s.braked) {
+          s.braked = true;
+          const target = operator < 0 ? s.motion[j] : operator === 1 ? 1 : 0;
+          s.motion[j] = prev + clamp(target - prev, -0.016, 0.016);
+        }
+      }
+      // Return to the upper lock if the ice breaks before the duet.
+      if (s.id === 4 && k === "lift") {
+        const call = s.p.some(
+          (p) => !p.down && p.grip && p.x > 10.3 && p.on >= 0,
+        );
+        s.motion[j] = clamp(prev + (call ? 0.012 : -0.009), 0, 1);
+      }
       const d = s.motion[j] - prev;
       for (const p of [...s.p, s.box])
         if (
@@ -1423,6 +1468,7 @@
     if (p.swim && i && key & 16 && dir) p.v = clamp(p.v + dir * 0.44, -6, 6);
     if (p.swim && key & 4) p.vy = Math.max(p.vy, 5);
     if (
+      cleared(s) &&
       l.wind?.some(
         ([x, r, h, link, limit]) =>
           (!limit || !s.n.every((n) => n.done) || p.y <= limit) &&
@@ -1492,6 +1538,83 @@
       }
     }
   }
+  // The imprint belongs to the room. A completed physical action survives
+  // a fall, while an unfinished pull loses tension when either end lets go.
+  const trials = {
+    2: [
+      "Döküm rayı soğuk.",
+      "Plakayı yükle. Sağdaki metali kızdırıp üç saniyede suyla döv.",
+      "Su • Rayda annemin çekicinin izi var.",
+    ],
+    4: [
+      "Vapurun kilidi iki ses bekliyor.",
+      "Soldaki buza tek alev, ardından bir saniye içinde su.",
+      "Ateş • Buzun altından bir düdük sesi geldi.",
+    ],
+    6: [
+      "Kum saati adımlarınızı tartıyor.",
+      "Kumu ateşle ısıt, aynı yere su tut. Camı kırılmadan geç.",
+      "Su • Ayak izlerimiz artık silinmiyor.",
+    ],
+    8: [
+      "Yelkenin dikişi görünmüyor.",
+      "İlk akımın yanında karşılıklı atışları çarpıştır.",
+      "Ateş • Sis eski hava yolunu çizdi.",
+    ],
+    10: [
+      "İki kıyı aynı halata bağlı.",
+      "İki alıcıyı çalıştır. Orta taşın zıt uçlarında Tut’u basılı tutun.",
+      "Su • İskele, iki elimizi de hatırladı.",
+    ],
+  };
+  const cleared = (s) => !trials[s.id] || !!s.imprint;
+  function stamp(s, x, y) {
+    if (cleared(s)) return;
+    s.imprint = s.t;
+    burst(s, x, y, "seal");
+  }
+  function relay(s, a) {
+    if (s.b) return;
+    // Signal from the upper deck steers a partner in the opposite updraft.
+    if (s.id === 9) {
+      s.vane = 0;
+      for (const [i, p] of s.p.entries()) {
+        const mate = s.p[1 - i];
+        if (
+          p.grip &&
+          supported(p, a) &&
+          p.y >= 4 &&
+          mate.x * p.x < 0 &&
+          !mate.down &&
+          mate.on < 0 &&
+          !mate.hang &&
+          !mate.haul &&
+          abs(mate.x) > 6 &&
+          abs(mate.x) < 10 &&
+          mate.y > 4 &&
+          mate.y < 8
+        ) {
+          s.vane = Math.sign(p.x);
+          mate.v = clamp(mate.v + s.vane * 0.72, -6, 6);
+        }
+      }
+    }
+    if (cleared(s)) return;
+    if (s.id === 6) {
+      for (const p of s.p)
+        if (supported(p, a) && a[p.on][3] === "frozen") stamp(s, p.x, p.y);
+    }
+    if (s.id === 10 && live(s, "01")) {
+      const [p, q] = s.p;
+      const taut =
+        p.x * q.x < 0 &&
+        s.p.every(
+          (v) => v.grip && supported(v, a) && v.on === 0 && abs(v.x) > 1.25,
+        );
+      s.tension = clamp(s.tension + (taut ? 1 : -2), 0, [24, 40, 56][s.mode]);
+      if (s.tension === [24, 40, 56][s.mode]) stamp(s, 0, 1);
+    }
+  }
   function tick(s, keys) {
     if (s.won) return;
     s.t++;
@@ -1530,6 +1653,8 @@
         if (!n.done) n.fill = 0;
         delete n.hot;
       }
+      s.tension = 0;
+      s.braked = false;
       s.mistUntil = 0;
       s.sand = {};
       s.vapor = s.gust = null;
@@ -1603,7 +1728,9 @@
         p.spent = true;
       }
     });
+    relay(s, a);
     s.shots = s.shots.filter((q) => advance(s, q, a)).filter((q) => q.life > 0);
+    if (s.clue) s.clue--;
     if (!s.secrets && l.relic && !(s.id === 0 && s.room === 0 && s.crack[9])) {
       const [u, v] = l.relic;
       const close = s.p.findIndex(
@@ -1624,12 +1751,11 @@
           burst(s, u, v, "relic");
         } else s.clue = 100;
       }
-      if (s.clue) s.clue--;
     }
     if (s.id < 2) {
       if (!s.open) return;
     } else {
-      if (!s.n.every((n) => n.done)) return;
+      if (!cleared(s) || !s.n.every((n) => n.done)) return;
       if (
         l.boss &&
         !s.arena &&
@@ -1745,6 +1871,8 @@
   }
   const api = {
     bounds,
+    trials,
+    cleared,
     checkpoint,
     resume,
     pool,

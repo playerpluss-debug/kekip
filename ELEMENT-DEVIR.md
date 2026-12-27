@@ -2,7 +2,7 @@
 
 ## Yol haritası ve devir
 
-**V4.2 yayın adayı • Element yetenekleri uygulandı, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
+**V4.3 yayın adayı • Dünya bulmacaları güncellendi, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
 
 | Aşama | Kapsam | Durum |
 | --- | --- | --- |
@@ -267,3 +267,28 @@ V4.1 kullanıcı tarafından yayımlandı. V4.2 kodu ve yerel testleri tamamland
 - Rota yüzeyleri en çok 1,65 birimlik hücrelere ayrıldı. V4.1 buhar sınırları değişmedi. 60 Hz motor temasları, kaynakları ve beklemeleri yönetir. Kopmada şarj iptal edilir. İstemci aynı veriden el hareketi, dalga, köz, soğuma ve sis efektleri üretir. Mevcut ses motoru kullanılır.
 - Önceki 81 test geçti. Buz ve lav sürücüsü artık yüzeyi ayrı atışlarla hazırlar. Dokuz yeni testle toplam 90 farklı kontrol geçti. İki Chromium oturumunda yerel Socket.IO, buhar sırasında dönüş, şarj ve bırakma kontrol edildi. WebGL ile 25 alan çizildi, efekt kareleri incelendi. Hesaplar ve veritabanı taklittir. Büyük GLB dosyaları alınamadığı için Gece ve Gölge üzerinde kıyafet ve animasyon kabulü, gerçek mobil cihazlar ve canlı gecikme açık.
 - Sıradaki V4.3 dünya ve bulmaca tasarımı. Bu pakette başlatılmadı.
+
+## V4.3 — Dünya bulmacaları ve ortak rotalar
+
+V4.2 kullanıcı tarafından manuel yayımlandı. V4.3 başlangıcı ee81e5b. Bölüm ve oda kimlikleri, zorluklar, yıldızlar, kayıt biçimi, altı bossun evreleri ve ses motoru korunur. Yeni yayın manuel yapılır.
+
+### Envanter ve çözüm yolları
+
+İncelemede 19 normal alan ve altı savaş alanı bulundu. İlk dokuz oda zaten kanallar, yüzme, mercekler ve ağırlıklarla ayrışıyordu. Sonraki on rotada aynı hedef vurma ve mühür tamamlama döngüsü baskındı. Beş rotada artık fiziksel eylem de zorunlu. İkinci rotalarda yönlendirme ve alternatif geçişler var.
+
+- **Orman.** Kör Savak'ta vana ve sıcaklık, Kabuğun İki Yüzü'nde dalış ve çapraz plakalar, Taşın Hafızası'nda yük taşıma, Nefes Odası'nda kazan, Yağmur Merceği'nde yansıma öğretimi korunur. Aşı Bahçesi'nde kök örgüsü gerçek platformla büyür. Su dalın üstünde akışla büyümeyi hızlandırır. Ateş diken yolunu açar. İkiz Terazi'de plakalar karşı yükü seçer. Yerde Tut ve Atış ile Su yükseltir, Ateş frenler. Kor Yatağı'nda üst tohumu büyüten Su, dalda Tut ile son 90 adımda kabuğun erimesini yavaşlatabilir. Özsu Kuyusu'nda basınçtan sonra üst milde Tut ile başlamış ışık aktarımı plaka değişiminde 45 adım korunur.
+- **Volkan.** Cüruf Ocağı'nda yükü plakaya getirip metali kızdırın. Su üç saniye içinde soğutunca ray serbest kalır. Süre kaçarsa tekrar ısıtılabilir. Çark ve lav geçişinden sonra döküm asansörü üst mühürlere çıkar. Kül Yürüyüşü'nde sabit kıyıda Tut ile Ateş rayı sola, Su sağa çeker. Bırakınca hareket yumuşak biçimde döngüye döner.
+- **Saray.** Çatlayan Göl'de ilk kilit yalnız alevle açılamaz. Ateşin ardından bir saniye içinde Su vurur. Düşen ikili sağ uçta Tut ile üst güverteye dönebilir. Kırağı Nöbeti'nde çarkı besleyin. Su dalarken sal ilerler, Ateş kıyıdan frenler. Hücrelerle geçiş de geçerli.
+- **Kum.** Gölge Takvimi'nde ağır yük ve aynalara ek olarak aynı kum hücresini ısıtıp 2,5 saniyede soğutun. 7,5 saniyelik cam üzerine gerçekten basılınca karşı ağırlık çözülür. Uzaktan üretmek tek başına yetmez. Güneşin Borcu'nda karşı kıyıdaki oyuncu askı rayını yönlendirebilir.
+- **Gökyüzü.** Göğe Açılan Kapı'da ilk hava yolunun yanında atışları çarpıştırın. Sis beş saniye tam akımı gösterir, sönünce taban bulutu yön bulmaya yardım eder. Türbin ve ısı bağlantıları gerekir. Fırtına Gözü'nde üst balkonda Tut ile karşı akımdaki eşi merkeze yönlendirmek mümkün. Yalnız yatay hız etkilenir.
+- **Kalp.** Kırık Yıldız'da iki alıcıyı çalıştırıp orta taşın zıt uçlarında Tut ile halatı gerin. Rahat, Klasik ve Zor için 24, 40, 56 adım gerekir. Bir uç bırakılırsa gerilim adım başına iki azalır. Kilit açılınca lav, buz ve rüzgâr zinciri devam eder. Tek Kalp'te halatlı rayı kıyıdan yönlendirme, ayna, tohum ve yük zinciriyle birlikte çalışır.
+
+### Keşif ve doğrulama
+
+Hatıra alanlarındaki ışık izi yaklaşınca güçlenir. Ormanda sağlam zeminde tutuş, volkanda soğutma, sarayda eşin atışı, kumda uzaktan tutuş, gökte havalanma ve finalde ortak atış ipuçları mevcut ödül koşullarını açıklar. Yeni kayıt alanı veya zorunlu koleksiyon yok. Yeni görevlerde önce çevresel işaret, sonra kısa ipucu ve zorluğa göre ayrıntı gelir. Çözümde Aşama 6 mühür sesi ve karakter tepkisi kullanılır.
+
+Sunucu 60 Hz adımlarda geçişi doğrular. Tamamlanan yerel işaret düşüşte korunur, yarım gerilim sıfırlanır. Eski oda kaydından dönüş yine oda başındandır. Kök ve halat geometrileri odada bir kez birleştirilir. 25 başlangıç durumunun ortalama JSON boyutu 980,52 bayttan 1004,84 bayta çıktı. Tek yerel ölçümde 15.000 boş girdi adımı önce 168, sonra 159 ms sürdü. Bu bir canlı kapasite veya hızlanma garantisi değildir.
+
+İki Chromium oturumu ve gerçek yerel Socket.IO sunucusunda hesaplar ve veritabanı taklit edildi. Halat kontrolünde başlangıç iki alıcısı açık Kırık Yıldız'a alındı. Kopmada 12. adım ve 8 gerilim korundu. Yeniden bağlanınca iki oturum da 31. adımda aynı kilidi açtı. Ayrıca açılış odasında buhar, kopma, şarj ve bırakma denendi. 25 alan WebGL ile çizildi. Kök, halat, sis ve geçiş kareleri karakter modelleri olmadan incelendi. Gerçek iki insan, internet gecikmesi, kıyafet ve animasyon uyumu, mobil performans ve ipuçlarının ilk seferde anlaşılırlığı manuel kabul bekliyor. V4.4 başlatılmadı.
+
+Otomatik paket 97/97 geçti. Önceki 90 kontrol ve yedi yeni rota testi çalıştı. Girdi sürücüleri 12 bölümü üç zorlukta tamamladı. Alçak tavan stres testi için asansörün yeni döküm önkoşulu hazırlandı.
