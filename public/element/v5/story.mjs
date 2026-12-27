@@ -1,4 +1,11 @@
-import { gardenDeck, gardenTick, spawn } from "./garden.mjs";
+import {
+  gardenDeck,
+  gardenTick,
+  spawn,
+  bends,
+  winds,
+  seeds,
+} from "./garden.mjs";
 // Positions, moving decks and interaction rules are shared by both runtimes.
 // A scene change is also a checkpoint. No client supplies its own progress.
 export const titles = [
@@ -47,9 +54,30 @@ export const lines = [
 ];
 const side = (i) => (i ? 1 : -1);
 const PI = Math.PI;
-export function story(s, fire = 0) {
+export function selectable(mode, chapter) {
+  return (
+    Number.isInteger(chapter) &&
+    (mode === 3 || mode === 4
+      ? chapter >= 0 && chapter <= 6
+      : (mode === 5 || mode === 6) && chapter >= 8 && chapter <= 10)
+  );
+}
+export function story(s, fire = 0, start = null) {
   s.tale = { chapter: 0, fire: fire % 2, joke: false, started: s.t };
-  begin(s, fire >= 2 ? 8 : 0);
+  const chapter = selectable(fire + 3, start?.chapter)
+    ? start.chapter
+    : fire >= 2
+      ? 8
+      : 0;
+  if (chapter >= 8) s.tale.gardenStart = s.t;
+  begin(s, chapter);
+  const count =
+    limit[chapter] ?? [bends.length, winds.length, seeds.length][chapter - 8];
+  if (Number.isInteger(start?.step) && start.step > 0 && start.step < count) {
+    s.tale.step = start.step;
+    s.solids = deck(s.tale);
+    for (const p of s.players) reset(s, p);
+  }
   return s;
 }
 function begin(s, n) {

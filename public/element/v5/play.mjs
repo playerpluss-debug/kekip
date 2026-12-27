@@ -1,3 +1,4 @@
+import { controls } from "./touch.mjs";
 import { harbor } from "./harbor.mjs";
 import { story } from "./story.mjs";
 import { stage } from "./stage.mjs";
@@ -10,13 +11,22 @@ import { loadBoardActor } from "../../party-lab/arena-world-actor.mjs";
 import { world, tick, camera, follow } from "./world.mjs";
 import { keyboard, views } from "./keys.mjs";
 import { lake } from "./lake.mjs";
-export async function play(canvas, context, low, signal, mode, net) {
+export async function play(
+  canvas,
+  context,
+  low,
+  signal,
+  mode,
+  net,
+  book,
+  start,
+) {
   signal.throwIfAborted();
   const renderer = new T.WebGLRenderer({ canvas, context });
   const scene = new T.Scene(),
     s =
       mode >= 3
-        ? story(world(), mode - 3)
+        ? story(world(), mode - 3, net ? null : start)
         : mode === 2
           ? world()
           : course(world(), mode),
@@ -110,7 +120,7 @@ export async function play(canvas, context, low, signal, mode, net) {
       : s.duet
         ? effects(scene, s, net?.seat)
         : null;
-    keys = keyboard(window);
+    keys = controls(keyboard(window), net?.seat, abort.signal);
     if (net) net.start(s, keys, rigs[net.seat]);
     renderer.info.autoReset = false;
     renderer.setScissorTest(true);
@@ -144,6 +154,12 @@ export async function play(canvas, context, low, signal, mode, net) {
         }
         debt -= 1 / 60;
       }
+      if (
+        s.tale &&
+        (!net || (net.active && s.confirmed)) &&
+        !book?.save(s.tale)
+      )
+        document.querySelector("#saveError").hidden = false;
       animate(s.t / 60);
       paint?.();
       sound?.(s.tale);

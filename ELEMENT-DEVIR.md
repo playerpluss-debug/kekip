@@ -1,10 +1,10 @@
 # KEKIP Element Tapınağı V5 | Aktif devir
 
-27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5–7 ayrı dallarda. V4 kayıtları arşivdir.
+27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5–8 ayrı dallarda. V4 kayıtları arşivdir.
 
 ## Buradan devam et
 
-**Sıradaki iş → Göğe Asılı Bahçe geri bildirimi, ardından Aşama 8.**
+**Sıradaki iş → Kullanıcı değerlendirmesi, fiziksel cihaz kabulü ve istenirse #127–130 birleşmesi.**
 
 | Aşama | Durum | Çıktı |
 | --- | --- | --- |
@@ -16,7 +16,7 @@
 | 5 | Kullanıcı Aşama 6’ya geçilmesini istedi | Sanat, animasyon, ses ve arayüz |
 | 6 | Otomatik kontroller geçti, insan kabulü bekliyor | İki insanla oynanış ve performans kabulü |
 | 7 | Göğe Asılı Bahçe kodlandı, oyuncu değerlendirmesi bekleniyor | Kabul edilen tasarımı tam maceraya genişletme |
-| 8 | Bekliyor | İlerleme, geçiş ve manuel yayın |
+| 8 | Kod ve yerel test hazır, birleşme ve yayın bekliyor | İlerleme, geçiş ve manuel yayın |
 
 Her aşama sonunda bu tabloyu, sıradaki işi ve aşağıdaki günlüğü güncelle. Uygulama commit'i, dal, PR, değişen yollar, gerçekten denenenler, başarısızlıklar, açık kararlar ve sonraki aşama için doğrudan çalıştırılabilir prompt bırak. Kodlandı, test edildi, insan onayı aldı, main'e birleşti ve yayımlandı durumlarını ayrı yaz. Bir sonraki oturum için kullanıcıdan geçmişi derlemesini isteme.
 
@@ -76,6 +76,15 @@ Her yeni bölüm için farklı ortak eylem, mekânsal sürpriz, tempo değişikl
 Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, mobil kontroller, CDN ve Render yükü, geri dönüş planı, son test ve PR incelemesi. Manuel yayın hedefi https://kekipcity-temp.onrender.com . Yayını kullanıcı yapar.
 
 ## Günlük
+
+### 27 Aralık 2026 · Aşama 8
+
+- #129 `d73fa44` tabanından element-v5-08, uygulama `aa0d810`, [taslak PR #130](https://github.com/playerpluss-debug/kekip/pull/130). #127–130 incelemede açık ve birleştirilebilir. Kullanıcı kabulü, main ve Render yayını bekliyor.
+- public/element/v5/ içinde index.html, journey.mjs, touch.mjs, story.mjs, play.mjs, online.mjs. Sunucuda element-v5-live.js. test/element-journey-v5.test.cjs ve test/element-v5-online.test.cjs. 10 oynanabilir bölüm. V5 tarayıcı anahtarı kekip.element.v5.1 ile başlar. City kullanıcı adı, yerel veya ağ oyunu ve dünyaya göre ayrılır. V4 ve veritabanı değişmedi. Tarayıcı verileri temizlenirse kayıt kaybolur. Yerel devam en ileri adımı, yeni oda bölüm başlangıcını kullanır. Rolü menüdeki seçim belirler. Etkin odada misafir ilerlemeyi değiştiremez. Süre o oturuma aittir.
+- node --test test/element*.cjs 244/244 geçti. 70 adımın her birinden iki güç dağılımında ilerleme, kayıt ayrımı, bozuk veri, depolama engeli ve geçersiz bölüm denendi. Chromium dokunmatik emülasyonu 844×390 ve 390×844. İki ayrı temasla yürürken eşzamanlı zıplama, yüksek kontrast, menüye dönüş, değirmende devam ve Rüzgâr Yelkeni’nde iki ayrı tarayıcı oturumuyla davet ve yeniden giriş çalıştı. Örnek City hesapları kullanıldı. Altyazı çevrim içi yatay ekranda karakterin üstüne denk geldi, üst bölgeye taşınıp tekrar incelendi.
+- Yerel önbelleksiz sunucuda ilk istemcide 77 yanıt toplam 44.943.813 bayt. En büyük üç GLB yaklaşık 42 MB. Mevcut sürümlü model önbelleğini koru. İki istemcili ayrı örnekte dört saniyede 165 durum mesajı toplam 92.337 JSON baytı. Render kapasitesi, gerçek CDN ve mobil FPS ölçülmedi.
+- Yayın kontrolü için #130 → #129 → #128 → #127 sırasıyla güncel hedefleri kontrol ederek birleştir. main ile test edilen dosyaları karşılaştır. Render manuel hedefi https://kekipcity-temp.onrender.com . City girişiyle /element/v5/ içinde yerel ve davetli oyunu, V4 erişimini ve yeniden bağlanmayı doğrula. Gerekirse önceki çalışan Render sürümüne dön. Şema geri alımı veya kullanıcı verisi silme gerekmez. Yeni sürümde açık odalar yeniden kurulabilir.
+
 
 ### 27 Aralık 2026 · Aşama 7
 
@@ -142,7 +151,7 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Sonraki oturum için prompt
 
-playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü ve #127–129 durumunu kontrol et. Bahçe geri bildirimini önce ele al. Kullanıcı devam isterse Aşama 8 için mevcut kayıtları koruyarak ayrı V5 ilerlemesi, bölüm seçimi, erişilebilirlik, mobil kontroller, yük ve geri dönüş planını çalış. Manuel Render yayınını kullanıcı yapar.
+playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü ve main ile #127–130 durumlarını kontrol et. Kullanıcı isterse güncel dalları birleştirip dosya farkını doğrula. Render yayınını kullanıcı yapar. Fiziksel telefon, iki gerçek oyuncu, düşük donanım ve uzun oturum sonuçlarını ayrı kaydet.
 
 Aynı klavye ve çevrim içi kişisel kamera, ortak simülasyon, yeniden bağlanma, V4.5 ve mevcut kayıtları koru. İki başlangıç rolü ve iki ağ istemcisiyle test et. Chromium’da tuş girdileriyle görüntüleri karşılaştır. Testleri gevşetme. Dal ve PR oluştur, diff incele, devir günlüğünü ve Aşama 6 promptunu güncelle. Kullanıcı istemeden Aşama 6'ya geçme, main'e birleştirme veya Render deploy yapma.
 
