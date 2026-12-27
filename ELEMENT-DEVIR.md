@@ -2,7 +2,7 @@
 
 ## Yol haritası ve devir
 
-**V4.4 savaş adayı • Yerel doğrulama aşağıda. Canlı, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
+**V4.5 inceleme adayı • PR #122. Manuel yayın, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
 
 | Aşama | Kapsam | Durum |
 | --- | --- | --- |
@@ -328,3 +328,75 @@ Klasik arena başlangıcından bossun düşmesine kadar her üç adımda bir yen
 - Yerel Node yük denemesi, altı arenada dört tur beşer simülasyon dakikası, toplam 432.000 adım. Son turda 36.000 JSON paketinin ortancası 2.387, yüzde 95 değeri 4.110 bayt. 60 adım ve 20 serileştirme için ortanca 0,78 ms, yüzde 95 değeri 1,72 ms. Tur sonu çöp toplama sonrası JS yığını yaklaşık 8,8–9,3 MB. Ağ, veritabanı ve Render yükü hariç.
 - [ ] İlk kez oynayan iki insanla 5–8 dakika hedefi, özellikle Ayaz'ın hafıza görevi, Şimşekkuş'un son iki feneri ve Dökümcü'de kayıp sayısı. İki rol dağılımı, sessiz oyun, kamera geçişleri, kıyafetler ve ses dengesi kontrol edilmeli.
 - [ ] Gerçek telefon, uzun WebGL oturumu, canlı gecikme, iki gerçek hesapla kayıt ve manuel yayın sonrası Render kapasitesi. Bu dal dağıtılmadı. V4.5 başlatılmadı.
+
+## V4.5 — Görüntü, hareket ve birlikte oynama
+
+27 Aralık 2026. GitHub geçmişinde `58eab43` sonrasında V4.4 uygulaması `c46d114` ve #121 birleşimi `c019bb5` var. `element-v44` ile bu main sürümü arasındaki dosya farkı sıfır. Yeni dal `element-v45` bu birleşimden açıldı. [PR #122](https://github.com/playerpluss-debug/kekip/pull/122) incelemeye açık. Çizim ve rig `dc8dec9`, arayüz ve test `451f76d`. Bu aşamada main ve Render değişmedi.
+
+### Bulgular ve uygulama
+
+| Öncelik | Gözlem ve karar | Dosyalar |
+| --- | --- | --- |
+| Yüksek | Gece için kayıtlı saçlı kombin denemesinde gardırop yükleyicisi esm.sh adresine gidiyor ve kombin düşüyordu. Tam URL artık oyunun kendi Three 0.170.0 GLTFLoader dosyasına eşleniyor. İki model ve iki kombin çifti yeniden yüklendi. | public/element/index.html |
+| Yüksek | Aynı atışın iki kaynaktan basılması, biri bırakılınca diğerini de siliyordu. Tuş ve denetim sahipliği ayrıldı. Odak kaybı, film ve panel geçişi basılı girdileri temizliyor. Her denetimin tek yakalama işleyicisi var. | public/element/game.mjs, presentation.mjs |
+| Yüksek | prepareRig her iki modelde kuruluyordu. Nefes, dönüş, iniş, tepki ve ayak düzeltmeleri yalnız ormanda veya arenada uygulanıyordu. Tüm rotalara açıldı. İp, tırmanış, yüzme ve güçlü atışlarda kol pozlarının çakışması azaltıldı. Yürüyüş ile koşu eşiklerine tolerans eklendi. Rig katmanları şehir mikserinden önce geri alınıyor. | public/element/rig.mjs, scene.mjs, presentation.mjs |
+| Yüksek | Yerel bölünmede yatay açılma ve kapanma eşikleri 10 ve 8, dikeyde 7 ve 5. İlk soldaki oyuncunun tarafı korunuyor. Ortak merceğin iki yarısı 320 ms içinde ayrı kadrajlara dönüşüyor. Azaltılmış harekette geçiş doğrudan. Geciken kamera için iki oyuncunun uzaklığına bağlı alt sınır ve geçmiş darbeler için 36 adımlık kesme var. | public/element/scene.mjs, presentation.mjs |
+| Orta | Platform kenarlarına kök, döküm bağı, buz damarı, takvim çentiği, kanat ve iki kısa bir uzun yankı deseni işlendi. Kırılgan yüzeyde çatlak gerçek yükle genişliyor. Kumdan oluşan camın yansıması ve sönüşü ayrı. Mevcut mimari, sinematikler ve altı nöbetçi korundu. | public/element/scene.mjs, tides.mjs |
+| Orta | Ses panelinde büyük altyazı ve yüksek kontrast kalıcı. Uyarının hazırlık ve darbe kenarlıkları farklı. Dar alanda etiket genişliği ve altyazı kenar boşlukları sınırlandı. | public/element/index.html, style.css, game.mjs |
+| Orta | İnce boru ve küçük halka kesitleri sadeleşti. İkinci görüntüde aynı dünya dönüşümleri kullanılıyor. Parçacıkların sabit trigonometrik değerleri önceden hesaplanıyor. Yeni modeller başarıyla yüklenince eskiler serbest bırakılıyor. | public/element/scene.mjs, tides.mjs |
+
+Ses miks anahtarı, karakterin fiziksel konumu, sunucu protokolü, 60 Hz saat, kayıt şeması ve boss kuralları değişmedi. Film kamerası ve müzik düzeni mevcut haliyle kaldı. Görsel ve işitsel geri bildirimler aynı simülasyon olaylarına dayanıyor. Fiziksel hoparlör gecikmesi ölçülmedi.
+
+### Doğrulama kapsamı
+
+- GitHub üzerinden dosya bazlı yerel kopyada ilk çalıştırmada eksik gardırop bağımlılıkları oda kurulumunu engelledi. Depodaki gerçek bağımlılıklar tamamlandıktan sonra değişiklik öncesi 125/125, sonrasında `node --test test/element*.test.cjs` ile 151/151 geçti. Atlanan test yok. `test/element-presentation.test.cjs` içinde 26 ek test var. Kemik birim testleri küçük Three.js iskeletleri kullanıyor.
+- Chromium 133, SwiftShader ve Three 0.170.0 ile Gece_V73_Uzak, Gece_Natural_50 ve Golge_GUNCEL_ORTAK_CORE dosyalarının SHA-256 değerleri yükleyicideki değerlerle eşleşti. Gece yürüyüşü ve koşusu Mixamo, Gölge yürüyüşü gömülü, koşusu Mixamo. İki rol için gerçek gardırop modülüne test verisi olarak moonlight/guardian ve rose/aviator verildi. İki turda da iki modelde accountLook doğru, uyarı yok ve onar eklem bulundu. Bu inceleme gerçek hesap kaydını veya her pozda kumaş geçişini doğrulamaz.
+- Klasik zorlukta mevcut girdi sürücülerinin dizileri Chromium içinde ortak motor ve hikâye saatiyle oynatıldı. 12 bölüm sırayla kendi başlangıcından kazanıma ulaştı. call açılışından return5 sonuna 19 normal alan, 6 arena ve 18 filmden toplam 43 örnek kare alındı. Film atlanmadı. Menü ve hesap ilerlemesi otomatikleştirilmedi. Çizim örneklemeli, kesintisiz video değil.
+- İki ayrı Chromium süreci gerçek oyun sayfasına ve yerel Socket.IO sunucusuna bağlandı. Hesap, gardırop okuma uç noktası ve veritabanı taklit edildi. Oda, hazır, yükleme, ortak film oyu ve eşzamanlı D girdisi denendi. Son okumada iki tarafta adım 324 ve iki konum eşleşti. İlk taramadaki eksik ses efektleri depodan tamamlanıp deney tekrarlandı. Ses denge ve algı kabulü açık.
+- Chromium dokunma benzetiminde yön, zıpla, tut ve atış maskesi 30, bırakınca 0. 390×844, 844×390, 1024×768, 1366×768, 1920×1080 ve 550×410 boyutlarında başlık, sinyaller ve denetim kutuları ekran içindeydi. Tek dokunmatik takım yerel ilk koltuğa ait. İki telefonun eşzamanlı kullanımı ve çentik güvenliği açık.
+
+### Yerel performans
+
+650×500 pencere, 0,6 ölçek, aynı modeller, iki oyuncu ve aynı girdisiz 124. adım. Her dünyada bir normal alan ve bir arena. Ayrık görünümde x değerleri −6 ve 6 yapıldı. Üç çizimden sonuncusunda iki görünüm birlikte sayıldı. Her satır 12 örneğin toplamı. Tepe geometri, Three.js sayacıdır.
+
+| Görünüm | Çizim V4.4 → V4.5 | Üçgen V4.4 → V4.5 | Tepe geometri |
+| --- | ---: | ---: | ---: |
+| Ortak | 1250 → 1251 | 3.317.471 → 3.305.163 | 163 → 163 |
+| Bölünmüş | 1740 → 1740 | 4.185.449 → 4.158.685 | 187 → 191 |
+
+İki taramada tepe 68 program ve 19 doku. Üçgen toplamı azaldı fakat her arena ucuzlamadı. Yazılım çiziminde yükleme ve shader derleme süreleri değişken. Bu karşılaştırma FPS veya doku baytı ölçmüyor. Tam rota sonrasında on kez Dökümcü sahası ile arenası arasında geçişte her tur 115 geometri, 19 doku, 94 program okundu.
+
+Sunucuya görsel veri eklenmedi. Yerel Node denemesinde 6 arena × 4 tur × 300 saniye, 432.000 adım. Klasik, hareketsiz iki oyuncu, her üç adımda doğrudan motor durumunun JSON boyutu. Son 36.000 pakette ortanca 1.543 ve p95 1.782 bayt. 60 adım ve 20 serileştirmede 0,38 ve 0,65 ms. Tur sonu GC sonrası 9,62–9,73 MB. V4.4 notundaki girdiler ve paket hazırlığı birebir bilinmediğinden bu fark ağ kazancı olarak yorumlanamaz.
+
+Ayrı bir çalıştırmada iki ısınma çiziminin ardından iki örnek alındı. Aşağıdaki ms/kare sayıları SwiftShader ve eşzamanlı piksel okumasını içerir. Yazılım çiziminde en ağır örnek Kök Ana'nın bölünmüş uyarısı oldu. Gerçek GPU'da 60/30 FPS henüz doğrulanmadı.
+
+| Arena | Uyarı ortak | Uyarı bölünmüş | Darbe ortak | Darbe bölünmüş |
+| --- | ---: | ---: | ---: | ---: |
+| Kök Ana | 289 | 506 | 244 | 350 |
+| Dökümcü | 184 | 135 | 123 | 133 |
+| Ayaz | 118 | 147 | 117 | 134 |
+| Kum Saati | 117 | 131 | 122 | 128 |
+| Şimşekkuş | 108 | 110 | 103 | 111 |
+| İlk Kıvılcım | 115 | 122 | 121 | 117 |
+
+Aynı çalıştırmada iki modeli kaldırıp tekrar yükleme ve Dökümcü'yü yeniden başlatma on kez tekrarlandı. Her turda iki aktör, 19 doku ve 41 program vardı. Geometri sayısı 115, 116, 118, 118 ve son altı tur 121. İlk artışın kaynağı doğrulanmadı. Bu kısa test uzun süreli sızıntı olasılığını dışlamıyor.
+
+### V4 kapanış durumu
+
+| Sürüm | Kod | Otomatik | Manuel yayın | İnsan | Fiziksel cihaz |
+| --- | --- | --- | --- | --- | --- |
+| V4.1 | main | 81/81 | Önceki devirde bildirildi | Açık | Açık |
+| V4.2 | main | 90/90 | Önceki devirde bildirildi | Açık | Açık |
+| V4.3 | main #120 | 97/97 | Ayrı sürüm doğrulanmadı | Açık | Açık |
+| V4.4 | main #121 | 125/125 | Canlı commit doğrulanmadı | Açık | Açık |
+| V4.5 | element-v45 #122 | 151/151 | Yapılmadı | Açık | Açık |
+
+### Son kabul ve manuel yayın
+
+- [ ] İki gerçek hesapla davet, oda, hazır, yeniden katılma ve rol değişimi. İki farklı kayıtlı kombinle saç, aksesuar, tutuş, ayak, yüzme ve kurtarma geçişlerini yakından incele. Yıldız, koleksiyon ve kontrol noktasını sonraki girişte doğrula.
+- [ ] İki oyuncuyla 19 alan ve altı arenayı bitir. Her boss için ilk deneme süresi, hata, kurtarma ve tekrar sayısı kaydet. İlk kez oynayanlarda 5–8 dakika hedefini ayrıca değerlendir.
+- [ ] Sessiz ve sesli oyun, kulaklık ve hoparlör. İkili şarj, kırılma, kurtarma, zafer ve final çanlarının duyulma zamanı ile uyarı görünürlüğünü denetle.
+- [ ] İki gerçek telefonda yatay ve dikey olarak yön, atış, Tut ve zıplamayı birlikte dene. Tek parmak bırakma, odak kaybı, çentik, büyük altyazı ve ekran dönüşünü kontrol et.
+- [ ] Masaüstü GPU ve mobilde uzun ortak ve bölünmüş oturum. Öncelik Kök Ana. Düşük grafikte uyarıları, kare sürelerini, GPU belleğini, ilk beş yüklemedeki artışı, on çevrimi aşan yeniden başlatmaları ve oda değişimini kaydet.
+- [ ] PR incelemesi ve kabul sonrasında main'e aktar. Kullanıcı manuel olarak https://kekipcity-temp.onrender.com hedefine yayımlar. Yeni paket, ortam değişkeni, veri göçü veya arka plan işi yok.
+- [ ] Canlıda sürüm kimliği, Render logları ve kaynak kullanımı, Cloudflare üzerinden sürümlü modüller, GLB, saç, ses ve yerel Three yükleyicisi kontrol edilecek. İnternet gecikmesi, kesinti sırasında durma, geri dönüşte ses tekrarı ve kayıt bütünlüğünü ayrıca doğrula.
