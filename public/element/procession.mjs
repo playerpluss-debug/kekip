@@ -1025,6 +1025,50 @@ export function procession(
         0xff734b,
         0.047,
       );
+    // Baked once per slot. Branches, teeth and vanes distinguish the tells
+    // even when sound, particles and idle animation are disabled.
+    for (const d of sides) {
+      const profile = [
+        null,
+        [
+          [0, 0],
+          [0.65, 0.08],
+          [0.65, 0.32],
+          [1, 0.32],
+        ],
+        [
+          [0, 0],
+          [0.27, 0.24],
+          [0.45, 0.09],
+          [1, 0.38],
+        ],
+        [
+          [0, 0.47],
+          [0.85, 0],
+          [0.85, 0.88],
+          [0, 0.47],
+        ],
+        [
+          [0, 0],
+          [0.52, 0.52],
+          [0.38, 0.45],
+          [1, 0.92],
+        ],
+        [
+          [0, 0.1],
+          [0.36, 0.46],
+          [0.73, 0.1],
+          [1, 0.46],
+        ],
+      ][w];
+      seam(
+        indicator,
+        profile.map(([x, y]) => [x * d, y, 0.44]),
+        pearl,
+        0.035,
+      );
+    }
+    bake(indicator);
     const surge = patch(
       zone,
       ["", "jet", "frost", "sand", "flash", "surge"][w],
@@ -1111,6 +1155,18 @@ export function procession(
     );
     plume(m, 0, -0.34, 0, 0, 0.74, 0.08, 0.21, j % 2 ? ice : gold, true);
     ring(m, 0.41, 0.03, pearl);
+    for (let n = 0; n <= j; n++) {
+      const a = (2 * PI * n) / (j + 1);
+      seam(
+        m,
+        [
+          [0.36 * cos(a), 0.36 * sin(a), 0],
+          [0.53 * cos(a), 0.53 * sin(a), 0],
+        ],
+        pearl,
+        0.035,
+      );
+    }
     return bake(m);
   });
   const wake = group(set);
@@ -1178,8 +1234,10 @@ export function procession(
       });
     wake.visible = !!b.warn && b.action === "wave";
     wake.scale.x = 1 + windUp * 1.4;
-    heart.visible = !!kick || !!b.warn;
-    heart.scale.setScalar(0.53 + kick + windUp * 0.36);
+    const exposed =
+      b.step || b.trial.stamp || b.bonded || b.timers.some(Boolean);
+    heart.visible = !b.dead && (!!kick || !!b.warn || !!exposed);
+    heart.scale.setScalar(0.53 + kick + windUp * 0.36 + (exposed ? 0.35 : 0));
     dawn.visible = !!fall;
     dawn.scale.setScalar(fall);
     sparks.forEach((o, j) => {
@@ -1217,7 +1275,8 @@ export function procession(
         g.visible = j === o.i;
         outline.visible = circle.visible = o.kind !== "shot";
         kite.visible = !circle.visible;
-        spark.visible = o.lit;
+        const memory = w === 2 && b.phase === 2 && !b.timers[0] && s.mode > 0;
+        spark.visible = o.lit && (!memory || (s.mode === 1 && b.age > 420));
         extra.visible = o.kind === "carry" || o.kind === "bait";
       });
     });
@@ -1260,14 +1319,14 @@ export function procession(
       const z = zones[i];
       zone.visible = !!z && !film;
       if (!zone.visible) return;
-      zone.position.set(z.x, z.y, 0.18);
-      zone.scale.set(z.r, z.h, 1);
+      zone.position.set(z.x, z.y - 0.15, 0.18);
+      zone.scale.set(z.r, z.h + 0.15, 1);
       blade.visible = !!b.attack || (b.warn && w === 2 && b.action === "shard");
       surge.visible = !!b.attack;
       blade.position.y = b.warn ? 4.35 - 3.12 * windUp : 0;
       indicator.visible = !!b.warn;
       indicator.scale.y = 0.52 + windUp * 0.72;
-      indicator.scale.x = 1 + 0.16 * sin(14 * t);
+      indicator.scale.x = 1;
       blade.scale.y = b.action === "wave" ? 0.61 : 1;
     });
   };

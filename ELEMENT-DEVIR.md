@@ -2,7 +2,7 @@
 
 ## Yol haritası ve devir
 
-**V4.3 yayın adayı • Dünya bulmacaları güncellendi, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
+**V4.4 savaş adayı • Yerel doğrulama aşağıda. Canlı, insan ve cihaz kabulü açık.** Bu belge Element Tapınağı için kalıcı yol haritasıdır. Canlı yayın elle yapılır. Karakterler, kozmetik seçimleri, sunucu otoritesi, ortak kamera ve dinamik bölünmüş ekran korunur.
 
 | Aşama | Kapsam | Durum |
 | --- | --- | --- |
@@ -292,3 +292,39 @@ Sunucu 60 Hz adımlarda geçişi doğrular. Tamamlanan yerel işaret düşüşte
 İki Chromium oturumu ve gerçek yerel Socket.IO sunucusunda hesaplar ve veritabanı taklit edildi. Halat kontrolünde başlangıç iki alıcısı açık Kırık Yıldız'a alındı. Kopmada 12. adım ve 8 gerilim korundu. Yeniden bağlanınca iki oturum da 31. adımda aynı kilidi açtı. Ayrıca açılış odasında buhar, kopma, şarj ve bırakma denendi. 25 alan WebGL ile çizildi. Kök, halat, sis ve geçiş kareleri karakter modelleri olmadan incelendi. Gerçek iki insan, internet gecikmesi, kıyafet ve animasyon uyumu, mobil performans ve ipuçlarının ilk seferde anlaşılırlığı manuel kabul bekliyor. V4.4 başlatılmadı.
 
 Otomatik paket 97/97 geçti. Önceki 90 kontrol ve yedi yeni rota testi çalıştı. Girdi sürücüleri 12 bölümü üç zorlukta tamamladı. Alçak tavan stres testi için asansörün yeni döküm önkoşulu hazırlandı.
+
+## V4.4 — Altı nöbetçinin savaş dengesi
+
+27 Aralık 2026. Başlangıç, V4.3 uygulamasını (`d82b742`) `ee81e5b` üzerine alan #120 birleşimi `58eab43`. Dal `element-v44`. Can ve evre sayıları değişmedi. Kök Ana ve sonraki dört nöbetçi üç, İlk Kıvılcım dört evre. Önceki tasarım notlarının aksine Ayaz üç kaydı doğrudan başlangıçta alıyor, Kum Saati kadranları iki bağımsız atışla çalışıyor, finalde kısa basışlar süresiz kabul ediliyordu. V4.4 bu davranışları değiştiriyor. Gece/Gölge görünümü koltuktan bağımsız. Normal rotalar, kayıtlar, konuşmalar, müzik ve miks korunuyor.
+
+### Savaş kuralları
+
+- **Kök Ana.** 117 adımlık kök sonraki dalgadan önce kayboluyordu. 390 adım, Rahat modun en uzun hazırlığında bile siper ve basamak için yeterli. Dalga kökün iç tarafında durur. Denge dolunca önceki saldırı kesilir, 12 adım sonra dal hizasında yeni uyarı başlar. Kalp aralığı 300/240/200 adım. Tek element tekrarları saati yenilemez. Süre kaçarsa notalar korunur. Buharda iki ayrı tutuş gerekir.
+- **Dökümcü.** Kıvılcım yayları iki tepe yapar. Kor taşıma sırasında dalga zeminde kalır. Bu ayrım olmadan Rahat sürücüsü kor yolunda tekrar tekrar düşüyordu. Çekiç hedefi, erken su ve damga süresi ayrı gösterilir. Erken su bekleyen ikinci darbeyi de iptal eder. Son kalıp ardışık iki darbe numarası gerektirir. Soğutma 360/315/270 adım. Karşılıklı ray, körük, valf ve iki çatlak korunur.
+- **Ayaz.** Dalga kıyılardan içeri gider. Geri akışta hareketli buz yüzeyi ve yolcusu aynı miktarda geri kayar. İlk güvertede bir, diğerinde iki kayıt kazanılır. Karşı güverteden kayıt ve geri taşıma eklendi. Klasik'te doğru hedefin ışığı yedi saniye sonra yardım eder. Zor'da sıralama son evrenin ilk dört saniyesinden sonra gizlenir. Yanlış Ateş veya yanlış Su atışı sadece yanıtı siler. Buz çözme için yakın Tut veya eşin atışı geçerli.
+- **Kum Saati.** Yaylar duvarlardan geri döner. Sol kadrandaki ısı 150 adım içinde sağdan soğutulur. Cam köprü 450 adım yaşar. Geçiş için ayrıca sütunların geri gelmesi gerekir. Sağlam zeminde kendi saatinde Tut bir yük ekler. Kalıcı yükler dengedeyken iki kişi son birer yükü bedenleriyle tamamlayabilir. Tutulma 450/450/385 adım. Kaçırınca iki tarafta ikişer yük kalır.
+- **Şimşekkuş.** Dalga altı birimden dalar. Yıldırım hazırlığında havadaki akım yatay hıza adım başına ±0,085 ekler, sınır ±5,6. Dikey itki değişmedi. Son evrenin karşı gölgesi 1,5–3,75 yüksekliğinde. Daha yüksek denemede iki oyuncu üst akımda birlikte kilitlenebiliyordu. Fener eşleştirmesi 210/150/105 adım. İkinci ve üçüncü evrede atıcı hedefe üç birimden yakın, son ikilide iki oyuncu da havada olmalı. Yuvadan önce iki kanat toplanır.
+- **İlk Kıvılcım.** Gidip dönen yankı, aynı saatle hareket eden dört dış iskele ve iki asansör, geri çağrıda kapanan rota. Altı adlandırılmış izin iki uçtaki katkıları ayrı altı bitlik maskelerde tutulur. Yanlış iskele atışı 18 adıma kadar geri yansır ve iz vermez. Kısa ortak temas üst sınırı 48/36/26 adım. İki bırakmanın ardından 92 adım kesintisiz ortak cevap gerekir. Fazla uzun kısa basış yalnız yanıtı sıfırlar. Sonuç yine kapanış filmi sonrasında yazılır.
+
+Plan eğrileri ve aktif alanlar aynı zones hesabını kullanır. Uyarı uzatma tavanları 24/12/0 adım. Her saldırı numarasında ana ve yan alanlar tek vuruş maskesini paylaşır. Mevcut öncelikli uyarı, darbe, mühür ve zafer sesleri kullanılır. Yeni istemci girdi sırası, bölüm, oda ve son görülen adımı gönderir. Sunucu 36 adımdan eski, ileri tarihli, tekrarlı veya ters sıralı girişleri reddeder. Eski istemci için sırasız biçim ilk numaralı pakete kadar desteklenir. Bu biçimde uygulama düzeyinde gecikme ölçülemez. Kopmada sunucu saati durur.
+
+### Yerel ölçüm ve açık kabul
+
+`node --test test/element*.test.cjs` başlangıçta 97/97, son durumda 125/125 geçti. Önceki dosyalar korunarak 28 davranış testi eklendi. 12 bölüm üç zorlukta, altı arena gerçek yerel Socket.IO ile kopma, dönüş ve sonuç kaydında sınandı. Ayrıca beş geçiş arenasında 0–2 adımlık girdi gecikmesiyle 90/90 yerel sürücü koşusu bitti.
+
+Klasik arena başlangıcından bossun düşmesine kadar her üç adımda bir yenilenen ezberli girdiler, saniye. Film, normal oda ve son kemer yürüyüşü hariç. Eski devir sürelerinden farklı koşumlar aynı yöntemle yeniden ölçüldü.
+
+| Nöbetçi | V4.3 | V4.4 |
+| --- | ---: | ---: |
+| Kök Ana | 23,2 | 23,2 |
+| Dökümcü | 57,5 | 48,5 |
+| Ayaz | 21,6 | 33,4 |
+| Kum Saati | 48,1 | 37,9 |
+| Şimşekkuş | 17,7 | 26,0 |
+| İlk Kıvılcım | 61,0 | 58,3 |
+
+- İki bağımsız Chromium tarayıcı bağlamı ve gerçek yerel Socket.IO. Hesap ve veritabanı taklit edildi. Başlangıç Şimşekkuş'a alındı. Uyarıda kopma sonrası ilk pakette adım 126, saldırı 1 ve hedef −0,7 eşleşti. Dokunmatik deneme sayfasında gerçek kontrol işleyicileri ile yön, zıplama ve atış birlikte 22 maskesini üretti. Tam hesap ve giriş ekranı sınanmadı.
+- Three.js 0.170.0 ve SwiftShader, 650×500, 0,6 ölçek. Karakter yükleyicileri devre dışı. Altı savaşta ortak ve bölünmüş çizim, uyarı ve darbe sırasında toplam 36 kare. Durum değişmedi. Örneklerde 53–166 geometri. Bu kısa tarama görsel okunabilirliği veya uzun süreli GPU belleğini kanıtlamaz.
+- Yerel Node yük denemesi, altı arenada dört tur beşer simülasyon dakikası, toplam 432.000 adım. Son turda 36.000 JSON paketinin ortancası 2.387, yüzde 95 değeri 4.110 bayt. 60 adım ve 20 serileştirme için ortanca 0,78 ms, yüzde 95 değeri 1,72 ms. Tur sonu çöp toplama sonrası JS yığını yaklaşık 8,8–9,3 MB. Ağ, veritabanı ve Render yükü hariç.
+- [ ] İlk kez oynayan iki insanla 5–8 dakika hedefi, özellikle Ayaz'ın hafıza görevi, Şimşekkuş'un son iki feneri ve Dökümcü'de kayıp sayısı. İki rol dağılımı, sessiz oyun, kamera geçişleri, kıyafetler ve ses dengesi kontrol edilmeli.
+- [ ] Gerçek telefon, uzun WebGL oturumu, canlı gecikme, iki gerçek hesapla kayıt ve manuel yayın sonrası Render kapasitesi. Bu dal dağıtılmadı. V4.5 başlatılmadı.

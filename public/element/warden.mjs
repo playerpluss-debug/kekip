@@ -324,7 +324,7 @@ export function warden(
       aura.scale.setScalar(0.42 + (s.t - pulse.t) * 0.13);
     }
     const areas = TempleGuardians.zones(b);
-    warning.visible = !!b.warn;
+    warning.visible = !!b.warn && b.action !== "wave";
     warning.position.set(b.tx, b.ty + 0.27, 0.74);
     warning.scale.x = areas.length ? areas[0].r * 1.33 : 1;
     hands.forEach(({ arm, hand, d }, i) => {
@@ -364,9 +364,9 @@ export function warden(
       z.visible = !!a;
       if (a) {
         z.position.set(a.x, a.y + 0.04, 0);
-        mark.scale.set(a.r, 1, 0.88);
+        mark.scale.set(a.r, 0.8 + 0.4 * prep, 0.88);
         mark.visible = !!b.warn;
-        strike.scale.set(a.r, a.h, 1);
+        strike.scale.set(a.r, a.h + 0.15, 1);
         strike.visible = !!b.attack && b.action !== "root";
       }
     });

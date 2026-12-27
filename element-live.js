@@ -160,6 +160,7 @@ module.exports = function attach(io, accounts) {
     }, 60000);
     authTimer.unref();
     s.once("disconnect", () => clearInterval(authTimer));
+    let inputSequence = -1;
     let r,
       v,
       busy = false,
@@ -273,11 +274,28 @@ module.exports = function attach(io, accounts) {
       if (op === "input") {
         if (
           !Number.isInteger(n) ||
+          n < 0 ||
+          n > 65535 ||
           !r.game ||
           r.game.won ||
           r.players.some((x) => x.pause || !x.loaded || !x.socket)
         )
           return;
+        // Ordered Socket.IO remains compatible with older clients. Once this
+        // socket sends stamped controls it cannot fall back to unnumbered ones.
+        if (m !== undefined || inputSequence >= 0) {
+          if (
+            !Number.isSafeInteger(m?.seq) ||
+            m.seq <= inputSequence ||
+            !Number.isSafeInteger(m.tick) ||
+            m.tick > r.game.t ||
+            r.game.t - m.tick > 36 ||
+            m.room !== r.game.room ||
+            m.level !== r.game.id
+          )
+            return;
+          inputSequence = m.seq;
+        }
         if (n & 16 && !(v.keys & 16)) v.bearing = n & 65408;
         v.edges = (v.edges || 0) | (n & 28 & ~v.keys);
         v.keys = n & 65535;
