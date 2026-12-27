@@ -150,6 +150,40 @@
     #room button {
       font-size: 12px;
     }
+    .voice {
+      position: fixed;
+      bottom: 19%;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #10242ade;
+      padding: 0.6em 1em;
+      border-radius: 12px;
+      max-width: 85%;
+      width: max-content;
+      text-align: center;
+      font-size: clamp(12px, 1.5vw, 19px);
+    }
+    .memory {
+      position: fixed;
+      top: 49%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-3deg);
+      margin: 0;
+      padding: 12px;
+      background: #fff6dd;
+      color: #463323;
+      box-shadow: 0 10px 60px #0009;
+      text-align: center;
+      font: italic 18px Georgia;
+    }
+    .memory canvas {
+      display: block;
+      width: min(50vw, 60vh);
+      margin-bottom: 8px;
+    }
+    .hint {
+      border-bottom: 3px solid transparent;
+    }
   </style>
   <script type="importmap">
     {
@@ -198,6 +232,8 @@
           <option>İş birliği · Gece Ateş</option>
           <option>İş birliği · Gece Su</option>
           <option>Serbest keşif</option>
+          <option selected>Hikâye · Gece Ateş</option>
+          <option>Hikâye · Gece Su</option>
         </select>
       </p>
       <p>

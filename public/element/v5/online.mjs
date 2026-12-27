@@ -1,16 +1,22 @@
 // Only the local rig reads camera input. Position corrections are visual.
+import { deck } from "./story.mjs";
 export function reconcile(s, data, base, dt) {
   if (!data || data.t < s.t) return;
   const blend = 1 - Math.exp(-22 * dt);
   s.t = data.t;
   s.duet = data.duet;
   if (!s.duet) s.raft.z = data.z;
-  s.solids.length = base;
+  if (data.tale) {
+    s.tale = data.tale;
+    s.confirmed = data.players;
+    s.solids = deck(s.tale);
+  } else s.solids.length = base;
   s.solids.push(...data.extra);
   data.players.forEach((next, i) => {
     const p = s.players[i],
       { x, y, z } = p;
     const snap =
+      p.scene !== next.scene ||
       p.deaths !== next.deaths ||
       Math.hypot(x - next.x, y - next.y, z - next.z) > 2.5;
     Object.assign(p, next);
@@ -123,6 +129,9 @@ export function enter(mode, code) {
       socket.timeout(2200).emit("leave", () => location.reload());
     };
     const net = {
+      get active() {
+        return !!state?.active && !closed;
+      },
       get mode() {
         return state.mode;
       },
@@ -153,7 +162,10 @@ export function enter(mode, code) {
             performance.now() - lastPacket > 1100
           )
             return;
-          const v = keys.read({ seat: 0, yaw: rig.yaw });
+          const v = keys.read({
+            seat: 0,
+            yaw: s.tale?.chapter === 4 ? 0 : rig.yaw,
+          });
           turn = v.turn;
           center ||= v.center;
           const { x, z, use, press, jump, swap } = v;

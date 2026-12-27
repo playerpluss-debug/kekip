@@ -1,18 +1,18 @@
 # KEKIP Element Tapınağı V5 | Aktif devir
 
-27 Aralık 2026 · Başlangıç noktası main `1be162a` · V4.5 #122 birleşti. V5 Aşama 1, 2 ve 3 ayrı dallarda kodlandı ve test edildi. Aşağıdaki V4 arşivi geçmiş kararları açıklar. Çelişki halinde V5 geçerlidir.
+27 Aralık 2026 · Başlangıç noktası main `1be162a` · V4.5 #122 birleşti. V5 Aşama 1, 2, 3 ve 4 ayrı dallarda kodlandı ve test edildi. Aşağıdaki V4 arşivi geçmiş kararları açıklar. Çelişki halinde V5 geçerlidir.
 
 ## Buradan devam et
 
-**Sıradaki iş → Aşama 3 geri bildirimi.** Kullanıcı devam istediğinde Aşama 4’e geç.
+**Sıradaki iş → Aşama 4 geri bildirimi.** Kullanıcı devam istediğinde Aşama 5’e geç.
 
 | Aşama | Durum | Çıktı |
 | --- | --- | --- |
 | 0 | Plan kaydedildi | Tasarım kararları ve iş sırası |
 | 1 | Kullanıcı ikinci aşamaya geçilmesini istedi | Gerçek 3D kontrol ve bağımsız kameralar |
 | 2 | Kullanıcı üçüncü aşamaya geçilmesini istedi | Ortak hareketler ve element fiziği |
-| 3 | Kod ve test hazır, gerçek cihaz kabulü bekleniyor | İki ayrı cihazda aynı macera |
-| 4 | Bekliyor | Yeni hikâye ve 10–15 dakikalık Kayıp İskele |
+| 3 | Kullanıcı dördüncü aşamaya geçilmesini istedi | İki ayrı cihazda aynı macera |
+| 4 | Kod ve test hazır, insanla süre ölçümü bekliyor | Yeni hikâye ve 10–15 dakikalık Kayıp İskele |
 | 5 | Bekliyor | Sanat, animasyon, ses ve arayüz |
 | 6 | Bekliyor | İki insanla oynanış ve performans kabulü |
 | 7 | Bekliyor | Kabul edilen tasarımı tam maceraya genişletme |
@@ -77,6 +77,15 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Günlük
 
+### 27 Aralık 2026 · Aşama 4
+
+- #123, #124 ve #125 açıkken element-v5-03 dalındaki `486c8ca` temel alındı. Dal `element-v5-04`, uygulama `293b5d1`, bekleme ve dümen düzeltmesi `9193143`, konum doğrulama `3bfbfce`, [taslak PR #126](https://github.com/playerpluss-debug/kekip/pull/126) hedefi element-v5-03. Diff incelemesi yapıldı. Main birleşmesi, insan kabulü ve Render yayını yapılmadı.
+- Bu dalı normal KEKIP ortamında npm start ile aç. City oturumundan sonra /element/v5/ adresinde Hikâye · Gece Ateş veya Hikâye · Gece Su seç. Tek klavyede güçler F ve L, takas T ve P. İki cihazda ev sahibi modu seçer, her cihaz yerel oyuncusu için F ve T kullanır. Aşama 2 parkurları ve Serbest keşif seçenekleri duruyor.
+- Başlangıçta şamandıranın iki halkasında güç tuşlarını basılı tutun. Sarı ördeğin yanındaki ek etkileşim isteğe bağlı. Kırılan iskelede biriniz tahtaları tutarken diğeriniz geçip sabitlesin. Savakta iki katta sırayla platform kullanın. Çarkı birlikte çevirin, ekrandaki bırakma sırasını izleyin. Teknede biriniz dümeni yönlendirirken diğeriniz hedefe hizalanıp güç tuşuna bassın. Dört geçitte bir roller değişiyor. Fenerde aynalara ışık taşıyıp ortak fotoğrafı çekin. Fotoğraf cihazda gösteriliyor, hesaba veya sunucuya kaydedilmiyor.
+- public/element/v5/story.mjs fizik adımları ve kontrol noktalarını, stage.mjs dekoru, yönlendirme ve fotoğrafı yönetiyor. world, lake, online, play, index ve element-v5-live.js değişti. Ağda bölüm ve mekanizma durumundan hareketli zeminler yeniden oluşturuluyor. Sekme kapandığında Aşama 3 oda süresi geçerli, kalıcı kayıt yok.
+- test/iskele-pilot.mjs ve test/element-story-v5.test.cjs eklendi. 15 yeni test ile node --test test/element*.cjs 226/226 geçti. Savakta erken onay sonucu düşme düzeltildi. Hızlı kontrollü Chromium klavye tekrarları Gece Ateş ve Gece Su dağılımlarında 25.006 ve 25.018 simülasyon adımında bitti (yaklaşık 6 dk 57 sn). Ara kareler atlandı. İki Socket.IO istemcisinin tuş yönleri ve eylemleriyle sunucuda iki tam koşu yaklaşık 414 saniye sürdü. Bunlar hatasız otomatik süreler. İlk kez oynayan iki insanla 10–15 dakika hedefi doğrulanmadı. Süreyi yapay beklemelerle uzatma. Özellikle değirmen, tekne ve ayna tekrarlarında ilgiyi ve yön bulmayı değerlendir.
+- Chromium SwiftShader, Ekonomik, 960×540 çift görünümde örnek sahnelerde 64–242 çizim çağrısı görüldü, en yüksek örnek teknede. Sabit FPS ölçümü yok. Gerçek hesap, iki fiziksel cihaz, donanım ve insan testi açık. İki Chromium bağlamında 65 ms yapay giriş gecikmesi ve taklit City oturumlarıyla ilk bulmacadan iskeleye geçiş, kopma ve aynı yerde devam doğrulandı. İlk çift tarayıcı denemesinde model bekleme zaman aşımı görüldü. Duraklamada tekrarlı çizim durduruldu. Konum ipuçları önce yumuşatılan görsel konuma bağlıydı, hedefin aşılması üzerine sunucunun doğruladığı koordinatlara bağlandı. Son tekrarda iki tarayıcı da bağlandı ve kesinti sonrası kaldığı yere döndü. SwiftShader yeniden katılım örneğinde tarayıcı çağrıları arasında 1033 ms boşluk da görüldü. Bu örnek GPU kare hızı ölçümü sayılmaz.
+
 ### 27 Aralık 2026 · Aşama 3
 
 - Kullanıcı devam istedi. #123 ve #124 açık. `element-v5-03` dalı, `element-v5-02` üzerindeki `819a7be` temelinden oluşturuldu. Uygulama `ea89a41`, [taslak PR #125](https://github.com/playerpluss-debug/kekip/pull/125) hedefi element-v5-02. Diff incelendi. Main birleşmesi, insan kabulü ve Render yayını yok.
@@ -110,9 +119,9 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Sonraki oturum için prompt
 
-Kullanıcı devam istediğinde playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü, main ve #123, #124, #125 durumlarını incele. Aşama 3’ü içeren en güncel tabandan element-v5-04 dalı aç. Yalnız Aşama 4 kapsamında Kayıp İskele’yi 10–15 dakikalık özgün bir maceraya dönüştür. Gece ve Gölge sevgili. İlk buluşmada kaybolan fotoğraf makinesi, şamandıra ve henüz gitmedikleri fenerde çekilmiş kareyle başla. Diyaloğu kısa tut. İskele çöküşü, farklı katlarda birbirine yol açma, değirmen, tekneyle yönlendirme ve engel temizleme, fenerde ortak fotoğraf ve isteğe bağlı bir şaka tasarla. Bölümü iki güç dağılımında da karşılıklı iş gerektirecek biçimde kur.
+Kullanıcı devam istediğinde playerpluss-debug/kekip deposunda ELEMENT-DEVIR.md aktif bölümünü oku. main ve #123–126 durumlarını kontrol et. Aşama 4'ü içeren güncel tabandan element-v5-05 dalı aç. Kullanıcı düzeltmelerini önce ele al. Aşama 5 kapsamında Kayıp İskele’nin sanat, animasyon, ses ve arayüzünü geliştir. Yürünebilir yüzeyleri ve siluetleri okunaklı kıl. Şamandırada, dümende, çarkta ve fotoğrafta gerçek modellerin el, ayak ve bakış temasını değerlendir. Yüz ve saçta örtüşmeyi, ikili poz ve hareket geçişlerini farklı kombinlerde test et. Özgün ortam sesleri, eylem geri bildirimi, sessiz mod ve düşük grafik seçeneği sun. Lisansları doğrula. Teknede çizim maliyetini düşür. Hızlı otomatik süre ile gerçek oyuncu süresini ayrı raporla.
 
-Yeni durumları sunucuda doğrula. Mevcut ağ paketi sabit geometri ve ek platformlar varsayıyor, hareketli veya yıkılan parçaları da senkronize et. Tek klavye sabit bölünmüş kamera ve çevrim içi kişisel tam ekran korunacak. Kopma, kontrol noktası, geç yükleme ve geri dönüşleri dene. V4.5, hesap ve gardırop kayıtlarını koru. Mevcut testleri gevşetmeden yenilerini ekle. Chromium ve iki ağ istemcisinde gerçek girdilerle oynayıp süre, takılma, kamera ve performansı ölç. İnsan kabulünü otomatik testlerden ayır. PR aç, diff incele, devir ve Aşama 5 promptunu güncelle. Kullanıcı istemeden main birleşmesi, deploy ve Aşama 5 yapma.
+Aynı klavye ve çevrim içi kişisel kamera, ortak simülasyon, yeniden bağlanma, V4.5 ve mevcut kayıtları koru. İki başlangıç rolü ve iki ağ istemcisiyle test et. Chromium’da tuş girdileriyle görüntüleri karşılaştır. Testleri gevşetme. Dal ve PR oluştur, diff incele, devir günlüğünü ve Aşama 6 promptunu güncelle. Kullanıcı istemeden Aşama 6'ya geçme, main'e birleştirme veya Render deploy yapma.
 
 ---
 
