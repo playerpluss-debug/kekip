@@ -1,15 +1,15 @@
 # KEKIP Element Tapınağı V5 | Aktif devir
 
-27 Aralık 2026 · Başlangıç noktası main `1be162a` · V4.5 #122 birleşti. V5 henüz kodlanmadı. Bu kayıt yalnızca tasarım ve geliştirme planıdır. Aşağıdaki V4 arşivi geçmiş kararları açıklar. Çelişki halinde V5 geçerlidir.
+27 Aralık 2026 · Başlangıç noktası main `1be162a` · V4.5 #122 birleşti. V5 Aşama 1 ayrı dalda kodlandı ve test edildi. Aşağıdaki V4 arşivi geçmiş kararları açıklar. Çelişki halinde V5 geçerlidir.
 
 ## Buradan devam et
 
-**Sıradaki iş → Aşama 1, Kayıp İskele hareket ve kamera denemesi.** Kullanıcı “sıradaki aşamaya geç” dediğinde bu dosyanın aktif bölümünü oku. GitHub'da main, çalışma dalı ve açık PR'ları karşılaştır. Yarım iş varsa üzerine devam et. Bitmiş işi baştan yapma. Sonuçları aynı dosyaya kaydet.
+**Sıradaki iş → Kullanıcı Kayıp İskele’de hareket ve kamera hissini değerlendirecek.** Geri bildirim gelmeden Aşama 2'ye geçme.
 
 | Aşama | Durum | Çıktı |
 | --- | --- | --- |
 | 0 | Plan kaydedildi | Tasarım kararları ve iş sırası |
-| 1 | Sırada | Gerçek 3D kontrol ve bağımsız kameralar |
+| 1 | Kod ve test hazır, oyuncu onayı bekliyor | Gerçek 3D kontrol ve bağımsız kameralar |
 | 2 | Bekliyor | Ortak hareketler ve element fiziği |
 | 3 | Bekliyor | İki ayrı cihazda aynı macera |
 | 4 | Bekliyor | Yeni hikâye ve 10–15 dakikalık Kayıp İskele |
@@ -77,11 +77,26 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Günlük
 
+### 27 Aralık 2026 · Aşama 1
+
+- main `6b29007` temelinde `element-v5-01` dalı, uygulama `c8769d0`, [taslak PR #123](https://github.com/playerpluss-debug/kekip/pull/123). İnsan kabulü, main birleşmesi ve Render yayını bekliyor. V4.5 #122 birleşmişti. Diff kontrolünde yalnız public/element/v5/, test/element-v5.test.cjs ve bu devir belgesi var.
+- Dalı yerelde normal KEKIP geliştirme ortamında çalıştır. Bağımlılıklar için npm ci, yapılandırılmış test veritabanı ile npm start kullan. Aynı sunucuda City hesabına girip /element/v5/ adresine git (varsayılan http://localhost:3000/element/v5/). İskeleye çık düğmesini seç. HTML için mevcut sunucu oturum koruması ve düğmede /api/account/me kontrolü var. Menü bağlantısı ve kayıt işlemi eklenmedi. V4.5 eski adreste. Canlı /element/v5/ ancak kullanıcı birleştirip manuel yayınladığında kullanılabilir.
+- Gece için WASD, Boşluk, Q/E, R. Gölge için oklar, sağ Shift, virgül/nokta, Enter. Sırasıyla hareket, zıplama, kamerayı çevirme ve karakter yönüne ortalama. Soldan depoyu dolan, batıdaki rampanın alt ucuna geçip sağa dön. Taş köprüyü geç, doğudan basamaklarla dön. Diğer oyuncu deponun sağından köprü altına girsin ve saldan fenere atlasın. Üst seyir alanından alt iskeleye de inilebilir.
+- world.mjs sabit 60 Hz, ivme, fren, eğim ve basamak desteği, tamponlu zıplama, kenar toleransı, sal taşıması ve kişisel dönüş içeriyor. Kamera kolları engelde kısalıyor. Takip hareket yönüne hafifçe bakıyor, yatay açı otomatik dönmüyor. keys.mjs iki koltuk ve tek yerel görünüm hesabını ayırıyor. play.mjs bir sahneyi iki viewport ile çiziyor. lake.mjs örneklenmiş çevre geometrisi kullanıyor. index.html modül veya WebGL yüklenmeden hata ve dönüş arayüzünü kuruyor.
+- İlk yerel kurulumda eksik gardırop JSON katalogları 9 soket testini bozdu. Kataloglar tamamlanınca değişmeyen V4.5 151/151, V5 32/32 ve birlikte `node --test test/element*.cjs` 183/183 geçti. 72 bin adım, iki sal yolcusu, tavan, hız, atlama, kişisel dönüş, klavye odağı, temizleme ve kamera testleri dahil.
+- Chromium 133, gerçek Gece ve Gölge GLB dosyaları, yerel City ve gardırop yanıtları. Testte kayıtlı kombin yoktu. Gerçek klavye olaylarıyla kontrollü zaman adımlarında 10 yaklaşma ve ayrılma, sıfır birleşme veya koltuk değişimi. Duvar, köşe, rampa, aynı anda köprü üstü 3,6 m ve altı 0 m, merdivenli dönüş, sal, fener çevresi, bağımsız dönüş, eşzamanlı ters hareket ve atlama, düşüş ve dönüş denendi. 960×540, 960×600 ve 800×600 ekranları incelendi. WebGL yokluğu, GLB 404 ve oturumsuz açılışta tekrar deneme ve şehir bağlantısı göründü.
+- Köprüde iki görünüm toplam 92 çizim çağrısı. Ayrı, zaman müdahalesiz SwiftShader koşularında 960×540 çözünürlükte ilk 30 tarayıcı kare aralığının medyanı ve en yüksek değeri Dengeli ayarda 175 ve 1333 ms, Ekonomik ayarda 17 ve 650 ms. Başlangıç takılmaları ve değişen makine yükü dahil. Yazılım çizimiyle sınırlı kısa örnekler. GPU FPS sonucu çıkarma.
+- Açık konular fiziksel klavyede çoklu tuş kaybı, gerçek hesap kombinleri, ayak kayması ve dar duvar açıları için insan değerlendirmesi, GPU performansı. Ağa bağlı oyun henüz yok. Gece ile Gölge'nin ilişkisi ve sonraki aşamaların kapsamı yukarıdaki kararlara bağlı.
+
 - 27 Aralık 2026 · Aşama 0 · Yalnız devir kaydı. V4.5'in 151/151 sonucu V5 için kabul sayılmaz. Canlı tarayıcı WebGL başlatamadı. Önceki elle oynama V4.5'in yerel ilk alanında gerçekleşti. Sırada Aşama 1 var.
 
 ## Sonraki oturum için prompt
 
-playerpluss-debug/kekip deposunda main dalındaki ELEMENT-DEVIR.md dosyasının aktif V5 bölümünü oku. Güncel dalları ve PR'ları kontrol et. Yalnız V5 Aşama 1'i ayrı element-v5-01 dalında uygula. Kayıp İskele'yi iki gerçek karakter, bağımsız sabit bölünmüş kameralar ve serbest 3D hareketle aynı klavyeden oynanabilir yap. Dosyadaki tüm Aşama 1 kabul kontrollerini uygula. Gerçek tuşlarla oyna, sorunları düzelt, yeniden dene. Kaynakları ve ölçümleri doğrula. Çalışmayı GitHub'a kaydet, diff incele, PR aç, devir günlüğünü ve sonraki promptu güncelle. Oynanabilir denemeyi nasıl açacağımı belirt. Benden oyun hissi değerlendirmesi bekle. Aşama 2'ye geçme, main'e birleştirme, Render deploy yapma.
+Yalnız kullanıcı hareketi ve kamerayı onaylayıp devam istediğinde playerpluss-debug/kekip deposunda V5 Aşama 2'yi başlat. ELEMENT-DEVIR.md aktif bölümünü oku. main, #123 ve element-v5-01 geçmişini karşılaştır. Aşama 1'in güncel halini içeren tabandan element-v5-02 dalı aç. Açık kullanıcı düzeltmelerini önce ele al. V4.5, hesaplar ve kayıtlar korunacak. Otomatik birleşme ve Render yayını yok.
+
+Kayıp İskele'ye üç kısa ortak mekanizma ekle. Su oyuncusunun yönlendirdiği akışı Ateş buhar sütununa çevirecek. Ateş erimiş metal akıtacak, Su farklı noktalarda soğutarak basamak oluşturacak. Bir oyuncu karşı ağırlıkla diğerini fırlatacak, karşıya geçen kişi dönüş yolunu kuracak. Her mekanizmayı önce güvenli alanda öğret, sonra zamanlama iste ve sonunda ikisini birleştir. İki taraf da eylemin sonucu ile ortağının katkısını görebilsin. Güç takasında karakter, kıyafet, kamera ve tuş sahipliği sabit kalsın. Gece ve Gölge sevgili. Boşta bekleyen oyuncuyla geçilebilen rotaları düzelt.
+
+Dünya durumunu sabit adımda ve çizimden ayrı tut. Girdi kenarlarını, etki süresini, yeniden denemeyi ve sıkışma riskini test et. Her rol dağılımında iki gerçek model ve Chromium tuş girdileriyle oyna. Tek oyunculu atlatma denemeleri, iki oyuncunun farklı yükseklikleri, düşüş ve kamera regresyonlarını ekle. Mevcut testleri gevşetme. Performansı aynı koşullarda ölç. Diff incele, PR aç, bu günlüğü ve tabloyu güncelle, Aşama 3 için prompt bırak. Kullanıcı onayı olmadan online geliştirmeye geçme.
 
 ---
 
