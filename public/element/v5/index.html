@@ -219,6 +219,37 @@
       .hint {margin: 4px auto; padding: 5px}
       #partner {top: 32%}
     }
+    #bookmark {display:block;font-size:12px;color:#ffdfae;margin-top:5px}
+    main {align-content:safe center;justify-content:safe center}
+    main select {max-width:94vw}
+    main p {margin:6px}
+    @media(max-height:510px){main h1{font-size:28px;margin:3px} main p{margin:3px} main small{display:none}}
+    :focus-visible{outline:3px solid #ffce67;outline-offset:2px}
+    #tip{font-size:12px}
+    #home,#saveError{position:fixed;bottom:4px;left:6px;font-size:12px;padding:6px 10px;z-index:5}
+    #saveError{bottom:40px;background:#621f1f}
+    .contrast .hint,.contrast .voice,.contrast footer,.contrast #room,.contrast .pad button{color:white!important;background:#060913!important;text-shadow:none}
+    .contrast .hint{font-size:clamp(14px,1.55vw,21px)}
+    #pads{display:flex;position:fixed;bottom:44px;width:100%;pointer-events:none;z-index:3}
+    .pad{flex:1;position:relative;display:grid;grid-template-columns:repeat(3,clamp(44px,6vw,60px));justify-content:end;gap:4px;padding:0 8px;touch-action:none}
+    .pad button{pointer-events:auto;touch-action:none;user-select:none;-webkit-touch-callout:none;padding:0;height:44px;border:1px solid #fff9;background:#102636d9;color:white;font-size:12px}
+    .pad button:active{background:#a34b21}
+    .pad [data-index="-1"]{position:absolute;bottom:0;left:9px;width:88px;height:88px;border-radius:50%;background:radial-gradient(#ffe6bc88 18%,#0c242ec9 20%);font-size:11px}
+    .pad [data-index="8"]{background:#f2ae55;color:#1c2128;font-size:18px}
+    .touch footer{display:none}
+    .touch .voice{bottom:144px!important;font-size:12px;padding:5px 8px}
+    body.touch:has(#room:not([hidden])) .voice{top:22%;bottom:auto!important}
+    .touch .memory{top:43%;padding:6px;font-size:14px}
+    .touch .memory canvas{width:min(52vw,40vh)}
+    .touch #room{font-size:11px}
+    @media(max-width:520px){
+      body.touch:has(#room:not([hidden])) #pads{bottom:78px}
+      body.touch:has(#room:not([hidden])) .voice{top:auto;bottom:180px!important}
+      .pad:not(:only-child){grid-template-columns:repeat(2,40px);gap:2px;padding:0 3px}
+      .pad:not(:only-child) button{height:40px;font-size:11px}
+      .pad:not(:only-child) [data-index="-1"]{width:65px;height:65px;left:3px}
+      .touch .voice{bottom:178px!important}
+    }
   </style>
   <script type="importmap">
     {
@@ -245,6 +276,9 @@
         <footer>Oklar　·　Sağ Shift　·　, / .　·　Enter</footer>
       </section>
     </aside>
+    <div id="pads"></div>
+    <button id="home" hidden>Menü</button>
+    <span id="saveError" hidden role="status">Kayıt yapılamadı</span>
     <main>
       <small>ELEMENT TAPINAĞI　/　05</small>
       <h1>Kayıp İskele</h1>
@@ -270,10 +304,16 @@
           <option>Serbest keşif</option>
           <option selected>Hikâye · Gece Ateş</option>
           <option>Hikâye · Gece Su</option>
+          <option>Göğe Asılı Bahçe · Gece Ateş</option>
+          <option>Göğe Asılı Bahçe · Gece Su</option>
         </select>
       </p>
       <p>
-        <button id="start">İskeleye çık</button>
+        <select id="chapter" aria-label="Başlangıç bölümü"></select>
+        <span id="bookmark"></span>
+      </p>
+      <p>
+        <button id="start">Oyuna başla</button>
         <a href="/party-lab/city.html">Şehre dön</a>
       </p>
       <label
@@ -283,6 +323,9 @@
           <option>Ekonomik</option>
         </select></label
       >
+      <p><label><input id="touch" type="checkbox"> Dokunmatik</label>
+         <label><input id="contrast" type="checkbox"> Yüksek kontrast</label></p>
+      <span id="tip" hidden>İki kişi tek telefonda oynarken ekranı yatay çevirin.</span>
     </main>
     <div id="partner" hidden><b>↑</b> <span></span></div>
     <div id="room" hidden>
@@ -292,6 +335,13 @@
     <script type="module">
       const $ = (s) => document.querySelector(s),
         button = $("#start");
+      import {menu} from "./journey.mjs"
+      const choose=menu()
+      const touch=$("#touch")
+      touch.checked=matchMedia("(pointer: coarse)").matches
+      touch.onchange=()=>$("#tip").hidden=!touch.checked
+      touch.onchange()
+      $("#contrast").onchange=e=>document.body.classList.toggle("contrast",e.target.checked)
       let net;
       $("#link").onchange = () => {
         const joining = $("#link").selectedIndex === 2;
@@ -316,13 +366,13 @@
       button.onclick = async () => {
         const type = $("#link").selectedIndex,
           code = $("#invite").value.trim().toUpperCase(),
-          mode = $("#mode").selectedIndex;
+          selected = $("#mode").selectedIndex;
         if (type === 2 && !/^[A-F0-9]{10}$/.test(code)) {
           $("#status").textContent = "Davet kodunu kontrol et.";
           return;
         }
         button.hidden = true;
-        $("#link").disabled =
+        $("#chapter").disabled = $("#link").disabled =
           $("#mode").disabled =
           $("#invite").disabled =
             true;
@@ -337,6 +387,7 @@
           });
           const { user } = await res.json();
           if (!user || user.onboarded === false) throw Error(msg);
+          const {book,start,mode}=choose(user.username,selected,type)
           msg = "WebGL 2 açılamadı. Donanım hızlandırmasını kontrol et.";
           const canvas = $("canvas"),
             gl = canvas.getContext("webgl2", {
@@ -355,13 +406,13 @@
             });
             const { enter } = await import("./online.mjs");
             try {
-              net = await enter(mode, type === 2 ? code : "");
+              net = await enter(mode, type === 2 ? code : "",start?.chapter);
             } catch (e) {
               msg = e.message;
               throw e;
             }
           }
-          $("#status").textContent = "Gece ve Gölge iskeleye geliyor…";
+          $("#status").textContent = "Gece ve Gölge hazırlanıyor…";
           msg =
             "Sahne veya karakter modelleri yüklenemedi. Bağlantını kontrol et.";
           const startup = new AbortController();
@@ -372,7 +423,7 @@
               $("label select").selectedIndex,
               startup.signal,
               net?.mode ?? mode,
-              net,
+              net,book,start,
             ),
           );
           let timer;

@@ -1,3 +1,4 @@
+import { bloom } from "./bloom.mjs";
 import { release } from "./harbor.mjs";
 import * as T from "three";
 import {
@@ -373,7 +374,16 @@ export function stage(scene, s, local, rigs) {
     );
     trim.setMatrixAt(index++, matrix);
   }
+  let garden;
   function paint() {
+    if (s.tale.chapter >= 8) {
+      group.visible = false;
+      print.hidden = true;
+      voice.style.bottom = "";
+      garden ??= bloom(scene, s, local, rigs, hints, voice);
+      garden();
+      return;
+    }
     const a = s.tale,
       n = a.chapter;
     index = 0;
@@ -563,7 +573,11 @@ export function stage(scene, s, local, rigs) {
         (limit[n] > 1 ? " " + (a.step + 1) + "/" + limit[n] : "") +
         " · " +
         arrow +
-        task(guide, i, key);
+        (n === 7 && a.age > 90
+          ? a.locks[i]
+            ? "Eşini bekle"
+            : key + " · Göğe Asılı Bahçe’ye geç"
+          : task(guide, i, key));
       if (el.textContent !== label) el.textContent = label;
       el.style.borderColor = hot ? "#ff9960" : "#57deff";
       const footer = el.nextElementSibling;
