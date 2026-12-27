@@ -1,10 +1,10 @@
 # KEKIP Element Tapınağı V5 | Aktif devir
 
-27 Aralık 2026 · Başlangıç noktası main `1be162a` · V4.5 #122 birleşti. V5 Aşama 1, 2, 3 ve 4 ayrı dallarda kodlandı ve test edildi. Aşağıdaki V4 arşivi geçmiş kararları açıklar. Çelişki halinde V5 geçerlidir.
+27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5 ayrı dalda. V4 kayıtları arşivdir.
 
 ## Buradan devam et
 
-**Sıradaki iş → Aşama 4 geri bildirimi.** Kullanıcı devam istediğinde Aşama 5’e geç.
+**Sıradaki iş → Aşama 5 geri bildirimi ve Aşama 6 oyuncu testi.**
 
 | Aşama | Durum | Çıktı |
 | --- | --- | --- |
@@ -12,8 +12,8 @@
 | 1 | Kullanıcı ikinci aşamaya geçilmesini istedi | Gerçek 3D kontrol ve bağımsız kameralar |
 | 2 | Kullanıcı üçüncü aşamaya geçilmesini istedi | Ortak hareketler ve element fiziği |
 | 3 | Kullanıcı dördüncü aşamaya geçilmesini istedi | İki ayrı cihazda aynı macera |
-| 4 | Kod ve test hazır, insanla süre ölçümü bekliyor | Yeni hikâye ve 10–15 dakikalık Kayıp İskele |
-| 5 | Bekliyor | Sanat, animasyon, ses ve arayüz |
+| 4 | Main’e birleşti, kullanıcı devam istedi, insan süresi bekleniyor | Yeni hikâye ve 10–15 dakikalık Kayıp İskele |
+| 5 | Kod ve test hazır, kullanıcı kabulü bekleniyor | Sanat, animasyon, ses ve arayüz |
 | 6 | Bekliyor | İki insanla oynanış ve performans kabulü |
 | 7 | Bekliyor | Kabul edilen tasarımı tam maceraya genişletme |
 | 8 | Bekliyor | İlerleme, geçiş ve manuel yayın |
@@ -77,6 +77,13 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Günlük
 
+### 27 Aralık 2026 · Aşama 5
+
+- main `ecf401e` üzerinden element-v5-05, uygulama `a0d7118`, [taslak PR #127](https://github.com/playerpluss-debug/kekip/pull/127). Kullanıcı kabulü, birleşme ve yayın bekliyor.
+- public/element/v5/ altında stage.mjs, play.mjs, harbor.mjs ve index.html ile test/element-harbor-v5.test.cjs. Yüzey kenarları, hareketli halkalar, ele bağlı halat, fotoğraf pozu, oyuncuya özel bırakma işareti ve başlangıçta kapalı ortam ve eylem sesleri. Web Audio ile yerinde üretiliyor. Harici ses veya yeni lisans eklenmedi. Düşme mevcut kişisel dönüşü kullanıyor, ikili kurtarma eylemi veya önerisi yok.
+- node --test test/element*.cjs 229/229. Yerel Chromium, sanal City yanıtı, gerçek modeller, 960×540, düşük ayarda iki dağılımda hızlı tuş tekrarı 25.006 ve 25.018 adım (yaklaşık 6 dk 57 sn simülasyon). Tekne 11.089. adımında 236 yerine 218 çizim çağrısı. FPS ölçümü değil. Ses düğmesi iki yönde çalıştı. Yüksek ayarda Gölge kısa kıvırcık saç ve ses açıkken final tekrar görüldü. İlk pozda el gövdeyi kesiyordu, hedef dışarı taşındı. Finalde altyazı alt yazıyla çakıştığı için kontrol satırı gizlendi, ardından 18 ilgili test geçti.
+- Fiziksel ses dengesi, kayıtlı kıyafetler, göz ve ayak teması, iki cihaz ve insan süresi doğrulanmadı. Kontrol için City oturumuyla /element/v5/ içinde Hikâye seç.
+
 ### 27 Aralık 2026 · Aşama 4
 
 - #123, #124 ve #125 açıkken element-v5-03 dalındaki `486c8ca` temel alındı. Dal `element-v5-04`, uygulama `293b5d1`, bekleme ve dümen düzeltmesi `9193143`, konum doğrulama `3bfbfce`, [taslak PR #126](https://github.com/playerpluss-debug/kekip/pull/126) hedefi element-v5-03. Diff incelemesi yapıldı. Main birleşmesi, insan kabulü ve Render yayını yapılmadı.
@@ -119,7 +126,7 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Sonraki oturum için prompt
 
-Kullanıcı devam istediğinde playerpluss-debug/kekip deposunda ELEMENT-DEVIR.md aktif bölümünü oku. main ve #123–126 durumlarını kontrol et. Aşama 4'ü içeren güncel tabandan element-v5-05 dalı aç. Kullanıcı düzeltmelerini önce ele al. Aşama 5 kapsamında Kayıp İskele’nin sanat, animasyon, ses ve arayüzünü geliştir. Yürünebilir yüzeyleri ve siluetleri okunaklı kıl. Şamandırada, dümende, çarkta ve fotoğrafta gerçek modellerin el, ayak ve bakış temasını değerlendir. Yüz ve saçta örtüşmeyi, ikili poz ve hareket geçişlerini farklı kombinlerde test et. Özgün ortam sesleri, eylem geri bildirimi, sessiz mod ve düşük grafik seçeneği sun. Lisansları doğrula. Teknede çizim maliyetini düşür. Hızlı otomatik süre ile gerçek oyuncu süresini ayrı raporla.
+playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü, main ve #127 durumunu kontrol et. Aşama 5 içeren tabandan Aşama 6 kabulüne geç. Otomatik kontrolleri gerçek iki insanın yönlendirmesiz testiyle karıştırma. İki cihaz, klavye, gerçek kombinler, kurtarma ihtiyacı, kamera, hedef anlaşılırlığı, ses, bekleme, süre ve kare hızlarını ayrı kaydet. Oyuncu kabulü olmadan tam maceraya geçme.
 
 Aynı klavye ve çevrim içi kişisel kamera, ortak simülasyon, yeniden bağlanma, V4.5 ve mevcut kayıtları koru. İki başlangıç rolü ve iki ağ istemcisiyle test et. Chromium’da tuş girdileriyle görüntüleri karşılaştır. Testleri gevşetme. Dal ve PR oluştur, diff incele, devir günlüğünü ve Aşama 6 promptunu güncelle. Kullanıcı istemeden Aşama 6'ya geçme, main'e birleştirme veya Render deploy yapma.
 
