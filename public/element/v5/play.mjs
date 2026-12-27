@@ -1,3 +1,5 @@
+import { course } from "./duet.mjs";
+import { effects } from "./effects.mjs";
 import { readCityHair } from "../../party-lab/city-hair-selection.mjs";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
@@ -5,11 +7,11 @@ import { loadBoardActor } from "../../party-lab/arena-world-actor.mjs";
 import { world, tick, camera, follow } from "./world.mjs";
 import { keyboard, views } from "./keys.mjs";
 import { lake } from "./lake.mjs";
-export async function play(canvas, context, low, signal) {
+export async function play(canvas, context, low, signal, mode) {
   signal.throwIfAborted();
   const renderer = new T.WebGLRenderer({ canvas, context });
   const scene = new T.Scene(),
-    s = world(),
+    s = mode === 2 ? world() : course(world(), mode),
     rigs = s.players.map(camera),
     lenses = rigs.map(() => new T.PerspectiveCamera(59, 1, 0.055, 120));
   const loader = new GLTFLoader(),
@@ -90,6 +92,7 @@ export async function play(canvas, context, low, signal) {
     renderer.shadowMap.enabled = !low;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     const animate = lake(scene, s, low);
+    const paint = s.duet ? effects(scene, s) : null;
     keys = keyboard(window);
     renderer.info.autoReset = false;
     renderer.setScissorTest(true);
@@ -111,6 +114,7 @@ export async function play(canvas, context, low, signal) {
         debt -= 1 / 60;
       }
       animate(s.t / 60);
+      paint?.();
       actors.forEach((a, i) => {
         const p = s.players[i],
           speed = Math.hypot(p.vx, p.vz);

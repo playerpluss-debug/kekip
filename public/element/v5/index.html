@@ -75,6 +75,26 @@
       width: 50%;
       font-size: clamp(10px, 1.23vw, 16px);
     }
+    .hint {
+      display: block;
+      margin: 8px auto;
+      padding: 8px;
+      background: #08222ee6;
+      color: #fff;
+      border-radius: 12px;
+      width: 88%;
+      font: 600 clamp(12px, 1.45vw, 18px) system-ui;
+    }
+    .hint:empty {
+      display: none;
+    }
+    select {
+      padding: 7px;
+      border-radius: 8px;
+    }
+    main p {
+      margin: 9px;
+    }
   </style>
   <script type="importmap">
     {
@@ -91,10 +111,12 @@
     <aside hidden>
       <section>
         01　 GECE
+        <strong class="hint"></strong>
         <footer>WASD　·　Boşluk　·　Q / E　·　R</footer>
       </section>
       <section>
         02　 GÖLGE
+        <strong class="hint"></strong>
         <footer>Oklar　·　Sağ Shift　·　, / .　·　Enter</footer>
       </section>
     </aside>
@@ -102,6 +124,13 @@
       <small>ELEMENT TAPINAĞI　/　05</small>
       <h1>Kayıp İskele</h1>
       <p id="status">İki kişi · Tek klavye</p>
+      <p>
+        <select id="mode" aria-label="Parkur">
+          <option>İş birliği · Gece Ateş</option>
+          <option>İş birliği · Gece Su</option>
+          <option>Serbest keşif</option>
+        </select>
+      </p>
       <p>
         <button id="start">İskeleye çık</button>
         <a href="/party-lab/city.html">Şehre dön</a>
@@ -145,7 +174,7 @@
           msg = "WebGL 2 açılamadı. Donanım hızlandırmasını kontrol et.";
           const canvas = $("canvas"),
             gl = canvas.getContext("webgl2", {
-              antialias: !$("select").selectedIndex,
+              antialias: !$("label select").selectedIndex,
             });
           if (!gl) throw Error(msg);
           $("#status").textContent = "Gece ve Gölge iskeleye geliyor…";
@@ -153,7 +182,13 @@
             "Sahne veya karakter modelleri yüklenemedi. Bağlantını kontrol et.";
           const startup = new AbortController();
           const ready = import("./play.mjs").then((m) =>
-            m.play(canvas, gl, $("select").selectedIndex, startup.signal),
+            m.play(
+              canvas,
+              gl,
+              $("label select").selectedIndex,
+              startup.signal,
+              document.querySelector("#mode").selectedIndex,
+            ),
           );
           let timer;
           try {

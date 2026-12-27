@@ -1,3 +1,4 @@
+import { link, fly, restore } from "./duet.mjs";
 // Coordinates are metres. Surface origins are at the centre of the top face.
 export function world() {
   const solids = [];
@@ -64,9 +65,14 @@ function move(p, axis, delta, blocks) {
   }
 }
 export function tick(s, inputs = []) {
+  if (s.duet) link(s, inputs);
   const old = s.raft.z;
   s.raft.z = -11.5 + 1.16 * Math.cos((++s.t * Math.PI) / 180);
   for (const p of s.players) {
+    if (p.flight) {
+      fly(p);
+      continue;
+    }
     const { x = 0, z = 0, jump = false } = inputs[p.seat] || {};
     if (p.floor === "raft") p.z += s.raft.z - old;
     const length = Math.hypot(x, z),
@@ -123,6 +129,7 @@ export function tick(s, inputs = []) {
     if (p.y < -2.4 || Math.abs(p.x) > 30 || Math.abs(p.z) > 35) {
       const deaths = p.deaths + 1;
       Object.assign(p, world().players[p.seat], { deaths });
+      restore(s, p);
     }
   }
 }
