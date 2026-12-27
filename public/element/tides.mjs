@@ -23,6 +23,13 @@ const fragments = {
  float band=grain(vec2(x*23.,time*.096));
  float d=exp(-16.*pow(abs(x-.5),2.));
  gl_FragColor=vec4(1.,.94,.72,d*st.y*(.12+.36*smoothstep(.33,.86,band))*sin(st.y*3.14));`,
+  glass: `
+ vec2 bevel=abs(st-.5);
+ float rim=smoothstep(.43,.5,max(bevel.x,bevel.y));
+ float cut=abs(fract(st.x*.7+st.y*.32-time*.21)-.5);
+ float reflection=1.-smoothstep(.02,.09,cut);
+ vec3 tint=mix(vec3(.25,.38,.52),vec3(1.,.77,.47),st.y);
+ gl_FragColor=vec4(tint+reflection*.46+rim*.28,.42+.29*reflection+.25*rim);`,
   prism: `
  vec2 q=vec2(st.x*5.,st.y*2.);
  float a=field(q+.29*grain(q*4.));
@@ -272,19 +279,25 @@ function motes(parent, n, water = false) {
   o.frustumCulled = false;
   o.renderOrder = 6;
   parent.add(o);
+  const sin = new Float64Array(n), cos = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    sin[i] = Math.sin(i * 19.41);
+    cos[i] = Math.cos(i * 19.41);
+  }
+  geo.attributes.position.setUsage(T.DynamicDrawUsage);
   return (x, y, z, t, spread = 1, wake = 1) => {
     for (let i = 0; i < n; i++) {
       const a = i * 19.41,
-        u = (t * (0.67 + 0.19 * Math.cos(a)) + i * 0.618) % 1;
+        u = (t * (0.67 + 0.19 * cos[i]) + i * 0.618) % 1;
       points[3 * i] =
-        x + spread * (Math.cos(a) * 0.21 + Math.sin(a + u * 4) * u * 0.4);
+        x + spread * (cos[i] * 0.21 + Math.sin(a + u * 4) * u * 0.4);
       points[3 * i + 1] =
         y +
         wake *
           (water
-            ? u * (1 - u) * (1.1 + Math.sin(a))
-            : u * (1.13 + Math.sin(a) * 0.44));
-      points[3 * i + 2] = z + Math.sin(a) * 0.26;
+            ? u * (1 - u) * (1.1 + sin[i])
+            : u * (1.13 + sin[i] * 0.44));
+      points[3 * i + 2] = z + sin[i] * 0.26;
     }
     geo.attributes.position.needsUpdate = true;
   };

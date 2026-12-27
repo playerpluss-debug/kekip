@@ -857,3 +857,23 @@ button:focus-visible,select:focus-visible {outline:2px solid #ffdc93;outline-off
   font:500 clamp(12px,1.6vw,17px) system-ui; color:#f6e6cf;
 }
 #intro #cast button[data-preview=missing]::before {content:"Önizleme yok"}
+
+#mix { overflow-y:auto; overscroll-behavior:contain }
+#mix button[aria-pressed=true]{border-color:#92efff;color:#b9faff}
+#warning { width:max-content; max-width:90vw; text-align:center; pointer-events:none }
+#warning[data-phase=prepare] { border-inline:3px double #ffdc84 }
+#warning[data-phase=strike] { border-inline:5px solid #fff2d7; font-weight:900 }
+body[data-large=true] #lines {font-size:clamp(17px,2vw,24px);line-height:1.32}
+body[data-contrast=true] #game :is(#lines,#hint,#warning,i,#status) {
+  background-color:#080917; color:white; outline:1px solid #ffde9d;
+  text-shadow:0 1px 3px #000;
+}
+body[data-contrast=true] #game i:first-of-type {border-left:5px solid #ffa348}
+body[data-contrast=true] #game i:last-of-type {border-left:5px double #76ecff}
+#game #lines {max-width:min(760px,calc(96vw - 2 * max(env(safe-area-inset-left),env(safe-area-inset-right))));overflow-wrap:anywhere}
+#game.film #lines {bottom:max(13vh,calc(52px + env(safe-area-inset-bottom)))}
+#game i {max-width:46vw;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:430px){
+  body[data-large=true] #lines {font-size:16px}
+  #mix button {min-height:42px}
+}
