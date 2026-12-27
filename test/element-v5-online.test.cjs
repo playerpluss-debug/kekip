@@ -254,3 +254,15 @@ for (const fire of [0, 1])
     assert.deepEqual(a.state.extra, b.state.extra);
     assert.equal(a.state.extra.length, 4);
   });
+
+for (const mode of [5, 6]) {
+  test("garden room shares chapter, roles and deck " + mode, async (t) => {
+    const { pair } = await setup(t);
+    const { a, b } = await pair(mode);
+    for (const peer of [a, b]) {
+      assert.equal(peer.state.tale.chapter, 8);
+      assert.equal(peer.state.tale.fire, mode - 5);
+      assert.ok(peer.state.players.every(p => p.floor === "root"));
+    }
+  });
+}

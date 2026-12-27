@@ -121,7 +121,7 @@ module.exports = function attach(
           return reply({ error: "Oda bulunamadı veya dolu." });
       }
       if (!r) {
-        if (rooms.size >= 100 || ![0, 1, 2, 3, 4].includes(mode))
+        if (rooms.size >= 100 || ![0, 1, 2, 3, 4, 5, 6].includes(mode))
           return reply({ error: "Oda açılamadı." });
         const state =
           mode >= 3
