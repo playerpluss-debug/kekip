@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="tr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Kayıp İskele · Element Tapınağı</title>
+  <style>
+    body {
+      margin: 0;
+      background: radial-gradient(at top, #225550, #081b27);
+      color: ivory;
+      font: 16px system-ui;
+      height: 100vh;
+      overflow: hidden;
+    }
+    main {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-content: center;
+      text-align: center;
+      background: #081e25bf;
+    }
+    [hidden] {
+      display: none;
+    }
+    h1 {
+      font: clamp(38px, 6vw, 84px) Georgia;
+      margin: 14px;
+    }
+    small {
+      letter-spacing: 4px;
+      color: #ffd09a;
+    }
+    button,
+    a {
+      background: #ffca85;
+      color: #193131;
+      padding: 10px 20px;
+      border: 0;
+      border-radius: 24px;
+      text-decoration: none;
+      font: bold 14px system-ui;
+      cursor: pointer;
+    }
+    a {
+      background: #16383b;
+      color: white;
+    }
+    aside {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+    }
+    section {
+      width: 50%;
+      text-align: center;
+      padding: 14px 0;
+      background: linear-gradient(
+        #102932a6,
+        transparent 12%,
+        transparent 87%,
+        #102932cf
+      );
+      text-shadow: 0 1px 4px #000;
+    }
+    section + section {
+      border-left: 3px solid ivory;
+    }
+    footer {
+      position: absolute;
+      bottom: 10px;
+      width: 50%;
+      font-size: clamp(10px, 1.23vw, 16px);
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0": "/vendor/three/0.170.0/examples/jsm/loaders/GLTFLoader.js",
+        "https://cdn.jsdelivr.net/npm/three@0.170.0/": "/vendor/three/0.170.0/",
+        "three": "/vendor/three/0.170.0/build/three.module.js",
+        "three/addons/": "/vendor/three/0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <body>
+    <canvas></canvas>
+    <aside hidden>
+      <section>
+        01　 GECE
+        <footer>WASD　·　Boşluk　·　Q / E　·　R</footer>
+      </section>
+      <section>
+        02　 GÖLGE
+        <footer>Oklar　·　Sağ Shift　·　, / .　·　Enter</footer>
+      </section>
+    </aside>
+    <main>
+      <small>ELEMENT TAPINAĞI　/　05</small>
+      <h1>Kayıp İskele</h1>
+      <p id="status">İki kişi · Tek klavye</p>
+      <p>
+        <button id="start">İskeleye çık</button>
+        <a href="/party-lab/city.html">Şehre dön</a>
+      </p>
+      <label
+        >Görüntü
+        <select>
+          <option>Dengeli</option>
+          <option>Ekonomik</option>
+        </select></label
+      >
+    </main>
+    <script type="module">
+      const $ = (s) => document.querySelector(s),
+        button = $("button");
+      function error(msg) {
+        $("main").hidden = false;
+        $("aside").hidden = true;
+        $("#status").textContent = msg;
+        button.hidden = false;
+        button.textContent = "Tekrar dene";
+        button.onclick = () => location.reload();
+      }
+      $("canvas").addEventListener("webglcontextlost", (e) => {
+        e.preventDefault();
+        error("Grafik bağlantısı kesildi.");
+      });
+      button.onclick = async () => {
+        button.hidden = true;
+        let msg = "City oturumu doğrulanamadı. Şehre dönüp giriş yap.";
+        try {
+          $("#status").textContent = "City oturumu kontrol ediliyor…";
+          const res = await fetch("/api/account/me", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: "{}",
+            signal: AbortSignal.timeout(10000),
+          });
+          const { user } = await res.json();
+          if (!user || user.onboarded === false) throw Error(msg);
+          msg = "WebGL 2 açılamadı. Donanım hızlandırmasını kontrol et.";
+          const canvas = $("canvas"),
+            gl = canvas.getContext("webgl2", {
+              antialias: !$("select").selectedIndex,
+            });
+          if (!gl) throw Error(msg);
+          $("#status").textContent = "Gece ve Gölge iskeleye geliyor…";
+          msg =
+            "Sahne veya karakter modelleri yüklenemedi. Bağlantını kontrol et.";
+          const startup = new AbortController();
+          const ready = import("./play.mjs").then((m) =>
+            m.play(canvas, gl, $("select").selectedIndex, startup.signal),
+          );
+          let timer;
+          try {
+            await Promise.race([
+              ready,
+              new Promise((_, reject) => {
+                timer = setTimeout(() => {
+                  startup.abort();
+                  reject(Error(msg));
+                }, 60000);
+              }),
+            ]);
+          } finally {
+            clearTimeout(timer);
+          }
+          if (gl.isContextLost()) return;
+          $("main").hidden = true;
+          $("aside").hidden = false;
+        } catch (e) {
+          console.error(e);
+          error(msg);
+        }
+      };
+    </script>
+  </body>
+</html>

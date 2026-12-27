@@ -1,0 +1,162 @@
+import { readCityHair } from "../../party-lab/city-hair-selection.mjs";
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { loadBoardActor } from "../../party-lab/arena-world-actor.mjs";
+import { world, tick, camera, follow } from "./world.mjs";
+import { keyboard, views } from "./keys.mjs";
+import { lake } from "./lake.mjs";
+export async function play(canvas, context, low, signal) {
+  signal.throwIfAborted();
+  const renderer = new T.WebGLRenderer({ canvas, context });
+  const scene = new T.Scene(),
+    s = world(),
+    rigs = s.players.map(camera),
+    lenses = rigs.map(() => new T.PerspectiveCamera(59, 1, 0.055, 120));
+  const loader = new GLTFLoader(),
+    actors = [],
+    shadows = [];
+  const abort = new AbortController();
+  let keys,
+    frame,
+    closed = false;
+  function dispose() {
+    if (closed) return;
+    closed = true;
+    abort.abort();
+    cancelAnimationFrame(frame);
+    keys?.dispose();
+    actors.forEach((a) => a.dispose());
+    scene.traverse((o) => {
+      o.shadow?.dispose();
+      o.geometry?.dispose();
+      o.material?.dispose();
+      if (o.isInstancedMesh) o.dispose();
+    });
+    scene.clear();
+    renderer.dispose();
+  }
+  signal.addEventListener("abort", dispose, { once: true });
+  window.addEventListener(
+    "pagehide",
+    (e) => {
+      if (!e.persisted) dispose();
+    },
+    { signal: abort.signal },
+  );
+  canvas.addEventListener("webglcontextlost", dispose, {
+    signal: abort.signal,
+  });
+  try {
+    await Promise.all(
+      ["gece", "golge"].map(async (character, i) => {
+        const a = await loadBoardActor({
+          THREE: T,
+          loader,
+          character,
+          signal: abort.signal,
+          useAccount: true,
+          appearance: {
+            character,
+            preview: {
+              hair: readCityHair(character) || {
+                style: i ? "naturalLayers" : "bunsNatural",
+                color: "original",
+                fit: [1, 1, 1, 0, 0],
+              },
+            },
+          },
+        });
+        if (closed) {
+          a.dispose();
+          return;
+        }
+        for (let n = 0; n < 6; n++) a.update({ dt: 0.08, heading: Math.PI });
+        actors[i] = a;
+        scene.add(a.root);
+        const shadow = new T.Mesh(
+          new T.CircleGeometry(0.42, 20),
+          new T.MeshBasicMaterial({
+            transparent: true,
+            color: 0x1e1510,
+            opacity: low ? 0.22 : 0.34,
+          }),
+        );
+        shadow.rotation.x = -Math.PI / 2;
+        scene.add(shadow);
+        shadows[i] = shadow;
+      }),
+    );
+    if (closed) return;
+    renderer.shadowMap.enabled = !low;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    const animate = lake(scene, s, low);
+    keys = keyboard(window);
+    renderer.info.autoReset = false;
+    renderer.setScissorTest(true);
+    let last = performance.now(),
+      debt = 0,
+      w = 0,
+      h = 0;
+    rigs.forEach((c, i) => follow(c, s.players[i], s.solids));
+    function draw(now) {
+      const elapsed = Math.min(0.25, (now - last) / 1000);
+      last = now;
+      debt += elapsed;
+      while (debt >= 1 / 60) {
+        const input = rigs.map((c) => keys.read(c));
+        tick(s, input);
+        rigs.forEach((c, i) =>
+          follow(c, s.players[i], s.solids, input[i].turn, input[i].center),
+        );
+        debt -= 1 / 60;
+      }
+      animate(s.t / 60);
+      actors.forEach((a, i) => {
+        const p = s.players[i],
+          speed = Math.hypot(p.vx, p.vz);
+        a.root.position.set(p.x, p.y, p.z);
+        a.update({
+          dt: elapsed,
+          heading: p.heading,
+          speed,
+          mode: speed < 0.15 ? "idle" : speed < 3 ? "walk" : "run",
+          air: !p.floor
+            ? {
+                kind: p.vy < -7 ? "fall" : "jump",
+                progress: (8.3 - p.vy) / 16.6,
+              }
+            : p.land
+              ? { kind: "land", progress: 1 - p.land / 9 }
+              : null,
+        });
+        const shadow = shadows[i];
+        shadow.visible = !!p.floor;
+        shadow.position.set(p.x, p.y + 0.025, p.z);
+        shadow.rotation.y = p.floor === "ramp" ? -Math.atan(0.45) : 0;
+      });
+      if (w !== innerWidth || h !== innerHeight) {
+        w = innerWidth;
+        h = innerHeight;
+        renderer.setPixelRatio(low ? 0.7 : Math.min(1.35, devicePixelRatio));
+        renderer.setSize(w, h);
+      }
+      renderer.info.reset();
+      for (const [i, left, width, height] of views(w, h)) {
+        const c = rigs[i],
+          lens = lenses[i];
+        lens.aspect = width / height;
+        lens.updateProjectionMatrix();
+        lens.position.set(...c.eye);
+        lens.lookAt(...c.target);
+        renderer.setViewport(left, 0, width, height);
+        renderer.setScissor(left, 0, width, height);
+        renderer.render(scene, lens);
+      }
+      frame = requestAnimationFrame(draw);
+    }
+    draw(last);
+  } catch (e) {
+    dispose();
+    throw e;
+  }
+}

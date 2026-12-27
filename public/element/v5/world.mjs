@@ -1,0 +1,188 @@
+// Coordinates are metres. Surface origins are at the centre of the top face.
+export function world() {
+  const solids = [];
+  function add(id, x, z, w, d, y = 0, h = 0.42, slope = 0) {
+    const b = { id, x, z, w, d, y, h, slope };
+    solids.push(b);
+    return b;
+  }
+  add("pier", 0, 14, 11, 8);
+  add("yard", 0, 6, 18, 8);
+  add("store", -3, 6, 5, 5, 4, 4);
+  add("pass", 0, -3, 5, 10);
+  add("quay", 0, -8.5, 10, 1);
+  add("west", -11, 1, 6, 6);
+  add("bend", -13, -4, 2, 4);
+  add("ramp", -8, -4, 8, 4, 1.8, 0.48, 0.45);
+  add("bridge", 0, -4, 8, 4, 3.6, 0.55);
+  for (let i = 0; i < 15; i++)
+    add("step", 4.25 + i * 0.5, -4, 0.5, 4, 3.6 - i * 0.24);
+  for (const x of [-3.4, 3.4]) add("pillar", x, -4, 1.2, 3.9, 3.1, 4);
+  add("east", 13, -4, 3, 5);
+  add("return", 13, 3, 3, 9);
+  add("link", 10.25, 6, 2.5, 3);
+  add("lookout", -5.5, -8, 5, 4, 3.6);
+  add("landing", -5, -12, 4, 4);
+  add("walk", -5, -9, 4, 2);
+  add("island", 1, -20, 18, 12);
+  add("tower", 5, -20, 4, 4, 10, 10);
+  const raft = add("raft", 1, -10.34, 4, 3);
+  const players = [-1, 1].map((x, i) => ({
+    seat: i,
+    x,
+    y: 0,
+    z: 14,
+    vx: 0,
+    vz: 0,
+    vy: 0,
+    heading: Math.PI,
+    floor: "pier",
+    grace: 6,
+    buffer: 0,
+    land: 0,
+    deaths: 0,
+  }));
+  return { solids, players, raft, t: 0 };
+}
+export const top = (b, x) =>
+  b.y + b.slope * Math.max(-b.w / 2, Math.min(b.w / 2, x - b.x));
+const inside = (b, x, z, r) =>
+  Math.abs(x - b.x) < b.w / 2 + r && Math.abs(z - b.z) < b.d / 2 + r;
+const R = 0.29,
+  H = 1.8;
+function move(p, axis, delta, blocks) {
+  p[axis] += delta;
+  for (const b of blocks) {
+    if (!inside(b, p.x, p.z, R)) continue;
+    const y = top(b, p.x);
+    if (y <= p.y + (p.floor ? 0.27 : 0.001) || y - b.h >= p.y + H - 0.001)
+      continue;
+    p[axis] =
+      b[axis] -
+      Math.sign(delta) * ((axis === "x" ? b.w : b.d) / 2 + R + 0.00001);
+    p["v" + axis] = 0;
+  }
+}
+export function tick(s, inputs = []) {
+  const old = s.raft.z;
+  s.raft.z = -11.5 + 1.16 * Math.cos((++s.t * Math.PI) / 180);
+  for (const p of s.players) {
+    const { x = 0, z = 0, jump = false } = inputs[p.seat] || {};
+    if (p.floor === "raft") p.z += s.raft.z - old;
+    const length = Math.hypot(x, z),
+      rate = 5.6 / Math.max(1, length);
+    const dx = x * rate - p.vx,
+      dz = z * rate - p.vz;
+    const f = Math.min(
+      1,
+      (p.floor ? (length ? 36 : 48) : 16) / 60 / (Math.hypot(dx, dz) || 1),
+    );
+    p.vx += dx * f;
+    p.vz += dz * f;
+    if (length) p.heading = Math.atan2(x, z);
+    p.buffer = jump ? 8 : Math.max(0, p.buffer - 1);
+    p.grace = p.floor ? 6 : Math.max(0, p.grace - 1);
+    p.land = Math.max(0, p.land - 1);
+    if (p.buffer && p.grace) {
+      p.vy = 8.3;
+      p.grace = p.buffer = p.land = 0;
+      p.floor = null;
+    }
+    const near = s.solids.filter((b) => inside(b, p.x, p.z, 0.5));
+    if (p.vx) move(p, "x", p.vx / 60, near);
+    if (p.vz) move(p, "z", p.vz / 60, near);
+    p.vy = Math.max(-32, p.vy - 22 / 60);
+    let next = p.y + p.vy / 60,
+      ground = null,
+      best = -Infinity;
+    for (const b of near) {
+      if (!inside(b, p.x, p.z, R - 0.001)) continue;
+      const y = top(b, p.x),
+        bottom = y - b.h;
+      if (p.vy > 0 && p.y + H <= bottom + 0.001 && next + H >= bottom) {
+        next = bottom - H;
+        p.vy = 0;
+      }
+      if (
+        p.vy <= 0 &&
+        y <= p.y + (p.floor ? 0.27 : 0.001) &&
+        y >= next - (p.floor ? 0.27 : 0) &&
+        y > best
+      ) {
+        ground = b.id;
+        best = y;
+      }
+    }
+    if (ground) {
+      if (!p.floor && p.vy < -3) p.land = 9;
+      next = best;
+      p.vy = 0;
+    }
+    p.y = next;
+    p.floor = ground;
+    if (p.y < -2.4 || Math.abs(p.x) > 30 || Math.abs(p.z) > 35) {
+      const deaths = p.deaths + 1;
+      Object.assign(p, world().players[p.seat], { deaths });
+    }
+  }
+}
+export function camera(p) {
+  return {
+    seat: p.seat,
+    yaw: 0,
+    leadX: 0,
+    leadZ: 0,
+    y: p.y + 1.24,
+    x: p.x,
+    z: p.z,
+    d: 5.3,
+    deaths: p.deaths,
+  };
+}
+export function follow(c, p, blocks, turn = 0, center = false) {
+  if (c.deaths !== p.deaths) Object.assign(c, camera(p));
+  if (center) c.yaw = Math.PI - p.heading;
+  c.yaw += turn * 0.044;
+  // Smooth the shoulder target. Keep yaw fixed while strafing to prevent feedback.
+  c.x += (p.x - c.x) * 0.24;
+  c.z += (p.z - c.z) * 0.24;
+  c.y += (p.y + 1.24 - c.y) * (p.floor ? 0.19 : 0.095);
+  c.y = Math.min(p.y + 1.66, Math.max(p.y + 0.78, c.y));
+  const dx = -Math.sin(c.yaw),
+    dz = Math.cos(c.yaw),
+    dy = 0.245 + Math.min(0.4, Math.max(0, -p.vy - 5) * 0.06);
+  let limit = 5.3;
+  for (let t = 0.12; t <= 5.4; t += 0.09) {
+    const x = c.x + dx * t,
+      z = c.z + dz * t,
+      y = c.y + dy * t;
+    if (
+      blocks.some(
+        (b) =>
+          inside(b, x, z, 0.16) &&
+          y < top(b, x) + 0.16 &&
+          y > top(b, x) - b.h - 0.16,
+      )
+    ) {
+      limit = t - 0.1;
+      break;
+    }
+  }
+  c.d = Math.min(limit, c.d + 0.06);
+  c.eye = [c.x + dx * c.d, c.y + dy * c.d, c.z + dz * c.d];
+  if (c.d < 1.65) {
+    // Raise the viewpoint along the wall when the boom collapses.
+    const lift = (1.65 - c.d) * 1.55;
+    let y = c.eye[1] + lift;
+    for (const b of blocks) {
+      const ceiling = top(b, c.eye[0]) - b.h;
+      if (inside(b, c.eye[0], c.eye[2], 0.12) && ceiling > c.eye[1])
+        y = Math.min(y, ceiling - 0.12);
+    }
+    c.eye[1] = y;
+  }
+  c.leadX = (c.leadX || 0) * 0.9 + p.vx * 0.1;
+  c.leadZ = (c.leadZ || 0) * 0.9 + p.vz * 0.1;
+  const lead = Math.min(0.135, c.d * 0.028);
+  c.target = [c.x + c.leadX * lead, c.y, c.z + c.leadZ * lead];
+}
