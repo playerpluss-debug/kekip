@@ -128,6 +128,9 @@ export function enter(mode, code) {
       socket.timeout(2200).emit("leave", () => location.reload());
     };
     const net = {
+      get active() {
+        return !!state?.active && !closed;
+      },
       get mode() {
         return state.mode;
       },
@@ -158,7 +161,10 @@ export function enter(mode, code) {
             performance.now() - lastPacket > 1100
           )
             return;
-          const v = keys.read({ seat: 0, yaw: rig.yaw });
+          const v = keys.read({
+            seat: 0,
+            yaw: s.tale?.chapter === 4 ? 0 : rig.yaw,
+          });
           turn = v.turn;
           center ||= v.center;
           const { x, z, use, press, jump, swap } = v;

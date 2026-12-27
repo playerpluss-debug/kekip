@@ -118,6 +118,11 @@ export async function play(canvas, context, low, signal, mode, net) {
     function draw(now) {
       const elapsed = Math.min(0.25, (now - last) / 1000);
       last = now;
+      // Keep the last picture while the other device loads or reconnects.
+      if (net && !net.active && w === innerWidth && h === innerHeight) {
+        frame = requestAnimationFrame(draw);
+        return;
+      }
       net?.update(s, elapsed);
       debt += elapsed;
       while (debt >= 1 / 60) {
@@ -125,7 +130,9 @@ export async function play(canvas, context, low, signal, mode, net) {
           const { turn, center } = net.camera();
           follow(rigs[net.seat], s.players[net.seat], s.solids, turn, center);
         } else {
-          const input = rigs.map((c) => keys.read(c));
+          const input = rigs.map((c) =>
+            keys.read(s.tale?.chapter === 4 ? { seat: c.seat, yaw: 0 } : c),
+          );
           tick(s, input);
           rigs.forEach((c, i) =>
             follow(c, s.players[i], s.solids, input[i].turn, input[i].center),
