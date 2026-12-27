@@ -1,6 +1,6 @@
 export const bindings = [
-  "KeyW KeyS KeyA KeyD Space KeyQ KeyE KeyR",
-  "ArrowUp ArrowDown ArrowLeft ArrowRight ShiftRight Comma Period Enter",
+  "KeyW KeyS KeyA KeyD Space KeyQ KeyE KeyR KeyF KeyT",
+  "ArrowUp ArrowDown ArrowLeft ArrowRight ShiftRight Comma Period Enter KeyL KeyP",
 ].map((v) => v.split(" "));
 export function keyboard(el, layout = bindings) {
   const physical = new Map(),
@@ -35,7 +35,7 @@ export function keyboard(el, layout = bindings) {
       clear();
     },
     read({ seat, yaw }) {
-      const [u, b, l, r, j, q, e, h] = layout[seat];
+      const [u, b, l, r, j, q, e, h, action, swap] = layout[seat];
       const x = down.has(r) - down.has(l),
         z = down.has(b) - down.has(u),
         a = Math.cos(yaw),
@@ -43,6 +43,9 @@ export function keyboard(el, layout = bindings) {
       return {
         x: x * a - z * s,
         z: x * s + z * a,
+        use: down.has(action),
+        press: edge.delete(action),
+        swap: edge.delete(swap),
         jump: edge.delete(j),
         turn: down.has(e) - down.has(q),
         center: edge.delete(h),

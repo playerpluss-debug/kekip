@@ -29,13 +29,14 @@ export function lake(scene, s, low) {
   };
   const matte = new T.MeshLambertMaterial({ flatShading: true });
   const groups = new Map();
+  let offset = 0;
   let seed = 113;
   const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   function put(shape, color, x, y, z, w, h, d, rz = 0, ry = 0, wind = false) {
     const key = shape + (wind ? "Wind" : "");
     if (!groups.has(key)) groups.set(key, []);
     const o = new T.Object3D();
-    o.position.set(x, y, z);
+    o.position.set(x, y + offset, z);
     o.rotation.set(0, ry, rz);
     o.scale.set(w, h, d);
     o.updateMatrix();
@@ -54,6 +55,7 @@ export function lake(scene, s, low) {
     red = 0xb33722;
   const raft = new T.Group();
   scene.add(raft);
+  raft.visible = !s.duet && !s.tale;
   const logGeo = new T.CylinderGeometry(0.22, 0.22, 4, 10),
     logMat = new T.MeshStandardMaterial({ color: 0xe0ab61 });
   for (let i = -3; i <= 3; i++) {
@@ -62,10 +64,27 @@ export function lake(scene, s, low) {
     log.position.set(1, -0.22, i * 0.43);
     raft.add(log);
   }
-  for (const b of s.solids) {
+  for (const b of s.tale ? [] : s.solids) {
     const { id, x, y, z, w, d, h, slope } = b;
     if (id === "raft") continue;
+    if (s.duet && id === "island") {
+      for (let j = 0; j < 28; j++) {
+        const angle = (j * Math.PI) / 14;
+        put(
+          "rock",
+          stone,
+          x + 5.65 * Math.cos(angle),
+          1.3 + rand(),
+          z + 3.05 * Math.sin(angle),
+          4,
+          7.4,
+          3.2,
+        );
+      }
+      box(stone, x, 2.2, z, 12, 8, 7);
+    }
     if (id === "tower") {
+      offset = y - 10;
       post(0xffefd2, x, 5, z, 5, 10, 5);
       for (const t of [3, 7])
         post(red, x, t, z, 5.4 - t * 0.065, 1.5, 5.4 - t * 0.065);
@@ -133,6 +152,7 @@ export function lake(scene, s, low) {
         );
       }
       box(timber, x, 1.25, z + 2.36, 1.45, 2.5, 0.34);
+      offset = 0;
       continue;
     }
     if (id === "store") {
@@ -227,6 +247,29 @@ export function lake(scene, s, low) {
             );
       continue;
     }
+    if (s.duet) {
+      for (const side of [-1, 1]) {
+        const edge = x + side * (w / 2 - 0.4);
+        for (const end of [-1, 1]) {
+          const endZ = z + end * (d / 2 - 0.35);
+          post(timber, edge, y + 0.57, endZ, 0.28, 1.24, 0.28);
+          post(0x233d41, edge, y + 1.25, endZ, 0.42, 0.12, 0.42);
+          post(0xffc06b, edge, y + 1.48, endZ, 0.32, 0.4, 0.32);
+          put("pine", 0x254447, edge, y + 1.8, endZ, 0.55, 0.3, 0.55);
+        }
+        for (let i = 0; i < 12; i++)
+          box(
+            0xd8b582,
+            edge,
+            y + 0.92 - 0.3 * Math.sin((Math.PI * i) / 11),
+            z + ((i - 5.5) * (d - 0.7)) / 12,
+            0.09,
+            0.09,
+            (d - 0.7) / 12 + 0.01,
+          );
+        box(0x592c1e, x, y - 0.47, z + (side * d) / 2, w, 0.35, 0.18);
+      }
+    }
     const n = Math.ceil(d * 2.3);
     for (let j = 0; j < n; j++)
       box(
@@ -252,36 +295,37 @@ export function lake(scene, s, low) {
             0.33,
           );
   }
-  for (const a of [-1, 1]) {
-    for (let i = 0; i < 4; i++) {
-      post(timber, 5.28 * a, -0.33, 11 + i * 2, 0.33, 2.65, 0.33);
-      if (i < 3)
-        for (let j = 0; j < 8; j++)
+  if (!s.tale)
+    for (const a of [-1, 1]) {
+      for (let i = 0; i < 4; i++) {
+        post(timber, 5.28 * a, -0.33, 11 + i * 2, 0.33, 2.65, 0.33);
+        if (i < 3)
+          for (let j = 0; j < 8; j++)
+            box(
+              0xf3d59b,
+              5.28 * a,
+              0.85 - 0.26 * Math.sin((Math.PI * j) / 8),
+              11 + i * 2 + j * 0.25,
+              0.055,
+              0.055,
+              0.27,
+            );
+      }
+      for (let j = -4; j <= 4; j++) {
+        const w = 2.1 - 0.083 * j * j;
+        box(timber, a * 7, 0.03 * j * j - 1.05, 14 + j * 0.54, w, 0.22, 0.55);
+        for (const k of [-1, 1])
           box(
-            0xf3d59b,
-            5.28 * a,
-            0.85 - 0.26 * Math.sin((Math.PI * j) / 8),
-            11 + i * 2 + j * 0.25,
-            0.055,
-            0.055,
-            0.27,
+            board,
+            a * 7 + (k * w) / 2,
+            0.03 * j * j - 0.8,
+            14 + j * 0.54,
+            0.13,
+            0.6,
+            0.55,
           );
+      }
     }
-    for (let j = -4; j <= 4; j++) {
-      const w = 2.1 - 0.083 * j * j;
-      box(timber, a * 7, 0.03 * j * j - 1.05, 14 + j * 0.54, w, 0.22, 0.55);
-      for (const k of [-1, 1])
-        box(
-          board,
-          a * 7 + (k * w) / 2,
-          0.03 * j * j - 0.8,
-          14 + j * 0.54,
-          0.13,
-          0.6,
-          0.55,
-        );
-    }
-  }
   for (let i = 0; i < (low ? 130 : 260); i++) {
     const a = rand() * 6.28,
       r = 23 + rand() * 15,
@@ -315,7 +359,7 @@ export function lake(scene, s, low) {
     put("rock", 0xcdf5e9, 15 + rand(), -0.84, z, 2, 0.9, 1);
   }
   // Weathered boards, nail heads and streaks of reflected sky.
-  for (const b of s.solids) {
+  for (const b of s.tale ? [] : s.solids) {
     if (
       low ||
       ![
