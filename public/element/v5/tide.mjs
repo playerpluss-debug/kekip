@@ -1,3 +1,4 @@
+import { floating, overboard } from "./lifeline.mjs";
 import { wishTick } from "./wish.mjs";
 import { flight, flightTime, plate } from "./launch.mjs";
 import { haul, boatZ, dockState, dockTick, signal, near } from "./dock.mjs";
@@ -146,9 +147,9 @@ export function rescued(s, i) {
   return (
     !p.ride &&
     !!p.floor &&
-    !q.ride &&
+    (!q.ride || floating(q)) &&
     !q.floor &&
-    q.vy < 0 &&
+    (q.vy < 0 || floating(q)) &&
     q.y < p.y - 0.2 &&
     q.y > p.y - 2.4 &&
     distance(q, p.x, p.z) < 5
@@ -234,6 +235,7 @@ export function tideTick(s, input) {
     enterTide(s, n + 1);
     return [{}, {}];
   };
+  if (n === 12) overboard(s, K);
   charge(a, P, K);
   const star = relic(n);
   if (star && P.some((p) => p.floor && distance(p, ...star) < 1.45))
@@ -241,7 +243,20 @@ export function tideTick(s, input) {
   for (let i = 0; i < 2; i++) {
     if (rescued(s, i) && K[i].use) {
       const p = P[i];
-      ride(P[1 - i], "save", p.x, p.y, p.z, 28, 1.2);
+      const q = P[1 - i];
+      if (n === 12) {
+        const b = s.solids.find((b) => b.id === p.floor);
+        const side = p.x > b?.x ? -1 : 1;
+        const x = b
+          ? clamp(p.x + side * 1.35, b.x - b.w / 2 + 0.55, b.x + b.w / 2 - 0.55)
+          : p.x;
+        const z = b
+          ? clamp(p.z, b.z - b.d / 2 + 0.55, b.z + b.d / 2 - 0.55)
+          : p.z;
+        p.heading = Math.atan2(q.x - p.x, q.z - p.z);
+        ride(q, "save", x, p.y, z, 44, 1.65);
+        a.dock.rescueAt = a.age;
+      } else ride(q, "save", p.x, p.y, p.z, 28, 1.2);
       a.beat++;
     }
   }
@@ -252,6 +267,7 @@ export function tideTick(s, input) {
     if (
       !a.gate &&
       a.carry < 0 &&
+      (!a.dock.rescueAt || a.age - a.dock.rescueAt > 60) &&
       both((p) => p.floor === "jetty") &&
       distance(f, w.x, w.z) < 2.2 &&
       K.every((k) => k.use)
@@ -433,6 +449,10 @@ export function tideTick(s, input) {
 }
 export function moveSpecial(s, p) {
   if (!p.ride) return false;
+  if (floating(p)) {
+    p.ride.age++;
+    return true;
+  }
   if (p.ride.kind === "carry") {
     const f = s.players[1 - p.seat];
     const r = p.ride,

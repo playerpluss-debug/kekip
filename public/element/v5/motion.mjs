@@ -171,6 +171,43 @@ export function overlay(actor) {
       }
       return;
     }
+    if (action === "save" && deck) {
+      const swing = Math.sin(progress * Math.PI);
+      pose("spine", -0.28 * swing);
+      pose("neck", 0.19 * swing);
+      for (const sign of [-1, 1]) {
+        const suffix = sign === 1 ? "_R" : "_L";
+        pose(
+          "shoulder" + suffix,
+          -1.56 - 0.35 * (1 - progress),
+          0,
+          0.09 * sign,
+        );
+        pose("elbow" + suffix, -0.15 - 0.53 * progress);
+        pose("hip" + suffix, -swing * (sign === 1 ? 0.65 : 0.28));
+        pose("knee" + suffix, swing * (sign === 1 ? 0.84 : 0.54));
+      }
+      return;
+    }
+    if (action === "reel" || action === "float") {
+      const pull = action === "reel",
+        wave = pull ? Math.sin(progress * Math.PI) : stroke;
+      pose("spine", pull ? 0.45 - 0.72 * wave : 0.14);
+      pose("neck", pull ? -0.14 + 0.22 * wave : -0.22);
+      for (const sign of [-1, 1]) {
+        const suffix = sign === 1 ? "_R" : "_L";
+        pose(
+          "shoulder" + suffix,
+          pull ? -1.24 + 0.41 * wave : -1.12 + sign * 0.48 * wave,
+          0,
+          sign * (pull ? 0.14 : 0.69),
+        );
+        pose("elbow" + suffix, pull ? -0.38 - 0.82 * wave : -0.52);
+        pose("hip" + suffix, pull ? -0.34 * wave : -0.45 + 0.33 * sign * wave);
+        pose("knee" + suffix, pull ? 0.56 * wave : 0.64);
+      }
+      return;
+    }
     if (action === "wish") {
       const release = Math.min(1, impact / 55),
         rise = Math.sin(release * Math.PI),

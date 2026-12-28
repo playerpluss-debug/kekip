@@ -290,6 +290,10 @@ export async function play(
               gait.impact = lift;
             }
           }
+          if (docked && s.players[1 - i].ride?.kind === "save") {
+            gesture = "reel";
+            gait.progress = s.players[1 - i].ride.age / 44;
+          }
           if (boat) {
             gesture = "sail";
             gait.balance = boat.wheel;

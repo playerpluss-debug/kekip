@@ -1,3 +1,4 @@
+import { lineHint } from "./lifeline.mjs";
 import { fillTime } from "./wish.mjs";
 import { wishArt } from "./wish-art.mjs";
 import { dusk, opening } from "./dusk.mjs";
@@ -636,6 +637,23 @@ export function coast(scene, s, local, rigs, low) {
     voyage(a, t);
     if (a.skiff) crossing(a.skiff, t);
     else if (n === 12) {
+      const splash = a.dock.splash;
+      if (splash && a.age - splash.at < 42) {
+        const v = (a.age - splash.at) / 42;
+        for (let j = 0; j < (low ? 16 : 36); j++) {
+          const r = 0.4 + v * (1 + (j % 3) * 0.34);
+          put(
+            "ball",
+            j % 3 ? 0x8ae8ff : 0xfffbee,
+            splash.x + r * Math.sin(j * 2.4),
+            -0.42 + v * (1 - v) * (3 + (j % 6)),
+            splash.z + r * Math.cos(j * 2.4),
+            0.16 * (1 - v),
+            0.36 * (1 - v),
+            0.16 * (1 - v),
+          );
+        }
+      }
       pier.animate(a, P, t);
       flight.draw(a, P, t);
       if (a.dock.lit) {
@@ -798,7 +816,31 @@ export function coast(scene, s, local, rigs, low) {
             c,
           );
       }
-      if (p.ride?.kind === "save")
+      if (n === 12 && p.ride?.kind === "float") {
+        paintRing(p.x, -0.32, p.z, 0.64, 0xffa346);
+        for (let j = 0; j < 3; j++) {
+          const u = (t * 1.15 + j / 3) % 1;
+          paintRing(p.x, -0.39, p.z, 0.69 + 0.68 * u, 0xb8fbff);
+        }
+      }
+      if (n === 12 && p.ride?.kind === "save") {
+        const q = P[1 - p.seat],
+          u = p.ride.age / p.ride.len;
+        let last = [q.x, q.y + 0.92, q.z];
+        for (let j = 1; j <= 16; j++) {
+          const v = j / 16,
+            next = [
+              q.x + (p.x - q.x) * v,
+              q.y +
+                0.92 +
+                (p.y - q.y) * v -
+                0.45 * Math.sin(Math.PI * v) * (1 - u),
+              q.z + (p.z - q.z) * v,
+            ];
+          rod(last, next, 0.075, j % 4 ? 0xffbe57 : 0xfff3d1);
+          last = next;
+        }
+      } else if (p.ride?.kind === "save")
         rod(
           [p.x, p.y + 1, p.z],
           [P[1 - p.seat].x, P[1 - p.seat].y + 1, P[1 - p.seat].z],
@@ -1149,6 +1191,10 @@ function hud(s, local, rigs, hints, line) {
           : distance(p, ...target) < 1.8
             ? key + " tut"
             : (hot ? "Turuncu" : "Mavi") + " halkaya git");
+    }
+    if (n === 12 && !a.skiff) {
+      const hint = lineHint(p, other, key);
+      if (hint) [target, task] = hint;
     }
     if (rescued(s, i)) {
       task = key + " tut · Eşini kurtar";
