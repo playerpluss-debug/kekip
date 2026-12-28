@@ -1,0 +1,161 @@
+// Presentation only. All times are seconds except the fixed-step events on p.
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const ease = (x, y, rate, dt) => x + (y - x) * (1 - Math.exp(-rate * dt));
+export function motion() {
+  let mode = "idle",
+    previous,
+    lean = 0,
+    bank = 0,
+    burst = 0,
+    tuck = 0,
+    impact = 0,
+    side = 1;
+  return (p, elapsed) => {
+    const dt = clamp(elapsed, 0, 0.1),
+      speed = Math.hypot(p.vx, p.vz);
+    const reset =
+      !previous || p.scene !== previous.scene || p.deaths !== previous.deaths;
+    if (reset) {
+      mode = "idle";
+      lean = bank = burst = tuck = impact = 0;
+      previous = {
+        scene: p.scene,
+        deaths: p.deaths,
+        speed,
+        heading: p.heading,
+        vy: 0,
+        floor: p.floor,
+      };
+    }
+    const ground = !!p.floor;
+    const delta = p.heading - previous.heading;
+    const turn = Math.atan2(Math.sin(delta), Math.cos(delta));
+    const accel = dt > 0 ? (speed - previous.speed) / dt : 0;
+    // Use different enter/exit thresholds so network corrections don't restart a stride.
+    if (speed < (mode === "idle" ? 0.26 : 0.12)) mode = "idle";
+    else if (speed > (mode === "run" ? 2.55 : 3.15)) mode = "run";
+    else mode = "walk";
+    if (ground && !previous.floor) impact = clamp((-previous.vy - 2) / 9, 0, 1);
+    if (!ground) impact = 0;
+    if (p.dash) side = Math.sin(p.heading) >= 0 ? 1 : -1;
+    burst = ease(
+      burst,
+      ground && p.dash && speed > 1 ? 1 : 0,
+      p.dash ? 32 : 18,
+      dt,
+    );
+    tuck = ground
+      ? 0
+      : ease(
+          tuck,
+          p.pulse ? Math.sin((Math.PI * 0.85 * p.pulse) / 15) : 0,
+          26,
+          dt,
+        );
+    const stride = clamp(speed / 5.6, 0, 1);
+    lean = ease(
+      lean,
+      ground && !p.dash
+        ? 0.085 * stride + clamp(accel * 0.004, -0.24, 0.14)
+        : 0,
+      16,
+      dt,
+    );
+    bank = ease(
+      bank,
+      ground && dt > 0 ? clamp(turn / dt, -6, 6) * stride * 0.042 : 0,
+      13,
+      dt,
+    );
+    previous.speed = speed;
+    previous.heading = p.heading;
+    previous.vy = p.vy;
+    previous.floor = p.floor;
+    const land = impact;
+    impact *= Math.exp(-dt * 12);
+    const air = !ground
+      ? {
+          kind: p.vy < -7 ? "fall" : "jump",
+          progress: clamp((8.3 - p.vy) / 16.6, 0, 1),
+        }
+      : p.land
+        ? { kind: "land", progress: 1 - p.land / 9 }
+        : null;
+    return {
+      mode,
+      air,
+      speed: Math.min(speed, 6.3),
+      lean,
+      bank,
+      burst,
+      tuck,
+      land,
+      side,
+    };
+  };
+}
+// Restore before the shared rig samples its next clip, even on an idle frame.
+export function overlay(actor) {
+  const joints = {};
+  for (const name of [
+    "spine",
+    "chest",
+    "neck",
+    "shoulder_L",
+    "shoulder_R",
+    "elbow_L",
+    "elbow_R",
+    "hip_L",
+    "hip_R",
+    "knee_L",
+    "knee_R",
+  ]) {
+    const bone = actor.root.getObjectByName(name);
+    if (bone?.isBone)
+      joints[name] = { bone, base: bone.quaternion.clone(), changed: false };
+  }
+  const list = Object.values(joints);
+  function restore() {
+    actor.restoreReach?.();
+    for (const j of list)
+      if (j.changed) {
+        j.bone.quaternion.copy(j.base);
+        j.changed = false;
+      }
+  }
+  function pose(name, x, y = 0, z = 0) {
+    const j = joints[name];
+    if (!j || Math.abs(x) + Math.abs(y) + Math.abs(z) < 0.0001) return;
+    j.base.copy(j.bone.quaternion);
+    j.changed = true;
+    j.bone.rotateX(x);
+    j.bone.rotateY(y);
+    j.bone.rotateZ(z);
+  }
+  function apply({ lean, bank, burst, tuck, land, side }) {
+    const tilt = lean + 0.38 * burst + 0.18 * land + 0.12 * tuck;
+    pose("spine", tilt * 0.66, 0, -bank * 0.65);
+    pose(
+      "chest",
+      tilt * 0.34,
+      bank * 0.42 + side * (burst * 0.16 - tuck * 0.24),
+      -bank * 0.35,
+    );
+    pose("neck", -tilt * 0.58, -bank * 0.3, bank * 0.38);
+    for (const sign of [-1, 1]) {
+      const suffix = sign < 0 ? "_L" : "_R";
+      const leading = sign === side;
+      pose(
+        "shoulder" + suffix,
+        burst * (leading ? -0.48 : 0.72) - tuck * 0.32,
+        0,
+        sign * (0.18 * burst + 0.45 * tuck + 0.18 * land),
+      );
+      pose("elbow" + suffix, -burst * (leading ? 0.5 : 0.15) - 0.26 * tuck);
+      // Extra knee drive only in flight. Grounded leg contacts belong to the gait.
+      pose("hip" + suffix, -tuck * (leading ? 0.64 : 0.22));
+      pose("knee" + suffix, tuck * (leading ? 0.74 : 0.48));
+    }
+  }
+  return { restore, apply };
+}

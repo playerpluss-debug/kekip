@@ -1,3 +1,4 @@
+import { motion, overlay } from "./motion.mjs";
 import { look } from "./look.mjs";
 import { controls } from "./touch.mjs";
 import { harbor } from "./harbor.mjs";
@@ -125,6 +126,8 @@ export async function play(
       scene.add(m);
       return m;
     });
+    const movement = actors.map(() => motion()),
+      poses = actors.map(overlay);
     const animate = lake(scene, s, low);
     const sound = s.tale
       ? harbor(document.querySelector("#sound"), abort.signal, net?.seat)
@@ -194,8 +197,7 @@ export async function play(
       paint?.();
       sound?.(s.tale);
       actors.forEach((a, i) => {
-        const p = s.players[i],
-          speed = Math.hypot(p.vx, p.vz);
+        const p = s.players[i];
         const ring = sparks[i];
         ring.visible = !!(p.dash || p.pulse);
         if (ring.visible) {
@@ -213,6 +215,8 @@ export async function play(
             p.z - Math.cos(p.heading) * offset,
           );
         }
+        poses[i].restore();
+        const gait = movement[i](p, elapsed);
         a.root.position.set(p.x, p.y, p.z);
         a.update({
           dt: elapsed,
@@ -222,17 +226,11 @@ export async function play(
               : s.tale?.chapter === 3 && s.tale.clock
                 ? Math.PI
                 : p.heading,
-          speed,
-          mode: speed < 0.15 ? "idle" : speed < 3 ? "walk" : "run",
-          air: !p.floor
-            ? {
-                kind: p.vy < -7 ? "fall" : "jump",
-                progress: (8.3 - p.vy) / 16.6,
-              }
-            : p.land
-              ? { kind: "land", progress: 1 - p.land / 9 }
-              : null,
+          speed: gait.speed,
+          mode: gait.mode,
+          air: gait.air,
         });
+        if (![7, 11].includes(s.tale?.chapter)) poses[i].apply(gait);
         paint?.pose?.(a, i);
         const shadow = shadows[i];
         shadow.visible = !!p.floor;

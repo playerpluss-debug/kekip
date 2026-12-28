@@ -4,6 +4,12 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V6.3 Karakter animasyonları
+
+- #133 üzerine element-v6-03, uygulama 8f83c11. public/element/v5/motion.mjs, play.mjs ve test/element-animation-v6.test.cjs. Main birleşmesi ve manuel yayın bekliyor.
+- Ortak City modellerine ve fizik kurallarına dokunmadan yürüyüş ve koşu geçişleri, frenleme, dönüşte ağırlık aktarımı, atılma, ikinci sıçramada diz çekme ve düşüş hızına bağlı iniş tepkisi eklendi. Katman her karede el uzatma işleminden önce uygulanır, sonraki karede geri alınır.
+- 113 test geçti. Chromium’da örnek City oturumuyla iki güç dağılımında Gece ve Gölge için hareket kareleri incelendi. Yakın kamerada diğer oyuncu görüntüyü kısmen kapatabiliyor. Fiziksel cihaz, gerçek hesap kombinleri ve insan değerlendirmesi açık. Sırada V6.4 Ateş ve Su güçleri.
+
 ### 28 Aralık 2026 · V6.2 Kamera
 
 - #132 üzerine element-v6-02, uygulama 06a77bd. public/element/v5/ içinde look.mjs, world.mjs, play.mjs ve index.html. test/element-look-v6.test.cjs ile kamera testleri. Main ve manuel yayın bekliyor.
