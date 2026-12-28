@@ -96,17 +96,26 @@ export function guide(a, P, i) {
           : [0.78, 1],
     );
   }
-  if (floating(p) || floating(q))
+  if (floating(p) || floating(q)) {
+    const r = (floating(p) ? p : q).ride;
     return card(
       0,
       "Kurtarma",
-      "Süre",
-      1 - (floating(p) ? p : q).ride.age / floatTime,
+      ((r.len ?? floatTime) - r.age > 0
+        ? (((r.len ?? floatTime) - r.age) / 60).toFixed(1)
+        : "0") + " sn",
+      1 - r.age / (r.len ?? floatTime),
       null,
       true,
     );
+  }
   if (p.ride?.kind === "save" || q.ride?.kind === "save")
-    return card(0, "Kurtarma", "Halat", (p.ride || q.ride).age / 44);
+    return card(
+      0,
+      "Kurtarma",
+      "Halat",
+      (p.ride || q.ride).age / (p.ride || q.ride).len,
+    );
   if (d.boarding) return card(3, "Yelkenler fora", "", d.boarding / 48);
   if (d.lit)
     return card(

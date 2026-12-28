@@ -1,4 +1,4 @@
-import { floating, overboard } from "./lifeline.mjs";
+import { floating, overboard, tether } from "./lifeline.mjs";
 import { wishTick } from "./wish.mjs";
 import { flight, flightTime, plate } from "./launch.mjs";
 import {
@@ -173,7 +173,11 @@ function travel(p) {
   const r = p.ride,
     t = ++r.age / r.len,
     [x, y, z] = r.from;
-  const u = r.kind === "rope" ? 0.5 - 0.5 * Math.cos(Math.PI * t) : t;
+  const u = r.long
+    ? t * t * (3 - 2 * t)
+    : r.kind === "rope"
+      ? 0.5 - 0.5 * Math.cos(Math.PI * t)
+      : t;
   p.x = x + (r.x - x) * u;
   p.z = z + (r.z - z) * u;
   p.y = y + (r.y - y) * u + r.h * 4 * u * (1 - u);
@@ -249,7 +253,7 @@ export function tideTick(s, input) {
   if (star && P.some((p) => p.floor && distance(p, ...star) < 1.45))
     a.found |= 1 << (n - 12);
   for (let i = 0; i < 2; i++) {
-    if (rescued(s, i) && K[i].use) {
+    if ((rescued(s, i) || (n === 12 && tether(P[1 - i], P[i]))) && K[i].use) {
       const p = P[i];
       const q = P[1 - i];
       if (n === 12) {
@@ -262,7 +266,10 @@ export function tideTick(s, input) {
           ? clamp(p.z, b.z - b.d / 2 + 0.55, b.z + b.d / 2 - 0.55)
           : p.z;
         p.heading = Math.atan2(q.x - p.x, q.z - p.z);
-        ride(q, "save", x, p.y, z, 44, 1.65);
+        const long = !!tether(q, p);
+        q.heading = Math.atan2(p.x - q.x, p.z - q.z);
+        ride(q, "save", x, p.y, z, long ? 64 : 44, long ? 2.05 : 1.65);
+        q.ride.long = long;
         a.dock.rescueAt = a.age;
       } else ride(q, "save", p.x, p.y, p.z, 28, 1.2);
       a.beat++;
@@ -449,6 +456,12 @@ export function tideTick(s, input) {
   return K.map((k, i) => {
     const p = P[i];
     if (p.ride) return {};
+    if (n === 12 && P[1 - i].ride?.long) {
+      const swimmer = P[1 - i];
+      p.heading = Math.atan2(swimmer.x - p.x, swimmer.z - p.z);
+      p.vx = p.vz = 0;
+      return {};
+    }
     if (a.carry >= 0 || p.swim)
       return { x: (k.x || 0) * 0.56, z: (k.z || 0) * 0.56 };
     if (p.slide) return { x: (k.x || 0) * 0.6, z: -1 };

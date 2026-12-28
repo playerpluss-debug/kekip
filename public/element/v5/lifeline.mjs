@@ -1,5 +1,18 @@
 export const floatTime = 150;
 export const floating = (p) => p.ride?.kind === "float";
+export const castTime = 26;
+export const reach = 8;
+const gap = (p, q) => Math.hypot(q.x - p.x, q.z - p.z);
+export function canGrab(p) {
+  const r = p.ride,
+    b = r?.buoy;
+  return !!b && r.age - b.start >= castTime && gap(p, b) <= 1.35;
+}
+export function tether(p, q) {
+  return (
+    floating(p) && p.ride.buoy?.held && q.floor && !q.ride && gap(p, q) <= reach
+  );
+}
 export function overboard(s, K) {
   const a = s.tale,
     P = s.players;
@@ -23,12 +36,38 @@ export function overboard(s, K) {
     }
     if (!floating(p)) continue;
     const r = p.ride;
-    if (r.age >= floatTime) {
+    if (r.age >= r.len) {
       p.ride = null;
       p.y = -2.5;
       p.vy = -1;
       K[p.seat] = {};
       continue;
+    }
+    const dist = gap(p, q),
+      shore = K[q.seat];
+    if (!q.floor || q.ride || dist > reach) delete r.buoy;
+    else if (!r.buoy && dist >= 5 && shore.use) {
+      r.buoy = { start: r.age, x: p.x, z: p.z };
+      // A late throw buys one catch window, never an unlimited swim.
+      if (!r.extended) {
+        r.len = Math.max(floatTime, r.age + 92);
+        r.extended = true;
+      }
+      a.dock.castAt = a.age;
+    }
+    if (r.buoy) {
+      const b = r.buoy;
+      if (!b.held && canGrab(p) && key.press) {
+        b.held = true;
+        a.dock.grabAt = a.age;
+      }
+      if (b.held || r.age - b.start < castTime)
+        q.heading = Math.atan2(p.x - q.x, p.z - q.z);
+      if (b.held) {
+        p.heading = Math.atan2(q.x - p.x, q.z - p.z);
+        p.y = -0.68 + 0.045 * Math.sin(r.age * 0.2);
+        return;
+      }
     }
     const x = key.x || 0,
       z = key.z || 0,
@@ -48,13 +87,36 @@ export function overboard(s, K) {
   }
 }
 export function lineHint(p, q, key) {
+  const swimmer = floating(p) ? p : q,
+    r = swimmer.ride,
+    b = r?.buoy;
+  if (floating(swimmer) && b) {
+    if (b.held)
+      return [
+        null,
+        p === swimmer ? "Tutundun · Eşin çeksin" : key + " tut · Halatı çek",
+      ];
+    if (r.age - b.start < castTime)
+      return [
+        null,
+        p === swimmer ? "Simidi bekle · Tuşu bırak" : "Simit havada · Tuşu tut",
+      ];
+    if (p !== swimmer) return [null, key + " tut · Eşini bekle"];
+    return canGrab(p)
+      ? [null, key + " BAS · Simidi yakala"]
+      : [[b.x, b.z], "Simide yüz"];
+  }
   if (floating(p))
     return [
       [q.x, q.z],
-      (Math.ceil((floatTime - p.ride.age) / 6) / 10).toFixed(1) +
+      (Math.ceil((p.ride.len - p.ride.age) / 6) / 10).toFixed(1) +
         " sn · Eşine yüz",
     ];
-  if (floating(q)) return [[q.x, q.z], key + " tut · Kıyıya yaklaş"];
+  if (floating(q))
+    return [
+      [q.x, q.z],
+      gap(p, q) <= reach ? key + " tut · Simit at" : "Kıyıya yaklaş",
+    ];
   if (p.ride?.kind === "save") return [null, "Halata tutun"];
   if (q.ride?.kind === "save") return [null, "Eşini çekiyorsun"];
 }

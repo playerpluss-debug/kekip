@@ -43,3 +43,57 @@ test("Rope has finite reach and swimming cannot pass through the deck", async ()
   assert.ok(p.z < 4);
   assert.ok(p.z > 3.6);
 });
+for (const i of [0, 1])
+  test("Long cast needs a catch and a shore pull, seat " + i, async () => {
+    const { p, q, s, step } = await setup(i);
+    q.z = 8;
+    step({}, { use: true });
+    for (let j = 0; j < 31; j++) step({ use: true }, { use: true });
+    assert.equal(p.ride.kind, "float");
+    assert.ok(!p.ride.buoy.held);
+    step({ press: true, use: true });
+    assert.equal(p.ride.buoy.held, true);
+    step({}, { use: true });
+    assert.equal(p.ride.long, true);
+    for (let j = 0; j < 72; j++) step();
+    assert.equal(p.floor, "jetty");
+    assert.equal(s.tale.falls, 0);
+    assert.ok(Math.abs(q.x - p.x) > 1);
+  });
+test("A moving swimmer must return to the buoy before a catch", async () => {
+  const { p, q, step } = await setup();
+  q.z = 8;
+  step({}, { use: true });
+  for (let j = 0; j < 38; j++) step({ x: 1 });
+  step({ press: true }, { use: true });
+  assert.ok(!p.ride.buoy.held);
+  for (let j = 0; j < 18; j++) step({ x: -1 });
+  step({ press: true }, { use: true });
+  assert.equal(p.ride.long, true);
+});
+test("Breaking range removes the line and cannot extend a swim repeatedly", async () => {
+  const { p, q, step, s } = await setup();
+  q.z = 8;
+  for (let j = 0; j < 132; j++) step();
+  step({}, { use: true });
+  const deadline = p.ride.len;
+  assert.equal(deadline, 224);
+  q.z = 10;
+  step();
+  assert.ok(!p.ride.buoy);
+  q.z = 8;
+  step({}, { use: true });
+  assert.equal(p.ride.len, deadline);
+  for (let j = 0; j < 110; j++) step({}, { use: true });
+  assert.equal(s.tale.falls, 1);
+  assert.equal(p.floor, "jetty");
+});
+test("A premature press cannot catch a flying buoy", async () => {
+  const { p, q, step } = await setup();
+  q.z = 8;
+  step({ press: true }, { use: true });
+  for (let j = 0; j < 25; j++) step({ press: true }, { use: true });
+  assert.equal(p.ride.kind, "float");
+  step({ press: true }, { use: true });
+  assert.equal(p.ride.kind, "save");
+});

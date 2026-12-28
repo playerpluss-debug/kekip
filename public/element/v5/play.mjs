@@ -1,3 +1,4 @@
+import { castTime } from "./lifeline.mjs";
 import { strain } from "./dock.mjs";
 import { spot, fillTime } from "./wish.mjs";
 import { footing, below } from "./footing.mjs";
@@ -294,9 +295,18 @@ export async function play(
               gait.impact = lift;
             }
           }
-          if (docked && s.players[1 - i].ride?.kind === "save") {
+          const partnerRide = s.players[1 - i].ride;
+          if (docked && partnerRide?.buoy) {
+            gesture = "castLine";
+            gait.progress = Math.min(
+              1,
+              (partnerRide.age - partnerRide.buoy.start) / castTime,
+            );
+          }
+          if (docked && p.ride?.buoy?.held) gait.braced = true;
+          if (docked && partnerRide?.kind === "save") {
             gesture = "reel";
-            gait.progress = s.players[1 - i].ride.age / 44;
+            gait.progress = partnerRide.age / partnerRide.len;
           }
           if (boat) {
             gesture = "sail";

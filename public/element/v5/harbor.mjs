@@ -140,6 +140,11 @@ export function harbor(button, signal, seat) {
   let nextLock = 0;
   function tideAudio(a) {
     for (const cue of accents(a)) {
+      if (cue === "cast") spray(1650, 0.26, 0.46);
+      if (cue === "grip") {
+        spray(340, 0.27, 0.24);
+        spray(2610, 0.13, 0.32);
+      }
       if (cue === "swim") {
         spray(385, 0.41, 0.62);
         spray(3000, 0.14, 0.42);

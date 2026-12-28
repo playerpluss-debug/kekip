@@ -1,6 +1,6 @@
 import { guide, guidance } from "./guidance.mjs";
 import { crosswind } from "./passage.mjs";
-import { lineHint } from "./lifeline.mjs";
+import { lineHint, castTime, canGrab } from "./lifeline.mjs";
 import { fillTime } from "./wish.mjs";
 import { wishArt } from "./wish-art.mjs";
 import { dusk, opening } from "./dusk.mjs";
@@ -828,13 +828,76 @@ export function coast(scene, s, local, rigs, low) {
           );
       }
       if (n === 12 && p.ride?.kind === "float") {
-        paintRing(p.x, -0.32, p.z, 0.64, 0xffa346);
+        const b = p.ride.buoy;
+        if (b) {
+          const q = P[1 - p.seat],
+            v = Math.min(1, (p.ride.age - b.start) / castTime);
+          const start = [
+            q.x + 0.38 * Math.sin(q.heading),
+            q.y + 1.16,
+            q.z + 0.38 * Math.cos(q.heading),
+          ];
+          const end = [
+            b.held ? p.x : b.x,
+            b.held ? 0.28 : -0.14 + 0.06 * Math.sin(t * 7),
+            b.held ? p.z : b.z,
+          ];
+          const pos = start.map(
+            (c, k) => c + (end[k] - c) * v + (k === 1 ? 6 * v * (1 - v) : 0),
+          );
+          let prev = start;
+          for (let j = 1; j <= 16; j++) {
+            const u = j / 16,
+              next = start.map(
+                (c, k) =>
+                  c +
+                  (pos[k] - c) * u -
+                  (k === 1
+                    ? (b.held ? 0.06 : 0.28) * Math.sin(Math.PI * u)
+                    : 0),
+              );
+            rod(prev, next, 0.057, j % 4 ? 0xe59042 : 0xfffce4);
+            prev = next;
+          }
+          for (let j = 0; j < 20; j++) {
+            const theta = (Math.PI * j) / 10;
+            box(
+              j % 5 < 2 ? 0xfff8ea : 0xff5118,
+              pos[0] + 0.71 * Math.sin(theta),
+              pos[1] + 0.11 * Math.cos(theta) * (1 - v),
+              pos[2] + 0.71 * Math.cos(theta),
+              0.26,
+              0.23,
+              0.24,
+              0,
+              theta,
+            );
+          }
+          if (v === 1 && !b.held)
+            paintRing(b.x, -0.24, b.z, 1.35, canGrab(p) ? 0x63ffda : 0xffbb55);
+        } else paintRing(p.x, -0.32, p.z, 0.64, 0xffa346);
         for (let j = 0; j < 3; j++) {
           const u = (t * 1.15 + j / 3) % 1;
           paintRing(p.x, -0.39, p.z, 0.69 + 0.68 * u, 0xb8fbff);
         }
       }
       if (n === 12 && p.ride?.kind === "save") {
+        if (p.ride.long) {
+          const progress = p.ride.age / p.ride.len;
+          for (let k = 0; k < (low ? 8 : 16); k++) {
+            const u = (progress * 2 + k * 0.61) % 1;
+            put(
+              "ball",
+              0xa8efff,
+              p.x + 1.2 * Math.sin(k * 5) * u,
+              p.y + 0.62 - u * u * 1.4,
+              p.z + Math.cos(k * 5) * u,
+              0.11,
+              0.24,
+              0.11,
+            );
+          }
+        }
         const q = P[1 - p.seat],
           u = p.ride.age / p.ride.len;
         let last = [q.x, q.y + 0.92, q.z];
@@ -872,6 +935,33 @@ export function coast(scene, s, local, rigs, low) {
   paint.direct = (lens, i) => {
     const a = s.tale,
       p = s.players[i];
+    if (
+      a.chapter === 12 &&
+      !a.skiff &&
+      !document.querySelector("#still")?.checked
+    ) {
+      const swimmer = s.players.find((v) => v.ride?.buoy || v.ride?.long);
+      if (swimmer) {
+        const r = swimmer.ride,
+          q = s.players[1 - swimmer.seat];
+        const weight = r.long
+          ? 1 - T.MathUtils.smoothstep(r.age, 32, r.len)
+          : T.MathUtils.smoothstep(r.age - r.buoy.start, 0, 18);
+        const center = new T.Vector3(
+          (swimmer.x + q.x) / 2,
+          0.95,
+          (swimmer.z + q.z) / 2,
+        );
+        const offset = new T.Vector3(
+          i ? 2 : -2,
+          7.5,
+          8.3 + Math.max(0, 1 - lens.aspect) * 10,
+        );
+        lens.position.lerp(center.clone().add(offset), weight);
+        lens.lookAt(new T.Vector3(...rigs[i].target).lerp(center, weight));
+        return;
+      }
+    }
     if (a.skiff) {
       const b = a.skiff;
       const still = document.querySelector("#still")?.checked;
@@ -1135,6 +1225,8 @@ function hud(s, local, rigs, hints, line) {
     cue ||
     exchange ||
     dialogue[a.age < 218 ? 0 : 1];
+  if (n === 12 && P.some((p) => ["float", "save"].includes(p.ride?.kind)))
+    line.hidden = true;
   if (line.textContent !== text) line.textContent = text;
   hints.forEach((el, i) => {
     const p = P[i],

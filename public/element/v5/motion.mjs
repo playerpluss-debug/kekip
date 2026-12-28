@@ -171,6 +171,29 @@ export function overlay(actor) {
       }
       return;
     }
+    if (action === "castLine") {
+      const wind = Math.sin(Math.PI * Math.min(1, progress * 3)),
+        reach = Math.sin(Math.PI * progress);
+      pose("spine", 0.16 + 0.21 * reach, -0.31 * wind);
+      pose("neck", 0.16);
+      pose("shoulder_R", -1.08 + 0.98 * wind - 0.6 * reach, 0, 0.27);
+      pose("shoulder_L", -0.84 - 0.48 * reach, 0, -0.26);
+      pose("elbow_L", -0.45);
+      pose("elbow_R", -0.37 - 0.65 * wind);
+      pose("hip_L", -0.39);
+      pose("knee_L", 0.56);
+      return;
+    }
+    if (action === "float" && braced) {
+      pose("spine", -0.24);
+      for (const suffix of ["_L", "_R"]) {
+        pose("shoulder" + suffix, -1.16);
+        pose("elbow" + suffix, -0.76);
+        pose("hip" + suffix, -0.55);
+        pose("knee" + suffix, 0.88);
+      }
+      return;
+    }
     if (action === "save" && deck) {
       const swing = Math.sin(progress * Math.PI);
       pose("spine", -0.28 * swing);

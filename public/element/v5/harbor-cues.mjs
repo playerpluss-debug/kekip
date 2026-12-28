@@ -18,6 +18,8 @@ export function transitions() {
     const now = {
       age: a.age,
       swim: d.splash?.at,
+      cast: d.castAt,
+      grip: d.grabAt,
       save: d.rescueAt,
       heat: !d.vent && !d.pins && d.pressure >= lo && d.pressure <= hi,
       cool: d.pins >= 1 && d.stable === dwell,
