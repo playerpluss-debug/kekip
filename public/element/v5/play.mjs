@@ -1,3 +1,4 @@
+import { spot, fillTime } from "./wish.mjs";
 import { footing, below } from "./footing.mjs";
 import { deckFX } from "./deck-fx.mjs";
 import { channel, waveAhead } from "./passage.mjs";
@@ -281,6 +282,14 @@ export async function play(
             gait.progress = s.tale.age / 90;
           }
           const boat = s.tale.skiff;
+          if (docked && dock.wish?.fill && spot(p) >= 0) {
+            const lift = dock.wish.lit ? s.tale.age - dock.wish.lit : 0;
+            if (lift < 55) {
+              gesture = "wish";
+              gait.progress = dock.wish.fill / fillTime;
+              gait.impact = lift;
+            }
+          }
           if (boat) {
             gesture = "sail";
             gait.balance = boat.wheel;

@@ -1,3 +1,5 @@
+import { fillTime } from "./wish.mjs";
+import { wishArt } from "./wish-art.mjs";
 import { dusk, opening } from "./dusk.mjs";
 import { sailing, sailingHint } from "./sailing.mjs";
 import { heave } from "./passage.mjs";
@@ -231,6 +233,7 @@ export function coast(scene, s, local, rigs, low) {
     lastHit = 0;
   const flight = flightArt({ put, rod, paintRing, low });
   const voyage = sailing(scene, { put, rod, rock, paintRing, box, low });
+  const wishes = wishArt({ put, rod, paintRing, low });
   const sunset = dusk(scene, { put, rod, low });
   const port = harborScene(scene, { put, rod, box, paintRing, low });
   const pier = pierArt({ put, box, rod, rock, paintRing, low });
@@ -628,6 +631,7 @@ export function coast(scene, s, local, rigs, low) {
         0,
         t * 2,
       );
+    if (n === 12) wishes(a, t);
     port.draw(a, P, t);
     voyage(a, t);
     if (a.skiff) crossing(a.skiff, t);
@@ -826,6 +830,35 @@ export function coast(scene, s, local, rigs, low) {
       lens.lookAt(b.x * 0.7 + side * 0.45, 1 + rise + nearFalls * 2.15, -6.3);
       return;
     }
+    const wish = a.dock?.wish;
+    if (
+      a.chapter === 12 &&
+      wish?.fill &&
+      p.floor === "pierWest" &&
+      !document.querySelector("#still")?.checked
+    ) {
+      const age = wish.lit ? a.age - wish.lit : 0;
+      const mix =
+        T.MathUtils.smoothstep(wish.fill, 0, fillTime * 0.55) *
+        (1 - T.MathUtils.smoothstep(age, 62, 114));
+      if (mix > 0) {
+        const side = p.x < -10 ? -1 : 1;
+        const aim = new T.Vector3(...rigs[i].target).lerp(
+          new T.Vector3(-10.1, 1.38 + age * 0.015, 10.45),
+          mix,
+        );
+        lens.position.lerp(
+          new T.Vector3(
+            -10.1 + side * 2.25,
+            3.0,
+            16.75 + Math.max(0, 0.9 - lens.aspect) * 10,
+          ),
+          mix,
+        );
+        lens.lookAt(aim);
+        return;
+      }
+    }
     if (
       a.chapter === 12 &&
       !a.gate &&
@@ -970,6 +1003,8 @@ function hud(s, local, rigs, hints, line) {
     !a.skiff &&
     a.age - a.dock.stamp < 126 &&
     {
+      wish: "Gölge · Dileğini söyleme. Teknede bize yol göstersin.",
+      wishRetry: "Tuşları bırakın · Sonra yeniden doldurun",
       aligned: "Yıldızlar hizalandı · Işıklı taşlara geçin.",
       send: a.dock.relay?.caught.some(Boolean)
         ? null

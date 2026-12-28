@@ -1,3 +1,4 @@
+import { wishTick } from "./wish.mjs";
 import { flight, flightTime, plate } from "./launch.mjs";
 import { haul, boatZ, dockState, dockTick, signal, near } from "./dock.mjs";
 import { board, sail, charge } from "./passage.mjs";
@@ -245,6 +246,7 @@ export function tideTick(s, input) {
     }
   }
   if (n === 12) {
+    wishTick(a, P, K, signal);
     const f = P[a.fire],
       w = P[1 - a.fire];
     if (

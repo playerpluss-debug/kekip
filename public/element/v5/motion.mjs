@@ -171,6 +171,23 @@ export function overlay(actor) {
       }
       return;
     }
+    if (action === "wish") {
+      const release = Math.min(1, impact / 55),
+        rise = Math.sin(release * Math.PI),
+        strength = 1 - release * release;
+      pose("neck", -0.28 * progress * strength);
+      pose("spine", (0.13 - 0.23 * progress) * strength);
+      for (const suffix of ["_L", "_R"]) {
+        pose(
+          "shoulder" + suffix,
+          -(0.74 + 0.68 * progress + 0.88 * rise) * strength,
+          0,
+          (suffix === "_L" ? -1 : 1) * 0.32 * strength,
+        );
+        pose("elbow" + suffix, -0.55 * (1 - rise) * strength);
+      }
+      return;
+    }
     if (action === "sail") {
       pose("spine", 0.39 * crouch, helm ? 0.14 * balance : 0, -0.18 * balance);
       pose("neck", -0.29 * crouch, 0, 0.07 * balance);

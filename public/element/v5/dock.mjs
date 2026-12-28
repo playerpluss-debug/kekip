@@ -1,3 +1,4 @@
+import { wishHint } from "./wish.mjs";
 import { alignment, relayTick, relayHint } from "./relay.mjs";
 import { canBrace, onPlate } from "./launch.mjs";
 // All timers are simulation frames. Only input edges can open a valve or turn a lens.
@@ -186,6 +187,8 @@ export function haul(d, P, K) {
 export function dockHint(a, p, other, key) {
   const d = a.dock,
     hot = p.seat === a.fire;
+  const wish = wishHint(a, p, other, key);
+  if (wish) return wish;
   if (d.boarding) return [null, "Yelkenler fora"];
   if (d.lit) {
     const target = cleats[p.seat];

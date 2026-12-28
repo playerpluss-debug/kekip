@@ -1,3 +1,4 @@
+import { fillTime } from "./wish.mjs";
 import * as T from "three";
 
 // World-sized camera-facing lights, one draw for the entire quay.
@@ -126,6 +127,20 @@ export function dusk(scene, { put, rod, low }) {
         );
         glow(x, y, z, 3.8);
       }
+    }
+    const w = a.dock.wish;
+    if (w?.fill) {
+      const lift = w.lit ? (a.age - w.lit) / 120 : 0;
+      if (lift < 1.76)
+        glow(
+          -10.1 + lift * Math.sin(t),
+          1.03 +
+            (0.76 * w.fill) / fillTime +
+            0.09 * Math.sin(t * 2) +
+            4.9 * lift,
+          10.58 - 3 * lift,
+          (4 * w.fill) / fillTime,
+        );
     }
     if (a.dock.lit) {
       const age = a.age - a.dock.litAt;
