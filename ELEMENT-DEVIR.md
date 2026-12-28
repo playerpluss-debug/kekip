@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 29 Aralık 2026 · V8.9 Kopuk Halat
+
+#136 c74dd1b. İskelede 5–8 birim arası can simidi atışı, yüzerek yakalama ve halatla çekme eklendi. Yakın mesafedeki doğrudan kurtarma korunuyor. İlk geç atış tek seferlik süre desteği veriyor. 213 test geçti. Yerel iki Socket.IO odasında iki farklı koltuktaki oyuncu da iskeleye kayıpsız çekildi. Chromium masaüstü ve mobil görünüm otomatik girdilerle denendi. Gerçek cihazlarda iki kişiyle deneme bekliyor.
+
 ### 29 Aralık 2026 · V8.8 Kopuk Halat
 
 #136 836b9c7. 3. ve 7. geçitlerde iki rota var. Değirmenin altın tarafında normal kanalın ters yelken ayarı ve merkezden en fazla 1,25 birim sapma gerekiyor. Fener, dalgada yalnızca bir kişi tutunursa bir kez hız kaybını engelliyor. Fazladan madalya vermiyor. 208 test geçti. İki yerel Socket.IO odasında ana rota ve iki fenerli rota tamamlandı. Ağ denemesi son geçit genişliği ayarından önce yapıldı. Fiziksel cihazlarda iki kişiyle deneme bekliyor.
