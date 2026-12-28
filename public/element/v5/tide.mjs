@@ -255,14 +255,19 @@ export function tideTick(s, input) {
       K.every((k) => k.use)
     ) {
       a.carry = w.seat;
+      a.dock.aim = 0;
       ride(w, "carry", 0, 0, 0, 20, 0);
       a.beat++;
     } else if (a.carry >= 0) {
+      a.dock.aim = Math.max(
+        -5,
+        Math.min(5, (a.dock.aim || 0) + 0.085 * (K[w.seat].x || 0)),
+      );
       if (!f.floor || f.z > 18) {
         w.ride = null;
         a.carry = -1;
       } else if (f.z <= 6.7 && Math.abs(f.x) < 3 && K[f.seat].press) {
-        ride(w, "throw", 0, 0, plate[1], flightTime, 4.6);
+        ride(w, "throw", a.dock.aim, 0, plate[1], flightTime, 4.6);
         f.pitch = 24;
         a.carry = -1;
         a.beat++;
@@ -438,7 +443,7 @@ export function moveSpecial(s, p) {
       (f.y + 1.15 + 0.036 * Math.sin(s.t * 0.26) - y) * blend +
       0.32 * Math.sin(u * Math.PI);
     p.z = z + (f.z - 0.24 * Math.sin(f.heading) - z) * blend;
-    p.heading = f.heading;
+    p.heading = f.heading - (s.tale.dock.aim || 0) * 0.08;
   } else travel(p);
   return true;
 }

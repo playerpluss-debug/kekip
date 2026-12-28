@@ -43,7 +43,25 @@ export function flight(a, p, f, K, signal) {
     signal(a, "pennant");
   }
   if (canBrace(r) && K[p.seat].press) r.braced = true;
+  // The thrower can send one pulse along a charged tether. Either seat
+  // may act first, but the pull begins only when the passenger braces.
+  if (
+    r.linked &&
+    !r.pulse &&
+    holding &&
+    K[f.seat].press &&
+    r.age >= 36 &&
+    r.age <= r.len - 8
+  )
+    r.pulse = r.age;
+  if (r.pulse && r.braced && r.x >= 1.5 && r.age - r.pulse <= 34)
+    r.caught = true;
+  if (r.caught) {
+    r.drift *= 0.5;
+    r.x += (plate[0] - r.x) * 0.18;
+  }
   if (r.age === r.len - 1) {
+    d.caught = !!r.caught;
     d.landing = r.x;
     d.touchdown = a.age;
     d.landedSeat = p.seat;

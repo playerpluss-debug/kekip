@@ -936,7 +936,9 @@ function hud(s, local, rigs, hints, line) {
       catch: "Işık ulaştı · Yeni taşlara geçin",
       retry: "Işık söndü · Aynı turu tekrar deneyin",
       linked: "Ateş bağı hazır · Su inişi dengeleyebilir",
-      combo: "Ortak iniş · İlk kilitte basınç 1,5 saniye sabit",
+      combo: a.dock.caught
+        ? "Bağla yakaladınız · İlk kilitte 1,5 saniye destek"
+        : "Ortak iniş · İlk kilitte basınç 1,5 saniye sabit",
       pennant: "Flama senin · Teknenin direğine takılacak",
       depart: "Gece · Seninle aynı teknedeyim.",
       early: "Çok erken · İbre işaretli aralığa gelsin",

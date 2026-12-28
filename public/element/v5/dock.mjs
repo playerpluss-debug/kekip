@@ -206,7 +206,13 @@ export function dockHint(a, p, other, key) {
     return [
       r.linked ? stations[0] : [0, 5.6],
       r.linked
-        ? "Bağ hazır · Sol çarka geç"
+        ? r.caught
+          ? "Yakaladın · Sol çarka geç"
+          : r.pulse
+            ? "Bağı çektin · Su dengelesin"
+            : r.age <= r.len - 8
+              ? key + " bırak ve tekrar bas · Bağı çek"
+              : "Sol çarka geç"
         : key + " tut · Halkada kal %" + Math.floor((r.charge * 100) / 36),
     ];
   }
@@ -222,7 +228,9 @@ export function dockHint(a, p, other, key) {
           : r.braced
             ? "İnişe hazır"
             : key + " BAS · İnişi dengele"
-        : "Sağa yönel · Altın halkayı geç",
+        : onPlate(r.x)
+          ? "Rotayı koru · İnişe hazırlan"
+          : "Sağa yönel · Altın halkayı geç",
     ];
   }
   if (a.carry >= 0)
@@ -232,7 +240,9 @@ export function dockHint(a, p, other, key) {
         ? p.z <= 6.7 && Math.abs(p.x) < 3
           ? key + " tekrar bas · Fırlat"
           : "Altın halkaya taşı"
-        : "Sağa yönel · İnerken " + key + " bas",
+        : onPlate(d.aim)
+          ? "Hedef hazır · İnerken " + key + " bas"
+          : "Sağa yönel · İnişi hedefle",
     ];
   if (p.floor === "far" && other.floor === "far")
     return [[0, -5], key + " · Geri sıçra"];

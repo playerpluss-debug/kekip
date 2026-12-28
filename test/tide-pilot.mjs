@@ -57,7 +57,12 @@ export function pilot(s, i) {
       k.use = k.press;
       return k;
     }
-    if (s.players[1 - i].ride?.kind === "throw") return k;
+    if (s.players[1 - i].ride?.kind === "throw") {
+      const partner = s.players[1 - i].ride;
+      k.use = !partner.linked || partner.age >= 52;
+      k.press = partner.age >= 52 && !partner.pulse;
+      return k;
+    }
     if (a.gate) {
       if (p.z > -3) go(0, p.z > 6 ? 5.85 : -4);
       else if (d.lit) go(side * 2.4, -14);
@@ -89,6 +94,7 @@ export function pilot(s, i) {
     } else if (a.carry === -1) go(side * 0.55, 12);
     else {
       go(0, 5.6);
+      if (i !== a.fire) k.x = 0;
       k.press = p.z < 6.6 && i === a.fire;
     }
   }

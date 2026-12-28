@@ -78,3 +78,47 @@ test("The hoop checks the swept path, including height", async () => {
     !crossesHoop({ x: 1.85, y: 0, z: 0.08 }, { ...r, from: [1.85, -9, 4.66] }),
   );
 });
+test("Passenger aim is bounded and carried into release for either seat", async () => {
+  const { world, tick, story } = await ready,
+    { pilot } = await import("./tide-pilot.mjs");
+  for (const role of [0, 1]) {
+    const s = story(world(), 4 + role);
+    for (let t = 0; t < 340; t++) {
+      const keys = [pilot(s, 0), pilot(s, 1)];
+      if (s.tale.carry >= 0) keys[1 - role].x = 1;
+      tick(s, keys);
+      if (s.players[1 - role].ride?.kind === "throw") break;
+    }
+    assert.equal(s.tale.dock.aim, 5);
+    assert.equal(s.players[1 - role].ride.x, 5);
+  }
+});
+test("A timed pull recovers a short throw, never a missed brace or a stale press", async () => {
+  const { flight } = await ready;
+  for (const [pulse, brace, start, expected] of [
+    [52, 60, 1.7, true],
+    [62, 53, 2, true],
+    [2, 60, 2, false],
+    [42, 78, 2, false],
+    [55, -1, 2, false],
+    [55, 60, 0, false],
+  ]) {
+    const a = { dock: {}, age: 0 },
+      r = { from: [0, 1, 6], len: 82, x: start },
+      p = { seat: 1, z: -1, ride: r },
+      f = { seat: 0, floor: "jetty", x: 0, z: 6 };
+    for (r.age = 0; r.age < 82; r.age++)
+      flight(
+        a,
+        p,
+        f,
+        [
+          { use: r.age !== pulse - 1, press: r.age === pulse },
+          { press: r.age === brace },
+        ],
+        () => {},
+      );
+    assert.equal(a.dock.combo, expected);
+    assert.equal(a.dock.caught, expected);
+  }
+});
