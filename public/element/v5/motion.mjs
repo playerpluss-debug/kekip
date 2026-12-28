@@ -144,7 +144,44 @@ export function overlay(actor) {
     action,
     stroke,
     punch,
+    progress,
+    crank,
+    pitch,
   }) {
+    if (["throw", "return", "pitch", "crank"].includes(action)) {
+      const air = action === "throw" || action === "return",
+        turn = action === "crank";
+      const swing = Math.sin(
+        Math.PI * (turn ? crank / 24 : air ? progress : pitch / 24),
+      );
+      pose(
+        "spine",
+        air ? 0.54 * swing : turn ? 0.19 : 0.52 * swing,
+        turn ? 0.45 * swing : 0,
+        air ? 0.32 * Math.sin(progress * 6.28) : 0,
+      );
+      pose("neck", -0.17 * swing);
+      for (const sign of [-1, 1]) {
+        const suffix = sign < 0 ? "_L" : "_R";
+        pose(
+          "shoulder" + suffix,
+          air
+            ? -0.6 * swing
+            : turn
+              ? -1.23 + sign * 0.54 * swing
+              : -2.32 + 1.8 * swing,
+          0,
+          sign * (air ? 1.14 : 0.29),
+        );
+        pose("elbow" + suffix, turn ? -0.53 : -0.22 * swing);
+        pose(
+          "hip" + suffix,
+          air ? -(0.66 + 0.29 * sign) * swing : -0.21 * swing,
+        );
+        pose("knee" + suffix, air ? 0.9 * swing : 0.34 * swing);
+      }
+      return;
+    }
     if (action) {
       const swim = action === "swim",
         slide = action === "slide",

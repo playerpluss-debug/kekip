@@ -135,7 +135,20 @@ export function harbor(button, signal, seat) {
   function tideAudio(a) {
     if (a.flash && !lastFlash) spray(125, 0.55, 0.42);
     if (a.beat !== lastBeat && a.beat) {
-      spray(880, 0.17, 0.23);
+      const effect =
+        a.chapter === 12 && !a.skiff && a.dock && a.age - a.dock.stamp < 10
+          ? a.dock.event
+          : null;
+      if (effect === "land") spray(260, 0.33, 0.46);
+      else if (effect === "click") spray(2150, 0.24, 0.09);
+      else if (effect === "light") {
+        note(660, 1.7, 0.1);
+        note(990, 1.8, 0.09);
+        spray(1700, 0.12, 1.2);
+      } else if (effect === "bridge" || effect === "pin")
+        spray(330, 0.35, 1.25);
+      else if (effect) spray(1400, 0.32, 0.64);
+      else spray(880, 0.17, 0.23);
       note(a.beam ? 740 : 494, 0.45, 0.15);
     }
     lastFlash = a.flash;

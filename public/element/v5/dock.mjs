@@ -1,0 +1,177 @@
+// All timers are simulation frames. Only input edges can open a valve or turn a lens.
+export function dockState() {
+  return {
+    pressure: 0,
+    pins: 0,
+    bridge: 0,
+    heat: false,
+    vent: 0,
+    event: "",
+    stamp: 0,
+    angles: [0, 1],
+    turn: [0, 0],
+    lit: false,
+    wait: 0,
+  };
+}
+export const stations = [
+  [-4.6, 7],
+  [4.6, -6],
+];
+export const controls = [
+  [-4, -10],
+  [4, -10],
+];
+export const targets = [3, 2];
+export const band = (d) => (d.pins ? [63, 83] : [32, 60]);
+export const near = (p, [x, z]) =>
+  !!p.floor && Math.hypot(x - p.x, z - p.z) < 1.65;
+export function signal(a, event) {
+  a.beat++;
+  a.dock.event = event;
+  a.dock.stamp = a.age;
+}
+export function remaining(d) {
+  // Each left turn moves both rays forward. Right moves the second backward.
+  const x = targets[0] - d.angles[0],
+    y = targets[1] - d.angles[1];
+  return [(3 * (x + y) + 30) % 5, (3 * (x - y) + 30) % 5];
+}
+export function dockTick(a, P, K) {
+  const d = a.dock;
+  for (const p of P) {
+    p.crank = 0;
+    if (p.pitch) p.pitch--;
+  }
+  if (d.lit) return;
+  if (a.gate) {
+    d.wait++;
+    for (let j = 0; j < 2; j++) {
+      if (d.turn[j]) d.turn[j]--;
+      const p = P.find((p) => near(p, controls[j]));
+      if (!p) continue;
+      p.heading = Math.PI;
+      if (K[p.seat].press && !d.turn[j]) {
+        d.turn[j] = 24;
+        d.angles[0] = (d.angles[0] + 1) % 5;
+        d.angles[1] = (d.angles[1] + (j ? 4 : 1)) % 5;
+        signal(a, "click");
+      }
+      p.crank = d.turn[j];
+    }
+    if (
+      d.angles.every((v, i) => v === targets[i]) &&
+      controls.every((point) => P.some((p) => near(p, point)))
+    ) {
+      d.lit = true;
+      signal(a, "light");
+    }
+    return;
+  }
+  if (d.pins === 2) {
+    if (++d.bridge === 84) {
+      a.gate = true;
+      signal(a, "bridge");
+      return true;
+    }
+    return;
+  }
+  if (d.vent) {
+    d.vent--;
+    d.heat = false;
+    return;
+  }
+  const f = P[a.fire],
+    w = P[1 - a.fire];
+  const station = (p) => stations.findIndex((point) => near(p, point));
+  const seat = station(f),
+    valve = station(w);
+  if (seat !== -1) f.heading = Math.PI;
+  if (valve !== -1) w.heading = Math.PI;
+  d.heat = seat !== -1 && K[f.seat].use === true;
+  if (d.heat) f.crank = 12 + 11 * Math.sin(a.age * 0.16);
+  d.pressure = Math.max(0, d.pressure + (d.heat ? 0.53 : -0.31));
+  const [lo, hi] = band(d);
+  if (d.pressure >= 100) {
+    d.pressure = 0;
+    d.vent = 66;
+    d.heat = false;
+    signal(a, "over");
+  } else if (valve !== -1 && K[w.seat].press && d.pressure > 0) {
+    if (seat !== -1 && seat !== valve && d.pressure >= lo && d.pressure <= hi) {
+      d.pins++;
+      signal(a, "pin");
+      d.vent = 32;
+    } else {
+      d.vent = 35;
+      signal(
+        a,
+        d.pressure < lo ? "early" : d.pressure > hi ? "late" : "absent",
+      );
+    }
+    d.heat = false;
+    d.pressure = 0;
+  }
+}
+export function dockHint(a, p, other, key) {
+  const d = a.dock,
+    hot = p.seat === a.fire;
+  if (d.lit) return [[0, -14], "Fener yandı · Tekneye gidin"];
+  if (a.gate) {
+    if (p.z > -3)
+      return [[0, p.z > 3 && Math.abs(p.x) > 1.6 ? 5 : -4], "Köprüden geç"];
+    const j = p.x < 0 ? 0 : 1,
+      at = near(p, controls[j]);
+    if (remaining(d).every((v) => !v))
+      return [
+        controls[j],
+        at ? "Eşini diğer kolda bekle" : "İki kolun başına geçin",
+      ];
+    const hint =
+      d.wait > 840 ? remaining(d)[j] + " tur" : j ? "Sağ · Sol" : "İkisi sağa";
+    return [
+      controls[j],
+      at ? key + " · " + hint + " · Hedef yıldızlar" : "Mercek koluna git",
+    ];
+  }
+  if (d.pins === 2) return [null, "Köprü kuruluyor"];
+  if (p.ride?.kind === "throw") return [null, "Havada sağa veya sola yön ver"];
+  if (a.carry >= 0)
+    return [
+      [0, 5.6],
+      hot
+        ? p.z <= 6.7 && Math.abs(p.x) < 3
+          ? key + " tekrar bas · Fırlat"
+          : "Altın halkaya taşı"
+        : "Atıştan sonra sağa yönel",
+    ];
+  if (p.floor === "far" && other.floor === "far")
+    return [[0, -5], key + " · Geri sıçra"];
+  if (
+    p.floor === "far" ||
+    other.floor === "far" ||
+    other.ride?.kind === "throw"
+  ) {
+    const point = stations[p.floor === "far" ? 1 : 0];
+    const [lo, hi] = band(d);
+    const meter = Math.floor(d.pressure) + " / " + lo + "–" + hi;
+    const task = !near(p, point)
+      ? "Çarka git"
+      : d.vent
+        ? "Buharı bekle"
+        : hot
+          ? d.pressure >= hi - 3
+            ? key + " bırak"
+            : key + " tut · Isıt"
+          : d.pressure >= lo && d.pressure <= hi
+            ? key + " BAS · Vanayı aç"
+            : "Yeşili bekle";
+    return [point, meter + " · " + task];
+  }
+  return [
+    [other.x, other.z],
+    Math.hypot(p.x - other.x, p.z - other.z) < 2.2
+      ? key + " tut · " + (hot ? "Omzuna al" : "Omzuna çık")
+      : "Eşine yaklaş",
+  ];
+}

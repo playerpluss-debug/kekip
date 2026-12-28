@@ -242,8 +242,12 @@ export async function play(
           air: gait.air,
         });
         if (s.tale?.chapter >= 12) {
+          gait.progress = p.ride?.age / p.ride?.len || 0;
+          gait.crank = p.crank || 0;
+          gait.pitch = p.pitch || 0;
           gait.action =
             p.ride?.kind ||
+            (p.pitch ? "pitch" : p.crank ? "crank" : "") ||
             (p.swim
               ? "swim"
               : p.slide

@@ -1,3 +1,5 @@
+import { pierArt } from "./pier-art.mjs";
+import { dockHint } from "./dock.mjs";
 import { channel, pad } from "./passage.mjs";
 import * as T from "three";
 import {
@@ -194,6 +196,7 @@ export function coast(scene, s, local, rigs, low) {
   let current = -1,
     staticCounts = {},
     lastHit = 0;
+  const pier = pierArt({ put, box, rod, rock, paintRing, low });
   function build(a) {
     const n = a.chapter,
       [sky, gold, water, tint] = palettes[n - 12];
@@ -315,13 +318,14 @@ export function coast(scene, s, local, rigs, low) {
           }
       }
     }
+    if (n === 12) pier.scenery();
     if (n === 12 || n === 17) {
       const x = -6,
         z = -21;
       put("pole", 0xe1c398, x, 5, z, 4, 13, 4);
       for (const h of [3, 7, 11])
         put("pole", 0x994036, x, h, z, 4.17, 1.45, 4.17);
-      put("pole", 0xffdd76, x, 13, z, 3, 2, 3);
+      put("pole", n === 12 ? 0x493540 : 0xffdd76, x, 13, z, 3, 2, 3);
       put("cone", 0x383550, x, 15, z, 5, 2, 5);
       for (const side of [-1, 1]) {
         for (let j = 0; j < 11; j++)
@@ -609,19 +613,16 @@ export function coast(scene, s, local, rigs, low) {
       );
     if (a.skiff) crossing(a.skiff, t);
     else if (n === 12) {
-      if (a.gate)
-        for (let i = 0; i < 12; i++)
-          box(0xc88f5e, 0, 0, 3.75 - i * 0.5, 4, 0.18, 0.46);
-      else {
-        paintRing(0, 0.09, 5.6, 1.5, 0xffb742);
-        paintRing(0, 0.09, -6, 1.5, 0x54f4ff);
-      }
+      pier.animate(a, P, t);
       const end = [
         -6 + 15 * Math.sin(t * 0.42),
         10,
         -21 + 15 * Math.cos(t * 0.42),
       ];
-      rod([-6, 13, -21], end, 0.18, 0xffdf8c);
+      if (a.dock.lit) {
+        put("pole", 0xffdd76, -6, 13, -21, 3.1, 2, 3.1);
+        rod([-6, 13, -21], end, 0.34, 0xffdf8c);
+      }
     }
     if (n === 13) {
       for (let j = 0; j < 48; j++) {
@@ -804,6 +805,27 @@ export function coast(scene, s, local, rigs, low) {
       return;
     }
     if (
+      a.chapter === 12 &&
+      a.gate &&
+      !document.querySelector("#still")?.checked
+    ) {
+      const weight = T.MathUtils.smoothstep(-p.z, 4, 9);
+      if (weight > 0) {
+        const view = new T.Vector3(
+          p.x * 0.32,
+          7.3,
+          1.8 + Math.max(0, 0.9 - lens.aspect) * 20,
+        );
+        lens.position.lerp(view, weight);
+        const focus = new T.Vector3(...rigs[i].target).lerp(
+          new T.Vector3(0, 1.6, -12),
+          weight,
+        );
+        lens.lookAt(focus);
+      }
+      return;
+    }
+    if (
       document.querySelector("#still")?.checked ||
       (a.age >= 90 && a.chapter !== 17)
     )
@@ -848,7 +870,25 @@ function hud(s, local, rigs, hints, line) {
       11: "Gece · Mağara göründü, az kaldı.",
     }[a.skiff.index];
   if (exchange) line.hidden = false;
-  const text = exchange || dialogue[a.age < 218 ? 0 : 1];
+  const cue =
+    n === 12 &&
+    !a.skiff &&
+    a.age - a.dock.stamp < 126 &&
+    {
+      early: "Çok erken · İbre işaretli aralığa gelsin",
+      late: "Geç kaldınız · Ateş biraz soğutsun",
+      over: "Kazan taştı · Ateş tuşunu aralıklı tut",
+      absent: "İki çarkın da başında olun",
+      pin:
+        a.dock.pins === 1
+          ? "İlk kilit açıldı · Şimdi daha yüksek basınç"
+          : "İki kilit de açık · Köprü yükseliyor",
+      bridge: "Gölge · İki kol da iki ışığı birden çeviriyor.",
+      light: "Gece · İlk buluşmamızdaki gibi. Bu kez biz yaktık.",
+    }[a.dock.event];
+  if (n === 12 && !a.skiff && a.age > 210) line.hidden = true;
+  if (cue) line.hidden = false;
+  const text = cue || exchange || dialogue[a.age < 218 ? 0 : 1];
   if (line.textContent !== text) line.textContent = text;
   hints.forEach((el, i) => {
     const p = P[i],
@@ -858,31 +898,7 @@ function hud(s, local, rigs, hints, line) {
       hot = i === a.fire;
     let target = [0, -14],
       task = "Birlikte kapıya gidin";
-    if (n === 12 && !a.gate) {
-      if (p.ride?.kind === "throw") {
-        task = "Vinç halkasına in";
-        target = [0, -6];
-      } else if (p.floor === "far") {
-        task = key + " · Köprüyü indir";
-        target = [0, -6];
-      } else if (a.carry >= 0) {
-        task = hot
-          ? p.z <= 6.7 && Math.abs(p.x) < 3
-            ? key + " tekrar bas · Fırlat"
-            : "Altın halkaya taşı"
-          : "Eşin seni fırlatacak";
-        target = [0, 5.6];
-      } else if (other.floor === "far") {
-        target = [0, 5.6];
-        task = "Köprüyü bekle";
-      } else {
-        target = [other.x, other.z];
-        task =
-          distance(p, ...target) < 2.2
-            ? key + " tut · " + (hot ? "Omzuna al" : "Omzuna çık")
-            : "Eşine yaklaş";
-      }
-    }
+    if (n === 12 && !a.skiff) [target, task] = dockHint(a, p, other, key);
     if (n === 13) {
       if (p.floor === "bank") {
         target = [0, -16];

@@ -1,0 +1,272 @@
+import { band, stations, targets, controls } from "./dock.mjs";
+const brass = 0xf6b850,
+  copper = 0xae582d,
+  iron = 0x273044,
+  foam = 0xc0ffff,
+  glow = 0xffec9a,
+  teal = 0x4af4ed;
+export function pierArt({ put, box, rod, rock, paintRing, low }) {
+  const wheel = (x, y, z, r, c, angle = 0) =>
+    put("ring", c, x, y, z, r, r, r, 0, 0, angle);
+  const bead = (x, y, z, r, c) => put("ball", c, x, y, z, r, r, r);
+  function rig(x, z, side) {
+    for (const k of [-1, 1]) {
+      box(iron, x + k * 0.42, 2.45, z, 0.19, 5, 0.22);
+      rod([x + k * 0.42, 0.5, z], [x, 4.8, z], 0.16, copper);
+    }
+    rod([x, 4.8, z], [x + side * 3, 5.3, z], 0.23, brass);
+    rod([x, 3, z], [x + side * 2.85, 5.3, z], 0.14, iron);
+    wheel(x + side * 3, 5.3, z, 0.42, brass);
+    rod([x + side * 3, 5.3, z], [x + side * 3, 3.6, z], 0.054, iron);
+    put("pole", glow, x + side * 3, 3.4, z, 0.5, 0.65, 0.5);
+    put("cone", iron, x + side * 3, 3.84, z, 0.7, 0.35, 0.7);
+  }
+  function scenery() {
+    for (const side of [-1, 1]) {
+      rig(side * 6.3, 4.5, -side);
+      for (let i = 0; i < 6; i++) {
+        const x = side * (9.4 + i * 0.84),
+          z = -13 + 2 * i;
+        put("pole", iron, x, 0.4, z, 0.36, 3 + i * 0.3, 0.36);
+        for (let j = 0; j < 3; j++)
+          paintRing(x, 1.3 + 0.12 * j, z, 0.22, brass);
+      }
+      for (let i = 0; i < 4; i++) {
+        const x = side * (5.85 - 0.34 * (i % 2)),
+          z = 15 - i * 1.1;
+        put("pole", copper, x, 0.57, z, 1, 1.14, 1);
+        for (const y of [0.15, 0.9, 1.15]) paintRing(x, y, z, 0.49, iron);
+      }
+    }
+  }
+  function machines(drop) {
+    const layer =
+      (fn) =>
+      (c, x, y, z, ...rest) =>
+        fn(c, x, y - drop, z, ...rest);
+    const post = layer((c, ...args) => put("pole", c, ...args));
+    for (let j = 0; j < 2; j++) {
+      const [x, z] = stations[j],
+        q = z - 1.45;
+      post(iron, x, 0.21, q, 1.9, 0.42, 1.9);
+      post(copper, x, 1, q, 1.32, 1.64, 1.32);
+      for (const y of [0.4, 1.5, 1.82]) paintRing(x, y - drop, q, 0.67, brass);
+      for (const k of [-1, 1]) {
+        rod(
+          [x + k * 0.66, 0.6 - drop, q],
+          [x + k * 1.12, 0.6 - drop, q],
+          0.24,
+          brass,
+        );
+        post(iron, x + k * 1.12, 1.32, q, 0.28, 1.65, 0.28);
+        paintRing(x + k * 1.12, 2.13 - drop, q, 0.17, copper);
+      }
+    }
+  }
+  function animate(a, P, t) {
+    const d = a.dock,
+      age = a.age - d.stamp;
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 8; j++) {
+        const x = side * (6.3 - 0.41 * j),
+          y = 4.4 - 0.62 * Math.sin(j * 0.42);
+        rod(
+          [x, y, 4.5],
+          [x - side * 0.41, 4.4 - 0.62 * Math.sin((j + 1) * 0.42), 4.5],
+          0.033,
+          iron,
+        );
+        if (j % 2 === 0) bead(x, y - 0.08, 4.5, 0.17, d.lit ? glow : brass);
+      }
+      for (let j = 0; j < 5; j++) {
+        const x = side * (8 + j * 0.8),
+          z = 1.9 + Math.sin(t * 0.55 + j) * 2;
+        put(
+          "ball",
+          foam,
+          x,
+          -0.39 + 0.05 * Math.sin(3 * t + j),
+          z,
+          0.7,
+          0.12,
+          0.25,
+        );
+      }
+    }
+    if (!d.pins && !d.pressure && !a.gate) paintRing(0, 0.1, 5.6, 1.55, brass);
+    if (a.carry >= 0) {
+      const p = P[a.carry];
+      for (let i = 1; i <= 22; i++) {
+        const u = i / 22;
+        bead(
+          p.x * (1 - u),
+          p.y * (1 - u) + 18.4 * u * (1 - u),
+          p.z * (1 - u) - 5 * u,
+          0.11 + 0.06 * Math.sin(t * 6 - i),
+          glow,
+        );
+      }
+      paintRing(0, 0.09, -5, 1 + 0.13 * Math.sin(t * 5), teal);
+    }
+    const drop = Math.min(1, d.bridge / 72) * 3.6;
+    if (!a.gate) machines(drop);
+    const [lo, hi] = band(d);
+    if (!a.gate)
+      for (const [j, [x, z]] of stations.entries()) {
+        const q = z - 1.45;
+        const spin = d.pins * 1.57 + d.pressure * 0.035;
+        wheel(x, 1.06 - drop, q + 0.75, 0.49, brass);
+        for (let k = 0; k < 6; k++) {
+          const angle = spin + (k * Math.PI) / 3;
+          rod(
+            [x, 1.06 - drop, q + 0.76],
+            [
+              x + 0.54 * Math.cos(angle),
+              1.06 - drop + 0.54 * Math.sin(angle),
+              q + 0.76,
+            ],
+            0.07,
+            iron,
+          );
+        }
+        if (!a.gate) {
+          paintRing(x, 0.09, z, 1.54, j ? teal : brass);
+          wheel(x, 2.35 - drop, q, 0.84, iron);
+          for (let k = 0; k <= 20; k++) {
+            const theta = Math.PI * (1 - k / 20);
+            bead(
+              x + 0.79 * Math.cos(theta),
+              2.35 - drop + 0.79 * Math.sin(theta),
+              q,
+              0.148,
+              k * 5 >= lo && k * 5 <= hi ? 0x66ff91 : 0xe17d44,
+            );
+          }
+          const theta = Math.PI * (1 - d.pressure / 100);
+          rod(
+            [x, 2.35 - drop, q + 0.1],
+            [
+              x + 0.72 * Math.cos(theta),
+              2.35 - drop + 0.72 * Math.sin(theta),
+              q + 0.1,
+            ],
+            0.083,
+            glow,
+          );
+          for (const k of [0, 1])
+            put(
+              "gem",
+              k < d.pins ? teal : iron,
+              x + (k - 0.5) * 0.48,
+              1.98 - drop,
+              q + 0.44,
+              0.27,
+              0.46,
+              0.27,
+            );
+        }
+        if (d.heat || d.vent || (d.pins === 2 && drop < 2)) {
+          for (let i = 0; i < (low ? 9 : 18); i++) {
+            const u = (t * 1.4 + i * 0.137) % 1;
+            const r = (d.heat ? 0.11 : 0.44) * (1 - u * 0.7);
+            rock(
+              d.heat ? (i % 2 ? glow : 0xff6921) : foam,
+              x + (i % 2 ? 1 : -1) * 1.12 + 0.29 * Math.sin(i + u * 3),
+              2.12 - drop + u * 2,
+              q + 0.23 * Math.cos(i),
+              r,
+              r * 1.6,
+              r,
+            );
+          }
+        }
+      }
+    if (d.event === "land" && age < 32) {
+      const u = age / 32;
+      paintRing(d.landing, 0.12, -5, 0.5 + u * 1.55, teal);
+      for (let i = 0; i < 16; i++)
+        bead(
+          d.landing + u * 1.7 * Math.sin(i * 2),
+          0.09 + 4 * u * (1 - u),
+          -5 + u * 1.7 * Math.cos(i * 2),
+          0.2 * (1 - u),
+          foam,
+        );
+    }
+    for (let i = 0; i < 12; i++) {
+      const u = Math.min(1, Math.max(0, (d.bridge - i * 6) / 18)),
+        z = 3.75 - i * 0.5;
+      if (!u) continue;
+      box(
+        i % 2 ? 0xc1844b : 0xac633f,
+        0,
+        -1.25 * (1 - u),
+        z,
+        4,
+        0.18,
+        0.48,
+        (1 - u) * 1.2,
+      );
+      for (const side of [-1, 1]) {
+        box(brass, side * 1.88, 0.1 - 1.25 * (1 - u), z, 0.1, 0.05, 0.44);
+        if (u < 1)
+          rock(
+            foam,
+            side * 1.96,
+            Math.sin(u * Math.PI) * 0.5,
+            z,
+            0.38,
+            0.3,
+            0.44,
+          );
+      }
+    }
+    if (!a.gate) return;
+    for (let j = 0; j < 2; j++) {
+      const [x, z] = controls[j],
+        c = j ? teal : 0xff8b43;
+      paintRing(x, 0.09, z, 1.44, c);
+      put("pole", iron, x, 0.68, z - 1.3, 0.51, 1.36, 0.51);
+      put("gem", c, x, 1.72, z - 1.3, 0.67, 1.16, 0.67, 0, t);
+      const end = [x + (d.angles[j] - 2) * 1.23, 2.7, -15];
+      rod([x, 1.72, z - 1.3], end, 0.086, c);
+      for (let k = 0; k < 5; k++) {
+        const px = x + (k - 2) * 1.23;
+        wheel(px, 2.7, -15, 0.42, k === targets[j] ? glow : iron);
+        if (k === targets[j]) {
+          for (let l = 0; l < 4; l++)
+            box(
+              glow,
+              px,
+              2.7,
+              -15.08,
+              0.066,
+              1.12,
+              0.08,
+              0,
+              0,
+              (l * Math.PI) / 4,
+            );
+        }
+        if (k === d.angles[j]) bead(px, 2.7, -14.9, 0.44, c);
+      }
+      if (d.lit) rod(end, [-6, 13, -21], 0.17, c);
+    }
+    if (d.lit) {
+      for (let i = 0; i < 24; i++) {
+        const u = (t * 0.65 + i / 24) % 1;
+        put(
+          "gem",
+          i % 2 ? teal : brass,
+          (i % 2 ? 1 : -1) * (2 + u),
+          u * 6,
+          -14 + Math.sin(i),
+          0.2,
+          0.42,
+          0.2,
+        );
+      }
+    }
+  }
+  return { scenery, animate };
+}

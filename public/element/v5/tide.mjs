@@ -1,3 +1,4 @@
+import { dockState, dockTick, signal, near } from "./dock.mjs";
 import { board, sail, charge } from "./passage.mjs";
 // Authoritative simulation. A client supplies movement and action edges only.
 export const chapters = [
@@ -87,6 +88,8 @@ export function place(a, p) {
     land: 0,
     aerial: false,
     ride: null,
+    crank: 0,
+    pitch: 0,
     hp: 4,
     safe: 0,
     strike: 0,
@@ -125,6 +128,7 @@ export function enterTide(s, n) {
     flash: 0,
     swap: 0,
   };
+  if (n === 12) s.tale.dock = dockState();
   s.solids = terrain(s.tale);
   for (const p of s.players) place(s.tale, p);
 }
@@ -250,21 +254,31 @@ export function tideTick(s, input) {
         a.carry = -1;
       } else if (f.z <= 6.7 && Math.abs(f.x) < 3 && K[f.seat].press) {
         ride(w, "throw", 0, 0, -5, 56, 4.6);
+        f.pitch = 24;
         a.carry = -1;
         a.beat++;
       }
     }
-    if (
-      !a.gate &&
-      P.some(
-        (p) => p.floor === "far" && distance(p, 0, -6) < 2 && K[p.seat].use,
-      )
-    ) {
-      a.gate = true;
-      s.solids = terrain(a);
-      a.beat++;
+    const d = a.dock;
+    if (!a.gate && d.pins < 2 && both((p) => p.floor === "far")) {
+      const back = P.find((p) => near(p, [0, -5]) && K[p.seat].press);
+      if (back) ride(back, "return", 0, 0, 6, 48, 3);
     }
-    if (a.gate && both((p) => p.z < -12)) {
+    for (const p of P)
+      if (p.ride?.kind === "throw") {
+        const r = p.ride;
+        r.x = Math.max(-5, Math.min(5, r.x + 0.095 * (K[p.seat].x || 0)));
+        if (r.age === r.len - 1) {
+          d.landing = r.x;
+          signal(a, "land");
+        }
+      }
+    if (dockTick(a, P, K)) s.solids = terrain(a);
+    if (
+      d.lit &&
+      a.age - d.stamp >= 48 &&
+      both((p) => p.floor === "far" && p.z < -12)
+    ) {
       board(s);
       return [{}, {}];
     }
@@ -415,7 +429,7 @@ export function moveSpecial(s, p) {
   if (p.ride.kind === "carry") {
     const f = s.players[1 - p.seat];
     p.x = f.x;
-    p.y = f.y + 1.36;
+    p.y = f.y + 1.12;
     p.z = f.z + 0.25;
   } else travel(p);
   return true;

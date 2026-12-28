@@ -1,3 +1,9 @@
+import {
+  band,
+  stations,
+  controls,
+  remaining,
+} from "../public/element/v5/dock.mjs";
 import { channel, pad } from "../public/element/v5/passage.mjs";
 export function pilot(s, i) {
   const a = s.tale,
@@ -26,9 +32,29 @@ export function pilot(s, i) {
     return k;
   }
   if (a.chapter === 12) {
-    if (a.gate) go(side * 0.85, -14);
-    else if (p.floor === "far") go(0, -6);
-    else if (a.carry === -1) go(side * 0.55, 12);
+    const d = a.dock;
+    if (a.gate) {
+      if (p.z > -3) go(0, p.z > 6 ? 5.85 : -4);
+      else if (d.lit) go(side, -14);
+      else {
+        go(...controls[i]);
+        k.use = k.press =
+          remaining(d)[i] > 0 &&
+          !d.turn[i] &&
+          Math.hypot(p.x - controls[i][0], p.z + 10) < 1;
+      }
+    } else if (
+      p.floor === "far" ||
+      s.players[1 - i].floor === "far" ||
+      p.ride?.kind === "throw"
+    ) {
+      go(...stations[p.floor === "far" || p.ride ? 1 : 0]);
+      const [lo, hi] = band(d);
+      k.use =
+        i === a.fire
+          ? d.pressure < hi - 4
+          : (k.press = d.pressure >= lo + 3 && d.pressure <= hi);
+    } else if (a.carry === -1) go(side * 0.55, 12);
     else {
       go(0, 5.6);
       k.press = p.z < 6.6;
