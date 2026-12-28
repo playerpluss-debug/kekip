@@ -237,6 +237,29 @@ export function overlay(actor) {
       }
       return;
     }
+    if (action === "bind") {
+      const recoil = Math.sin(progress * Math.PI),
+        lift = balance * progress,
+        strain = braced ? progress : 0;
+      pose("spine", -0.24 * recoil - 0.18 * strain + 0.12 * lift);
+      pose("neck", -0.19 - 0.3 * lift);
+      for (const sign of [-1, 1]) {
+        const suffix = sign < 0 ? "_L" : "_R";
+        pose(
+          "shoulder" + suffix,
+          -1.32 + 0.48 * recoil - 0.76 * lift - 0.14 * strain,
+          0,
+          sign * (0.24 + 0.21 * lift),
+        );
+        pose("elbow" + suffix, -0.38 - 0.69 * recoil - 0.23 * strain);
+        pose(
+          "hip" + suffix,
+          -0.29 * recoil - 0.38 * strain + sign * 0.14 * strain,
+        );
+        pose("knee" + suffix, 0.45 * recoil + 0.59 * strain);
+      }
+      return;
+    }
     if (action === "send" || action === "receive") {
       const send = action === "send",
         sweep = send

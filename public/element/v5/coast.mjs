@@ -959,6 +959,22 @@ export function coast(scene, s, local, rigs, low) {
             v,
           );
           focus.lerp(new T.Vector3(side * 2.1, 1.45, -13.4), v);
+          const relay = a.dock.relay;
+          if (
+            (relay.round === 2 && relay.clock) ||
+            a.age - relay.closedAt < 30
+          ) {
+            const close =
+              (relay.clock
+                ? T.MathUtils.smoothstep(relay.clock, 18, 78)
+                : 1 - T.MathUtils.smoothstep(a.age - relay.closedAt, 0, 30)) *
+              v;
+            lens.position.lerp(
+              new T.Vector3(side * 3.65, 4.1, -7.3 + portrait),
+              close,
+            );
+            focus.lerp(new T.Vector3(side * 0.48, 1.55, -13.6), close);
+          }
         }
         if (a.dock.lit) {
           const age = a.age - a.dock.litAt;
@@ -1099,7 +1115,12 @@ function hud(s, local, rigs, hints, line) {
           ? "Su kazanı soğutsun · Halka dolunca Ateş sabitlesin"
           : "İki kilit de açık · Köprü yükseliyor",
       bridge: "Gölge · İki kol da iki ışığı birden çeviriyor.",
-      light: "Gece · İlk buluşmamızdaki gibi. Bu kez biz yaktık.",
+      light:
+        a.dock.duet === "save"
+          ? "Son anda yakaladınız · Fener yandı"
+          : a.dock.duet === "sync"
+            ? "Aynı anda yakaladınız · Fener yandı"
+            : "Gece · İlk buluşmamızdaki gibi. Bu kez biz yaktık.",
     }[a.dock.event];
   if (n === 12 && !a.skiff && a.age > 210) line.hidden = true;
   if (cue) line.hidden = false;

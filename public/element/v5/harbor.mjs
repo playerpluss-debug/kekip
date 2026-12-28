@@ -150,6 +150,14 @@ export function harbor(button, signal, seat) {
       }
       if (cue === "cool" || cue === "heat" || cue === "grab")
         note(1120, 0.24, 0.078);
+      if (cue === "tether") {
+        spray(490, 0.29, 0.75);
+        spray(1780, 0.12, 0.42);
+      }
+      if (cue === "united") {
+        spray(220, 0.32, 0.46);
+        spray(3200, 0.17, 0.86);
+      }
       if (cue === "wave") {
         spray(175, 0.34, 1.18);
         spray(1450, 0.19, 1.45);

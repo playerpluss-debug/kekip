@@ -46,7 +46,19 @@ export const windowStart = (r) =>
   r.round === 2 ? (r.misses >= 2 ? 52 : 78) : r.misses >= 2 ? 21 : 41;
 export const duration = (r) =>
   r.round === 2 ? (r.misses >= 2 ? 198 : 156) : 88;
+export const reserve = 90;
+export function anchor(r) {
+  return r.round === 2 && r.caught[0] !== r.caught[1]
+    ? r.caught[0]
+      ? 0
+      : 1
+    : -1;
+}
 function clear(r) {
+  r.extra = 0;
+  r.linked = false;
+  r.firstAt = null;
+  r.grabAt = [];
   r.clock = 0;
   r.armed = [0, 0];
   r.caught = [false, false];
@@ -88,15 +100,36 @@ export function relayTick(a, P, K, signal) {
       r.clock >= windowStart(r) &&
       onTile(r, p) &&
       K[p.seat].press
-    )
+    ) {
+      if (!r.caught[side]) {
+        r.firstAt ??= a.age;
+        (r.grabAt ??= [])[side] = a.age;
+      }
       r.caught[side] = true;
+    }
+  }
+  // Keep the last catch frame open only while the first catcher holds their star.
+  if (r.round === 2 && r.caught.every(Boolean) && a.age - r.firstAt <= 12)
+    r.together = true;
+  const j = anchor(r);
+  const keeper = j < 0 ? null : P.find((p) => sideOf(r, p) === j);
+  r.linked = !!keeper && onTile(r, keeper) && !!K[keeper.seat].use;
+  if (r.clock >= duration(r) && r.linked && (r.extra || 0) < reserve) {
+    r.extra = (r.extra || 0) + 1;
+    r.clock = duration(r) - 1;
+    return;
   }
   if (r.clock < duration(r)) return;
   const success = P.every(
     (p) =>
       !receiver(r, sideOf(r, p)) || (onTile(r, p) && r.caught[sideOf(r, p)]),
   );
+  if (success && r.round === 2) {
+    d.duet = r.extra ? "save" : r.together ? "sync" : "pair";
+  }
+  if (r.round === 2) r.closedAt = a.age;
   clear(r);
+  r.together = false;
   r.cool = 32;
   if (!success) {
     r.misses++;
@@ -143,6 +176,16 @@ export function relayHint(r, p, key) {
     ];
   }
   if (!receiver(r, side)) return [null, step + "Işık eşine gidiyor"];
+  if (anchor(r) === side)
+    return [
+      null,
+      step +
+        key +
+        (r.linked
+          ? " basılı kalsın · Bağı koru"
+          : " tut · Eşine süre kazandır"),
+    ];
+  if (r.extra) return [null, step + key + " BAS · Şimdi yakala"];
   if (r.caught[side]) return [null, step + "Yakaladın · Yerinde kal"];
   return [
     null,

@@ -1,5 +1,7 @@
 import { controls, targets } from "./dock.mjs";
 import {
+  anchor,
+  reserve,
   tile,
   source,
   crossing,
@@ -165,7 +167,64 @@ export function optics({ put, box, rod, paintRing, low }) {
       }
       if (d.lit) rod(hub, [-6, 13, -21], 0.13 * fade, c);
     }
+    if (d.lit && d.duet) {
+      const u = (a.age - d.litAt) / 67;
+      for (let k = 0; k < (low ? 12 : 28); k++) {
+        const angle = k * 2.4 + u * 1.4,
+          rad = 4 * Math.sqrt(u),
+          size = 0.21 * (1 - u);
+        bead(
+          [
+            rad * Math.cos(angle),
+            3.5 + rad * Math.sin(angle) + 2 * u,
+            -15.2 + Math.sin(k) * u * 2,
+          ],
+          size,
+          d.duet === "sync" ? brass : hues[k % 2],
+        );
+      }
+    }
     if (!r || d.lit) return;
+    if (r.round === 2 && r.clock && (r.linked || r.caught.every(Boolean))) {
+      const keeper = anchor(r),
+        both = keeper < 0,
+        steps = low ? 10 : 22;
+      const points = [0, 1].map((j) => {
+        const p = P.find((p) => sideOf(r, p) === j);
+        return r.caught[j]
+          ? [p.x + (j ? -0.48 : 0.48), 1.26, p.z]
+          : [tile(j, 2)[0], 1.77, tile(j, 2)[1]];
+      });
+      const arc = (v, sign) => {
+        const curve = Math.sin(v * Math.PI),
+          angle = v * 10 + t * 5;
+        return [
+          points[0][0] * (1 - v) + points[1][0] * v,
+          points[0][1] * (1 - v) +
+            points[1][1] * v +
+            curve * ((both ? 1.65 : 0.66) + sign * 0.14 * Math.sin(angle)),
+          points[0][2] * (1 - v) +
+            points[1][2] * v +
+            curve * (sign * 0.14 * Math.cos(angle) - (both ? 1.5 : 0)),
+        ];
+      };
+      for (const sign of [-1, 1]) {
+        let prev = arc(0, sign);
+        for (let k = 1; k <= steps; k++) {
+          const pos = arc(k / steps, sign);
+          rod(prev, pos, both ? 0.068 : 0.048, hues[sign === 1 ? 1 : 0]);
+          prev = pos;
+        }
+        for (let k = 0; k < 4; k++) {
+          const u = (t * 1.3 + k / 4) % 1;
+          bead(arc(keeper === 1 ? 1 - u : u, sign), 0.14, white);
+        }
+      }
+      if (r.extra) {
+        const [x, z] = tile(1 - keeper, 2);
+        paintRing(x, 0.38, z, 0.94 + 1.4 * (1 - r.extra / reserve), brass);
+      }
+    }
     for (let i = 0; i < 3; i++) {
       const lit = i < r.round;
       put(

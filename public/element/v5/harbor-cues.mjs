@@ -21,6 +21,8 @@ export function transitions() {
       save: d.rescueAt,
       heat: !d.vent && !d.pins && d.pressure >= lo && d.pressure <= hi,
       cool: d.pins >= 1 && d.stable === dwell,
+      tether: !!r?.extra,
+      united: r?.round === 2 && r.caught?.every(Boolean),
       grab: r && r.round < 3 && r.clock >= windowStart(r),
       wish: d.wish?.fill === fillTime && !d.wish.lit,
       haul: d.lit ? strokeOf(d) : 0,

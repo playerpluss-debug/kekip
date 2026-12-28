@@ -144,3 +144,64 @@ test("With assistance both stars still require a fresh catch after moving", asyn
   step();
   assert.equal(d.lit, true);
 });
+
+for (const reverse of [false, true]) {
+  test(
+    "A player holding the first star can save a late partner, reversed " +
+      reverse,
+    async () => {
+      const { d, r, start, step, until, position } = await setup(reverse);
+      r.round = 2;
+      start();
+      position();
+      until(100);
+      step(press);
+      for (let i = 0; i < 90; i++) step({ use: true }, { use: true });
+      assert.equal(r.extra, 36);
+      assert.equal(d.lit, false);
+      assert.equal(r.caught[+reverse], true);
+      step({ use: true }, press);
+      assert.equal(d.lit, true);
+      assert.equal(d.duet, "save");
+      assert.equal(r.extra, 0);
+    },
+  );
+}
+for (const loss of ["leave", "release", "timeout"]) {
+  test("Final star reserve is bounded and lost on " + loss, async () => {
+    const { P, r, start, step, until, position, d } = await setup();
+    r.round = 2;
+    start();
+    position();
+    until(154);
+    step({}, press);
+    const hold = () => step({ use: true }, { use: true });
+    hold();
+    assert.equal(r.extra, 1);
+    if (loss === "leave") P[1].floor = null;
+    if (loss === "timeout") for (let i = 0; i < 89; i++) hold();
+    if (loss === "release") step();
+    else hold();
+    assert.equal(r.clock, 0);
+    assert.equal(r.extra, 0);
+    assert.equal(r.misses, 1);
+    assert.equal(d.lit, false);
+    assert.equal(r.linked, false);
+    assert.equal(r.round, 2);
+  });
+}
+test("Synchronized catch uses actual first edges", async () => {
+  for (const delta of [12, 13]) {
+    const { r, start, step, until, position, d } = await setup();
+    r.round = 2;
+    start();
+    position();
+    until(90);
+    step(press);
+    until(90 + delta);
+    step(press, press);
+    until(155);
+    step();
+    assert.equal(d.duet, delta === 12 ? "sync" : "pair");
+  }
+});

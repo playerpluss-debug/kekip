@@ -1,6 +1,13 @@
 import { aim, channel, reef, waveAhead, safeSail, crest } from "./passage.mjs";
 import { targets, band, near, stations, strokeOf, dwell } from "./dock.mjs";
-import { onTile, windowStart, duration, sideOf } from "./relay.mjs";
+import {
+  anchor,
+  reserve,
+  onTile,
+  windowStart,
+  duration,
+  sideOf,
+} from "./relay.mjs";
 import { spot, fillTime } from "./wish.mjs";
 import { floating, floatTime } from "./lifeline.mjs";
 import { onPlate } from "./launch.mjs";
@@ -118,6 +125,22 @@ export function guide(a, P, i) {
         "Hizalı " + d.angles.filter((v, j) => v === targets[j]).length + "/2",
       );
     const j = sideOf(r, q);
+    if (r.extra)
+      return card(
+        2,
+        "Son şans",
+        anchor(r) === j ? "Eşin tutuyor" : "Bağı koru",
+        1 - r.extra / reserve,
+        null,
+        true,
+      );
+    if (r.linked)
+      return card(
+        2,
+        "Işık bağı",
+        anchor(r) === j ? "Eşin tutuyor" : "Yedek 1,5 sn",
+        1 - r.clock / duration(r),
+      );
     return card(
       2,
       "Işık " + (1 + r.round) + "/3",

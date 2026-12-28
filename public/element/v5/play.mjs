@@ -317,7 +317,19 @@ export async function play(
               (relay.round === 2 && relay.clock > 0 && relay.clock < 12))
           ) {
             const side = sideOf(relay, p);
-            if (sender(relay, side) && relay.clock > 0 && relay.clock < 32) {
+            if (relay.round === 2 && relay.caught[side]) {
+              gesture = "bind";
+              gait.progress = Math.min(
+                1,
+                (s.tale.age - (relay.grabAt?.[side] ?? s.tale.age)) / 14,
+              );
+              gait.braced = relay.linked;
+              gait.balance = relay.caught[1 - side] ? 1 : 0;
+            } else if (
+              sender(relay, side) &&
+              relay.clock > 0 &&
+              relay.clock < 32
+            ) {
               gesture = "send";
               gait.progress = relay.clock / 32;
             } else if (receiver(relay, side) && relay.clock) {
