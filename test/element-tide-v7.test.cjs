@@ -19,7 +19,7 @@ for (const role of [0, 1])
       seen = new Set(),
       actions = new Set(),
       phases = new Set();
-    for (let t = 0; t < 5500 && s.tale.chapter !== 17; t++) {
+    for (let t = 0; t < 12000 && s.tale.chapter !== 17; t++) {
       const a = s.tale;
       seen.add(a.chapter);
       if (a.warning) phases.add(a.warning.type);
@@ -117,4 +117,78 @@ test("Local and online bookmarks are separate from older campaigns", async () =>
   assert.equal(book.read(12).chapter, 15);
   for (const n of [0, 8]) assert.equal(book.read(n), null);
   assert.equal(journal("a", true, store).read(12), null);
+});
+const passage = import("../public/element/v5/passage.mjs");
+test("Channel impact returns to last marker, never back to the pier", async () => {
+  const s = await setup(12),
+    { board, sail, cuts } = await passage;
+  board(s);
+  const b = s.tale.skiff;
+  Object.assign(b, { index: 4, x: cuts[4], d: 0.01, sail: 1 });
+  const k = [{}, { use: true }];
+  sail(s, k);
+  assert.match(b.reason, /kemere/);
+  for (let tick = 0; tick < 54; tick++) sail(s, k);
+  assert.deepEqual([b.index, b.x, b.d, b.stun], [4, cuts[3], 27, 0]);
+  assert.equal(s.tale.falls, 1);
+});
+test("Only the designated helm steers, after cut six seats reverse", async () => {
+  const { board, sail, channel } = await passage;
+  for (const index of [0, 6]) {
+    const s = await setup(12);
+    board(s);
+    const b = s.tale.skiff;
+    b.index = index;
+    const k = [{ x: -1 }, { x: 1 }];
+    sail(s, k);
+    assert.equal(channel(b).helm, index / 6);
+    assert.equal(Math.sign(b.v), index ? 1 : -1);
+  }
+});
+test("Open water rejects lowered sail and rocks reject wrong lane", async () => {
+  const { board, sail } = await passage,
+    s = await setup(12);
+  for (const [x, sailHeight, error] of [
+    [-5, 0, /Akıntı/],
+    [6, 1, /Kayalığa/],
+  ]) {
+    board(s);
+    Object.assign(s.tale.skiff, { x, d: 0.01, sail: sailHeight });
+    sail(s, [{}, {}]);
+    assert.match(s.tale.skiff.reason, error);
+  }
+});
+test("Cave requires both elements and charge decays when released", async () => {
+  const { charge, pad } = await passage,
+    s = await setup(13),
+    a = s.tale,
+    P = s.players;
+  for (const p of P) [p.x, p.z] = pad(a, p.seat);
+  const held = { use: true };
+  for (let j = 0; j < 60; j++) charge(a, P, [held, {}]);
+  assert.equal(a.fill, 0);
+  for (let j = 0; j < 20; j++) charge(a, P, [held, held]);
+  charge(a, P, [{}, held]);
+  assert.equal(a.fill, 18);
+  a.fire = 1;
+  for (let j = 0; j < 60; j++) charge(a, P, [held, held]);
+  assert.equal(a.lock, 0);
+  a.fire = 0;
+  for (let j = 0; j < 42; j++) charge(a, P, [held, held]);
+  assert.equal(a.lock, 1);
+});
+test("Shield stops damage and stale strikes do not pierce a new phase", async () => {
+  const { tideTick } = await ready,
+    { pad } = await passage,
+    s = await setup(16),
+    a = s.tale;
+  Object.assign(a, { boss: 4, shield: 1 });
+  const K = [{ use: true }, { use: true }];
+  for (const p of s.players) p.z = -2;
+  for (let j = 0; j < 100; j++) tideTick(s, K);
+  assert.equal(a.boss, 4);
+  for (const p of s.players) [p.x, p.z] = pad(a, p.seat);
+  for (let j = 0; j < 42; j++) tideTick(s, K);
+  assert.equal(a.shield, 0);
+  assert.deepEqual(a.hits, [0, 0]);
 });

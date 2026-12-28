@@ -177,7 +177,11 @@ export async function play(
           );
         } else {
           const input = rigs.map((c) =>
-            keys.read(s.tale?.chapter === 4 ? { seat: c.seat, yaw: 0 } : c),
+            keys.read(
+              s.tale?.skiff || s.tale?.chapter === 4
+                ? { seat: c.seat, yaw: 0 }
+                : c,
+            ),
           );
           tick(s, input);
           rigs.forEach((c, i) =>

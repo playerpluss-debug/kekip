@@ -1,3 +1,4 @@
+import { channel, pad } from "../public/element/v5/passage.mjs";
 export function pilot(s, i) {
   const a = s.tale,
     p = s.players[i],
@@ -8,6 +9,21 @@ export function pilot(s, i) {
       dz = z - p.z;
     k.x = Math.abs(dx) > 0.32 ? Math.sign(dx) : 0;
     k.z = Math.abs(dz) > 0.32 ? Math.sign(dz) : 0;
+  }
+  if (a.skiff) {
+    const { helm, x, low } = channel(a.skiff);
+    if (i === helm)
+      k.x = Math.max(-1, Math.min(1, (x - a.skiff.x - a.skiff.v * 8) * 0.75));
+    k.use = !low;
+    return k;
+  }
+  const socket = pad(a, i);
+  if (socket) {
+    if (a.chapter === 13 && p.z > 8) go(i === a.fire ? -5 : 5, 6);
+    else if (a.chapter === 13 && a.lock === 2 && p.z > -5)
+      go(i === a.fire ? -6 : 6, -6);
+    else go(...socket);
+    return k;
   }
   if (a.chapter === 12) {
     if (a.gate) go(side * 0.85, -14);

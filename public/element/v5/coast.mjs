@@ -1,3 +1,4 @@
+import { channel, pad } from "./passage.mjs";
 import * as T from "three";
 import {
   anchor,
@@ -203,6 +204,10 @@ export function coast(scene, s, local, rigs, low) {
     sun.color.setHex(tint);
     scene.fog.density = n === 13 ? 0.038 : 0.022;
     for (const m of Object.values(batches)) m.count = 0;
+    if (a.skiff) {
+      for (const key of Object.keys(batches)) staticCounts[key] = 0;
+      return;
+    }
     for (let j = 0; j < 44; j++) {
       const angle = j * 2.39996,
         r = 28 + (j % 7) * 2.5,
@@ -449,20 +454,146 @@ export function coast(scene, s, local, rigs, low) {
       put("gem", 0x78fefa, x, y, z + size * 0.83, 0.9, 1.5, 0.9, 0, t);
     }
   }
+  const lowQuality = low;
+  const stormSky = new T.Color(0x142547),
+    stormMist = new T.Color(0x81a6c4),
+    stormSea = new T.Color(0x113951);
+  function crossing(b, t) {
+    const distance = b.index + 1 - b.d / 27;
+    const storm = Math.max(
+      0,
+      Math.min(1, (distance - 4) / 2, (12 - distance) / 1.6),
+    );
+    u.zen.value.setHex(palettes[0][0]).lerp(stormSky, storm);
+    u.sun.value.setHex(palettes[0][1]).lerp(stormMist, storm);
+    u.sea.value.setHex(palettes[0][2]).lerp(stormSea, storm);
+    scene.fog.color.copy(u.sun.value);
+    sun.color.setHex(palettes[0][3]).lerp(stormMist, storm);
+    if (storm > 0)
+      for (let j = 0; j < (lowQuality ? 55 : 135); j++) {
+        const h = 12 - ((j * 7.33 + t * 13) % 12);
+        box(
+          0xabcfe0,
+          Math.sin(j * 14.25) * 12 + h * 0.18,
+          h,
+          -12 + Math.cos(j * 2.73) * 15,
+          0.019,
+          0.55 * storm,
+          0.019,
+          0,
+          0,
+          -0.18,
+        );
+      }
+    const { x, low } = channel(b),
+      z = -b.d,
+      hull = b.x,
+      y = 0.09 * Math.sin(s.tale.age * 0.065);
+    for (let k = -3; k <= 3; k++) {
+      const len = 5 - 0.16 * k * k;
+      box(
+        k % 2 ? 0xb96942 : 0xe79f5a,
+        hull + k * 0.51,
+        y - 0.16,
+        0,
+        0.5,
+        0.31,
+        len,
+      );
+    }
+    for (const side of [-1, 1]) {
+      box(0x58333a, hull + side * 1.83, y, 0.1, 0.19, 0.5, 3.6);
+      rod([hull + side * 1.8, y, -1.6], [hull, y + 0.25, -3], 0.22, 0xffd077);
+      for (let j = 0; j < 14; j++) {
+        const i = b.index * 9 + j;
+        const dz = 12 - ((j * 3 + b.d) % 42);
+        rock(
+          j % 2 ? 0x455471 : 0x343b58,
+          side * (14 + Math.sin(i)),
+          0,
+          dz,
+          6,
+          10 + 5 * Math.cos(i),
+          6,
+          0.4,
+          i,
+        );
+        box(
+          0xafffff,
+          hull + side * (1.85 + j * 0.085),
+          -0.34,
+          1 + ((j * 0.39 + t * 5) % 5),
+          0.12,
+          0.08,
+          0.7,
+        );
+      }
+      const edge = x + side * 4.2;
+      put("pole", 0x473344, edge, 1.9, z, 0.66, 5, 0.66);
+      for (let h = 0; h < 3; h++)
+        box(
+          low ? 0xff7d52 : 0x61faff,
+          edge,
+          0.65 + h * 1.44,
+          z,
+          0.78,
+          0.4,
+          0.78,
+        );
+      for (let j = 0; j < 8; j++)
+        rock(
+          0x4b3b51,
+          edge + side * (1 + j * 1.7),
+          -0.22,
+          z,
+          2.6,
+          3 + (j % 3),
+          3,
+          0,
+          j,
+        );
+      if (!low)
+        for (let j = 0; j < 5; j++)
+          box(
+            0x96ffff,
+            x + side * 2,
+            -0.34,
+            z + ((t * 4 + j) % 5),
+            0.28,
+            0.08,
+            0.56,
+          );
+    }
+    if (low) box(0x8e4938, x, 3, z, 9.4, 0.75, 1.3);
+    else put("ring", 0x6ffaff, x, 2, z, 2, 2, 2);
+    const height = 1.4 + 3.3 * b.sail;
+    put("pole", 0x533643, hull, y + height * 0.5, -1.65, 0.15, height, 0.15);
+    for (let j = 0; j < 9; j++)
+      box(
+        j % 3 === 0 ? 0xef633e : 0xffdf91,
+        hull,
+        y + height - 0.2 - j * 0.34 * b.sail,
+        -1.65 - 0.43 * Math.sin(j * 0.38) * b.sail,
+        2.7 - j * 0.05,
+        0.12 + 0.25 * b.sail,
+        0.1,
+      );
+    paintRing(x, -0.28, z, 2.35, 0xffdf7e);
+  }
   function paint() {
     const a = s.tale,
       n = a.chapter,
       t = s.t / 60,
       P = s.players;
-    if (current !== n) {
+    if (current !== (a.skiff ? 0 : n)) {
       build(a);
-      current = n;
+      current = a.skiff ? 0 : n;
     }
     for (const [k, m] of Object.entries(batches)) m.count = staticCounts[k];
     u.time.value = t;
     spray.position.y = Math.sin(t) * 0.72;
     spray.rotation.y = t * 0.014;
-    const star = relic(n);
+    const star = !a.skiff && relic(n);
     if (star && !(a.found & (1 << (n - 12))))
       put(
         "gem",
@@ -476,7 +607,8 @@ export function coast(scene, s, local, rigs, low) {
         0,
         t * 2,
       );
-    if (n === 12) {
+    if (a.skiff) crossing(a.skiff, t);
+    else if (n === 12) {
       if (a.gate)
         for (let i = 0; i < 12; i++)
           box(0xc88f5e, 0, 0, 3.75 - i * 0.5, 4, 0.18, 0.46);
@@ -602,6 +734,29 @@ export function coast(scene, s, local, rigs, low) {
             0.55,
           );
     }
+    for (const i of [0, 1]) {
+      const point = pad(a, i);
+      if (!point) continue;
+      const [x, z] = point,
+        c = i === a.fire ? 0xff8022 : 0x55ffff,
+        y = n === 13 && x !== -9 ? -0.24 : 0.24;
+      paintRing(x, y, z, 1.76, c);
+      put(
+        "gem",
+        c,
+        x,
+        y + 1.35 + 0.2 * Math.sin(t * 4),
+        z,
+        0.55,
+        1,
+        0.55,
+        0,
+        t,
+      );
+      if (a.contact[i])
+        paintRing(x, y + 0.12, z, 1.7 * (1 - a.fill / 42), 0xfffddd);
+      if (a.shield) rod([x, 1, z], [0, 2, -5], 0.08, c);
+    }
     for (const p of P) {
       const hot = a.fire === p.seat,
         c = hot ? 0xff8427 : 0x4cfaff;
@@ -642,6 +797,12 @@ export function coast(scene, s, local, rigs, low) {
   paint.direct = (lens, i) => {
     const a = s.tale,
       p = s.players[i];
+    if (a.skiff) {
+      const b = a.skiff;
+      lens.position.set(b.x * 0.78 + (i ? 1 : -1), 8, 10);
+      lens.lookAt(b.x * 0.6, 0, -5);
+      return;
+    }
     if (
       document.querySelector("#still")?.checked ||
       (a.age >= 90 && a.chapter !== 17)
@@ -678,7 +839,16 @@ function hud(s, local, rigs, hints, line) {
     P = s.players;
   const dialogue = lines[n - 12];
   line.hidden = a.age > 480 && n !== 17;
-  const text = dialogue[a.age < 218 ? 0 : 1];
+  const exchange =
+    a.skiff &&
+    {
+      0: "Gece · Dümen bende. Yelkeni sana bırakıyorum.",
+      5: "Gece · Fırtına yaklaşıyor. Sonraki geçitte yer değiştirelim.",
+      6: "Gölge · Dümeni aldım. Sen yelkeni indir!",
+      11: "Gece · Mağara göründü, az kaldı.",
+    }[a.skiff.index];
+  if (exchange) line.hidden = false;
+  const text = exchange || dialogue[a.age < 218 ? 0 : 1];
   if (line.textContent !== text) line.textContent = text;
   hints.forEach((el, i) => {
     const p = P[i],
@@ -789,6 +959,32 @@ function hud(s, local, rigs, hints, line) {
         [1, 2, 4].filter((k) => a.found & k).length +
         "/3 hatıra";
     }
+    if (a.skiff) {
+      const b = a.skiff,
+        { helm, x, low } = channel(b);
+      target = null;
+      const delta = x - b.x;
+      task =
+        b.reason ||
+        (helm === i
+          ? "Dümen · " +
+            (Math.abs(delta) < 1 ? "Düz git" : delta < 0 ? "← Sola" : "Sağa →")
+          : low
+            ? key + " bırak · Yelkeni indir"
+            : key + " tut · Yelkeni aç");
+    } else if (pad(a, i)) {
+      target = pad(a, i);
+      task =
+        (a.shield ? "Kalkan" : "Kilit " + (a.lock + 1) + "/3") +
+        " · " +
+        (a.contact[i]
+          ? a.fill
+            ? "%" + Math.round((a.fill * 100) / 42)
+            : "Basılı tut, eşini bekle"
+          : distance(p, ...target) < 1.8
+            ? key + " tut"
+            : (hot ? "Turuncu" : "Mavi") + " halkaya git");
+    }
     if (rescued(s, i)) {
       task = key + " tut · Eşini kurtar";
       target = null;
@@ -807,13 +1003,15 @@ function hud(s, local, rigs, hints, line) {
           ] + "  "
         : "";
     const label =
-      (n === 16
-        ? "Bekçi " +
-          (1 + Math.floor((6 - a.boss) / 2)) +
-          "/3 · " +
-          a.boss +
-          "/6"
-        : chapters[n - 12]) +
+      (a.skiff
+        ? "Geçit " + (a.skiff.index + 1) + "/12"
+        : n === 16
+          ? "Bekçi " +
+            (1 + Math.floor((6 - a.boss) / 2)) +
+            "/3 · " +
+            a.boss +
+            "/6"
+          : chapters[n - 12]) +
       "   /   " +
       dir +
       task;

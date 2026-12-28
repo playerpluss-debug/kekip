@@ -1,3 +1,4 @@
+import { board, sail, charge } from "./passage.mjs";
 // Authoritative simulation. A client supplies movement and action edges only.
 export const chapters = [
   "Kopuk halat",
@@ -36,6 +37,7 @@ export const lines = [
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const distance = (p, x, z) => Math.hypot(p.x - x, p.z - z);
 export function terrain(a) {
+  if (a.skiff) return [];
   const out = [],
     n = a.chapter;
   function add(id, x, z, w, d, y = 0, h = 0.65) {
@@ -106,6 +108,10 @@ export function enterTide(s, n) {
     falls: prev.falls || 0,
     carry: -1,
     gate: false,
+    lock: 0,
+    fill: 0,
+    contact: [],
+    shield: 0,
     wave: 25,
     stone: 9,
     velocity: 0,
@@ -195,6 +201,10 @@ export function tideTick(s, input) {
     p.swim = p.floor === "pool";
     if (p.slide) p.slide--;
   }
+  if (a.skiff) {
+    if (sail(s, K)) enterTide(s, 13);
+    return [{}, {}];
+  }
   if (
     !a.swap &&
     K.some((k) => k.swap) &&
@@ -210,6 +220,7 @@ export function tideTick(s, input) {
     enterTide(s, n + 1);
     return [{}, {}];
   };
+  charge(a, P, K);
   const star = relic(n);
   if (star && P.some((p) => p.floor && distance(p, ...star) < 1.45))
     a.found |= 1 << (n - 12);
@@ -253,18 +264,28 @@ export function tideTick(s, input) {
       s.solids = terrain(a);
       a.beat++;
     }
-    if (a.gate && both((p) => p.z < -12)) return next();
+    if (a.gate && both((p) => p.z < -12)) {
+      board(s);
+      return [{}, {}];
+    }
   } else if (n === 13) {
     for (const p of P) {
       if (p.swim && distance(p, -9, 1) < 3.1 && K[p.seat].use) {
         ride(p, "climb", -9, 0.1, 1, 40, 0.9);
         a.beat++;
-      } else if (p.swim && p.z < -8.4 && Math.abs(p.x) < 7 && K[p.seat].use) {
+      } else if (
+        a.lock === 3 &&
+        p.swim &&
+        p.z < -8.4 &&
+        Math.abs(p.x) < 7 &&
+        K[p.seat].use
+      ) {
         ride(p, "climb", p.x, 2, -11.6, 54, 1.4);
         a.beat++;
       }
     }
-    if (both((p) => p.floor === "bank" && p.z < -15)) return next();
+    if (a.lock === 3 && both((p) => p.floor === "bank" && p.z < -15))
+      return next();
   } else if (n === 14) {
     for (const p of P) {
       if (
@@ -334,6 +355,7 @@ export function tideTick(s, input) {
       }
       if (a.gate && both((p) => p.z < -12)) return next();
     } else {
+      if (a.shield) return K;
       const phase = Math.floor((6 - a.boss) / 2);
       if (
         !a.warning &&
@@ -371,6 +393,7 @@ export function tideTick(s, input) {
         a.beam = 80;
         a.beat++;
         if (a.boss % 2 === 0) {
+          a.shield = (6 - a.boss) / 2;
           a.warning = null;
           a.clock = 0;
         }
