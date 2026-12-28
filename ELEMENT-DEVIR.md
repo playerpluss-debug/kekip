@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V7.9 Kopuk Halat
+
+#136 9ca478e. Su taşınırken sağ ve sol ile inişi hedefler. Ateş bağı doldurup tuşu bırakıp yeniden basarak çekiş başlatır. Su inişi dengelerse çekiş kısa kalan atlayışa yardım eder. İniş efekti ve tahmini rota güncellendi. 169 test geçti. İki Socket.IO odasında otomatik oyuncular bağı çekti ve mağaraya ulaştı. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor.
+
 ### 28 Aralık 2026 · V7.8 Kopuk Halat
 
 #136 059f38d. 12. geçitten sonra dümen yatay ışık yönünü, yelken yüksekliği kontrol eder. Üç kristal sırayla aydınlandığında şelale açılır. Son hedef için yelkeni basıp bırakarak orta seviyede tutun. 167 test geçti. İki Socket.IO odasında otomatik oyuncular mağaraya ulaştı. Chromium’da iki kamera kontrol edildi. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor.
