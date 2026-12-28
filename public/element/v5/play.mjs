@@ -279,14 +279,19 @@ export async function play(
                   ? 0.66
                   : 0.16;
           }
-          if (relay && !dock.lit && onTile(relay, p)) {
+          if (
+            relay &&
+            !dock.lit &&
+            (onTile(relay, p) ||
+              (relay.round === 2 && relay.clock > 0 && relay.clock < 12))
+          ) {
             const side = sideOf(relay, p);
             if (sender(relay, side) && relay.clock > 0 && relay.clock < 32) {
               gesture = "send";
               gait.progress = relay.clock / 32;
             } else if (receiver(relay, side) && relay.clock) {
               gesture = "receive";
-              gait.progress = relay.clock / duration;
+              gait.progress = relay.clock / duration(relay);
             }
           }
           gait.action =

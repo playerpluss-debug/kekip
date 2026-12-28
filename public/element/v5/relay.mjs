@@ -8,7 +8,10 @@ const pairs = [
 export function tile(side, k) {
   return [(side ? 1 : -1) * (5.9 - 2.1 * k), k === 1 ? -12 : -13.8];
 }
+export const crossing = (r) => r.round === 2 && r.clock > 0;
+export const source = (r, i) => tile(i, pairs[r.round][i]);
 export function destination(r, i) {
+  if (crossing(r)) return tile(i, 2);
   return tile(i, pairs[r.round][i]);
 }
 export function sender(r, i) {
@@ -39,8 +42,10 @@ export function onTile(r, p) {
   const [x, z] = goal(r, p);
   return p.floor === "far" && Math.hypot(x - p.x, z - p.z) < 0.93;
 }
-export const windowStart = (r) => (r.misses >= 2 ? 21 : 41);
-export const duration = 88;
+export const windowStart = (r) =>
+  r.round === 2 ? (r.misses >= 2 ? 52 : 78) : r.misses >= 2 ? 21 : 41;
+export const duration = (r) =>
+  r.round === 2 ? (r.misses >= 2 ? 198 : 156) : 88;
 function clear(r) {
   r.clock = 0;
   r.armed = [0, 0];
@@ -86,7 +91,7 @@ export function relayTick(a, P, K, signal) {
     )
       r.caught[side] = true;
   }
-  if (r.clock < duration) return;
+  if (r.clock < duration(r)) return;
   const success = P.every(
     (p) =>
       !receiver(r, sideOf(r, p)) || (onTile(r, p) && r.caught[sideOf(r, p)]),
@@ -111,8 +116,13 @@ export function relayTick(a, P, K, signal) {
 export function relayHint(r, p, key) {
   const side = sideOf(r, p),
     target = goal(r, p),
-    name = symbols[pairs[r.round][side]];
+    name = crossing(r) ? "Yıldız" : symbols[pairs[r.round][side]];
   const step = r.round + 1 + "/3 · ";
+  if (crossing(r) && !onTile(r, p))
+    return [
+      target,
+      step + (side ? "Sola" : "Sağa") + " ve ileri · Yıldıza koş",
+    ];
   if (!onTile(r, p))
     return [
       target,
@@ -125,7 +135,12 @@ export function relayHint(r, p, key) {
   if (!r.clock) {
     if (!sender(r, side)) return [null, step + "Işığı bekle"];
     if (r.armed[side]) return [null, step + "Hazırsın · Eşini bekle"];
-    return [null, step + key + " tut · Işığı gönder"];
+    return [
+      null,
+      step +
+        key +
+        (r.round === 2 ? " tut · Sonra yıldıza koş" : " tut · Işığı gönder"),
+    ];
   }
   if (!receiver(r, side)) return [null, step + "Işık eşine gidiyor"];
   if (r.caught[side]) return [null, step + "Yakaladın · Yerinde kal"];

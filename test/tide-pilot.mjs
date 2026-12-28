@@ -1,5 +1,6 @@
 import {
   goal,
+  windowStart,
   onTile,
   sideOf,
   sender,
@@ -72,7 +73,11 @@ export function pilot(s, i) {
           j = sideOf(r, p);
         go(...goal(r, p));
         k.use = onTile(r, p) && !r.clock && sender(r, j);
-        k.press = r.clock >= 51 && receiver(r, j) && !r.caught[j];
+        k.press =
+          onTile(r, p) &&
+          r.clock >= windowStart(r) + 10 &&
+          receiver(r, j) &&
+          !r.caught[j];
         if (k.press) k.use = true;
       } else {
         go(...controls[i]);

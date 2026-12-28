@@ -1,6 +1,8 @@
 import { controls, targets } from "./dock.mjs";
 import {
   tile,
+  source,
+  crossing,
   destination,
   sender,
   receiver,
@@ -37,16 +39,23 @@ export function optics({ put, box, rod, paintRing, low }) {
   function trace(from, to, h, u) {
     return [
       from[0] + (to[0] - from[0]) * u,
-      1 + 4 * h * u * (1 - u),
+      1 + 0.77 * u + 4 * h * u * (1 - u),
       from[1] + (to[1] - from[1]) * u,
     ];
   }
   function pulse(r, j) {
-    const u = r.clock / duration,
-      from = destination(r, j),
+    const u = Math.min(1, r.clock / windowStart(r)),
+      from = source(r, j),
       to = destination(r, 1 - j);
     const height = r.round === 2 && j ? 1 : 2.65,
       c = hues[j];
+    if (r.caught[1 - j]) return;
+    if (u === 1) {
+      const y = 1.77 + 0.11 * Math.sin(r.clock * 0.18);
+      bead([to[0], y, to[1]], 0.48, white);
+      dial(to[0], y, to[1], 0.45, c);
+      return;
+    }
     let prev = trace(from, to, height, 0);
     for (let i = 1; i <= 24; i++) {
       const next = trace(from, to, height, i / 24);
@@ -212,9 +221,62 @@ export function optics({ put, box, rod, paintRing, low }) {
               0.25,
               z,
               0.94 +
-                (1.24 * (duration - r.clock)) / (duration - windowStart(r)),
+                (1.24 * (duration(r) - r.clock)) /
+                  (duration(r) - windowStart(r)),
               white,
             );
+        }
+      }
+      if (r.round === 2) {
+        const start = source(r, j),
+          end = tile(j, 2),
+          sign = j ? -1 : 1;
+        const u = (t * 1.7) % 1;
+        if (!r.caught[j]) {
+          for (let k = 0; k < 3; k++) {
+            const v = (u + k) / 3,
+              x = start[0] + sign * (0.52 + 1.02 * v),
+              z = start[1] - 0.45 - 0.87 * v;
+            for (const s of [-1, 1])
+              rod(
+                [x, 0.23, z],
+                [x - sign * 0.18 + s * 0.15, 0.23, z + 0.18 + sign * s * 0.15],
+                0.063,
+                crossing(r) ? white : brass,
+              );
+          }
+          if (!crossing(r))
+            paintRing(end[0], 0.21, end[1], 0.55 + u * 0.36, brass);
+        }
+        if (crossing(r)) {
+          const arrival = r.clock / duration(r),
+            clr = r.caught[j] ? white : hues[1 - j];
+          for (let k = 0; k < 16; k++) {
+            const angle = (k * Math.PI) / 8;
+            const rad = 1.12 + 0.42 * (1 - arrival);
+            bead(
+              [
+                end[0] + rad * Math.sin(angle),
+                0.27,
+                end[1] + rad * Math.cos(angle),
+              ],
+              0.135,
+              k < 16 * arrival ? clr : ink,
+            );
+          }
+          if (r.caught[j]) {
+            const origin = [end[0], 1.4, end[1]],
+              focus = [0, 3.5, -15.2];
+            rod(origin, focus, 0.06, clr);
+            for (let k = 0; k < 6; k++) {
+              const v = (t * 1.35 + k / 6) % 1;
+              bead(
+                origin.map((x, i) => x + (focus[i] - x) * v),
+                0.19,
+                hues[1 - j],
+              );
+            }
+          }
         }
       }
       if (r.clock && sender(r, j)) pulse(r, j);

@@ -34,7 +34,7 @@ async function setup(reverse = false) {
     assert.equal(r.clock, 1);
   }
   function until(t) {
-    for (let i = 0; i < 95 && r.clock < t; i++) step();
+    for (let i = 0; i < 200 && r.clock < t; i++) step();
     assert.equal(r.clock, t);
   }
   return { a, d, r, P, step, position, start, until };
@@ -42,13 +42,14 @@ async function setup(reverse = false) {
 const press = { press: true, use: true };
 for (const reverse of [false, true])
   test("Three relay legs, physical sides reversed " + reverse, async () => {
-    const { d, r, start, until, step } = await setup(reverse);
+    const { d, r, start, until, step, position } = await setup(reverse);
     assert.equal(r.left, +reverse);
     for (let j = 0; j < 3; j++) {
       start();
-      until(48);
+      if (j === 2) position();
+      until(j === 2 ? 86 : 48);
       step(press, press);
-      until(87);
+      until(j === 2 ? 155 : 87);
       step();
       assert.equal(r.round, j + 1);
       assert.equal(d.lit, j === 2);
@@ -96,13 +97,50 @@ test("Leaving the pad after catching preserves the previous leg", async () => {
   assert.equal(r.misses, 1);
 });
 test("Both players must receive the final crossing", async () => {
-  const { d, r, start, step, until } = await setup();
+  const { d, r, start, step, until, position } = await setup();
   r.round = 2;
   start();
-  until(45);
+  position();
+  until(86);
   step(press);
-  until(87);
+  assert.deepEqual(r.caught, [true, false]);
+  until(155);
   step();
   assert.equal(r.round, 2);
   assert.equal(d.lit, false);
+});
+
+test("The final throw leaves both triangles, and waiting there cannot catch either ray", async () => {
+  const { r, start, until, step, P } = await setup();
+  r.round = 2;
+  const { tile, goal } = await ready;
+  for (let trial = 0; trial < 2; trial++) {
+    start();
+    for (const p of P) {
+      assert.deepEqual([p.x, p.z], tile(p.seat, 1));
+      assert.deepEqual(goal(r, p), tile(p.seat, 2));
+    }
+    until(90);
+    step(press, press);
+    assert.deepEqual(r.caught, [false, false]);
+    until(155);
+    step();
+    assert.equal(r.round, 2);
+  }
+  assert.equal(r.misses, 2);
+});
+test("With assistance both stars still require a fresh catch after moving", async () => {
+  const { r, start, until, step, position, d } = await setup(true);
+  r.round = 2;
+  r.misses = 2;
+  start();
+  position();
+  until(53);
+  step({ use: true }, { use: true });
+  assert.deepEqual(r.caught, [false, false]);
+  until(180);
+  step(press, press);
+  until(197);
+  step();
+  assert.equal(d.lit, true);
 });

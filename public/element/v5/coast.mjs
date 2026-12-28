@@ -957,8 +957,13 @@ function hud(s, local, rigs, hints, line) {
       aligned: "Yıldızlar hizalandı · Işıklı taşlara geçin.",
       send: a.dock.relay?.caught.some(Boolean)
         ? null
-        : "Beyaz halka görününce yakala.",
-      catch: "Işık ulaştı · Yeni taşlara geçin",
+        : a.dock.relay?.round === 2
+          ? "Yıldızlara koşun · Beyaz halkada yakalayın"
+          : "Beyaz halka görününce yakala.",
+      catch:
+        a.dock.relay?.round === 2
+          ? "Üçgenlerden birlikte gönderin, yıldızlarda yakalayın"
+          : "Işık ulaştı · Yeni taşlara geçin",
       retry: "Işık söndü · Aynı turu tekrar deneyin",
       linked: "Ateş bağı hazır · Su inişi dengeleyebilir",
       combo: a.dock.caught
