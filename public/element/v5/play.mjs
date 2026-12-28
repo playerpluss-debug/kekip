@@ -1,3 +1,5 @@
+import { footing, below } from "./footing.mjs";
+import { deckFX } from "./deck-fx.mjs";
 import { channel, waveAhead } from "./passage.mjs";
 import { onTile, sideOf, sender, receiver, duration } from "./relay.mjs";
 import { coast } from "./coast.mjs";
@@ -132,6 +134,8 @@ export async function play(
     });
     const movement = actors.map(() => motion()),
       poses = actors.map(overlay);
+    const steps = actors.map(() => footing()),
+      dust = deckFX(scene, low);
     const powerEffects = trails(scene, s, net?.seat);
     const tide = mode >= 7;
     const animate = tide ? () => {} : lake(scene, s, low);
@@ -233,6 +237,12 @@ export async function play(
         paint?.restore?.(a);
         poses[i].restore();
         const gait = movement[i](p, elapsed);
+        const docked = s.tale?.chapter === 12 && !s.tale.skiff;
+        if (docked) {
+          gait.deck = steps[i](p, elapsed);
+          if (gait.air?.kind === "fall") gait.air.kind = "jump";
+        }
+        dust(s, p, i, gait, docked);
         a.root.position.set(p.x, p.y, p.z);
         a.update({
           dt: elapsed,
@@ -319,8 +329,12 @@ export async function play(
         if (![7, 11].includes(s.tale?.chapter)) poses[i].apply(gait);
         paint?.pose?.(a, i);
         const shadow = shadows[i];
-        shadow.visible = !!p.floor;
-        shadow.position.set(p.x, p.y + 0.025, p.z);
+        const surface = docked ? below(p, s.solids) : null;
+        const h = surface ? Math.min(1, (p.y - surface.y) / 3) : 0;
+        shadow.visible = !!p.floor || !!surface;
+        shadow.scale.setScalar(1 - 0.36 * h);
+        shadow.material.opacity = (low ? 0.22 : 0.34) * (1 - 0.68 * h);
+        shadow.position.set(p.x, (surface?.y ?? p.y) + 0.025, p.z);
         shadow.rotation.y = p.floor === "ramp" ? -Math.atan(0.45) : 0;
       });
       if (w !== innerWidth || h !== innerHeight) {

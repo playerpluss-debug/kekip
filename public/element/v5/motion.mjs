@@ -134,6 +134,8 @@ export function overlay(actor) {
     j.bone.rotateZ(z);
   }
   function apply({
+    deck,
+    air,
     lean,
     bank,
     burst,
@@ -360,7 +362,21 @@ export function overlay(actor) {
       }
       return;
     }
-    const tilt = lean + 0.38 * burst + 0.18 * land + 0.12 * tuck;
+    const drive = deck?.run || 0,
+      stop = deck?.brake || 0;
+    const flight =
+      deck && air?.kind === "jump" && !glide && !tuck
+        ? Math.sin(air.progress * Math.PI)
+        : 0;
+    const reach = flight * (1 - (air?.progress || 0));
+    const tilt =
+      0.09 * drive -
+      0.15 * stop +
+      0.13 * flight +
+      lean +
+      0.38 * burst +
+      0.18 * land +
+      0.12 * tuck;
     pose("spine", tilt * 0.66, 0, -bank * 0.65);
     pose(
       "chest",
@@ -374,14 +390,37 @@ export function overlay(actor) {
       const leading = sign === side;
       pose(
         "shoulder" + suffix,
-        burst * (leading ? -0.48 : 0.72) - tuck * 0.32,
+        burst * (leading ? -0.48 : 0.72) -
+          tuck * 0.32 +
+          stop * 0.28 +
+          reach * (sign === deck?.foot ? -0.72 : 0.36),
         0,
-        sign * (0.85 * glide + 0.18 * burst + 0.45 * tuck + 0.18 * land),
+        sign *
+          (0.31 * flight +
+            0.22 * stop +
+            0.85 * glide +
+            0.18 * burst +
+            0.45 * tuck +
+            0.18 * land),
       );
-      pose("elbow" + suffix, -burst * (leading ? 0.5 : 0.15) - 0.26 * tuck);
+      pose(
+        "elbow" + suffix,
+        -burst * (leading ? 0.5 : 0.15) -
+          0.26 * tuck -
+          0.22 * drive -
+          0.28 * reach,
+      );
       // Extra knee drive only in flight. Grounded leg contacts belong to the gait.
-      pose("hip" + suffix, -tuck * (leading ? 0.64 : 0.22));
-      pose("knee" + suffix, tuck * (leading ? 0.74 : 0.48));
+      pose(
+        "hip" + suffix,
+        -flight * (sign === deck?.foot ? 0.32 : 0.1) -
+          tuck * (leading ? 0.64 : 0.22),
+      );
+      pose(
+        "knee" + suffix,
+        flight * (sign === deck?.foot ? 0.39 : 0.19) +
+          tuck * (leading ? 0.74 : 0.48),
+      );
     }
   }
   return { restore, apply };
