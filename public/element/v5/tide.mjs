@@ -1,5 +1,5 @@
-import { haul, boatZ } from "./dock.mjs";
-import { dockState, dockTick, signal, near } from "./dock.mjs";
+import { flight, flightTime, plate } from "./launch.mjs";
+import { haul, boatZ, dockState, dockTick, signal, near } from "./dock.mjs";
 import { board, sail, charge } from "./passage.mjs";
 // Authoritative simulation. A client supplies movement and action edges only.
 export const chapters = [
@@ -262,7 +262,7 @@ export function tideTick(s, input) {
         w.ride = null;
         a.carry = -1;
       } else if (f.z <= 6.7 && Math.abs(f.x) < 3 && K[f.seat].press) {
-        ride(w, "throw", 0, 0, -5, 56, 4.6);
+        ride(w, "throw", 0, 0, plate[1], flightTime, 4.6);
         f.pitch = 24;
         a.carry = -1;
         a.beat++;
@@ -273,19 +273,7 @@ export function tideTick(s, input) {
       const back = P.find((p) => near(p, [0, -5]) && K[p.seat].press);
       if (back) ride(back, "return", 0, 0, 6, 48, 3);
     }
-    for (const p of P)
-      if (p.ride?.kind === "throw") {
-        const r = p.ride;
-        r.x = Math.max(-5, Math.min(5, r.x + 0.095 * (K[p.seat].x || 0)));
-        if (r.age === 32 && Math.abs(p.x - 1.85) < 0.95 && !d.pennant) {
-          d.pennant = true;
-          signal(a, "pennant");
-        }
-        if (r.age === r.len - 1) {
-          d.landing = r.x;
-          signal(a, "land");
-        }
-      }
+    if (w.ride?.kind === "throw") flight(a, w, f, K, signal);
     if (dockTick(a, P, K)) s.solids = terrain(a);
     if (d.lit && haul(d, P, K)) {
       d.boarding = 1;

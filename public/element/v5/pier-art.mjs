@@ -64,8 +64,7 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
     }
   }
   function animate(a, P, t) {
-    const d = a.dock,
-      age = a.age - d.stamp;
+    const d = a.dock;
     for (const side of [-1, 1]) {
       for (let j = 0; j < 8; j++) {
         const x = side * (6.3 - 0.41 * j),
@@ -94,20 +93,6 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       }
     }
     if (!d.pins && !d.pressure && !a.gate) paintRing(0, 0.1, 5.6, 1.55, brass);
-    if (a.carry >= 0) {
-      const p = P[a.carry];
-      for (let i = 1; i <= 22; i++) {
-        const u = i / 22;
-        bead(
-          p.x * (1 - u),
-          p.y * (1 - u) + 18.4 * u * (1 - u),
-          p.z * (1 - u) - 5 * u,
-          0.11 + 0.06 * Math.sin(t * 6 - i),
-          glow,
-        );
-      }
-      paintRing(0, 0.09, -5, 1 + 0.13 * Math.sin(t * 5), teal);
-    }
     if (!a.gate && d.pins < 2) {
       for (const p of P) {
         const j = p.floor === "far" ? 1 : 0;
@@ -177,6 +162,25 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
               k * 5 >= lo && k * 5 <= hi ? 0x66ff91 : 0xe17d44,
             );
           }
+          if (d.buffer) {
+            for (let segment = 0; segment < 9; segment++) {
+              const angle = Math.PI * (1 - (segment + 0.5) / 9);
+              const lit = segment * 10 < d.buffer;
+              put(
+                "gem",
+                lit ? teal : iron,
+                x + 1.06 * Math.cos(angle),
+                2.35 + 1.06 * Math.sin(angle),
+                q,
+                0.14,
+                0.24,
+                0.14,
+                0,
+                0,
+                angle - 1.57,
+              );
+            }
+          }
           const theta = Math.PI * (1 - d.pressure / 100);
           rod(
             [x, 2.35 - drop, q + 0.1],
@@ -216,7 +220,26 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
           }
         }
       }
-    if (d.event === "land" && age < 32) {
+    if (d.touchdown && a.age - d.touchdown < 32) {
+      const age = a.age - d.touchdown;
+      if (d.combo) {
+        for (let j = 0; j < 24; j++) {
+          const angle = (j * Math.PI) / 12,
+            progress = age / 32;
+          const radius = 0.42 + progress * 1.3;
+          put(
+            "gem",
+            j % 2 ? teal : brass,
+            d.landing + Math.sin(angle) * radius,
+            0.12 + Math.sin(progress * Math.PI) * ((j % 3) * 0.52 + 0.96),
+            -5 + radius * Math.cos(angle),
+            0.115,
+            0.5 * (1 - progress),
+            0.11,
+          );
+        }
+      }
+
       const u = age / 32;
       paintRing(d.landing, 0.12, -5, 0.5 + u * 1.55, teal);
       for (let i = 0; i < 16; i++)

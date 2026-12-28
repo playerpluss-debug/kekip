@@ -33,6 +33,14 @@ export function pilot(s, i) {
   }
   if (a.chapter === 12) {
     const d = a.dock;
+    const r = p.ride;
+    if (r?.kind === "throw") {
+      k.x = r.x < 3.95 ? 1 : 0;
+      k.press = r.age >= 59 && !r.braced;
+      k.use = k.press;
+      return k;
+    }
+    if (s.players[1 - i].ride?.kind === "throw") return k;
     if (a.gate) {
       if (p.z > -3) go(0, p.z > 6 ? 5.85 : -4);
       else if (d.lit) go(side * 2.4, -14);
@@ -57,7 +65,7 @@ export function pilot(s, i) {
     } else if (a.carry === -1) go(side * 0.55, 12);
     else {
       go(0, 5.6);
-      k.press = p.z < 6.6;
+      k.press = p.z < 6.6 && i === a.fire;
     }
   }
   if (a.chapter === 13) go(side * 5, -16);

@@ -139,7 +139,11 @@ export function harbor(button, signal, seat) {
         a.chapter === 12 && !a.skiff && a.dock && a.age - a.dock.stamp < 10
           ? a.dock.event
           : null;
-      if (effect === "depart") spray(530, 0.42, 1.3);
+      if (effect === "linked") spray(950, 0.19, 0.48);
+      else if (effect === "combo") {
+        spray(320, 0.36, 0.77);
+        note(880, 0.55, 0.075);
+      } else if (effect === "depart") spray(530, 0.42, 1.3);
       else if (effect === "pennant") note(1320, 0.55, 0.09);
       else if (effect === "land") spray(260, 0.33, 0.46);
       else if (effect === "click") spray(2150, 0.24, 0.09);

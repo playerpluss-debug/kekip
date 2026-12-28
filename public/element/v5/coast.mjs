@@ -1,3 +1,4 @@
+import { flightArt } from "./flight-art.mjs";
 import { timber, shoreline } from "./wharf.mjs";
 import { boatZ } from "./dock.mjs";
 import { harborScene } from "./harbor-scene.mjs";
@@ -220,6 +221,7 @@ export function coast(scene, s, local, rigs, low) {
   let current = -1,
     staticCounts = {},
     lastHit = 0;
+  const flight = flightArt({ put, rod, paintRing, low });
   const port = harborScene(scene, { put, rod, box, paintRing, low });
   const pier = pierArt({ put, box, rod, rock, paintRing, low });
   function build(a) {
@@ -650,6 +652,7 @@ export function coast(scene, s, local, rigs, low) {
     if (a.skiff) crossing(a.skiff, t);
     else if (n === 12) {
       pier.animate(a, P, t);
+      flight.draw(a, P, t);
       if (a.dock.lit) {
         put("pole", 0xffdd76, -6, 13, -21, 3.1, 2, 3.1);
       }
@@ -839,6 +842,12 @@ export function coast(scene, s, local, rigs, low) {
     }
     if (
       a.chapter === 12 &&
+      !a.gate &&
+      !document.querySelector("#still")?.checked
+    )
+      flight.direct(a, s.players, lens, i, rigs[i]);
+    if (
+      a.chapter === 12 &&
       a.gate &&
       !document.querySelector("#still")?.checked
     ) {
@@ -925,6 +934,8 @@ function hud(s, local, rigs, hints, line) {
     !a.skiff &&
     a.age - a.dock.stamp < 126 &&
     {
+      linked: "Ateş bağı hazır · Su inişi dengeleyebilir",
+      combo: "Ortak iniş · İlk kilitte basınç 1,5 saniye sabit",
       pennant: "Flama senin · Teknenin direğine takılacak",
       depart: "Gece · Seninle aynı teknedeyim.",
       early: "Çok erken · İbre işaretli aralığa gelsin",

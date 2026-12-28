@@ -181,24 +181,6 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
         rod(tip, [x + side * 0.78, tip[1] - 0.16, z + 0.14], 0.065, 0xffefcb);
       }
     }
-    if (
-      !d.pennant &&
-      !a.gate &&
-      (a.carry >= 0 || P.some((p) => p.ride?.kind === "throw"))
-    ) {
-      put("ring", brass, 1.85, 5.6, -0.15, 1.18, 1.18, 1.18);
-      for (let k = 0; k < 12; k++)
-        put(
-          "gem",
-          k % 2 ? blue : rope,
-          1.85 + 1.19 * Math.cos(t + k * 0.524),
-          5.6 + 1.19 * Math.sin(t + k * 0.524),
-          -0.15,
-          0.19,
-          0.19,
-          0.19,
-        );
-    }
     for (const p of P) {
       const r = p.ride;
       if (r?.kind !== "throw" && r?.kind !== "board") continue;

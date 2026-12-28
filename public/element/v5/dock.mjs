@@ -1,9 +1,12 @@
+import { canBrace, onPlate } from "./launch.mjs";
 // All timers are simulation frames. Only input edges can open a valve or turn a lens.
 export function dockState() {
   return {
     haul: 0,
     boarding: 0,
     pennant: false,
+    buffer: 0,
+    spent: false,
     pressure: 0,
     pins: 0,
     bridge: 0,
@@ -94,8 +97,11 @@ export function dockTick(a, P, K) {
   if (valve !== -1) w.heading = Math.PI;
   d.heat = seat !== -1 && K[f.seat].use === true;
   if (d.heat) f.crank = 12 + 11 * Math.sin(a.age * 0.16);
-  d.pressure = Math.max(0, d.pressure + (d.heat ? 0.53 : -0.31));
   const [lo, hi] = band(d);
+  if (d.buffer > 0 && d.pressure >= lo + 2 && d.pressure <= hi) {
+    d.buffer--;
+    d.spent = true;
+  } else d.pressure = Math.max(0, d.pressure + (d.heat ? 0.53 : -0.31));
   if (d.pressure >= 100) {
     d.pressure = 0;
     d.vent = 66;
@@ -104,6 +110,8 @@ export function dockTick(a, P, K) {
   } else if (valve !== -1 && K[w.seat].press && d.pressure > 0) {
     if (seat !== -1 && seat !== valve && d.pressure >= lo && d.pressure <= hi) {
       d.pins++;
+      d.buffer = 0;
+      d.spent = true;
       signal(a, "pin");
       d.vent = 32;
     } else {
@@ -167,13 +175,30 @@ export function dockHint(a, p, other, key) {
     ];
   }
   if (d.pins === 2) return [null, "Köprü kuruluyor"];
-  if (p.ride?.kind === "throw")
+  if (other.ride?.kind === "throw") {
+    const r = other.ride;
+    return [
+      r.linked ? stations[0] : [0, 5.6],
+      r.linked
+        ? "Bağ hazır · Sol çarka geç"
+        : key + " tut · Halkada kal %" + Math.floor((r.charge * 100) / 36),
+    ];
+  }
+  if (p.ride?.kind === "throw") {
+    const r = p.ride;
     return [
       null,
-      d.pennant
-        ? "Flama alındı · İnişe hazırlan"
-        : "Sağa yönel · Flama halkası",
+      canBrace(r)
+        ? !onPlate(r.x)
+          ? r.x < 4
+            ? "Sağa yönel"
+            : "Sola yönel"
+          : r.braced
+            ? "İnişe hazır"
+            : key + " BAS · İnişi dengele"
+        : "Sağa yönel · Altın halkayı geç",
     ];
+  }
   if (a.carry >= 0)
     return [
       [0, 5.6],
@@ -181,7 +206,7 @@ export function dockHint(a, p, other, key) {
         ? p.z <= 6.7 && Math.abs(p.x) < 3
           ? key + " tekrar bas · Fırlat"
           : "Altın halkaya taşı"
-        : "Atıştan sonra sağa yönel",
+        : "Sağa yönel · İnerken " + key + " bas",
     ];
   if (p.floor === "far" && other.floor === "far")
     return [[0, -5], key + " · Geri sıçra"];
@@ -195,15 +220,19 @@ export function dockHint(a, p, other, key) {
     const meter = Math.floor(d.pressure) + " / " + lo + "–" + hi;
     const task = !near(p, point)
       ? "Çarka git"
-      : d.vent
-        ? "Buharı bekle"
-        : hot
-          ? d.pressure >= hi - 3
-            ? key + " bırak"
-            : key + " tut · Isıt"
-          : d.pressure >= lo && d.pressure <= hi
-            ? key + " BAS · Vanayı aç"
-            : "Yeşili bekle";
+      : d.spent && d.buffer > 0
+        ? hot
+          ? "Basınç sabit"
+          : key + " BAS · Vanayı aç"
+        : d.vent
+          ? "Buharı bekle"
+          : hot
+            ? d.pressure >= hi - 3
+              ? key + " bırak"
+              : key + " tut · Isıt"
+            : d.pressure >= lo && d.pressure <= hi
+              ? key + " BAS · Vanayı aç"
+              : "Yeşili bekle";
     return [point, meter + " · " + task];
   }
   return [

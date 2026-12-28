@@ -166,7 +166,12 @@ export function enter(mode, code, chapter) {
             return;
           const v = keys.read({
             seat: 0,
-            yaw: s.tale?.skiff || s.tale?.chapter === 4 ? 0 : rig.yaw,
+            yaw:
+              s.tale?.skiff ||
+              s.tale?.chapter === 4 ||
+              s.players[state.seat].ride?.kind === "throw"
+                ? 0
+                : rig.yaw,
           });
           turn = v.turn;
           center ||= v.center;

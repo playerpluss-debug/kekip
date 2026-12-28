@@ -178,7 +178,9 @@ export async function play(
         } else {
           const input = rigs.map((c) =>
             keys.read(
-              s.tale?.skiff || s.tale?.chapter === 4
+              s.tale?.skiff ||
+                s.tale?.chapter === 4 ||
+                s.players[c.seat].ride?.kind === "throw"
                 ? { seat: c.seat, yaw: 0 }
                 : c,
             ),
@@ -251,8 +253,18 @@ export async function play(
             );
           gait.crank = p.crank || 0;
           gait.pitch = p.pitch || 0;
+          const dock = s.tale.dock;
+          const flying = s.players[1 - s.tale.fire]?.ride;
+          const supporting =
+            flying?.kind === "throw" && i === s.tale.fire && flying.charge > 0;
+          const impact =
+            dock?.landedSeat === i ? s.tale.age - dock.touchdown : 100;
+          gait.impact = impact;
+          gait.drift = p.ride?.drift || 0;
+          gait.braced = p.ride?.braced;
           gait.action =
             p.ride?.kind ||
+            (supporting ? "support" : impact < 19 ? "impact" : "") ||
             (s.tale.dock?.pulling?.[i] ? "haul" : "") ||
             (p.pitch ? "pitch" : p.crank ? "crank" : "") ||
             (p.swim
