@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V7.8 Kopuk Halat
+
+#136 059f38d. 12. geçitten sonra dümen yatay ışık yönünü, yelken yüksekliği kontrol eder. Üç kristal sırayla aydınlandığında şelale açılır. Son hedef için yelkeni basıp bırakarak orta seviyede tutun. 167 test geçti. İki Socket.IO odasında otomatik oyuncular mağaraya ulaştı. Chromium’da iki kamera kontrol edildi. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor.
+
 ### 28 Aralık 2026 · V7.7 Kopuk Halat
 
 #136 17a2250. Kopuk Halat tekne geçişinde 4, 8 ve 11. geçitlerde iki oyuncu da dalgadan önce zıplama tuşuna basarsa hız kazanır. Kaçırmak sadece yavaşlatır. Sıradaki geçit, rüzgârla şekillenen yelken, dümen ve halat tutuşu yenilendi. 164 test geçti. İki Socket.IO odasında otomatik oyuncular üç dalgayı da başarıyla geçti. Chromium’da mağaraya geçiş kontrol edildi. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor. passage.mjs ortak simülasyonu, sailing.mjs tekne sahnesini yönetir.
