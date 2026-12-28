@@ -304,3 +304,21 @@ test("online burst is one shot and stays on its seat", async (t) => {
   await until(() => a.state?.players[0].cooldown === 0);
   assert.equal(a.state.players[0].dash, 0);
 });
+
+test("online swap selects the power on the server", async (t) => {
+  const { pair } = await setup(t);
+  const { a, b } = await pair(3);
+  const send = (seq, v) => {
+    for (const peer of [a, b]) peer.emit("input", { seq, x: 0, z: 0, ...v });
+  };
+  a.emit("input", { seq: 1, x: 0, z: 0, swap: true });
+  await until(() => b.state.tale.fire === 1);
+  send(2, { jump: true });
+  await until(() => a.state.players.every((p) => p.aerial));
+  send(3, { dash: true, fire: 0, power: 500 });
+  await until(
+    () => b.state.players[0].power < 0 && b.state.players[1].power > 0,
+  );
+  assert.ok(b.state.players[1].power <= 14);
+  assert.ok(a.state.tale.fire === 1);
+});

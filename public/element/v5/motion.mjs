@@ -87,7 +87,8 @@ export function motion() {
       speed: Math.min(speed, 6.3),
       lean,
       bank,
-      burst,
+      burst: p.power > 0 ? Math.max(burst, Math.min(1, p.power / 5)) : burst,
+      glide: p.power < 0 ? Math.min(1, -p.power / 6) : 0,
       tuck,
       land,
       side,
@@ -132,7 +133,7 @@ export function overlay(actor) {
     j.bone.rotateY(y);
     j.bone.rotateZ(z);
   }
-  function apply({ lean, bank, burst, tuck, land, side }) {
+  function apply({ lean, bank, burst, tuck, land, side, glide = 0 }) {
     const tilt = lean + 0.38 * burst + 0.18 * land + 0.12 * tuck;
     pose("spine", tilt * 0.66, 0, -bank * 0.65);
     pose(
@@ -149,7 +150,7 @@ export function overlay(actor) {
         "shoulder" + suffix,
         burst * (leading ? -0.48 : 0.72) - tuck * 0.32,
         0,
-        sign * (0.18 * burst + 0.45 * tuck + 0.18 * land),
+        sign * (0.85 * glide + 0.18 * burst + 0.45 * tuck + 0.18 * land),
       );
       pose("elbow" + suffix, -burst * (leading ? 0.5 : 0.15) - 0.26 * tuck);
       // Extra knee drive only in flight. Grounded leg contacts belong to the gait.
