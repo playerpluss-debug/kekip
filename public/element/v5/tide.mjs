@@ -1,0 +1,399 @@
+// Authoritative simulation. A client supplies movement and action edges only.
+export const chapters = [
+  "Kopuk halat",
+  "Cam mağara",
+  "Çam boğazı",
+  "Kırık mühür",
+  "Gelgit Bekçisi",
+  "Gün doğumu",
+];
+export const lines = [
+  [
+    "Gece · İlk buluşmamızdaki fener söndü.",
+    "Gölge · Seni yine omzuma alayım mı? Bu kez düşürmem.",
+  ],
+  [
+    "Gölge · Şelalenin arkasında bir geçit var.",
+    "Gece · Önce sen çık. Kayarsam beni yakala.",
+  ],
+  [
+    "Gece · Ağaçların arasından bir ses geliyor…",
+    "Gölge · Arkana bakma sevgilim, dalga geliyor!",
+  ],
+  [
+    "Gölge · Kilidi ne ateş ne de su açtı.",
+    "Gece · İkimiz de tek başımıza denedik. Bir de birlikte itelim.",
+  ],
+  [
+    "Gece · Bekçi fenerin ışığını göğsünde saklıyor.",
+    "Gölge · Sen kabuğu ısıt. Ben buharla çatlatırım.",
+  ],
+  [
+    "Gölge · İlk randevuyu yeniden yaşamak için epey yol geldik.",
+    "Gece · Bir dahakine kahveyi ben getiririm. Sen de dalgaları evde bırak.",
+  ],
+];
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export const distance = (p, x, z) => Math.hypot(p.x - x, p.z - z);
+export function terrain(a) {
+  const out = [],
+    n = a.chapter;
+  function add(id, x, z, w, d, y = 0, h = 0.65) {
+    out.push({ id, x, y, z, w, d, h, slope: 0 });
+  }
+  if (n === 12) {
+    add("jetty", 0, 11, 14, 14);
+    add("pierWest", -10, 11, 6, 5);
+    add("far", 0, -9, 15, 14);
+    if (a.gate) add("planks", 0, 1, 4, 6);
+  } else if (n === 13) {
+    add("inlet", 0, 14, 14, 8);
+    add("pool", 0, 0, 25, 20, -1.25);
+    add("bank", 0, -14, 16, 8, 2, 4);
+    add("islet", -9, 1, 4, 4, 0.1, 1.8);
+    add("rock", 1, 0, 5, 5, 3, 5);
+  } else if (n === 14) {
+    add("launch", 0, 13, 16, 10);
+    add("trail", 0, -13, 14, 24);
+    for (const [i, x] of [-3, 3, -3].entries())
+      add("bark" + i, x, -6 - i * 6, 8, 1, 2.6, 3);
+  } else if (n === 15) {
+    add("fort", 0, 1, 22, 34);
+    if (!a.gate) add("seal", 0, -8, 22, 1.2, 5, 6);
+  } else add("court", 0, 0, 24, 26);
+  return out;
+}
+export function place(a, p) {
+  const n = a.chapter,
+    side = p.seat ? 1 : -1;
+  Object.assign(p, {
+    x: side * 1.3,
+    y: 0,
+    z: n >= 16 ? 8 : 14,
+    heading: n === 17 ? 0 : Math.PI,
+    scene: n,
+    floor: { 12: "jetty", 13: "inlet", 14: "launch", 15: "fort" }[n] || "court",
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    dash: 0,
+    power: 0,
+    cooldown: 0,
+    pulse: 0,
+    buffer: 0,
+    grace: 6,
+    land: 0,
+    aerial: false,
+    ride: null,
+    hp: 4,
+    safe: 0,
+    strike: 0,
+    swim: false,
+    slide: 0,
+  });
+}
+export function enterTide(s, n) {
+  const prev = s.tale;
+  s.tale = {
+    chapter: n,
+    age: 0,
+    step: 0,
+    phase: 0,
+    clock: 0,
+    fire: prev.fire,
+    started: prev.started,
+    found: prev.found || 0,
+    falls: prev.falls || 0,
+    carry: -1,
+    gate: false,
+    wave: 25,
+    stone: 9,
+    velocity: 0,
+    opening: 0,
+    hits: [0, 0],
+    enemies: n === 15 ? [-5, 5].map((x) => ({ x, z: 3, hp: 3 })) : [],
+    boss: 6,
+    warning: null,
+    beam: 0,
+    beat: 0,
+    flash: 0,
+    swap: 0,
+  };
+  s.solids = terrain(s.tale);
+  for (const p of s.players) place(s.tale, p);
+}
+export function anchor(i) {
+  return i ? 3 : -3;
+}
+export function relic(n) {
+  return { 12: [-11, 11], 13: [-10, 1], 14: [5, -22] }[n];
+}
+export function rescued(s, i) {
+  const p = s.players[i],
+    q = s.players[1 - i];
+  return (
+    !p.ride &&
+    !!p.floor &&
+    !q.ride &&
+    !q.floor &&
+    q.vy < 0 &&
+    q.y < p.y - 0.2 &&
+    q.y > p.y - 2.4 &&
+    distance(q, p.x, p.z) < 5
+  );
+}
+function ride(p, kind, x, y, z, len, h) {
+  p.ride = { kind, x, y, z, len, h, age: 0, from: [p.x, p.y, p.z] };
+  p.floor = null;
+  p.power = p.dash = p.pulse = p.vx = p.vy = p.vz = 0;
+  p.aerial = false;
+}
+function travel(p) {
+  const r = p.ride,
+    t = ++r.age / r.len,
+    [x, y, z] = r.from;
+  const u = r.kind === "rope" ? 0.5 - 0.5 * Math.cos(Math.PI * t) : t;
+  p.x = x + (r.x - x) * u;
+  p.z = z + (r.z - z) * u;
+  p.y = y + (r.y - y) * u + r.h * 4 * u * (1 - u);
+  if (r.kind === "rope") p.y = 7 - Math.sqrt(6.9 ** 2 - (p.z - 3.5) ** 2);
+  if (t >= 1) {
+    p.ride = null;
+    p.y = r.y + 0.025;
+  }
+}
+function hurt(a, p) {
+  if (p.safe || p.ride) return;
+  p.safe = 80;
+  p.hp--;
+  a.flash = 12;
+  if (p.hp <= 0) {
+    a.falls++;
+    p.deaths++;
+    place(a, p);
+    p.safe = 120;
+  }
+}
+export function threat(a, p) {
+  const w = a.warning;
+  if (!w) return false;
+  if (w.type === 0) return distance(p, w.x, w.z) < 3.3;
+  if (w.type === 1) return Math.abs(p.x - w.x) < 2.4;
+  return p.y < 0.85;
+}
+export function tideTick(s, input) {
+  const a = s.tale,
+    n = a.chapter,
+    P = s.players,
+    K = P.map((_, i) => input[i] || {});
+  a.age++;
+  if (n === 17 || a.age < 90) return [{}, {}];
+  for (const key of ["flash", "beam", "swap"]) if (a[key]) a[key]--;
+  for (const p of P) {
+    if (p.safe) p.safe--;
+    if (p.strike) p.strike--;
+    p.swim = p.floor === "pool";
+    if (p.slide) p.slide--;
+  }
+  if (
+    !a.swap &&
+    K.some((k) => k.swap) &&
+    a.carry < 0 &&
+    !P.some((p) => p.ride)
+  ) {
+    a.fire = 1 - a.fire;
+    a.swap = 35;
+    a.hits = [0, 0];
+  }
+  const both = (fn) => P.every((p) => !!p.floor && fn(p));
+  const next = () => {
+    enterTide(s, n + 1);
+    return [{}, {}];
+  };
+  const star = relic(n);
+  if (star && P.some((p) => p.floor && distance(p, ...star) < 1.45))
+    a.found |= 1 << (n - 12);
+  for (let i = 0; i < 2; i++) {
+    if (rescued(s, i) && K[i].use) {
+      const p = P[i];
+      ride(P[1 - i], "save", p.x, p.y, p.z, 28, 1.2);
+      a.beat++;
+    }
+  }
+  if (n === 12) {
+    const f = P[a.fire],
+      w = P[1 - a.fire];
+    if (
+      !a.gate &&
+      a.carry < 0 &&
+      both((p) => p.floor === "jetty") &&
+      distance(f, w.x, w.z) < 2.2 &&
+      K.every((k) => k.use)
+    ) {
+      a.carry = w.seat;
+      ride(w, "carry", 0, 0, 0, 1, 0);
+      a.beat++;
+    } else if (a.carry >= 0) {
+      if (!f.floor || f.z > 18) {
+        w.ride = null;
+        a.carry = -1;
+      } else if (f.z <= 6.7 && Math.abs(f.x) < 3 && K[f.seat].press) {
+        ride(w, "throw", 0, 0, -5, 56, 4.6);
+        a.carry = -1;
+        a.beat++;
+      }
+    }
+    if (
+      !a.gate &&
+      P.some(
+        (p) => p.floor === "far" && distance(p, 0, -6) < 2 && K[p.seat].use,
+      )
+    ) {
+      a.gate = true;
+      s.solids = terrain(a);
+      a.beat++;
+    }
+    if (a.gate && both((p) => p.z < -12)) return next();
+  } else if (n === 13) {
+    for (const p of P) {
+      if (p.swim && distance(p, -9, 1) < 3.1 && K[p.seat].use) {
+        ride(p, "climb", -9, 0.1, 1, 40, 0.9);
+        a.beat++;
+      } else if (p.swim && p.z < -8.4 && Math.abs(p.x) < 7 && K[p.seat].use) {
+        ride(p, "climb", p.x, 2, -11.6, 54, 1.4);
+        a.beat++;
+      }
+    }
+    if (both((p) => p.floor === "bank" && p.z < -15)) return next();
+  } else if (n === 14) {
+    for (const p of P) {
+      if (
+        p.floor === "launch" &&
+        distance(p, anchor(p.seat), 9) < 2 &&
+        K[p.seat].use
+      ) {
+        ride(p, "rope", anchor(p.seat), 0, -2, 75, 0);
+        a.beat++;
+      }
+      if (p.floor === "trail" && K[p.seat].dash) p.slide = 23;
+    }
+    if (P.some((p) => p.floor === "trail")) a.clock = 1;
+    if (a.clock) {
+      a.wave -= 0.037;
+      if (P.some((p) => p.z > a.wave) || a.wave < -26) {
+        const falls = a.falls + 1;
+        enterTide(s, n);
+        s.tale.falls = falls;
+        return [{}, {}];
+      }
+    }
+    if (both((p) => p.z < -21)) return next();
+  } else if (n === 15 || n === 16) {
+    a.clock++;
+    if (a.opening) a.opening--;
+    for (const p of P) {
+      if (p.floor && K[p.seat].use && !p.strike) {
+        p.strike = 26;
+        for (const e of a.enemies)
+          if (e.hp && distance(p, e.x, e.z) < 4) {
+            e.hp--;
+            a.beat++;
+          }
+        if (n === 16 && distance(p, 0, -5) < 6.5) a.hits[p.seat] = a.clock;
+      }
+    }
+    if (n === 15) {
+      for (const [i, e] of a.enemies.entries()) {
+        if (!e.hp) continue;
+        const p = P[i],
+          d = distance(p, e.x, e.z) || 1;
+        e.x += ((p.x - e.x) / d) * 0.044;
+        e.z = Math.max(-6, e.z + ((p.z - e.z) / d) * 0.044);
+        if (d < 1.3 && p.y < 1) hurt(a, p);
+      }
+      if (!a.gate && a.enemies.every((e) => !e.hp)) {
+        const force = P.filter(
+          (p) =>
+            p.floor &&
+            Math.abs(p.x) < 2.7 &&
+            p.z >= a.stone &&
+            p.z < a.stone + 3.3 &&
+            K[p.seat].use,
+        ).length;
+        a.velocity = clamp(
+          a.velocity * 0.95 + (force === 2 ? -0.005 : 0.003),
+          -0.067,
+          0.027,
+        );
+        a.stone = clamp(a.stone + a.velocity, -6.4, 9);
+        if (a.stone <= -6.39) {
+          a.gate = true;
+          a.beat++;
+          s.solids = terrain(a);
+        }
+      }
+      if (a.gate && both((p) => p.z < -12)) return next();
+    } else {
+      const phase = Math.floor((6 - a.boss) / 2);
+      if (
+        !a.warning &&
+        !a.opening &&
+        (phase === 2
+          ? !a.beam || a.beam < 50
+          : a.clock % (145 - phase * 23) === 1)
+      ) {
+        const p = P[(a.clock >> 6) % 2];
+        a.warning = { type: phase, x: p.x, z: p.z, time: 72 - phase * 9 };
+      }
+      if (a.warning && --a.warning.time === 0) {
+        if (
+          phase === 2 &&
+          P.every((p) => !threat(a, p) && !p.ride && distance(p, 0, -5) < 7)
+        ) {
+          a.opening = 90;
+          a.hits = [0, 0];
+          a.beat++;
+        }
+        for (const p of P) if (threat(a, p)) hurt(a, p);
+        a.warning = null;
+        a.flash = 10;
+      }
+      if (
+        !a.beam &&
+        (phase === 0 || P[0].x * P[1].x < 0) &&
+        (phase !== 2 || a.opening) &&
+        a.hits.every((v) => v > 0 && a.clock - v < 34) &&
+        P.every((p) => distance(p, 0, -5) < 6.5)
+      ) {
+        a.hits = [0, 0];
+        a.boss--;
+        a.opening = 0;
+        a.beam = 80;
+        a.beat++;
+        if (a.boss % 2 === 0) {
+          a.warning = null;
+          a.clock = 0;
+        }
+        if (!a.boss) return next();
+      }
+    }
+  }
+  return K.map((k, i) => {
+    const p = P[i];
+    if (p.ride) return {};
+    if (a.carry >= 0 || p.swim)
+      return { x: (k.x || 0) * 0.56, z: (k.z || 0) * 0.56 };
+    if (p.slide) return { x: (k.x || 0) * 0.6, z: -1 };
+    return k;
+  });
+}
+export function moveSpecial(s, p) {
+  if (!p.ride) return false;
+  if (p.ride.kind === "carry") {
+    const f = s.players[1 - p.seat];
+    p.x = f.x;
+    p.y = f.y + 1.36;
+    p.z = f.z + 0.25;
+  } else travel(p);
+  return true;
+}

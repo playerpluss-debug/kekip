@@ -1,3 +1,4 @@
+import { chapters } from "./tide.mjs";
 import { titles, limit } from "./story.mjs";
 import { bends, winds, seeds } from "./garden.mjs";
 export const names = [
@@ -6,8 +7,16 @@ export const names = [
   "Rüzgâr yelkeni",
   "El değiştiren ışık",
   "Bahçe finali",
+  ...chapters,
 ];
-const sizes = [...limit, bends.length, winds.length, seeds.length, 1];
+const sizes = [
+  ...limit,
+  bends.length,
+  winds.length,
+  seeds.length,
+  1,
+  ...chapters.map(() => 1),
+];
 function valid(v) {
   return (
     v &&
@@ -26,12 +35,12 @@ export function journal(user, online, storage = () => window.localStorage) {
     "." +
     (online ? "room" : "local") +
     "." +
-    (n >= 8 ? "garden" : "pier");
+    (n >= 12 ? "tide" : n >= 8 ? "garden" : "pier");
   function read(n) {
     if (!user) return null;
     try {
       const v = JSON.parse(storage().getItem(key(n)));
-      if (valid(v) && v.chapter >= 8 === n >= 8)
+      if (valid(v) && key(v.chapter) === key(n))
         return { chapter: v.chapter, step: online ? 0 : v.step, fire: v.fire };
     } catch {}
     return null;
@@ -71,8 +80,8 @@ export function menu() {
       online = link.selectedIndex !== 0;
     pick.parentElement.hidden = m < 3 || link.selectedIndex === 2;
     if (pick.parentElement.hidden) return;
-    const first = m >= 5 ? 8 : 0,
-      end = first ? 11 : 7;
+    const first = m >= 7 ? 12 : m >= 5 ? 8 : 0,
+      end = first === 12 ? 17 : first ? 11 : 7;
     const v = journal(name, online).read(first);
     pick.replaceChildren();
     if (v && v.chapter !== end)
@@ -113,7 +122,7 @@ export function menu() {
     const v =
       m >= 3 && type !== 2
         ? pick.value === "resume"
-          ? book.read(m >= 5 ? 8 : 0)
+          ? book.read(m >= 7 ? 12 : m >= 5 ? 8 : 0)
           : { chapter: Number(pick.value), step: 0 }
         : null;
     return { book, start: v, mode: m };

@@ -133,7 +133,69 @@ export function overlay(actor) {
     j.bone.rotateY(y);
     j.bone.rotateZ(z);
   }
-  function apply({ lean, bank, burst, tuck, land, side, glide = 0 }) {
+  function apply({
+    lean,
+    bank,
+    burst,
+    tuck,
+    land,
+    side,
+    glide = 0,
+    action,
+    stroke,
+    punch,
+  }) {
+    if (action) {
+      const swim = action === "swim",
+        slide = action === "slide",
+        grip = action === "climb",
+        seated = action === "carry",
+        hit = action === "strike";
+      pose("spine", swim ? 0.94 : slide ? -0.48 : hit ? 0.28 * punch : 0.1);
+      pose("neck", swim ? -0.65 : slide ? 0.38 : 0);
+      for (const sign of [-1, 1]) {
+        const suffix = sign < 0 ? "_L" : "_R",
+          wave = stroke * sign;
+        pose(
+          "shoulder" + suffix,
+          swim
+            ? -1 + wave
+            : grip
+              ? -2 + 0.5 * wave
+              : hit
+                ? -1.45 * punch
+                : slide || seated
+                  ? 0.2
+                  : -2.38,
+          0,
+          sign * (swim ? 0.85 : seated ? 0.9 : 0.28),
+        );
+        pose("elbow" + suffix, grip || seated ? -0.62 : -0.23);
+        pose(
+          "hip" + suffix,
+          slide || seated
+            ? -1.26
+            : swim
+              ? 0.31 * wave
+              : grip
+                ? -0.7 + 0.52 * wave
+                : action === "rope"
+                  ? -0.62
+                  : -0.12,
+        );
+        pose(
+          "knee" + suffix,
+          grip
+            ? 0.85 - 0.5 * wave
+            : seated || action === "rope"
+              ? 0.85
+              : slide && sign > 0
+                ? 1
+                : 0.21,
+        );
+      }
+      return;
+    }
     const tilt = lean + 0.38 * burst + 0.18 * land + 0.12 * tuck;
     pose("spine", tilt * 0.66, 0, -bank * 0.65);
     pose(

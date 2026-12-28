@@ -115,7 +115,71 @@ export function harbor(button, signal, seat) {
     { once: true },
   );
   sync();
+  let step = 0,
+    due = 0,
+    lastBeat,
+    lastFlash;
+  function note(hz, length, volume, type = "sine") {
+    const osc = ctx.createOscillator(),
+      env = ctx.createGain(),
+      t = ctx.currentTime;
+    osc.type = type;
+    osc.frequency.value = hz;
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(volume, t + 0.03);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(env).connect(bus);
+    osc.start(t);
+    osc.stop(t + length);
+  }
+  function tideAudio(a) {
+    if (a.flash && !lastFlash) spray(125, 0.55, 0.42);
+    if (a.beat !== lastBeat && a.beat) {
+      spray(880, 0.17, 0.23);
+      note(a.beam ? 740 : 494, 0.45, 0.15);
+    }
+    lastFlash = a.flash;
+    lastBeat = a.beat;
+    if (ctx.currentTime < due) return;
+    const combat = a.chapter === 15 || a.chapter === 16;
+    due = ctx.currentTime + (combat ? 0.24 : 0.42);
+    const root = [146.83, 110, 130.81, 98][(step >> 3) % 4];
+    if (document.querySelector("#score")?.checked) {
+      if (step % 8 === 0) {
+        note(root, 3, 0.14);
+        note(root * 1.5, 2, 0.09);
+      }
+      const intervals = [
+        12,
+        19,
+        null,
+        26,
+        16,
+        null,
+        23,
+        19,
+        12,
+        null,
+        28,
+        26,
+        null,
+        19,
+        21,
+        null,
+      ];
+      const offset = intervals[step % 16];
+      if (offset !== null)
+        note(root * 2 ** (offset / 12), combat ? 0.46 : 1.5, 0.085, "triangle");
+      if (combat && step % 2 === 0) note(root / 2, 0.32, 0.23, "triangle");
+    }
+    if (step % 8 === 0) spray(a.chapter === 13 ? 760 : 280, 0.11, 2.6);
+    step++;
+  }
   return (a) => {
+    if (a.chapter >= 12) {
+      if (enabled && !document.hidden) tideAudio(a);
+      return;
+    }
     const next = snapshot(a),
       event = cue(previous, next, seat);
     previous = next;

@@ -1,0 +1,834 @@
+import * as T from "three";
+import {
+  anchor,
+  relic,
+  chapters,
+  lines,
+  distance,
+  rescued,
+  threat,
+} from "./tide.mjs";
+const palettes = [
+  [0x38476c, 0xffc487, 0x137985, 0xffcf89],
+  [0x101739, 0x7dccce, 0x084460, 0x76feeb],
+  [0x284469, 0xe9ca99, 0x287675, 0xe2ed90],
+  [0x482952, 0xf88960, 0x433568, 0xff905a],
+  [0x100e35, 0xa35b85, 0x253664, 0xff7952],
+  [0x627fd1, 0xffdd96, 0x289d9f, 0xffdaa4],
+];
+function shader(geometry, vertexShader, fragmentShader, uniforms) {
+  return new T.Mesh(
+    geometry,
+    new T.ShaderMaterial({
+      uniforms,
+      vertexShader,
+      fragmentShader,
+      side: T.DoubleSide,
+    }),
+  );
+}
+function atmosphere(scene) {
+  const uniforms = {
+    zen: { value: new T.Color() },
+    sun: { value: new T.Color() },
+    sea: { value: new T.Color() },
+    time: { value: 0 },
+  };
+  const sky = shader(
+    new T.SphereGeometry(90, 32, 18),
+    `
+ varying vec3 dir;
+ void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    `
+ uniform vec3 zen,sun;varying vec3 dir;
+ void main(){
+ vec3 v=normalize(dir);float h=smoothstep(-.09,.6,v.y);
+ float d=length(v-normalize(vec3(-.36,.22,-1.)));
+ vec3 c=mix(sun,zen,h)+sun*(.46*exp(-d*5.)+1.7*(1.-smoothstep(.08,.083,d)));
+ c+=.08*pow(max(0.,sin(180.*v.y+3.*sin(v.x*11.))),5.)*(1.-h);
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`,
+    uniforms,
+  );
+  const water = shader(
+    new T.PlaneGeometry(145, 145, 100, 100),
+    `
+ varying vec3 pt; uniform float time;
+ void main(){vec3 p=position;p.z=.055*sin(p.x*1.9+time*2.)+.065*cos(p.y*1.3-time*1.6);
+ vec4 w=modelMatrix*vec4(p,1.);pt=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
+    `
+ varying vec3 pt;uniform float time;uniform vec3 sea,sun;
+ void main(){
+ vec3 v=normalize(cameraPosition-pt);
+ float f=sin(pt.x*2.+cos(pt.z*3.+time)+time)*.08;
+ vec3 n=normalize(vec3(f,1.,cos(pt.z*7.+time*3.+sin(pt.x*2.))*.1));
+ float fade=pow(1.-clamp(dot(n,v),0.,1.),3.);
+ float glint=pow(max(0.,dot(reflect(-v,n),normalize(vec3(-.36,.22,-1.)))),64.);
+ float caustic=sin(pt.z*11.+time*2.+sin(pt.x*3.))+cos(pt.x*4.+sin(pt.z*6.+time));
+ vec3 c=mix(sea*(.88+pt.y*.1),sun,fade*.68)+glint*sun*1.4+smoothstep(1.83,2.,caustic)*vec3(.08,.19,.18);
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`,
+    uniforms,
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = -0.5;
+  scene.add(sky, water);
+  return uniforms;
+}
+export function coast(scene, s, local, rigs, low) {
+  const u = atmosphere(scene);
+  const ambient = new T.HemisphereLight(0xfff3ec, 0x70648b, 1.6),
+    sun = new T.DirectionalLight(0xffdeb0, 2.15);
+  sun.position.set(-12, 24, 14);
+  sun.castShadow = !low;
+  Object.assign(sun.shadow.camera, {
+    left: -24,
+    right: 24,
+    top: 28,
+    bottom: -28,
+    far: 75,
+  });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.normalBias = 0.035;
+  scene.add(ambient, sun);
+  scene.fog = new T.FogExp2(0xffdeb0, 0.025);
+  const geo = {
+    box: new T.BoxGeometry(),
+    stone: new T.DodecahedronGeometry(0.62),
+    cone: new T.ConeGeometry(0.64, 1, 7),
+    gem: new T.OctahedronGeometry(0.66),
+    pole: new T.CylinderGeometry(0.47, 0.53, 1, 10),
+    ring: new T.TorusGeometry(1, 0.062, 7, 40),
+    ball: new T.SphereGeometry(0.5, 12, 8),
+  };
+  const batches = {},
+    tmp = new T.Object3D(),
+    color = new T.Color();
+  for (const [id, g] of Object.entries(geo)) {
+    const m = new T.InstancedMesh(
+      g,
+      new T.MeshStandardMaterial({ roughness: 0.84, flatShading: true }),
+      1024,
+    );
+    m.frustumCulled = false;
+    m.receiveShadow = true;
+    m.castShadow = !low && id !== "ring";
+    m.count = 0;
+    scene.add(m);
+    batches[id] = m;
+  }
+  function put(id, c, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
+    const m = batches[id];
+    tmp.position.set(x, y, z);
+    tmp.rotation.set(rx, ry, rz, "YXZ");
+    tmp.scale.set(w, h, d);
+    tmp.updateMatrix();
+    m.setMatrixAt(m.count, tmp.matrix);
+    m.setColorAt(m.count++, color.setHex(c));
+  }
+  const box = (...a) => put("box", ...a),
+    rock = (...a) => put("stone", ...a);
+  const paintRing = (x, y, z, r, c) =>
+    put("ring", c, x, y, z, r, r, r, Math.PI / 2);
+  function rod(from, to, r, c) {
+    const a = new T.Vector3(...from),
+      b = new T.Vector3(...to);
+    tmp.position.copy(a).lerp(b, 0.5);
+    tmp.scale.set(r, r, a.distanceTo(b));
+    tmp.lookAt(b);
+    tmp.updateMatrix();
+    const m = batches.box;
+    m.setMatrixAt(m.count, tmp.matrix);
+    m.setColorAt(m.count++, color.setHex(c));
+  }
+  function pine(x, y, z, h, i) {
+    put("pole", 0x563b32, x, y + h * 0.32, z, 0.1 * h, h * 0.7, 0.1 * h);
+    for (let k = 0; k < 3; k++)
+      put(
+        "cone",
+        [0x16454a, 0x207566, 0x4d9372][k],
+        x,
+        y + h * (0.45 + k * 0.22),
+        z,
+        h * (0.56 - k * 0.1),
+        h * 0.55,
+        h * (0.56 - k * 0.1),
+        0.04,
+        i * 0.6,
+      );
+  }
+  function light(x, y, z) {
+    put("pole", 0x452a28, x, y + 1, z, 0.16, 2, 0.16);
+    box(0xffc453, x, y + 2, z, 0.47, 0.66, 0.47);
+    put("cone", 0x3e2a41, x, y + 2.48, z, 0.75, 0.38, 0.75);
+  }
+  const spray = new T.Points(
+    new T.BufferGeometry(),
+    new T.PointsMaterial({
+      color: 0xffe6a9,
+      size: 0.07,
+      transparent: true,
+      opacity: 0.82,
+    }),
+  );
+  const coords = [];
+  for (let j = 0; j < (low ? 100 : 360); j++)
+    coords.push(
+      Math.sin(j * 91) * 16,
+      (j * 1.971) % 12,
+      ((j * 13.35) % 48) - 24,
+    );
+  spray.geometry.setAttribute(
+    "position",
+    new T.Float32BufferAttribute(coords, 3),
+  );
+  scene.add(spray);
+  const hints = [...document.querySelectorAll(".hint")],
+    line = document.createElement("div");
+  line.className = "voice tideLine";
+  document.body.append(line);
+  let current = -1,
+    staticCounts = {},
+    lastHit = 0;
+  function build(a) {
+    const n = a.chapter,
+      [sky, gold, water, tint] = palettes[n - 12];
+    u.zen.value.setHex(sky);
+    u.sun.value.setHex(gold);
+    u.sea.value.setHex(water);
+    scene.fog.color.setHex(gold);
+    sun.color.setHex(tint);
+    scene.fog.density = n === 13 ? 0.038 : 0.022;
+    for (const m of Object.values(batches)) m.count = 0;
+    for (let j = 0; j < 44; j++) {
+      const angle = j * 2.39996,
+        r = 28 + (j % 7) * 2.5,
+        h = 4 + ((j * 17) % 13);
+      const x = Math.sin(angle) * r,
+        z = Math.cos(angle) * r;
+      rock(
+        j % 2 ? 0x555477 : 0x344667,
+        x,
+        -3,
+        z,
+        11,
+        h * 2.1,
+        10,
+        0.14,
+        angle,
+        0.17,
+      );
+      if (n !== 13 && n < 16) pine(x, h * 0.72 - 1, z, 5 + (j % 6), j);
+    }
+    for (let i = 0; i < 26; i++) {
+      const x = (i % 2 ? -1 : 1) * (n === 13 ? 14 : n === 14 ? 10 : 17),
+        z = -26 + Math.floor(i / 2) * 4;
+      const h = 2 + ((i * 11) % 5);
+      rock(i % 2 ? 0x355061 : 0x574956, x, -1, z, 5, h * 1.8, 6, 0, i, 0.15);
+      if (n === 13) {
+        rock(0x202c49, x, 5, z, 6, 16, 7, 0.1, i, 0.12);
+        put(
+          "gem",
+          i % 2 ? 0x66fff3 : 0xb788ff,
+          x * 0.85,
+          2,
+          z,
+          1,
+          5,
+          1,
+          0,
+          0,
+          i % 2 ? 0.36 : -0.36,
+        );
+        if (i % 4 === 0) rock(0x293251, 0, 11, z, 34, 7, 8);
+      } else if (n <= 15)
+        pine(x, h * 0.6, z, n === 14 ? 10 + (i % 5) : 4 + (i % 3), i);
+    }
+    for (const b of s.solids) {
+      if (["pool", "seal", "planks"].includes(b.id)) continue;
+      const { x, y, z, w, d } = b;
+      const wood = n === 12 || b.id === "inlet" || b.id === "launch";
+      box(wood ? 0x59352a : 0x343544, x, y - 0.49, z, w, 0.9, d);
+      box(
+        wood ? 0xaa6340 : n === 14 ? 0x63915e : n === 13 ? 0x49888b : 0x685970,
+        x,
+        y - 0.08,
+        z,
+        w,
+        0.16,
+        d,
+      );
+      if (wood) {
+        const rows = Math.floor(d * 1.8);
+        for (let k = 0; k < rows; k++)
+          box(
+            [0xb67547, 0xc88e55, 0xad6842, 0xc27f52][k % 4],
+            x,
+            y,
+            z - d / 2 + ((k + 0.5) * d) / rows,
+            w,
+            0.05,
+            d / rows - 0.028,
+          );
+      } else if (n >= 15) {
+        for (let k = -3; k <= 3; k++)
+          box(0x998372, x + k * 3, y + 0.01, z, 0.045, 0.02, d);
+        for (let k = -5; k <= 5; k++)
+          box(0x998372, x, y + 0.01, z + k * 3, w, 0.02, 0.045);
+      } else {
+        for (let k = 0; k < 26; k++)
+          rock(
+            0x699479,
+            x + Math.sin(k) * 0.47 * w,
+            y,
+            z + Math.cos(k * 41) * d * 0.47,
+            0.52,
+            0.06,
+            0.46,
+          );
+      }
+      if (b.id.startsWith("bark")) continue;
+      for (const sign of [-1, 1]) {
+        const edge = x + sign * (w / 2 - 0.25);
+        box(0xe5ad58, edge, y + 0.04, z, 0.1, 0.06, d);
+        for (let k = 0; k < d; k += 4)
+          if (!(n === 12 && sign === -1 && z === 11)) {
+            put(
+              "pole",
+              0x4c3331,
+              edge,
+              y - 0.8,
+              z - d / 2 + k + 0.4,
+              0.35,
+              3,
+              0.35,
+            );
+            if (k % 8 === 0) light(edge, y, z - d / 2 + k + 0.4);
+          }
+      }
+    }
+    if (n === 12 || n === 17) {
+      const x = -6,
+        z = -21;
+      put("pole", 0xe1c398, x, 5, z, 4, 13, 4);
+      for (const h of [3, 7, 11])
+        put("pole", 0x994036, x, h, z, 4.17, 1.45, 4.17);
+      put("pole", 0xffdd76, x, 13, z, 3, 2, 3);
+      put("cone", 0x383550, x, 15, z, 5, 2, 5);
+      for (const side of [-1, 1]) {
+        for (let j = 0; j < 11; j++)
+          box(
+            j % 2 ? 0xe39854 : 0xf7d690,
+            side * 5.5,
+            0.15,
+            1 + j * 0.14,
+            0.42,
+            0.26,
+            0.1,
+          );
+        put("pole", 0x694133, side * 5.5, 2, 4.55, 0.26, 4, 0.26);
+      }
+    }
+    if (n === 13) {
+      for (let j = 0; j < 7; j++)
+        rock(
+          0x392d54,
+          5.4 * Math.cos((j * Math.PI) / 6),
+          2 + 5 * Math.sin((j * Math.PI) / 6),
+          -15,
+          3,
+          3,
+          3,
+        );
+      for (let j = 0; j < 25; j++)
+        put(
+          "gem",
+          j % 2 ? 0x96ebfb : 0x775bc1,
+          -10 + Math.sin(j * 4) * 1.1,
+          0.18,
+          1 + Math.cos(j) * 1.6,
+          0.32,
+          1.1,
+          0.28,
+          j * 0.1,
+        );
+    }
+    if (n === 14) {
+      box(0x674434, 0, 7, 3.5, 19, 0.56, 0.54);
+      for (const x of [-7.5, 7.5])
+        put("pole", 0x654234, x, 3.1, 3.5, 0.66, 8, 0.66);
+    }
+    if (n >= 15) {
+      for (const x of [-9, 9])
+        for (let j = 0; j < 5; j++) {
+          const z = 10 - j * 6;
+          box(0x35304b, x, 3, z, 1.15, 6, 1.15);
+          for (const y of [0.3, 5.7]) box(0xca925d, x, y, z, 1.7, 0.5, 1.7);
+          put("gem", 0xffbb64, x, 6.6, z, 0.8, 1.5, 0.8);
+        }
+      for (const r of [3, 3.25, 7, 7.15]) paintRing(0, 0.066, 0, r, 0xedb579);
+    }
+    for (const [key, m] of Object.entries(batches)) staticCounts[key] = m.count;
+  }
+  function crab(x, z, t, size, boss, hp) {
+    const shell = boss
+      ? [0x9d4057, 0xc06836, 0x77479a][Math.min(2, Math.floor((6 - hp) / 2))]
+      : 0xa94e40;
+    const y = size * (0.82 + 0.055 * Math.sin(t * 4));
+    rock(shell, x, y, z, size * 2, size * 1.2, size * 1.55, 0, t * 0.1);
+    for (const k of [-1, 1]) {
+      for (let j = 0; j < 3; j++) {
+        const knee = [
+          x + k * size * (1.12 + j * 0.13),
+          y * 0.82,
+          z + size * (j - 1) * 0.66,
+        ];
+        rod([x, y, z], knee, 0.18 * size, 0x402435);
+        rod(
+          knee,
+          [
+            knee[0] + k * size * 0.41,
+            0.08,
+            knee[2] + Math.sin(t * 7 + j) * 0.24,
+          ],
+          size * 0.12,
+          0xef9256,
+        );
+      }
+      put(
+        "ball",
+        0xffe28c,
+        x + k * size * 0.43,
+        y + size * 0.27,
+        z + size * 0.73,
+        0.3 * size,
+        0.33 * size,
+        0.32 * size,
+      );
+      const h = y + Math.sin(t * 3 + k) * size * 0.25;
+      rock(
+        shell,
+        x + k * size * 1.2,
+        h,
+        z + size,
+        0.74 * size,
+        0.63 * size,
+        0.77 * size,
+      );
+      for (const q of [-1, 1])
+        put(
+          "cone",
+          0xffbc64,
+          x + k * size * 1.18,
+          h + q * size * 0.24,
+          z + size * 1.42,
+          0.31 * size,
+          0.74 * size,
+          0.31 * size,
+          Math.PI / 2 + q * 0.45,
+        );
+    }
+    if (boss) {
+      for (let j = -2; j <= 2; j++)
+        put(
+          "gem",
+          0xe5a251,
+          x + j * 0.68,
+          y + size * 0.69,
+          z,
+          0.7,
+          1.8 - Math.abs(j) * 0.26,
+          0.65,
+          0,
+          0,
+          -j * 0.14,
+        );
+      put("gem", 0x78fefa, x, y, z + size * 0.83, 0.9, 1.5, 0.9, 0, t);
+    }
+  }
+  function paint() {
+    const a = s.tale,
+      n = a.chapter,
+      t = s.t / 60,
+      P = s.players;
+    if (current !== n) {
+      build(a);
+      current = n;
+    }
+    for (const [k, m] of Object.entries(batches)) m.count = staticCounts[k];
+    u.time.value = t;
+    spray.position.y = Math.sin(t) * 0.72;
+    spray.rotation.y = t * 0.014;
+    const star = relic(n);
+    if (star && !(a.found & (1 << (n - 12))))
+      put(
+        "gem",
+        0xffef75,
+        star[0],
+        1.3 + 0.22 * Math.sin(3 * t),
+        star[1],
+        0.78,
+        1.45,
+        0.78,
+        0,
+        t * 2,
+      );
+    if (n === 12) {
+      if (a.gate)
+        for (let i = 0; i < 12; i++)
+          box(0xc88f5e, 0, 0, 3.75 - i * 0.5, 4, 0.18, 0.46);
+      else {
+        paintRing(0, 0.09, 5.6, 1.5, 0xffb742);
+        paintRing(0, 0.09, -6, 1.5, 0x54f4ff);
+      }
+      const end = [
+        -6 + 15 * Math.sin(t * 0.42),
+        10,
+        -21 + 15 * Math.cos(t * 0.42),
+      ];
+      rod([-6, 13, -21], end, 0.18, 0xffdf8c);
+    }
+    if (n === 13) {
+      for (let j = 0; j < 48; j++) {
+        const y = 8 - ((j * 0.77 + t * 6) % 8);
+        box(
+          j % 2 ? 0x80efff : 0xb9feff,
+          11.6 + Math.sin(j * 47) * 0.5,
+          y,
+          Math.sin(j * 5) * 3,
+          0.16,
+          1.9,
+          0.3,
+        );
+        rock(
+          0xdfffff,
+          11 + Math.sin(j + t) * 1.2,
+          -0.36,
+          Math.cos(j * 5) * 3,
+          0.74,
+          0.36,
+          0.75,
+        );
+      }
+      for (const x of [-5, 5])
+        for (let i = 0; i < 5; i++)
+          box(0xffcd74, x, 0.13 + i * 0.42, -9.89, 2, 0.13, 0.28);
+    }
+    if (n === 14) {
+      for (let i = 0; i < 2; i++) {
+        const p = P[i],
+          x = anchor(i);
+        rod(
+          [x, 7, 3.5],
+          p.ride?.kind === "rope" ? [p.x, p.y + 1.5, p.z] : [x, 1.33, 9],
+          0.1,
+          0xf6c873,
+        );
+        paintRing(x, 0.08, 9, 1.3, 0xffdfa4);
+      }
+      if (a.clock)
+        for (let j = 0; j < 25; j++)
+          rock(
+            0x6fe3ea,
+            j * 0.7 - 8,
+            1.4 + Math.sin(j + t * 8) * 0.55,
+            a.wave,
+            1.8,
+            5,
+            1.9,
+          );
+    }
+    if (n === 15) {
+      for (const e of a.enemies) if (e.hp) crab(e.x, e.z, t, 0.84, false, e.hp);
+      if (!a.gate) {
+        for (let i = 0; i < 14; i++)
+          box(
+            i % 2 ? 0x583854 : 0x743748,
+            i * 1.56 - 10.15,
+            2.5,
+            -8,
+            1.52,
+            5,
+            1,
+          );
+        put("pole", 0xefa84b, 0, 1.32, a.stone, 3, 4.4, 3, 0, 0, Math.PI / 2);
+        for (const k of [-1, 1])
+          paintRing(k * 1.2, 0.12, a.stone + 1.6, 0.92, 0x96fff9);
+      } else
+        for (let i = 0; i < 15; i++)
+          rock(
+            0x914d43,
+            (i % 2 ? -1 : 1) * (4 + (i % 7)),
+            0,
+            -8 + Math.cos(i) * 2,
+            1.5,
+            2,
+            1.6,
+          );
+    }
+    if (n === 16) {
+      crab(0, -5, t, 2.25, true, a.boss);
+      const w = a.warning;
+      if (w) {
+        if (w.type === 0) paintRing(w.x, 0.16, w.z, 3.3, 0xff3227);
+        else if (w.type === 1)
+          for (const k of [-1, 1])
+            box(0xff3021, w.x + k * 2.4, 0.14, 0, 0.2, 0.1, 26);
+        else {
+          paintRing(0, 0.18, -5, 7, 0xfdd591);
+          for (const p of P)
+            paintRing(
+              p.x,
+              0.19,
+              p.z,
+              0.45 + w.time * 0.055,
+              w.time < 26 ? 0xffda31 : 0xff5434,
+            );
+        }
+      }
+      if (a.opening) paintRing(0, 0.19, -5, 6.5, 0x47ffe2);
+      if (a.beam)
+        for (let i = 0; i < 20; i++)
+          rock(
+            0xbdfaff,
+            Math.sin(i + t) * 2,
+            (i * 0.8 + t * 4) % 7,
+            -3 + Math.cos(i) * 1.3,
+            0.55,
+            0.61,
+            0.55,
+          );
+    }
+    for (const p of P) {
+      const hot = a.fire === p.seat,
+        c = hot ? 0xff8427 : 0x4cfaff;
+      paintRing(p.x, p.y + 0.07, p.z, 0.43, c);
+      if (p.strike || (a.beam && n === 16)) {
+        const e =
+          n === 15
+            ? a.enemies
+                .filter((e) => e.hp)
+                .sort(
+                  (l, r) => distance(p, l.x, l.z) - distance(p, r.x, r.z),
+                )[0]
+            : null;
+        if (n === 16 || (e && distance(p, e.x, e.z) < 4))
+          rod(
+            [p.x, p.y + 1, p.z],
+            e ? [e.x, 0.68, e.z] : [0, 2, -3],
+            0.055 + 0.04 * Math.sin(t * 16),
+            c,
+          );
+      }
+      if (p.ride?.kind === "save")
+        rod(
+          [p.x, p.y + 1, p.z],
+          [P[1 - p.seat].x, P[1 - p.seat].y + 1, P[1 - p.seat].z],
+          0.08,
+          c,
+        );
+      if (p.swim)
+        paintRing(p.x, -0.39, p.z, 0.6 + 0.13 * Math.sin(7 * t), 0xe0ffff);
+    }
+    for (const m of Object.values(batches)) {
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+    }
+    hud(s, local, rigs, hints, line);
+  }
+  paint.direct = (lens, i) => {
+    const a = s.tale,
+      p = s.players[i];
+    if (
+      document.querySelector("#still")?.checked ||
+      (a.age >= 90 && a.chapter !== 17)
+    )
+      return;
+    const v = Math.min(1, a.age / 90),
+      k = 1 - v * v * (3 - 2 * v);
+    const eye = new T.Vector3(
+      p.x + (i ? 1 : -1) * (5 + 3 * v),
+      p.y + 5.5,
+      p.z + 8,
+    );
+    if (a.chapter === 17) {
+      eye.set(6 * Math.sin(tideTime(a)), 3, 14);
+      lens.position.copy(eye);
+      lens.lookAt(0, 1, 8);
+      return;
+    }
+    lens.position.lerp(eye, k);
+    const aim = new T.Vector3(...rigs[i].target).lerp(
+      new T.Vector3(0, 1, 0),
+      k,
+    );
+    lens.lookAt(aim);
+  };
+  return paint;
+}
+function tideTime(a) {
+  return a.age / 220;
+}
+function hud(s, local, rigs, hints, line) {
+  const a = s.tale,
+    n = a.chapter,
+    P = s.players;
+  const dialogue = lines[n - 12];
+  line.hidden = a.age > 480 && n !== 17;
+  const text = dialogue[a.age < 218 ? 0 : 1];
+  if (line.textContent !== text) line.textContent = text;
+  hints.forEach((el, i) => {
+    const p = P[i],
+      other = P[1 - i],
+      second = local == null && i === 1,
+      key = second ? "L" : "F",
+      hot = i === a.fire;
+    let target = [0, -14],
+      task = "Birlikte kapıya gidin";
+    if (n === 12 && !a.gate) {
+      if (p.ride?.kind === "throw") {
+        task = "Vinç halkasına in";
+        target = [0, -6];
+      } else if (p.floor === "far") {
+        task = key + " · Köprüyü indir";
+        target = [0, -6];
+      } else if (a.carry >= 0) {
+        task = hot
+          ? p.z <= 6.7 && Math.abs(p.x) < 3
+            ? key + " tekrar bas · Fırlat"
+            : "Altın halkaya taşı"
+          : "Eşin seni fırlatacak";
+        target = [0, 5.6];
+      } else if (other.floor === "far") {
+        target = [0, 5.6];
+        task = "Köprüyü bekle";
+      } else {
+        target = [other.x, other.z];
+        task =
+          distance(p, ...target) < 2.2
+            ? key + " tut · " + (hot ? "Omzuna al" : "Omzuna çık")
+            : "Eşine yaklaş";
+      }
+    }
+    if (n === 13) {
+      if (p.floor === "bank") {
+        target = [0, -16];
+        task = "Kemere ilerle";
+      } else if (p.swim && distance(p, -9, 1) < 3.1) {
+        task = key + " · Kristal adasına çık";
+        target = [-9, 1];
+      } else if (p.ride) {
+        task = "Kenara tırmanıyorsun";
+        target = null;
+      } else {
+        target = [i ? 5 : -5, -9.5];
+        task = p.swim
+          ? p.z < -8.4 && Math.abs(p.x) < 7
+            ? key + " tut · Kenara tırman"
+            : "Altın basamaklara yüz"
+          : "Suya gir · Kayayı dolaş";
+      }
+    }
+    if (n === 14) {
+      if (p.floor === "launch") {
+        task = key + " tut · Halata asıl";
+        target = [anchor(i), 9];
+      } else if (p.ride) {
+        target = null;
+        task = "Halatı bırakmaya hazırlan";
+      } else {
+        target = [p.z > -7 ? 4 : p.z > -13 ? -4 : 4, -23];
+        task = "Dalgadan kaç · " + (second ? "K" : "C") + " ile kay";
+      }
+    }
+    if (n === 15) {
+      const enemy = a.enemies.find((e) => e.hp);
+      if (enemy) {
+        target = [enemy.x, enemy.z];
+        task = key + " tut · Yakındaki yengece saldır";
+      } else if (!a.gate) {
+        target = [i ? 1 : -1, a.stone + 1.6];
+        task = key + " tut · Silindiri birlikte it";
+      }
+    }
+    if (n === 16) {
+      target = [i ? 2 : -2, -2];
+      task =
+        a.warning && threat(a, p)
+          ? [
+              "Halkadan çık",
+              "Kırmızı çizgilerden kaç",
+              "Dalgayı zıplayarak aş",
+            ][a.warning.type]
+          : a.boss <= 4 && p.x * other.x >= 0
+            ? "İki ayrı yandan yaklaşın"
+            : distance(p, 0, -5) >= 6.5
+              ? "Bekçiye yaklaş"
+              : key + " tut · " + (hot ? "Kabuğu ısıt" : "Buhar oluştur");
+    }
+    if (n === 16 && a.boss <= 2) {
+      if (a.opening)
+        task =
+          p.x * other.x >= 0
+            ? "Karşı tarafa geç"
+            : key + " tut · Şimdi birlikte vurun";
+      else if (distance(p, 0, -5) > 7) task = "Altın halkanın içine gir";
+      else if (a.warning)
+        task =
+          a.warning.time <= 26
+            ? "ŞİMDİ · İkiniz de zıplayın"
+            : "Sarıda birlikte zıplayın";
+    }
+    if (n === 17) {
+      target = null;
+      task =
+        "Fener yeniden yanıyor · " +
+        [1, 2, 4].filter((k) => a.found & k).length +
+        "/3 hatıra";
+    }
+    if (rescued(s, i)) {
+      task = key + " tut · Eşini kurtar";
+      target = null;
+    }
+    const dir =
+      target && distance(p, ...target) > 1.6
+        ? ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][
+            ((Math.round(
+              ((Math.atan2(target[0] - p.x, p.z - target[1]) - rigs[i].yaw) *
+                4) /
+                Math.PI,
+            ) %
+              8) +
+              8) %
+              8
+          ] + "  "
+        : "";
+    const label =
+      (n === 16
+        ? "Bekçi " +
+          (1 + Math.floor((6 - a.boss) / 2)) +
+          "/3 · " +
+          a.boss +
+          "/6"
+        : chapters[n - 12]) +
+      "   /   " +
+      dir +
+      task;
+    if (el.textContent !== label) el.textContent = label;
+    el.style.borderColor = hot ? "#ffaf68" : "#50e2e2";
+    el.dataset.now = String(!!(p.safe || threat(a, p)));
+    const footer = el.nextElementSibling,
+      caption =
+        (hot ? "Ateş" : "Su") +
+        "   ·   " +
+        ("◆".repeat(p.hp) + "◇".repeat(4 - p.hp)) +
+        "   ·   " +
+        (second ? "Oklar / L / P" : "WASD / F / T");
+    if (footer.textContent !== caption) footer.textContent = caption;
+    if (document.body.classList.contains("touch"))
+      el.dataset.health = "◆".repeat(p.hp) + "◇".repeat(4 - p.hp);
+  });
+}

@@ -1,3 +1,4 @@
+import { coast } from "./coast.mjs";
 import { trails } from "./trails.mjs";
 import { motion, overlay } from "./motion.mjs";
 import { look } from "./look.mjs";
@@ -130,15 +131,18 @@ export async function play(
     const movement = actors.map(() => motion()),
       poses = actors.map(overlay);
     const powerEffects = trails(scene, s, net?.seat);
-    const animate = lake(scene, s, low);
+    const tide = mode >= 7;
+    const animate = tide ? () => {} : lake(scene, s, low);
     const sound = s.tale
       ? harbor(document.querySelector("#sound"), abort.signal, net?.seat)
       : null;
-    const paint = s.tale
-      ? stage(scene, s, net?.seat, rigs)
-      : s.duet
-        ? effects(scene, s, net?.seat)
-        : null;
+    const paint = tide
+      ? coast(scene, s, net?.seat, rigs, low)
+      : s.tale
+        ? stage(scene, s, net?.seat, rigs)
+        : s.duet
+          ? effects(scene, s, net?.seat)
+          : null;
     keys = controls(keyboard(window), net?.seat, abort.signal);
     const view = look(canvas, net?.seat, abort.signal);
     if (net) net.start(s, keys, rigs[net.seat]);
@@ -233,6 +237,21 @@ export async function play(
           mode: gait.mode,
           air: gait.air,
         });
+        if (s.tale?.chapter >= 12) {
+          gait.action =
+            p.ride?.kind ||
+            (p.swim
+              ? "swim"
+              : p.slide
+                ? "slide"
+                : s.tale.carry >= 0
+                  ? "lift"
+                  : p.strike
+                    ? "strike"
+                    : "");
+          gait.stroke = Math.sin(s.t * 0.16);
+          gait.punch = Math.sin(((p.strike || 0) * Math.PI) / 26);
+        }
         if (![7, 11].includes(s.tale?.chapter)) poses[i].apply(gait);
         paint?.pose?.(a, i);
         const shadow = shadows[i];
@@ -255,6 +274,7 @@ export async function play(
         lens.updateProjectionMatrix();
         lens.position.set(...c.eye);
         lens.lookAt(...c.target);
+        paint?.direct?.(lens, i);
         renderer.setViewport(left, 0, width, height);
         renderer.setScissor(left, 0, width, height);
         renderer.render(scene, lens);

@@ -258,7 +258,23 @@
     body > canvas:active {cursor:grabbing}
     .voice {pointer-events:none}
     footer[data-power]:not([data-power=""])::before{content:attr(data-power);display:block;margin:auto auto 4px;background:#102932ec;width:max-content;padding:4px 10px;border-radius:12px;color:#fff}
-  </style>
+  
+main{background:linear-gradient(#102040,#824768 47%,#ffad72 68%,#295268 68%,#051627);isolation:isolate;grid-template-columns:minmax(245px,42vw) minmax(310px,430px);align-items:center;gap:3vw;padding:20px;box-sizing:border-box}
+.horizon{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+main header{text-align:left;align-self:start;margin-top:3vh;text-shadow:0 4px 24px #160d2e}
+main h1{font:italic bold clamp(48px,7vw,122px)/1 Georgia;margin:14px 0;color:#fff5db;letter-spacing:-.055em}
+main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
+.setup{border:1px solid #bffeff47;border-radius:24px;padding:clamp(12px,2vw,27px);background:#071b2bf2;box-shadow:0 24px 75px #00122480;color:#d2ecec;font:14px/1.6 system-ui;accent-color:#68e5cf}
+.setup select,#invite{background:#143147;border:1px solid #86ced744;color:#fff;padding:10px;font:inherit}
+.setup p select{width:100%}
+.setup #start{background:linear-gradient(105deg,#ffe4ac,#ffa567);padding:12px 24px;color:#291c25;min-width:57%;margin-right:8px}
+.setup a{color:#abe6e0;display:inline-block;padding:7px;background:none;font-size:12px}.setup p:has(#start){display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.setup summary{cursor:pointer;color:#ffdea9}
+.setup label{display:inline-block;margin:3px}
+#bookmark{color:#94ddd9}
+@media(max-width:690px){main{grid-template-columns:minmax(0,420px);padding:12px}main header{text-align:center;margin:0}main h1{font-size:46px;margin:6px}main .setup{padding:10px}}
+@media(max-height:530px){main{align-content:start;padding:8px}main .setup{padding:6px;font-size:12px}.setup select,.setup #start{padding:5px}main h1{font-size:42px}}
+</style>
   <script type="importmap">
     {
       "imports": {
@@ -288,9 +304,24 @@
     <button id="home" hidden>Menü</button>
     <span id="saveError" hidden role="status">Kayıt yapılamadı</span>
     <main>
-      <small>ELEMENT TAPINAĞI　/　05</small>
+      <svg class="horizon" viewBox="0 0 1400 800" preserveAspectRatio="none" aria-hidden="true">
+<defs><radialGradient id="halo"><stop stop-color="#fffbd2"/><stop offset="1" stop-color="#ffb27a" stop-opacity="0"/></radialGradient>
+<path id="pine" d="M0 0l-28 68h13l-28 52h35v26H8v-26h35L15 68h13Z"/>
+</defs>
+<circle cx="430" cy="487" r="300" fill="url(#halo)"/><circle cx="430" cy="487" r="81" fill="#fff0b4"/>
+<path fill="#503355" d="M0 322L67 345 273 506 341 496 409 545H0M1400 240L1080 425 842 353 754 454 637 487 530 545H1400"/>
+<path fill="#201f39" d="M0 403L287 548H0M446 546L519 517 581 510 652 533 834 445 1400 413V546"/>
+<path fill="#192338" d="M513 524L532 389H562L578 525M521 390L547 362 572 390Z"/>
+<path fill="#ffe7a3" d="M534 391H560V413H534ZM532 393L30 313V421L532 410Z" opacity=".62"/>
+<path stroke="#151f30" stroke-width="7" d="M518 416H575M547 364V345"/>
+<path fill="none" stroke="#ffda98" stroke-width="4" opacity=".7" d="M322 558h198m-158 10h110m-126 15h176m-228 21h130m-33 15h126m-195 23h137m-86 37h126m-210 57h154"/>
+<g fill="#0b182a"><use href="#pine" transform="translate(42 200) scale(3)"/><use href="#pine" transform="translate(144 375) scale(1.6)"/><use href="#pine" x="202" y="464"/>
+<path d="M0 504L301 614 112 677 0 670ZM0 800V744L326 710 584 800Z"/></g>
+<path stroke="#161729" stroke-width="4" fill="none" d="M274 393q16 -4 26 9q6 -17 22 -18m-8 -22q10 -3 18 6q5 -13 18 -12"/>
+</svg>
+<header><small>ELEMENT TAPINAĞI　 /　 07</small>
       <h1>Kayıp İskele</h1>
-      <p id="status">Birlikte oyna</p>
+      <p id="status">Gece ve Gölge · İki kişilik macera</p></header><div class="setup">
       <p>
         <select id="link" aria-label="Bağlantı">
           <option>Tek klavye</option>
@@ -310,10 +341,12 @@
           <option>İş birliği · Gece Ateş</option>
           <option>İş birliği · Gece Su</option>
           <option>Serbest keşif</option>
-          <option selected>Hikâye · Gece Ateş</option>
-          <option>Hikâye · Gece Su</option>
+          <option>İlk rota · Gece Ateş</option>
+          <option>İlk rota · Gece Su</option>
           <option>Göğe Asılı Bahçe · Gece Ateş</option>
           <option>Göğe Asılı Bahçe · Gece Su</option>
+          <option selected>Kayıp İskele · Gece Ateş</option>
+          <option>Kayıp İskele · Gece Su</option>
         </select>
       </p>
       <p>
@@ -334,8 +367,10 @@
       <p><label><input id="touch" type="checkbox"> Dokunmatik</label>
          <label><input id="contrast" type="checkbox"> Yüksek kontrast</label></p>
       <span id="tip" hidden>İki kişi tek telefonda oynarken ekranı yatay çevirin.</span>
-      <div id="moves">Kamera · Ekranını sürükle · Tekerlekle yakınlaş · R / Enter ile ortala<br>Havada ikinci zıplama veya element gücü seç.<br>Atıl tuşu havada Ateş için alev atılışı, Su için süzülme sağlar.<br>Yerde atıl · Gece C / Gölge K · Çevrim içi C</div>
-    </main>
+      <label><input id="score" type="checkbox" checked> Müzik</label>
+<label><input id="still" type="checkbox"> Sabit açılış</label>
+<details><summary>Kontroller</summary><div id="moves">Etkileşim · Gece F / Gölge L · Çevrim içi F<br>Kamera · Ekranını sürükle · Tekerlekle yakınlaş · R / Enter ile ortala<br>Havada ikinci zıplama veya element gücü seç.<br>Atıl tuşu havada Ateş için alev atılışı, Su için süzülme sağlar.<br>Yerde atıl · Gece C / Gölge K · Çevrim içi C</div>
+    </details></div></main>
     <div id="partner" hidden><b>↑</b> <span></span></div>
     <div id="room" hidden>
       <span></span><button hidden>Hazırım</button
