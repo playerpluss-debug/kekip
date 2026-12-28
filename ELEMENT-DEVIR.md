@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V8.4 Kopuk Halat
+
+#136 325d43f. Tekneye geçişte sol, sağ, ortak çekiş. Aralarda iki oyuncu da halatı bırakır. İlerleme tamamlanan aşamanın altına düşmez. Kamera, halat ve eller teknenin hareketini izler. 188 test geçti. Chromium’da son sürümde mağaraya geçiş doğrulandı. Fiziksel telefon ve insanlarla zamanlama testi bekliyor.
+
 ### 28 Aralık 2026 · V8.3 Kopuk Halat
 
 #136 e131cc2. İskelede yakında bir eş varken suya düşen oyuncu 2,5 saniye yüzebilir. Kurtarma menzili 5 birim. Halat oyuncuyu güvenli bir noktaya taşır. 186 test geçti. Chromium’da yüzme, çekiş ve ayrı noktalara iniş kontrol edildi. Fiziksel telefon ve gecikmeli ağda oyuncu testi bekliyor.
