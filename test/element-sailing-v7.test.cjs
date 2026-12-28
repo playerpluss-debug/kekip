@@ -147,3 +147,55 @@ test("The waterfall opens only after all three lenses and the exit animation", a
   for (let i = 0; i < 113; i++) assert.equal(sail(s, [{}, {}]), false);
   assert.equal(sail(s, [{}, {}]), true);
 });
+test("Crosswind signals before the shove and fades before the current gate", async () => {
+  const { windSide, crosswind, reef } = await api;
+  for (const [index, side] of [
+    [5, -1],
+    [8, 1],
+  ]) {
+    const b = { index, d: 26 };
+    assert.equal(windSide(b), side);
+    assert.equal(Math.abs(crosswind(b)), 0);
+    b.d = 16;
+    assert.equal(crosswind(b), side);
+    assert.ok(reef(b));
+    b.d = 12;
+    assert.ok(!reef(b));
+    b.d = 10;
+    assert.equal(crosswind(b), 0);
+    b.d = 16;
+    b.stun = 20;
+    assert.equal(windSide(b), 0);
+  }
+  for (const index of [0, 3, 4, 6, 7, 9, 10, 11])
+    assert.equal(windSide({ index, d: 18 }), 0);
+});
+test("Reefing limits sideways drift for either crew assignment", async () => {
+  const { sail, windSide } = await api;
+  for (const index of [5, 8]) {
+    const samples = [];
+    for (const sailHeight of [0, 1]) {
+      const s = await voyage(index),
+        b = s.tale.skiff;
+      b.x = 0;
+      b.sail = sailHeight;
+      for (let i = 0; i < 26; i++)
+        sail(s, [{ use: !!sailHeight }, { use: !!sailHeight }]);
+      samples.push(b.x * windSide(b));
+    }
+    assert.ok(samples[1] > samples[0] + 1);
+  }
+});
+test("Both gusts allow sail recovery before the exit", async () => {
+  const { sail } = await api,
+    { pilot } = await import("./tide-pilot.mjs");
+  for (const index of [5, 8]) {
+    const s = await voyage(index),
+      b = s.tale.skiff;
+    Object.assign(b, { d: 27, sail: 1, x: index === 5 ? -6 : -5 });
+    for (let i = 0; i < 300 && b.index === index; i++)
+      sail(s, [pilot(s, 0), pilot(s, 1)]);
+    assert.equal(b.index, index + 1);
+    assert.equal(s.tale.falls, 0);
+  }
+});

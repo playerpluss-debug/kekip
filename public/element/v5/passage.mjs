@@ -12,6 +12,20 @@ export function channel(b) {
 // braces each seat independently. Missing a wave slows the boat, not the inputs.
 export const breakers = [3, 7, 10];
 export const crest = 10;
+// Distance, not wall time, drives the gust on every client and on retries.
+export function windSide(b) {
+  if (!b || b.stun || b.prism || b.d <= 10) return 0;
+  return b.index === 5 ? -1 : b.index === 8 ? 1 : 0;
+}
+export function crosswind(b) {
+  const side = windSide(b);
+  if (!side) return 0;
+  return side * Math.max(0, Math.min(1, (22 - b.d) / 3, (b.d - 10) / 3));
+}
+export function reef(b) {
+  return !!windSide(b) && b.d > 12;
+}
+
 export function waveAhead(b) {
   return breakers.includes(b.index) && b.d > crest && b.d <= 25;
 }
@@ -124,7 +138,10 @@ export function sail(s, K) {
   } else {
     b.wheel += ((K[helm].x || 0) - b.wheel) * 0.19;
     b.v =
-      0.89 * b.v + 0.015 * (K[helm].x || 0) + 0.0025 * Math.sin(a.age * 0.041);
+      0.89 * b.v +
+      0.015 * (K[helm].x || 0) +
+      crosswind(b) * (0.001 + 0.012 * b.sail * b.sail) +
+      0.0025 * Math.sin(a.age * 0.041);
     b.x = Math.max(-8, Math.min(8, b.x + b.v));
     b.sail = Math.min(
       1,

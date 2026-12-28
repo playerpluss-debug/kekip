@@ -1,3 +1,4 @@
+import { crosswind } from "./passage.mjs";
 import { lineHint } from "./lifeline.mjs";
 import { fillTime } from "./wish.mjs";
 import { wishArt } from "./wish-art.mjs";
@@ -552,12 +553,13 @@ export function coast(scene, s, local, rigs, low) {
       sun.color.lerp(caveLight[3], mix);
       scene.fog.color.copy(u.sun.value);
     }
+    const slant = 0.18 - 0.64 * crosswind(b);
     if (storm > 0)
       for (let j = 0; j < (lowQuality ? 55 : 135); j++) {
         const h = 12 - ((j * 7.33 + t * 13) % 12);
         box(
           0xabcfe0,
-          Math.sin(j * 14.25) * 12 + h * 0.18,
+          Math.sin(j * 14.25) * 12 + h * slant,
           h,
           -12 + Math.cos(j * 2.73) * 15,
           0.019,
@@ -565,8 +567,16 @@ export function coast(scene, s, local, rigs, low) {
           0.019,
           0,
           0,
-          -0.18,
+          -Math.atan(slant),
         );
+        if (h < 1.6)
+          paintRing(
+            Math.sin(j * 14.25) * 12,
+            -0.36,
+            -12 + Math.cos(j * 2.73) * 15,
+            0.14 + (1.6 - h) * 0.16,
+            0x90cae8,
+          );
       }
     const hull = b.x,
       y = heave(b, s.tale.age);
@@ -1038,7 +1048,7 @@ function hud(s, local, rigs, hints, line) {
     !a.skiff.prism &&
     {
       0: "Gece · Dümen bende. Yelkeni sana bırakıyorum.",
-      5: "Gece · Fırtına yaklaşıyor. Sonraki geçitte yer değiştirelim.",
+      5: "Gece · Yan rüzgâr! Geçidi aşınca dümen sende.",
       6: "Gölge · Dümeni aldım. Sen yelkeni indir!",
       11: "Gece · Mağara göründü, az kaldı.",
     }[a.skiff.index];

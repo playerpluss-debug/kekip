@@ -1,3 +1,4 @@
+import { windSide } from "./passage.mjs";
 import { cycle, helmsman } from "./story.mjs";
 export function release(a, i) {
   if (a.chapter !== 3 && a.chapter !== 5) return false;
@@ -119,6 +120,7 @@ export function harbor(button, signal, seat) {
     due = 0,
     lastBeat,
     lastFlash,
+    lastWind = 0,
     lastSurge = 0;
   function note(hz, length, volume, type = "sine") {
     const osc = ctx.createOscillator(),
@@ -134,6 +136,12 @@ export function harbor(button, signal, seat) {
     osc.stop(t + length);
   }
   function tideAudio(a) {
+    const wind = windSide(a.skiff);
+    if (wind && !lastWind) {
+      spray(290, 0.23, 1.9);
+      spray(930, 0.11, 1.55);
+    }
+    lastWind = wind;
     if (a.skiff?.surge && !lastSurge) {
       spray(a.skiff.surf ? 1450 : 320, 0.43, 1.2);
       if (a.skiff.surf) note(740, 0.53, 0.13);

@@ -1,5 +1,8 @@
 import * as T from "three";
 import {
+  windSide,
+  crosswind,
+  reef,
   channel,
   aim,
   lenses,
@@ -270,7 +273,47 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     canvas.position.set(x, y, -1.72);
     const u = canvas.material.uniforms;
     u.lift.value = b.sail;
-    u.wind.value = b.wheel;
+    const side = windSide(b),
+      gust = crosswind(b);
+    u.wind.value = b.wheel * 0.85 + gust * 0.88;
+    if (side) {
+      const lift = Math.min(1, (27 - b.d) / 2, (b.d - 10) / 2);
+      // Wind streamers follow the same signed field as the helm.
+      const speed = Math.abs(gust);
+      for (const bank of [-1, 1]) {
+        const px = x + bank * 1.68,
+          top = y + 0.18 + 2.17 * lift;
+        rod([px, y + 0.18, 0.66], [px, top + 0.04, 0.66], 0.062, wood);
+        let from = [px, top, 0.66];
+        for (let k = 1; k <= 10; k++) {
+          const v = (lift * k) / 10;
+          const tip = [
+            px + side * v * (1.1 + 0.67 * speed),
+            top + v * (0.14 * Math.sin(k * 0.72 - t * 11) - 0.5 * (1 - speed)),
+            0.66 + 0.2 * v * Math.cos(k * 0.57 - t * 8),
+          ];
+          rod(from, tip, k < 4 ? 0.17 : 0.13, k % 4 < 2 ? red : foam);
+          from = tip;
+        }
+      }
+      for (let j = 0; j < (low ? 6 : 13); j++) {
+        const phase = (t * 1.12 + j * 0.618) % 1,
+          z = -2 - ((j * 7) % 15),
+          height = j % 3 ? 0.17 : 1.75;
+        let from;
+        for (let k = 0; k < 10; k++) {
+          const dx = side * (phase * 24 - 12 + 0.27 * k);
+          const next = [
+            dx,
+            height + 0.14 * Math.sin(dx * 1.31 + t * 4 + j),
+            z + 0.32 * Math.sin(0.56 * dx + j),
+          ];
+          if (k)
+            rod(from, next, 0.045 * Math.sin(k * 0.31) * (0.55 + speed), foam);
+          from = next;
+        }
+      }
+    }
     u.clock.value = t;
     const h = 1.4 + 3.3 * b.sail;
     rod(
@@ -435,6 +478,30 @@ export function sailingHint(b, i, key, jump) {
     );
   }
   if (b.reason) return b.reason;
+  if (reef(b)) {
+    const gust = windSide(b) < 0 ? "← Rüzgâr" : "Rüzgâr →";
+    if (i !== helm)
+      return b.sail > 0.05
+        ? key + " bırak · Yelkeni indir"
+        : gust + " · Yelkeni kapalı tut";
+    const error = x - b.x - b.v * 7;
+    return (
+      gust +
+      " · " +
+      (Math.abs(error) < 0.94
+        ? "Rotayı koru"
+        : error < 0
+          ? "Sola kır"
+          : "Sağa kır")
+    );
+  }
+  if (
+    i !== helm &&
+    (b.index === 5 || b.index === 8) &&
+    b.d <= 12 &&
+    !safeSail(b)
+  )
+    return key + " tut · Yelkeni şimdi aç";
   if (waveAhead(b) && !b.braced[i])
     return "Dalga geliyor · " + jump + " ile tutun";
   if (waveAhead(b) && b.braced[i] && !b.braced[1 - i])
