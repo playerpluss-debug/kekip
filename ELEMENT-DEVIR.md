@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 29 Aralık 2026 · V8.6 Kopuk Halat
+
+#136 10f249a. Altı aşamalı oyuncu göstergeleri, kamera yönüne uygun kontrol, dokunmatik teknede role göre düğmeler, olay sesleri ve şelale geçişi. Aynı geçitte iki çarpışmadan sonra sadece o geçitte ilerleme hızı %24 azalır. 195 test geçti. İki Socket.IO odasında otomatik oyuncular mağaraya ulaştı. Chromium masaüstü ve telefon boyutunda denendi. Fiziksel telefon ve gerçek oyuncularla deneme bekliyor.
+
 ### 28 Aralık 2026 · V8.5 Kopuk Halat
 
 #136 652bf01. 6. ve 9. geçitlerde ters yönlerden yan rüzgâr gelir. Yelkeni indirmek sürüklenmeyi azaltır. Geçide yaklaşınca yelken tekrar açılır. 191 test geçti. İki Socket.IO odasında otomatik oyuncular her iki rüzgârı geçip mağaraya ulaştı. Fiziksel telefon ve insanlarla zamanlama testi bekliyor.
