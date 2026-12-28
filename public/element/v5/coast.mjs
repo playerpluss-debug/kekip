@@ -854,15 +854,31 @@ export function coast(scene, s, local, rigs, low) {
       const weight = T.MathUtils.smoothstep(-p.z, 4, 9);
       if (weight > 0) {
         const view = new T.Vector3(
-          p.x * 0.32,
-          7.3,
-          1.8 + Math.max(0, 0.9 - lens.aspect) * 20,
+          p.x * 0.2,
+          8.4,
+          2.7 + Math.max(0, 0.9 - lens.aspect) * 20,
         );
         lens.position.lerp(view, weight);
         const focus = new T.Vector3(...rigs[i].target).lerp(
           new T.Vector3(0, 1.6, -12),
           weight,
         );
+        if (a.dock.relay) {
+          const release = a.dock.lit
+            ? 1 - T.MathUtils.smoothstep(a.age - a.dock.litAt, 0, 40)
+            : 1;
+          const v =
+            T.MathUtils.smoothstep(a.age - a.dock.alignedAt, 0, 40) *
+            weight *
+            release;
+          const side = a.dock.relay.left === i ? -1 : 1;
+          const portrait = Math.max(0, 0.9 - lens.aspect) * 17;
+          lens.position.lerp(
+            new T.Vector3(side * 6.8, 6.4, -5.3 + portrait),
+            v,
+          );
+          focus.lerp(new T.Vector3(side * 2.1, 1.45, -13.4), v);
+        }
         if (a.dock.lit) {
           const age = a.age - a.dock.litAt;
           const reveal = Math.sin(Math.PI * Math.min(1, age / 85)) * weight;
@@ -934,6 +950,12 @@ function hud(s, local, rigs, hints, line) {
     !a.skiff &&
     a.age - a.dock.stamp < 126 &&
     {
+      aligned: "Yıldızlar hizalandı · Işıklı taşlara geçin.",
+      send: a.dock.relay?.caught.some(Boolean)
+        ? null
+        : "Beyaz halka görününce yakala.",
+      catch: "Işık ulaştı · Yeni taşlara geçin",
+      retry: "Işık söndü · Aynı turu tekrar deneyin",
       linked: "Ateş bağı hazır · Su inişi dengeleyebilir",
       combo: "Ortak iniş · İlk kilitte basınç 1,5 saniye sabit",
       pennant: "Flama senin · Teknenin direğine takılacak",

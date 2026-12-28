@@ -75,13 +75,14 @@ test("All 25 lens states are solvable using the two cranks", async () => {
       [p.x, p.z] = controls[k];
       p.floor = "far";
     });
-    for (let t = 0; t < 110 && !d.lit; t++)
+    for (let t = 0; t < 110 && !d.relay; t++)
       dockTick(
         a,
         s.players,
         remaining(d).map((n) => ({ press: n > 0 })),
       );
-    assert.ok(d.lit);
+    assert.ok(d.relay);
+    assert.equal(d.lit, false);
   }
 });
 test("One player cannot ignite the beacon or skip the lens puzzle", async () => {

@@ -151,6 +151,28 @@ export function overlay(actor) {
     drift = 0,
     braced,
   }) {
+    if (action === "send" || action === "receive") {
+      const send = action === "send",
+        sweep = send
+          ? Math.sin(progress * Math.PI)
+          : Math.sin(progress * Math.PI * 0.83);
+      const reach = send ? Math.min(1, progress * 4) : 1 - progress;
+      pose("spine", (send ? 0.33 : -0.18) * sweep);
+      pose("neck", (send ? -0.38 : -0.22) * sweep);
+      for (const suffix of ["_L", "_R"]) {
+        const sign = suffix === "_L" ? -1 : 1;
+        pose(
+          "shoulder" + suffix,
+          -sweep * (1.4 + 0.82 * reach),
+          0,
+          sign * sweep * (0.16 + 0.45 * reach),
+        );
+        pose("elbow" + suffix, -sweep * (1 - reach) * 0.93);
+        pose("hip" + suffix, -sweep * (0.32 + 0.18 * sign));
+        pose("knee" + suffix, sweep * 0.46);
+      }
+      return;
+    }
     if (action === "support" || action === "impact") {
       const active = action === "support";
       const bend = active

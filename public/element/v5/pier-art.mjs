@@ -1,4 +1,5 @@
-import { band, stations, targets, controls } from "./dock.mjs";
+import { optics } from "./optics.mjs";
+import { band, stations } from "./dock.mjs";
 const brass = 0xf6b850,
   copper = 0xae582d,
   iron = 0x273044,
@@ -6,6 +7,7 @@ const brass = 0xf6b850,
   glow = 0xffec9a,
   teal = 0x4af4ed;
 export function pierArt({ put, box, rod, rock, paintRing, low }) {
+  const lenses = optics({ put, box, rod, paintRing, low });
   const wheel = (x, y, z, r, c, angle = 0) =>
     put("ring", c, x, y, z, r, r, r, 0, 0, angle);
   const bead = (x, y, z, r, c) => put("ball", c, x, y, z, r, r, r);
@@ -281,52 +283,8 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       }
     }
     if (!a.gate) return;
-    const fade = d.lit
-      ? Math.max(0, 1 - Math.max(0, a.age - d.litAt - 36) / 32)
-      : 1;
-    if (fade > 0)
-      for (let j = 0; j < 2; j++) {
-        const [x, z] = controls[j],
-          c = j ? teal : 0xff8b43;
-        paintRing(x, 0.09, z, 1.44 * fade, c);
-        put("pole", iron, x, 0.68 * fade, z - 1.3, 0.51, 1.36 * fade, 0.51);
-        put(
-          "gem",
-          c,
-          x,
-          1.72 * fade,
-          z - 1.3,
-          0.67 * fade,
-          1.16 * fade,
-          0.67 * fade,
-          0,
-          t,
-        );
-        const end = [x + (d.angles[j] - 2) * 1.23, 2.7, -15];
-        rod([x, 1.72 * fade, z - 1.3], end, 0.086 * fade, c);
-        for (let k = 0; k < 5; k++) {
-          const px = x + (k - 2) * 1.23;
-          wheel(px, 2.7, -15, 0.42 * fade, k === targets[j] ? glow : iron);
-          if (k === targets[j]) {
-            for (let l = 0; l < 4; l++)
-              box(
-                glow,
-                px,
-                2.7,
-                -15.08,
-                0.066 * fade,
-                1.12 * fade,
-                0.08,
-                0,
-                0,
-                (l * Math.PI) / 4,
-              );
-          }
-          if (k === d.angles[j]) bead(px, 2.7, -14.9, 0.44 * fade, c);
-        }
-        if (d.lit) rod(end, [-6, 13, -21], 0.17 * fade, c);
-      }
-    if (d.lit && fade > 0) {
+    lenses(a, P, t);
+    if (d.lit && a.age - d.litAt < 65) {
       for (let i = 0; i < 24; i++) {
         const u = (t * 0.65 + i / 24) % 1;
         put(

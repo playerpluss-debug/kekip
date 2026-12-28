@@ -1,3 +1,4 @@
+import { alignment, relayTick, relayHint } from "./relay.mjs";
 import { canBrace, onPlate } from "./launch.mjs";
 // All timers are simulation frames. Only input edges can open a valve or turn a lens.
 export function dockState() {
@@ -51,10 +52,18 @@ export function dockTick(a, P, K) {
   }
   if (d.lit) return;
   if (a.gate) {
-    d.wait++;
+    if (d.relay) {
+      relayTick(a, P, K, signal);
+      return;
+    }
+    if (P.some((p) => controls.some((c) => near(p, c)))) d.wait++;
+
+    const was = [...d.angles];
     for (let j = 0; j < 2; j++) {
       if (d.turn[j]) d.turn[j]--;
-      const p = P.find((p) => near(p, controls[j]));
+      const p =
+        P.find((p) => near(p, controls[j]) && K[p.seat].press) ||
+        P.find((p) => near(p, controls[j]));
       if (!p) continue;
       p.heading = Math.PI;
       if (K[p.seat].press && !d.turn[j]) {
@@ -65,13 +74,17 @@ export function dockTick(a, P, K) {
       }
       p.crank = d.turn[j];
     }
+    if (was.some((v, i) => v !== d.angles[i])) {
+      d.previous = was;
+      d.moved = a.age;
+    }
     if (
       d.angles.every((v, i) => v === targets[i]) &&
       controls.every((point) => P.some((p) => near(p, point)))
     ) {
-      d.lit = true;
-      d.litAt = a.age;
-      signal(a, "light");
+      alignment(d, P);
+      d.alignedAt = a.age;
+      signal(a, "aligned");
     }
     return;
   }
@@ -160,6 +173,7 @@ export function dockHint(a, p, other, key) {
   if (a.gate) {
     if (p.z > -3)
       return [[0, p.z > 3 && Math.abs(p.x) > 1.6 ? 5 : -4], "Köprüden geç"];
+    if (d.relay) return relayHint(d.relay, p, key);
     const j = p.x < 0 ? 0 : 1,
       at = near(p, controls[j]);
     if (remaining(d).every((v) => !v))
@@ -168,10 +182,22 @@ export function dockHint(a, p, other, key) {
         at ? "Eşini diğer kolda bekle" : "İki kolun başına geçin",
       ];
     const hint =
-      d.wait > 840 ? remaining(d)[j] + " tur" : j ? "Sağ · Sol" : "İkisi sağa";
+      d.wait > 900
+        ? remaining(d)[j] + " tur kaldı"
+        : d.wait > 420
+          ? j
+            ? "Turuncu sağa, mavi sola"
+            : "İkisi de sağa"
+          : j
+            ? "Zıt yönler"
+            : "Aynı yön";
     return [
       controls[j],
-      at ? key + " · " + hint + " · Hedef yıldızlar" : "Mercek koluna git",
+      at
+        ? remaining(d)[j] === 0 && d.wait > 900
+          ? "Kolu bırak · Eşini bekle"
+          : key + " · " + hint
+        : "Mercek koluna git",
     ];
   }
   if (d.pins === 2) return [null, "Köprü kuruluyor"];

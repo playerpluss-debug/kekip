@@ -1,3 +1,4 @@
+import { onTile, sideOf, sender, receiver, duration } from "./relay.mjs";
 import { coast } from "./coast.mjs";
 import { trails } from "./trails.mjs";
 import { motion, overlay } from "./motion.mjs";
@@ -262,8 +263,21 @@ export async function play(
           gait.impact = impact;
           gait.drift = p.ride?.drift || 0;
           gait.braced = p.ride?.braced;
+          const relay = dock?.relay;
+          let gesture = "";
+          if (relay && !dock.lit && onTile(relay, p)) {
+            const side = sideOf(relay, p);
+            if (sender(relay, side) && relay.clock > 0 && relay.clock < 32) {
+              gesture = "send";
+              gait.progress = relay.clock / 32;
+            } else if (receiver(relay, side) && relay.clock) {
+              gesture = "receive";
+              gait.progress = relay.clock / duration;
+            }
+          }
           gait.action =
             p.ride?.kind ||
+            gesture ||
             (supporting ? "support" : impact < 19 ? "impact" : "") ||
             (s.tale.dock?.pulling?.[i] ? "haul" : "") ||
             (p.pitch ? "pitch" : p.crank ? "crank" : "") ||
