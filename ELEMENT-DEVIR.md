@@ -4,6 +4,12 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V6.4 Element güçleri
+
+- #134 üzerine element-v6-04, uygulama dba3ca0. public/element/v5/ içinde powers, trails, motion, world, story, play ve index.html. test/element-air-v6.test.cjs ve test/element-v5-online.test.cjs. Main ve manuel yayın bekliyor.
+- Zıpladıktan sonra yerelde C veya K, çevrim içi C, dokunmatikte Atıl düğmesi. Ateş 14 adım yön kilitli itiş, Su 54 adım yönlendirilebilir yavaş düşüş sağlar. İkinci sıçrama ile ortak tek hak. Takas aktif gücü keser ve hakkı yenilemez. Gücü sunucu koltuk ve role göre hesaplar.
+- 120 test geçti. Yerel Chromium’da iki başlangıç rolü, havada takas ve yere indikten sonra yeni güçler denendi. İki Socket.IO istemcisinde takastan sonra güç ataması doğrulandı. Fiziksel telefon ve gerçek oyuncu dengesi açık. Sırada V6.5 ikili etkileşimler.
+
 ### 28 Aralık 2026 · V6.3 Karakter animasyonları
 
 - #133 üzerine element-v6-03, uygulama 8f83c11. public/element/v5/motion.mjs, play.mjs ve test/element-animation-v6.test.cjs. Main birleşmesi ve manuel yayın bekliyor.

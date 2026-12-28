@@ -218,6 +218,7 @@ export function reset(s, p) {
     grace: 6,
     heading: n === 6 || n === 7 || n === 11 ? 0 : PI,
     scene: n,
+    power: 0,
     dash: 0,
     cooldown: 0,
     pulse: 0,

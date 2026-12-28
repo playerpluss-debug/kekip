@@ -1,3 +1,4 @@
+import { airPower, fireSeat } from "./powers.mjs";
 import { adventure, reset } from "./story.mjs";
 import { link, fly, restore } from "./duet.mjs";
 // Coordinates are metres. Surface origins are at the centre of the top face.
@@ -43,6 +44,7 @@ export function world() {
     buffer: 0,
     land: 0,
     deaths: 0,
+    power: 0,
     dash: 0,
     cooldown: 0,
     aerial: false,
@@ -76,7 +78,7 @@ export function tick(s, inputs = []) {
   s.raft.z = -11.5 + 1.16 * Math.cos((++s.t * Math.PI) / 180);
   for (const p of s.players) {
     if (p.flight) {
-      p.dash = p.pulse = 0;
+      p.power = p.dash = p.pulse = 0;
       p.aerial = false;
       fly(p);
       continue;
@@ -114,7 +116,8 @@ export function tick(s, inputs = []) {
       );
       p.vx += dx * f;
       p.vz += dz * f;
-      if (length) p.heading = Math.atan2(x, z);
+      if (length && !(p.power > 0 && fireSeat(s) === p.seat))
+        p.heading = Math.atan2(x, z);
     }
     p.buffer = jump ? 8 : Math.max(0, p.buffer - 1);
     p.grace = p.floor ? 6 : Math.max(0, p.grace - 1);
@@ -136,6 +139,7 @@ export function tick(s, inputs = []) {
         p.vz = z * rate;
       }
     }
+    airPower(p, fireSeat(s) === p.seat, dash && !jump, free, x, z);
     const near = s.solids.filter((b) =>
       inside(
         b,
@@ -169,6 +173,7 @@ export function tick(s, inputs = []) {
       }
     }
     if (ground) {
+      p.power = 0;
       p.aerial = false;
       if (!p.floor && p.vy < -3) p.land = 9;
       next = best;

@@ -1,3 +1,4 @@
+import { trails } from "./trails.mjs";
 import { motion, overlay } from "./motion.mjs";
 import { look } from "./look.mjs";
 import { controls } from "./touch.mjs";
@@ -128,6 +129,7 @@ export async function play(
     });
     const movement = actors.map(() => motion()),
       poses = actors.map(overlay);
+    const powerEffects = trails(scene, s, net?.seat);
     const animate = lake(scene, s, low);
     const sound = s.tale
       ? harbor(document.querySelector("#sound"), abort.signal, net?.seat)
@@ -198,6 +200,7 @@ export async function play(
       sound?.(s.tale);
       actors.forEach((a, i) => {
         const p = s.players[i];
+        powerEffects(p, i);
         const ring = sparks[i];
         ring.visible = !!(p.dash || p.pulse);
         if (ring.visible) {

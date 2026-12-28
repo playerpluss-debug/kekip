@@ -257,6 +257,7 @@
     body > canvas {touch-action:none;cursor:grab}
     body > canvas:active {cursor:grabbing}
     .voice {pointer-events:none}
+    footer[data-power]:not([data-power=""])::before{content:attr(data-power);display:block;margin:auto auto 4px;background:#102932ec;width:max-content;padding:4px 10px;border-radius:12px;color:#fff}
   </style>
   <script type="importmap">
     {
@@ -333,7 +334,7 @@
       <p><label><input id="touch" type="checkbox"> Dokunmatik</label>
          <label><input id="contrast" type="checkbox"> Yüksek kontrast</label></p>
       <span id="tip" hidden>İki kişi tek telefonda oynarken ekranı yatay çevirin.</span>
-      <div id="moves">Kamera · Ekranını sürükle · Tekerlekle yakınlaş · R / Enter ile ortala<br>Çift zıplamak için havada tekrar zıpla.<br>Yerde atıl · Gece C / Gölge K · Çevrim içi C</div>
+      <div id="moves">Kamera · Ekranını sürükle · Tekerlekle yakınlaş · R / Enter ile ortala<br>Havada ikinci zıplama veya element gücü seç.<br>Atıl tuşu havada Ateş için alev atılışı, Su için süzülme sağlar.<br>Yerde atıl · Gece C / Gölge K · Çevrim içi C</div>
     </main>
     <div id="partner" hidden><b>↑</b> <span></span></div>
     <div id="room" hidden>
