@@ -1,8 +1,16 @@
-# KEKIP Element Tapınağı V5 | Aktif devir
+# KEKIP Element Tapınağı V6 | Aktif devir
 
 27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5–8 #127–130 ile main d4a940b üzerinde birleşti. V4 kayıtları arşivdir.
 
 ## Buradan devam et
+
+### 28 Aralık 2026 · V6.0 ölçüm ve V6.1 ilk hareket paketi
+
+- main 0110cb3, dal element-v6-01, kod ce3645f. Çalışan V5 yolu ve kayıtları korunuyor. Yeni dünya eklemeden ilk bölümü iyileştir. Birleşme ve yayın bekliyor.
+- test/iskele-pilot.mjs ile 60 Hz yerel koşuda sırasıyla 168, 1472, 3476, 5115, 10800, 3499 ve 204 adım. Dümen bölümü 180 saniye ile 417 saniyenin %43’ü. Tekrarlanan kapıları azaltıp farklı görevler dene. Bu rota insan süresi değildir. Otomatik rotada varsayılan kameranın en kısa mesafesi 2,81 m. Elle çevrilen kameranın konforu ayrıca ölçülmeli.
+- Chromium SwiftShader 960×540 ekonomik modda hareket sırasında örnek bir çift ekran karesi 150 çizim çağrısı ve 362454 üçgen. Karaktere yakın diğer kamera, ortak altyazı, küçük alt yazılar ve geniş düz zeminler inceleme konusu. Gerçek GPU ve fiziksel telefon ölçümü eksik.
+- Gece C, Gölge K, çevrim içi C veya Atıl. Yerde 10 adım boyunca yaklaşık 1,77 m hızlanma ve başlangıçtan 48 adım bekleme. İlk zıplamadan sonra havada yeniden basarak tek ek sıçrama ve yön düzeltme. Atılma duvar testinde ilk denemede yan tarafa taşma yaşandı. Aday çarpışma mesafesi hıza bağlandı. 102 test geçti. Yerel Chromium’da eşzamanlı iki farklı hareket ve iki Socket.IO istemcisinde atılmanın yalnız doğru koltuğa ulaşması doğrulandı.
+- Sırada V6.2 bağımsız kamera, fare ve dokunmatik yön kontrolü, dar alanlarda görüş. Sonrasında animasyon, güçler, ortak eylemler, çevre sanatı ve Kayıp İskele tasarımı. Duvar hareketleri ve kenara tutunma henüz eklenmedi.
 
 **28 Aralık 2026 · City geçişi**
 
