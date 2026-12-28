@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 29 Aralık 2026 · V8.7 Kopuk Halat
+
+#136 0de25e6. Son yıldızlarda ilk yakalayan oyuncu yıldızda kalarak eylem tuşunu basılı tutarsa eşine en fazla 1,5 saniye kazandırır. Diğer oyuncunun yeni bir yakalama girdisi vermesi gerekir. 12 kare içinde eşzamanlı yakalama, normal çift yakalama ve son anda kurtarma ayrı sonuçlar verir. Bağ, karakter hareketleri, yakın kamera, sesler ve oyuncu göstergeleri eklendi. 201 test geçti. Chromium masaüstü ve telefon boyutunda, ayrıca iki yerel Socket.IO odasında kurtarma ve eşzamanlı yakalama doğrulandı. Fiziksel telefon ve insan oyuncularla deneme bekliyor.
+
 ### 29 Aralık 2026 · V8.6 Kopuk Halat
 
 #136 10f249a. Altı aşamalı oyuncu göstergeleri, kamera yönüne uygun kontrol, dokunmatik teknede role göre düğmeler, olay sesleri ve şelale geçişi. Aynı geçitte iki çarpışmadan sonra sadece o geçitte ilerleme hızı %24 azalır. 195 test geçti. İki Socket.IO odasında otomatik oyuncular mağaraya ulaştı. Chromium masaüstü ve telefon boyutunda denendi. Fiziksel telefon ve gerçek oyuncularla deneme bekliyor.
