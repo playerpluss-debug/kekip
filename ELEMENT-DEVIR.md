@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V7.3 Kopuk Halat
+
+#136 5ad0a9f. İlk bölümde omza kaldırma, havada isteğe bağlı flama, yeni liman çevresi ve fener ışığı, iki ayrı halatla tekneyi çekme ve güverteye birlikte atlama. 145 test geçti. İki rol sırasıyla Chromium geçiş kontrolü ve iki Socket.IO odasında otomatik final. Fiziksel telefon, insanlarla tempo ve gecikmeli ağ henüz doğrulanmadı. harbor-scene.mjs liman ve ortak tekne modelini içerir. İlk bölüm önceliğini koru.
+
 ### 28 Aralık 2026 · V7.2 Kopuk Halat
 
 #136 8d3c1bf. Yalnızca ilk bölümün iskele kısmına odaklanıldı. [Geliştirme promptu](https://github.com/playerpluss-debug/kekip/blob/element-v7-tide/ELEMENT-KOPUK-HALAT-PROMPT.md). Uçuş yönü, iki kademeli kazan, kurulabilir köprü, birbirini etkileyen mercekler, fener, iskele efektleri ve karakter hareketleri. 142 test geçti. İki rol sırasıyla tarayıcıda tekneye geçiş, iki Socket.IO odasında otomatik final doğrulandı. İnsanlarla bulmaca okunabilirliği, fiziksel telefon ve gecikmeli ağ testi bekliyor. Öncelik bu bölümün kalitesini artırmak. dock.mjs ortak simülasyon ve ipuçlarını, pier-art.mjs iskele çizimini içerir.
