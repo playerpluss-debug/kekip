@@ -1,10 +1,12 @@
 # KEKIP Element Tapınağı V5 | Aktif devir
 
-27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5–8 ayrı dallarda. V4 kayıtları arşivdir.
+27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5–8 #127–130 ile main d4a940b üzerinde birleşti. V4 kayıtları arşivdir.
 
 ## Buradan devam et
 
-**Sıradaki iş → Kullanıcı değerlendirmesi, fiziksel cihaz kabulü ve istenirse #127–130 birleşmesi.**
+**28 Aralık 2026 · City geçişi**
+
+Kullanıcı eski oyunun tamamen kaldırılmasını istedi. Bu karar aşağıdaki V4.5 erişim talimatlarının yerini alır. City Oyun Merkezi doğrudan /element/v5/index.html açar. /element, /element/ ve /element/index.html eski bağlantıları /element/v5/ adresine gider. Sunucuda yalnız element-v5-live çalışır. Eski motor, istemci ve bunlara özel testler kaldırıldı. Kayıtlar silinmedi. Render yayını kullanıcıya ait. Yayından sonra City kartını ve eski bağlantıyı kontrol et.
 
 | Aşama | Durum | Çıktı |
 | --- | --- | --- |
@@ -151,7 +153,7 @@ Eski kayıtların korunması, V5 ilerlemesi, bölüm seçimi, erişilebilirlik, 
 
 ## Sonraki oturum için prompt
 
-playerpluss-debug/kekip içinde ELEMENT-DEVIR.md aktif bölümünü ve main ile #127–130 durumlarını kontrol et. Kullanıcı isterse güncel dalları birleştirip dosya farkını doğrula. Render yayınını kullanıcı yapar. Fiziksel telefon, iki gerçek oyuncu, düşük donanım ve uzun oturum sonuçlarını ayrı kaydet.
+playerpluss-debug/kekip main dalında yalnız V5 aktiftir. Eski motora dönme. Kullanıcı deploy yaptığında City kartı ve eski bağlantıları doğrula.
 
 Aynı klavye ve çevrim içi kişisel kamera, ortak simülasyon, yeniden bağlanma, V4.5 ve mevcut kayıtları koru. İki başlangıç rolü ve iki ağ istemcisiyle test et. Chromium’da tuş girdileriyle görüntüleri karşılaştır. Testleri gevşetme. Dal ve PR oluştur, diff incele, devir günlüğünü ve Aşama 6 promptunu güncelle. Kullanıcı istemeden Aşama 6'ya geçme, main'e birleştirme veya Render deploy yapma.
 

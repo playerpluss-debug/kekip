@@ -67,7 +67,7 @@ function sameOriginSocket(req, done) {
 }
 const io = new Server(server, { allowRequest: sameOriginSocket, maxHttpBufferSize: 64 * 1024, perMessageDeflate: process.env.KEKIP_WS_COMPRESSION === 'true' ? { threshold: 1024, serverNoContextTakeover: true, clientNoContextTakeover: true, concurrencyLimit: 4, zlibDeflateOptions: { level: 3 } } : false });
 const homeLive=require('./home-live').attachHomeLive(io,accounts,{isDraining:()=>draining});
-require('./element-live')(io,accounts);
+const elementEntry=require('./element-entry');
 require('./element-v5-live')(io,accounts);
 const arenaWorld=process.env.KEKIP_ARENA_WORLD_ENABLED!=='false'?require('./arena-world-live').attachArenaWorldLive(io,accounts,{isDraining:()=>draining}):null;
 // The retired Avatar Life beta is archived in the earlier cleanup revision.
@@ -78,6 +78,7 @@ app.use(async (req,res,next)=>{
  if(!['GET','HEAD'].includes(req.method))return next();
  let pathname;try{pathname=decodeURIComponent(req.path).replace(/\\/g,'/');}catch{return res.sendStatus(400);}
  pathname=path.posix.normalize(pathname).toLowerCase();
+ if(elementEntry(pathname,res))return;
  if(pathname!=='/'&&!pathname.endsWith('.html')&&!pathname.endsWith('/'))return next();
  if(pathname==='/football.html')return res.set('Cache-Control','no-store').redirect(302,'/');
  if(pathname.replace(/\/$/,'')==='/admin.html'){
