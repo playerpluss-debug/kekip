@@ -1,0 +1,69 @@
+import * as T from "three";
+
+// Local coordinates keep the grain attached to rising bridge boards.
+export function timber() {
+  const mat = new T.MeshStandardMaterial({ roughness: 0.64 });
+  mat.onBeforeCompile = (shader) => {
+    const vary =
+      "varying vec3 grainPoint; varying vec3 plankSize; varying float seed;\n";
+    shader.vertexShader =
+      vary +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+ #include <begin_vertex>
+ plankSize=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+ grainPoint=position*plankSize;
+ seed=fract(dot(instanceMatrix[3].xz,vec2(.137,.327)));
+ `,
+      );
+    shader.fragmentShader =
+      vary +
+      shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `
+ #include <color_fragment>
+ vec2 uvBoard=grainPoint.xz;
+ vec2 sizeBoard=plankSize.xz;
+ if(sizeBoard.x<sizeBoard.y){uvBoard=uvBoard.yx;sizeBoard=sizeBoard.yx;}
+ float row=uvBoard.x+seed*24.;
+ float crossGrain=uvBoard.y+.012*sin(row*2.2)+.008*sin(row*5.+uvBoard.y*11.);
+ vec2 knot=vec2(mod(row,3.)-1.5,crossGrain*2.-.24*sin(seed*53.));
+ float warp=exp(-dot(knot,knot)*16.);
+ float lines=110.*crossGrain+6.*warp+seed*27.;
+ float fine=sin(lines)*.09+sin(lines*2.8)*.035;
+ float shade=.82+.13*sin(lines*.29)+fine/(1.+fwidth(lines))-.29*warp;
+ vec2 edge=.5*sizeBoard-abs(uvBoard);
+ float bevel=smoothstep(0.,.031,min(edge.x,edge.y));
+ float pin=length(edge-vec2(.115,.096));
+ float aa=max(.003,fwidth(pin));
+ diffuseColor.rgb*=shade*(.63+.37*bevel);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.061,.052),1.-smoothstep(.019,.02+aa,pin));
+ diffuseColor.rgb+=vec3(.27,.18,.08)*(1.-smoothstep(.006,.007+aa,pin));
+ `,
+      );
+  };
+  return mat;
+}
+export const shoreline = `
+float dockDistance(vec2 p,vec2 halfSize){
+ vec2 d=abs(p)-halfSize;
+ return length(max(d,0.))+min(max(d.x,d.y),0.);
+}
+vec3 harborWater(vec3 base,vec3 pt,float t,vec3 dock){
+ vec2 p=pt.xz;
+ float edge= min(dockDistance(p-vec2(0.,11.),vec2(7.,7.)),dockDistance(p-vec2(0.,-9.),vec2(7.5,7.)));
+ edge=min(edge,dockDistance(p-vec2(-10.,11.),vec2(3.,2.5)));
+ if(dock.y>0.)edge=min(edge,dockDistance(p-vec2(0.,1.),vec2(2.,3.)));
+ if(dock.z<0.){vec2 q=p-vec2(0.,dock.z);edge=min(edge,dockDistance(q,vec2(1.81-.19*max(0.,q.y*q.y-1.),2.22)));}
+ float chop=sin(p.x*3.+t*1.7)*.5+cos(p.y*4.-t)*.4+.22*sin(12.*p.x+8.*p.y+t*3.);
+ float pulse=edge+.13*chop;
+ float foam=(1.-smoothstep(-.07,.19,pulse))*(.41+.18*chop);
+ foam+=.5*(1.-smoothstep(0.,.09,abs(pulse-.42-.13*sin(t*2.))))*smoothstep(-.4,.3,chop);
+ base*=.6+.4*smoothstep(.05,1.85,edge);
+ float shimmer=pow(max(0.,sin(p.y*9.+t*1.3+chop)),5.);
+ float path=exp(-.15*pow(abs(p.x+6.+chop),2.));
+ base+=vec3(1.,.52,.16)*shimmer*path*.62;
+ return mix(base,vec3(.81,1.,.94),clamp(foam,0.,.86));
+}
+`;

@@ -1,3 +1,5 @@
+import { timber, shoreline } from "./wharf.mjs";
+import { boatZ } from "./dock.mjs";
 import { harborScene } from "./harbor-scene.mjs";
 import { pierArt } from "./pier-art.mjs";
 import { dockHint } from "./dock.mjs";
@@ -37,6 +39,7 @@ function atmosphere(scene) {
     sun: { value: new T.Color() },
     sea: { value: new T.Color() },
     time: { value: 0 },
+    dock: { value: new T.Vector3() },
   };
   const sky = shader(
     new T.SphereGeometry(90, 32, 18),
@@ -62,7 +65,8 @@ function atmosphere(scene) {
  void main(){vec3 p=position;p.z=.055*sin(p.x*1.9+time*2.)+.065*cos(p.y*1.3-time*1.6);
  vec4 w=modelMatrix*vec4(p,1.);pt=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     `
- varying vec3 pt;uniform float time;uniform vec3 sea,sun;
+ varying vec3 pt;uniform float time;uniform vec3 sea,sun,dock;
+ ${shoreline}
  void main(){
  vec3 v=normalize(cameraPosition-pt);
  float f=sin(pt.x*2.+cos(pt.z*3.+time)+time)*.08;
@@ -71,6 +75,7 @@ function atmosphere(scene) {
  float glint=pow(max(0.,dot(reflect(-v,n),normalize(vec3(-.36,.22,-1.)))),64.);
  float caustic=sin(pt.z*11.+time*2.+sin(pt.x*3.))+cos(pt.x*4.+sin(pt.z*6.+time));
  vec3 c=mix(sea*(.88+pt.y*.1),sun,fade*.68)+glint*sun*1.4+smoothstep(1.83,2.,caustic)*vec3(.08,.19,.18);
+ if(dock.x>0.)c=harborWater(c,pt,time,dock);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -101,6 +106,9 @@ export function coast(scene, s, local, rigs, low) {
   scene.fog = new T.FogExp2(0xffdeb0, 0.025);
   const geo = {
     box: new T.BoxGeometry(),
+    board: new T.BoxGeometry(),
+    brassRing: new T.TorusGeometry(1, 0.075, 9, 40),
+    brassPole: new T.CylinderGeometry(0.47, 0.53, 1, 16),
     stone: new T.DodecahedronGeometry(0.62),
     cone: new T.ConeGeometry(0.64, 1, 7),
     gem: new T.OctahedronGeometry(0.66),
@@ -114,7 +122,11 @@ export function coast(scene, s, local, rigs, low) {
   for (const [id, g] of Object.entries(geo)) {
     const m = new T.InstancedMesh(
       g,
-      new T.MeshStandardMaterial({ roughness: 0.84, flatShading: true }),
+      id === "board"
+        ? timber()
+        : id.startsWith("brass")
+          ? new T.MeshStandardMaterial({ roughness: 0.31, metalness: 0.48 })
+          : new T.MeshStandardMaterial({ roughness: 0.84, flatShading: true }),
       1024,
     );
     m.frustumCulled = false;
@@ -125,6 +137,17 @@ export function coast(scene, s, local, rigs, low) {
     batches[id] = m;
   }
   function put(id, c, x, y, z, w, h, d, rx = 0, ry = 0, rz = 0) {
+    if (
+      s.tale.chapter === 12 &&
+      (c === 0xf6b850 ||
+        c === 0xae582d ||
+        c === 0xffb54a ||
+        c === 0xe5ad58 ||
+        c === 0x273044)
+    ) {
+      if (id === "pole") id = "brassPole";
+      if (id === "ring") id = "brassRing";
+    }
     const m = batches[id];
     tmp.position.set(x, y, z);
     tmp.rotation.set(rx, ry, rz, "YXZ");
@@ -273,16 +296,42 @@ export function coast(scene, s, local, rigs, low) {
       );
       if (wood) {
         const rows = Math.floor(d * 1.8);
-        for (let k = 0; k < rows; k++)
-          box(
-            [0xb67547, 0xc88e55, 0xad6842, 0xc27f52][k % 4],
-            x,
-            y,
-            z - d / 2 + ((k + 0.5) * d) / rows,
-            w,
-            0.05,
-            d / rows - 0.028,
-          );
+        if (n === 12) {
+          for (let k = 0; k < rows; k++) {
+            const cut = w * (0.24 + 0.13 * (k % 4)),
+              start = x - w / 2;
+            let left = 0;
+            for (const right of [
+              cut,
+              ...(cut + 4 < w - 1 ? [cut + 4] : []),
+              w,
+            ]) {
+              put(
+                "board",
+                [0xb67547, 0xc88e55, 0xad6842, 0xc27f52][
+                  (k + Math.floor(left)) % 4
+                ],
+                start + (left + right) * 0.5,
+                y,
+                z - d * 0.5 + ((k + 0.5) * d) / rows,
+                right - left - 0.018,
+                0.053,
+                d / rows - 0.023,
+              );
+              left = right;
+            }
+          }
+        } else
+          for (let k = 0; k < rows; k++)
+            box(
+              [0xb67547, 0xc88e55, 0xad6842, 0xc27f52][k % 4],
+              x,
+              y,
+              z - d / 2 + ((k + 0.5) * d) / rows,
+              w,
+              0.05,
+              d / rows - 0.028,
+            );
       } else if (n >= 15) {
         for (let k = -3; k <= 3; k++)
           box(0x998372, x + k * 3, y + 0.01, z, 0.045, 0.02, d);
@@ -576,6 +625,11 @@ export function coast(scene, s, local, rigs, low) {
     }
     for (const [k, m] of Object.entries(batches)) m.count = staticCounts[k];
     u.time.value = t;
+    u.dock.value.set(
+      n === 12 && !a.skiff ? 1 : 0,
+      a.gate ? 1 : 0,
+      a.dock?.lit ? boatZ(a.dock) : 0,
+    );
     spray.position.y = Math.sin(t) * 0.72;
     spray.rotation.y = t * 0.014;
     const star = !a.skiff && relic(n);
@@ -737,7 +791,8 @@ export function coast(scene, s, local, rigs, low) {
     for (const p of P) {
       const hot = a.fire === p.seat,
         c = hot ? 0xff8427 : 0x4cfaff;
-      paintRing(p.x, p.y + 0.07, p.z, 0.43, c);
+      if (n !== 12 || (!p.ride && !a.dock?.pulling?.[p.seat]))
+        paintRing(p.x, p.y + 0.07, p.z, 0.43, c);
       if (p.strike || (a.beam && n === 16)) {
         const e =
           n === 15
@@ -771,6 +826,8 @@ export function coast(scene, s, local, rigs, low) {
     }
     hud(s, local, rigs, hints, line);
   }
+  paint.restore = port.restore;
+  paint.pose = (actor, i) => port.pose(actor, i, s);
   paint.direct = (lens, i) => {
     const a = s.tale,
       p = s.players[i];
@@ -807,6 +864,10 @@ export function coast(scene, s, local, rigs, low) {
           lens.position.z -= approach * 6;
           focus.z -= approach * 3;
           focus.z -= reveal * 6;
+          const pull = T.MathUtils.smoothstep(a.dock.haul, 0, 42) * weight;
+          const side = i ? 1 : -1;
+          lens.position.lerp(new T.Vector3(side * 6.7, 3.05, -11.25), pull);
+          focus.lerp(new T.Vector3(side * 1.6, 0.86, -15.4), pull);
           lens.position.lerp(new T.Vector3(i ? 1 : -1, 8, -9), launch);
           focus.lerp(new T.Vector3(0, 0, -24), launch);
         }

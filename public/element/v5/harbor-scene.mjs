@@ -1,3 +1,4 @@
+import { grip } from "./grip.mjs";
 import * as T from "three";
 import { boatZ, cleats } from "./dock.mjs";
 export function harborScene(scene, { put, rod, box, paintRing, low }) {
@@ -78,7 +79,8 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
   }
   function hull(x, y, z, sail, won, t) {
     for (let k = -3; k <= 3; k++) {
-      box(
+      put(
+        "board",
         k % 2 ? 0xb96942 : 0xe79f5a,
         x + k * 0.51,
         y - 0.16,
@@ -225,16 +227,7 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
       const side = i ? 1 : -1;
       if (d.boarding) continue;
       paintRing(x, 0.14, cz, 1.43, d.pulling?.[i] ? blue : brass);
-      const start = d.pulling?.[i]
-        ? [P[i].x, P[i].y + 0.92, P[i].z - 0.42]
-        : [x, 0.2, cz];
-      const mid = [
-        side * 1.88,
-        0.18 + (d.pulling?.[i] ? 0.24 : 0),
-        (cz + z + 1) * 0.5,
-      ];
-      rod(start, mid, 0.092, rope);
-      rod(mid, [side * 1.7, y + 0.23, z + 1], 0.092, rope);
+      if (!d.pulling?.[i]) line([x, 0.2, cz], side, z, y, false);
       for (let k = 0; k < 8; k++)
         put(
           "ball",
@@ -248,5 +241,46 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
         );
     }
   }
-  return { quay, draw, hull };
+  function line(start, side, z, y, taut) {
+    const tip = [side * 1.7, y + 0.23, z + 1];
+    let prev = start;
+    for (let k = 1; k <= 9; k++) {
+      const u = k / 9;
+      const next = start.map((v, j) => v + (tip[j] - v) * u);
+      next[1] -= (taut ? 0.075 : 0.31) * 4 * u * (1 - u);
+      rod(prev, next, 0.063, k % 2 ? rope : 0xe5b674);
+      prev = next;
+    }
+  }
+  const rigs = new WeakMap(),
+    center = new T.Vector3(),
+    middle = new T.Vector3();
+  function restore(actor) {
+    rigs.get(actor)?.restore();
+  }
+  function pose(actor, i, s) {
+    const a = s.tale,
+      d = a.dock;
+    if (!d?.pulling?.[i] || d.boarding || a.skiff) return;
+    const p = s.players[i],
+      phase = 0.5 + 0.5 * Math.sin(s.t * 0.16);
+    if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
+    center.set(p.x, p.y + 0.94 + 0.13 * phase, p.z - 0.51 + 0.26 * phase);
+    const hands = rigs.get(actor)?.reach(center);
+    if (hands) {
+      middle.lerpVectors(hands[0], hands[1], 0.5);
+      rod(hands[0].toArray(), hands[1].toArray(), 0.082, wood);
+      for (const point of hands)
+        put("ball", brass, point.x, point.y, point.z, 0.098, 0.098, 0.098);
+    } else middle.copy(center);
+    put("ball", rope, middle.x, middle.y, middle.z, 0.138, 0.138, 0.138);
+    line(
+      middle.toArray(),
+      i ? 1 : -1,
+      boatZ(d),
+      0.085 * Math.sin(s.t * 0.065),
+      true,
+    );
+  }
+  return { quay, draw, hull, restore, pose };
 }

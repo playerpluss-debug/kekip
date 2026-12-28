@@ -108,6 +108,41 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       }
       paintRing(0, 0.09, -5, 1 + 0.13 * Math.sin(t * 5), teal);
     }
+    if (!a.gate && d.pins < 2) {
+      for (const p of P) {
+        const j = p.floor === "far" ? 1 : 0;
+        const [x, z] = stations[j];
+        if (!p.floor || Math.hypot(p.x - x, p.z - z) > 1.65) continue;
+        const hot = p.seat === a.fire;
+        const [lo, hi] = band(d);
+        const ready = d.pressure >= lo && d.pressure <= hi;
+        const tint = hot ? 0xff7129 : 0x74f5ff;
+        const power = hot ? d.heat : ready;
+        for (let k = 0; k < (low ? 9 : 18); k++) {
+          const u = (k / (low ? 9 : 18) + t * (hot ? 0.41 : -0.41) + 1e3) % 1;
+          const r = power ? 0.66 : 0.56;
+          bead(
+            x + r * Math.cos(u * 6.283),
+            1.06 + r * Math.sin(u * 6.283),
+            z - 0.63,
+            power ? 0.115 : 0.056,
+            tint,
+          );
+        }
+        if (power) {
+          for (let k = 0; k < 8; k++) {
+            const u = (t * 1.8 + k / 8) % 1;
+            bead(
+              x + Math.sin(k * 5 + t) * (0.52 - u * 0.26),
+              0.4 + 1.3 * u,
+              z - 0.58 + 0.16 * Math.cos(k),
+              0.11 * (1 - u),
+              tint,
+            );
+          }
+        }
+      }
+    }
     const drop = Math.min(1, d.bridge / 72) * 3.6;
     if (!a.gate) machines(drop);
     const [lo, hi] = band(d);
@@ -197,7 +232,8 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       const u = Math.min(1, Math.max(0, (d.bridge - i * 6) / 18)),
         z = 3.75 - i * 0.5;
       if (!u) continue;
-      box(
+      put(
+        "board",
         i % 2 ? 0xc1844b : 0xac633f,
         0,
         -1.25 * (1 - u),

@@ -226,6 +226,7 @@ export async function play(
             p.z - Math.cos(p.heading) * offset,
           );
         }
+        paint?.restore?.(a);
         poses[i].restore();
         const gait = movement[i](p, elapsed);
         a.root.position.set(p.x, p.y, p.z);
