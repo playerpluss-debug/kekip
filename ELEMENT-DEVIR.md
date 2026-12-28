@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V8.5 Kopuk Halat
+
+#136 652bf01. 6. ve 9. geçitlerde ters yönlerden yan rüzgâr gelir. Yelkeni indirmek sürüklenmeyi azaltır. Geçide yaklaşınca yelken tekrar açılır. 191 test geçti. İki Socket.IO odasında otomatik oyuncular her iki rüzgârı geçip mağaraya ulaştı. Fiziksel telefon ve insanlarla zamanlama testi bekliyor.
+
 ### 28 Aralık 2026 · V8.4 Kopuk Halat
 
 #136 325d43f. Tekneye geçişte sol, sağ, ortak çekiş. Aralarda iki oyuncu da halatı bırakır. İlerleme tamamlanan aşamanın altına düşmez. Kamera, halat ve eller teknenin hareketini izler. 188 test geçti. Chromium’da son sürümde mağaraya geçiş doğrulandı. Fiziksel telefon ve insanlarla zamanlama testi bekliyor.
