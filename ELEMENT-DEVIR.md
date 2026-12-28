@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 29 Aralık 2026 · V8.8 Kopuk Halat
+
+#136 836b9c7. 3. ve 7. geçitlerde iki rota var. Değirmenin altın tarafında normal kanalın ters yelken ayarı ve merkezden en fazla 1,25 birim sapma gerekiyor. Fener, dalgada yalnızca bir kişi tutunursa bir kez hız kaybını engelliyor. Fazladan madalya vermiyor. 208 test geçti. İki yerel Socket.IO odasında ana rota ve iki fenerli rota tamamlandı. Ağ denemesi son geçit genişliği ayarından önce yapıldı. Fiziksel cihazlarda iki kişiyle deneme bekliyor.
+
 ### 29 Aralık 2026 · V8.7 Kopuk Halat
 
 #136 0de25e6. Son yıldızlarda ilk yakalayan oyuncu yıldızda kalarak eylem tuşunu basılı tutarsa eşine en fazla 1,5 saniye kazandırır. Diğer oyuncunun yeni bir yakalama girdisi vermesi gerekir. 12 kare içinde eşzamanlı yakalama, normal çift yakalama ve son anda kurtarma ayrı sonuçlar verir. Bağ, karakter hareketleri, yakın kamera, sesler ve oyuncu göstergeleri eklendi. 201 test geçti. Chromium masaüstü ve telefon boyutunda, ayrıca iki yerel Socket.IO odasında kurtarma ve eşzamanlı yakalama doğrulandı. Fiziksel telefon ve insan oyuncularla deneme bekliyor.
