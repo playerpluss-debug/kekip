@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V7.2 Kopuk Halat
+
+#136 8d3c1bf. Yalnızca ilk bölümün iskele kısmına odaklanıldı. [Geliştirme promptu](https://github.com/playerpluss-debug/kekip/blob/element-v7-tide/ELEMENT-KOPUK-HALAT-PROMPT.md). Uçuş yönü, iki kademeli kazan, kurulabilir köprü, birbirini etkileyen mercekler, fener, iskele efektleri ve karakter hareketleri. 142 test geçti. İki rol sırasıyla tarayıcıda tekneye geçiş, iki Socket.IO odasında otomatik final doğrulandı. İnsanlarla bulmaca okunabilirliği, fiziksel telefon ve gecikmeli ağ testi bekliyor. Öncelik bu bölümün kalitesini artırmak. dock.mjs ortak simülasyon ve ipuçlarını, pier-art.mjs iskele çizimini içerir.
+
 ### 28 Aralık 2026 · V7.1 Fırtına geçidi
 
 #136 üzerinde 797357c. V7.1 ile iskeleden sonra 12 geçitli tekne yolculuğu eklendi. Altıncı geçitten sonra dümen ve yelken el değiştiriyor. Hatalarda aynı geçit tekrarlanıyor. Mağarada üç çift element kilidi ve Bekçi'de iki kalkan var. 135 test geçti. Otomatik Socket.IO koşuları 98,95 ve 99,25 saniyede tamamlandı. Chromium'da iki rol, fırtına ve final kontrol edildi. Gerçek oyuncular ve fiziksel telefon testi bekliyor. passage.mjs içindeki skiff alanını Bahçe'nin boat alanından ayrı tut. Geçit kontrol noktaları yalnızca oturum boyunca geçerli.
