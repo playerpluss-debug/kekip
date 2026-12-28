@@ -1,8 +1,98 @@
-# KEKIP Element Tapınağı V6 | Aktif devir
+# KEKIP Element Tapınağı V7 | Aktif devir
 
 27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5–8 #127–130 ile main d4a940b üzerinde birleşti. V4 kayıtları arşivdir.
 
 ## Buradan devam et
+
+### 29 Aralık 2026 · V8.9 Kopuk Halat
+
+#136 c74dd1b. İskelede 5–8 birim arası can simidi atışı, yüzerek yakalama ve halatla çekme eklendi. Yakın mesafedeki doğrudan kurtarma korunuyor. İlk geç atış tek seferlik süre desteği veriyor. 213 test geçti. Yerel iki Socket.IO odasında iki farklı koltuktaki oyuncu da iskeleye kayıpsız çekildi. Chromium masaüstü ve mobil görünüm otomatik girdilerle denendi. Gerçek cihazlarda iki kişiyle deneme bekliyor.
+
+### 29 Aralık 2026 · V8.8 Kopuk Halat
+
+#136 836b9c7. 3. ve 7. geçitlerde iki rota var. Değirmenin altın tarafında normal kanalın ters yelken ayarı ve merkezden en fazla 1,25 birim sapma gerekiyor. Fener, dalgada yalnızca bir kişi tutunursa bir kez hız kaybını engelliyor. Fazladan madalya vermiyor. 208 test geçti. İki yerel Socket.IO odasında ana rota ve iki fenerli rota tamamlandı. Ağ denemesi son geçit genişliği ayarından önce yapıldı. Fiziksel cihazlarda iki kişiyle deneme bekliyor.
+
+### 29 Aralık 2026 · V8.7 Kopuk Halat
+
+#136 0de25e6. Son yıldızlarda ilk yakalayan oyuncu yıldızda kalarak eylem tuşunu basılı tutarsa eşine en fazla 1,5 saniye kazandırır. Diğer oyuncunun yeni bir yakalama girdisi vermesi gerekir. 12 kare içinde eşzamanlı yakalama, normal çift yakalama ve son anda kurtarma ayrı sonuçlar verir. Bağ, karakter hareketleri, yakın kamera, sesler ve oyuncu göstergeleri eklendi. 201 test geçti. Chromium masaüstü ve telefon boyutunda, ayrıca iki yerel Socket.IO odasında kurtarma ve eşzamanlı yakalama doğrulandı. Fiziksel telefon ve insan oyuncularla deneme bekliyor.
+
+### 29 Aralık 2026 · V8.6 Kopuk Halat
+
+#136 10f249a. Altı aşamalı oyuncu göstergeleri, kamera yönüne uygun kontrol, dokunmatik teknede role göre düğmeler, olay sesleri ve şelale geçişi. Aynı geçitte iki çarpışmadan sonra sadece o geçitte ilerleme hızı %24 azalır. 195 test geçti. İki Socket.IO odasında otomatik oyuncular mağaraya ulaştı. Chromium masaüstü ve telefon boyutunda denendi. Fiziksel telefon ve gerçek oyuncularla deneme bekliyor.
+
+### 28 Aralık 2026 · V8.5 Kopuk Halat
+
+#136 652bf01. 6. ve 9. geçitlerde ters yönlerden yan rüzgâr gelir. Yelkeni indirmek sürüklenmeyi azaltır. Geçide yaklaşınca yelken tekrar açılır. 191 test geçti. İki Socket.IO odasında otomatik oyuncular her iki rüzgârı geçip mağaraya ulaştı. Fiziksel telefon ve insanlarla zamanlama testi bekliyor.
+
+### 28 Aralık 2026 · V8.4 Kopuk Halat
+
+#136 325d43f. Tekneye geçişte sol, sağ, ortak çekiş. Aralarda iki oyuncu da halatı bırakır. İlerleme tamamlanan aşamanın altına düşmez. Kamera, halat ve eller teknenin hareketini izler. 188 test geçti. Chromium’da son sürümde mağaraya geçiş doğrulandı. Fiziksel telefon ve insanlarla zamanlama testi bekliyor.
+
+### 28 Aralık 2026 · V8.3 Kopuk Halat
+
+#136 e131cc2. İskelede yakında bir eş varken suya düşen oyuncu 2,5 saniye yüzebilir. Kurtarma menzili 5 birim. Halat oyuncuyu güvenli bir noktaya taşır. 186 test geçti. Chromium’da yüzme, çekiş ve ayrı noktalara iniş kontrol edildi. Fiziksel telefon ve gecikmeli ağda oyuncu testi bekliyor.
+
+### 28 Aralık 2026 · V8.2 Kopuk Halat
+
+#136 7dea547. Batı iskelesinde isteğe bağlı dilek feneri. Ayrı halkalarda etkileşim tuşlarını 1,2 saniye tutup 0,7 saniye içinde birlikte bırakın. Başarıda balıklar sıçrar ve o yolculukta teknede bir fener görünür. 182 test geçti. Chromium’da etkinlikten mağaraya geçiş kontrol edildi. Fiziksel telefon ve gerçek oyuncularla zamanlama testi bekliyor.
+
+### 28 Aralık 2026 · V8.1 Kopuk Halat
+
+#136 70d2fd3. Kopuk Halat iskelesinde hızlanma, frenleme, havada kol ve diz hareketleri, zemine düşen gölge ve adım mesafesine bağlı kıvılcım/damla efektleri. Fizik değişmedi. 178 test geçti. Chromium’da iki karakter aynı anda koşup zıpladı ve indi. Fiziksel telefon ve gerçek oyuncularla performans ölçümü bekliyor.
+
+### 28 Aralık 2026 · V8.0 Kopuk Halat
+
+#136 8bf99ce. V8.0 ilk görsel çalışma. Kopuk Halat iskelesinde gün batımı, asılı ve uçan fenerler, su yansımaları, açılış jestleri ve deniz feneri kamera geçişi. Giriş 90 adım, sabit kamera seçeneği korunur. 174 test geçti. Chromium ile iki rol dağılımı ve tekneye geçiş kontrol edildi. Efekt kapasitesi 160, ölçülen tepe 141. Fiziksel telefon, insanlarla oynanış ve performans ölçümü bekliyor.
+
+### 28 Aralık 2026 · V7.11 Kopuk Halat
+
+#136 3f3f0a8. Fenerin üçüncü turunda iki oyuncu üçgenlerden ışık gönderip kendi yıldızına koşar. Beyaz halkada yeni basış gerekir. İki kaçırmadan sonra süre 2,6 saniyeden 3,3 saniyeye çıkar. 174 test geçti. İki Socket.IO odasında otomatik oyuncular üç turu tamamlayıp mağaraya ulaştı. Chromium’da iki kamera kontrol edildi. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor.
+
+### 28 Aralık 2026 · V7.10 Kopuk Halat
+
+#136 15fce74. İlk kilitten sonra Su soğutmayı yönetir. İki çark doluyken 25–48 aralığında 36 adım kalınca Ateş yeni bir basışla kilitler. Donma sadece ikinci kilidi sıfırlar. Köprü iki kıyıdan birleşir. 172 test geçti. İki Socket.IO odasında otomatik oyuncular iki kilidi açıp mağaraya ulaştı. Chromium’da iki kamera kontrol edildi. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor.
+
+### 28 Aralık 2026 · V7.9 Kopuk Halat
+
+#136 9ca478e. Su taşınırken sağ ve sol ile inişi hedefler. Ateş bağı doldurup tuşu bırakıp yeniden basarak çekiş başlatır. Su inişi dengelerse çekiş kısa kalan atlayışa yardım eder. İniş efekti ve tahmini rota güncellendi. 169 test geçti. İki Socket.IO odasında otomatik oyuncular bağı çekti ve mağaraya ulaştı. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor.
+
+### 28 Aralık 2026 · V7.8 Kopuk Halat
+
+#136 059f38d. 12. geçitten sonra dümen yatay ışık yönünü, yelken yüksekliği kontrol eder. Üç kristal sırayla aydınlandığında şelale açılır. Son hedef için yelkeni basıp bırakarak orta seviyede tutun. 167 test geçti. İki Socket.IO odasında otomatik oyuncular mağaraya ulaştı. Chromium’da iki kamera kontrol edildi. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor.
+
+### 28 Aralık 2026 · V7.7 Kopuk Halat
+
+#136 17a2250. Kopuk Halat tekne geçişinde 4, 8 ve 11. geçitlerde iki oyuncu da dalgadan önce zıplama tuşuna basarsa hız kazanır. Kaçırmak sadece yavaşlatır. Sıradaki geçit, rüzgârla şekillenen yelken, dümen ve halat tutuşu yenilendi. 164 test geçti. İki Socket.IO odasında otomatik oyuncular üç dalgayı da başarıyla geçti. Chromium’da mağaraya geçiş kontrol edildi. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor. passage.mjs ortak simülasyonu, sailing.mjs tekne sahnesini yönetir.
+
+### 28 Aralık 2026 · V7.6 Kopuk Halat
+
+#136 0329bc4. İlk bölümde yıldız kadranları aynı ve zıt yönlerde döner. İki mercek hizalanınca üç turlu ışık aktarımı başlar. Göndermek için etkileşimi tut, beyaz halkada yakalamak için bırakıp yeniden bas. İki hatadan sonra yakalama süresi uzar. Son turda iki oyuncu da ışığı yakalamalı. 159 test geçti. İki Socket.IO odasında mağaraya geçiş ve Chromium'da iki rol sırası doğrulandı. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor. relay.mjs ortak simülasyonu, optics.mjs kadranları ve taşları yönetir.
+
+### 28 Aralık 2026 · V7.5 Kopuk Halat
+
+#136 e15609e. Ateş fırlatma tuşunu basılı tutarak bağı kuruyor. Su sağa yönelip iniş sırasında etkileşime yeniden basıyor. Hedefte ortak iniş ilk kilitte 90 kare basınç desteği sağlıyor. Flama ve destek ayrı, ikisi de isteğe bağlı. 153 test geçti. İki rol sırasıyla Chromium ve iki Socket.IO odasında flama, destek ve mağaraya geçiş kontrol edildi. Fiziksel telefon, gecikmeli bağlantı ve insanlarla zamanlama testi bekliyor. launch.mjs uçuş hesabını, flight-art.mjs kamerayı ve nişangâhı içerir.
+
+### 28 Aralık 2026 · V7.4 Kopuk Halat
+
+#136 2da49ac. İskele tahtaları, metal donanım, hareketli kıyı köpüğü ve vana efektleri yenilendi. İki kolun bilekleri tutamağa yöneliyor. Halatın başlangıcı bileklerden hesaplanıyor. Çekişte iki oyuncunun kamerası kendi tarafına yaklaşıyor. 148 test geçti. Chromium’da yerel iki oyuncu ve ekonomik ayar kontrol edildi. Fiziksel telefon ve insanlarla oynanış testi bekliyor. grip.mjs iskelet pozunu her kareden önce geri yükler. wharf.mjs yüzey ve su shader kodunu taşır.
+
+### 28 Aralık 2026 · V7.3 Kopuk Halat
+
+#136 5ad0a9f. İlk bölümde omza kaldırma, havada isteğe bağlı flama, yeni liman çevresi ve fener ışığı, iki ayrı halatla tekneyi çekme ve güverteye birlikte atlama. 145 test geçti. İki rol sırasıyla Chromium geçiş kontrolü ve iki Socket.IO odasında otomatik final. Fiziksel telefon, insanlarla tempo ve gecikmeli ağ henüz doğrulanmadı. harbor-scene.mjs liman ve ortak tekne modelini içerir. İlk bölüm önceliğini koru.
+
+### 28 Aralık 2026 · V7.2 Kopuk Halat
+
+#136 8d3c1bf. Yalnızca ilk bölümün iskele kısmına odaklanıldı. [Geliştirme promptu](https://github.com/playerpluss-debug/kekip/blob/element-v7-tide/ELEMENT-KOPUK-HALAT-PROMPT.md). Uçuş yönü, iki kademeli kazan, kurulabilir köprü, birbirini etkileyen mercekler, fener, iskele efektleri ve karakter hareketleri. 142 test geçti. İki rol sırasıyla tarayıcıda tekneye geçiş, iki Socket.IO odasında otomatik final doğrulandı. İnsanlarla bulmaca okunabilirliği, fiziksel telefon ve gecikmeli ağ testi bekliyor. Öncelik bu bölümün kalitesini artırmak. dock.mjs ortak simülasyon ve ipuçlarını, pier-art.mjs iskele çizimini içerir.
+
+### 28 Aralık 2026 · V7.1 Fırtına geçidi
+
+#136 üzerinde 797357c. V7.1 ile iskeleden sonra 12 geçitli tekne yolculuğu eklendi. Altıncı geçitten sonra dümen ve yelken el değiştiriyor. Hatalarda aynı geçit tekrarlanıyor. Mağarada üç çift element kilidi ve Bekçi'de iki kalkan var. 135 test geçti. Otomatik Socket.IO koşuları 98,95 ve 99,25 saniyede tamamlandı. Chromium'da iki rol, fırtına ve final kontrol edildi. Gerçek oyuncular ve fiziksel telefon testi bekliyor. passage.mjs içindeki skiff alanını Bahçe'nin boat alanından ayrı tut. Geçit kontrol noktaları yalnızca oturum boyunca geçerli.
+
+### 28 Aralık 2026 · V7.0 Kayıp İskele
+
+- element-v7-tide, #135 üstüne uygulama 413a28e. Main ve Render değişmedi. Önce #132–135 sırasını koru.
+- Varsayılan parkur 7, ters roller 8. Bölümler 12–16 ve final 17. tide.mjs sunucu ile ortak simülasyon, coast.mjs sahne ve yönlendirme. Yerel F/L, çevrim içi F. Taşımak için ikiniz de tutun, halkada Ateş bırakıp tekrar bassın. Son evrede iki oyuncu da sarıda zıplayıp karşılıklı saldırsın.
+- 130 test geçti. Chromium klavye otomasyonu, mobil görünüm ve iki Socket.IO odasında otomatik bitiriş kontrol edildi. Optimum rota yaklaşık 50 saniye. İnsanlarla tempo, gecikmeli bağlantı ve fiziksel telefon testi bekliyor. Tırmanma işaretli kenarlarda. Serbest duvar tırmanışı ve tam hava döngüsü yok. Sonraki iş daha uzun keşif yolları ve sahne detayları.
 
 ### 28 Aralık 2026 · V6.4 Element güçleri
 

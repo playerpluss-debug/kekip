@@ -133,8 +133,350 @@ export function overlay(actor) {
     j.bone.rotateY(y);
     j.bone.rotateZ(z);
   }
-  function apply({ lean, bank, burst, tuck, land, side, glide = 0 }) {
-    const tilt = lean + 0.38 * burst + 0.18 * land + 0.12 * tuck;
+  function apply({
+    deck,
+    air,
+    lean,
+    bank,
+    burst,
+    tuck,
+    land,
+    side,
+    glide = 0,
+    action,
+    stroke,
+    punch,
+    progress,
+    crank,
+    pitch,
+    balance,
+    helm,
+    crouch,
+    impact,
+    drift = 0,
+    braced,
+  }) {
+    if (action === "point" || action === "glance") {
+      const point = action === "point",
+        wave = Math.sin(Math.PI * progress),
+        turn = (point ? 1 : -1) * wave;
+      pose("neck", 0.15 * wave, 0.59 * turn * (1 - progress), -0.09 * turn);
+      pose("spine", -0.08 * wave, 0.23 * turn, 0.045 * turn);
+      if (point) {
+        pose("shoulder_R", -1.48 * wave, 0.13 * wave, 0.22 * wave);
+        pose("elbow_R", -0.32 * Math.sin(Math.PI * Math.sqrt(progress)));
+      } else {
+        pose("shoulder_L", -0.68 * wave, 0, -0.26 * wave);
+        pose("elbow_L", -1.26 * wave);
+      }
+      return;
+    }
+    if (action === "castLine") {
+      const wind = Math.sin(Math.PI * Math.min(1, progress * 3)),
+        reach = Math.sin(Math.PI * progress);
+      pose("spine", 0.16 + 0.21 * reach, -0.31 * wind);
+      pose("neck", 0.16);
+      pose("shoulder_R", -1.08 + 0.98 * wind - 0.6 * reach, 0, 0.27);
+      pose("shoulder_L", -0.84 - 0.48 * reach, 0, -0.26);
+      pose("elbow_L", -0.45);
+      pose("elbow_R", -0.37 - 0.65 * wind);
+      pose("hip_L", -0.39);
+      pose("knee_L", 0.56);
+      return;
+    }
+    if (action === "float" && braced) {
+      pose("spine", -0.24);
+      for (const suffix of ["_L", "_R"]) {
+        pose("shoulder" + suffix, -1.16);
+        pose("elbow" + suffix, -0.76);
+        pose("hip" + suffix, -0.55);
+        pose("knee" + suffix, 0.88);
+      }
+      return;
+    }
+    if (action === "save" && deck) {
+      const swing = Math.sin(progress * Math.PI);
+      pose("spine", -0.28 * swing);
+      pose("neck", 0.19 * swing);
+      for (const sign of [-1, 1]) {
+        const suffix = sign === 1 ? "_R" : "_L";
+        pose(
+          "shoulder" + suffix,
+          -1.56 - 0.35 * (1 - progress),
+          0,
+          0.09 * sign,
+        );
+        pose("elbow" + suffix, -0.15 - 0.53 * progress);
+        pose("hip" + suffix, -swing * (sign === 1 ? 0.65 : 0.28));
+        pose("knee" + suffix, swing * (sign === 1 ? 0.84 : 0.54));
+      }
+      return;
+    }
+    if (action === "reel" || action === "float") {
+      const pull = action === "reel",
+        wave = pull ? Math.sin(progress * Math.PI) : stroke;
+      pose("spine", pull ? 0.45 - 0.72 * wave : 0.14);
+      pose("neck", pull ? -0.14 + 0.22 * wave : -0.22);
+      for (const sign of [-1, 1]) {
+        const suffix = sign === 1 ? "_R" : "_L";
+        pose(
+          "shoulder" + suffix,
+          pull ? -1.24 + 0.41 * wave : -1.12 + sign * 0.48 * wave,
+          0,
+          sign * (pull ? 0.14 : 0.69),
+        );
+        pose("elbow" + suffix, pull ? -0.38 - 0.82 * wave : -0.52);
+        pose("hip" + suffix, pull ? -0.34 * wave : -0.45 + 0.33 * sign * wave);
+        pose("knee" + suffix, pull ? 0.56 * wave : 0.64);
+      }
+      return;
+    }
+    if (action === "wish") {
+      const release = Math.min(1, impact / 55),
+        rise = Math.sin(release * Math.PI),
+        strength = 1 - release * release;
+      pose("neck", -0.28 * progress * strength);
+      pose("spine", (0.13 - 0.23 * progress) * strength);
+      for (const suffix of ["_L", "_R"]) {
+        pose(
+          "shoulder" + suffix,
+          -(0.74 + 0.68 * progress + 0.88 * rise) * strength,
+          0,
+          (suffix === "_L" ? -1 : 1) * 0.32 * strength,
+        );
+        pose("elbow" + suffix, -0.55 * (1 - rise) * strength);
+      }
+      return;
+    }
+    if (action === "sail") {
+      pose("spine", 0.39 * crouch, helm ? 0.14 * balance : 0, -0.18 * balance);
+      pose("neck", -0.29 * crouch, 0, 0.07 * balance);
+      for (const sign of [-1, 1]) {
+        const suffix = sign < 0 ? "_L" : "_R";
+        pose("shoulder" + suffix, -1.1, 0, 0.15 * sign);
+        pose("elbow" + suffix, -0.48);
+        pose("hip" + suffix, -0.6 * crouch - 0.14 * sign, 0, 0.13 * sign);
+        pose("knee" + suffix, 1.05 * crouch);
+      }
+      return;
+    }
+    if (action === "bind") {
+      const recoil = Math.sin(progress * Math.PI),
+        lift = balance * progress,
+        strain = braced ? progress : 0;
+      pose("spine", -0.24 * recoil - 0.18 * strain + 0.12 * lift);
+      pose("neck", -0.19 - 0.3 * lift);
+      for (const sign of [-1, 1]) {
+        const suffix = sign < 0 ? "_L" : "_R";
+        pose(
+          "shoulder" + suffix,
+          -1.32 + 0.48 * recoil - 0.76 * lift - 0.14 * strain,
+          0,
+          sign * (0.24 + 0.21 * lift),
+        );
+        pose("elbow" + suffix, -0.38 - 0.69 * recoil - 0.23 * strain);
+        pose(
+          "hip" + suffix,
+          -0.29 * recoil - 0.38 * strain + sign * 0.14 * strain,
+        );
+        pose("knee" + suffix, 0.45 * recoil + 0.59 * strain);
+      }
+      return;
+    }
+    if (action === "send" || action === "receive") {
+      const send = action === "send",
+        sweep = send
+          ? Math.sin(progress * Math.PI)
+          : Math.sin(progress * Math.PI * 0.83);
+      const reach = send ? Math.min(1, progress * 4) : 1 - progress;
+      pose("spine", (send ? 0.33 : -0.18) * sweep);
+      pose("neck", (send ? -0.38 : -0.22) * sweep);
+      for (const suffix of ["_L", "_R"]) {
+        const sign = suffix === "_L" ? -1 : 1;
+        pose(
+          "shoulder" + suffix,
+          -sweep * (1.4 + 0.82 * reach),
+          0,
+          sign * sweep * (0.16 + 0.45 * reach),
+        );
+        pose("elbow" + suffix, -sweep * (1 - reach) * 0.93);
+        pose("hip" + suffix, -sweep * (0.32 + 0.18 * sign));
+        pose("knee" + suffix, sweep * 0.46);
+      }
+      return;
+    }
+    if (action === "support" || action === "impact") {
+      const active = action === "support";
+      const bend = active
+        ? 0.3 + 0.06 * stroke
+        : Math.sin((Math.PI * (impact + 1)) / 20);
+      pose("spine", bend * 0.54, active ? 0.25 : 0);
+      pose("neck", -bend * 0.34);
+      for (const sign of [-1, 1]) {
+        const side = sign < 0 ? "_L" : "_R";
+        pose(
+          "shoulder" + side,
+          active ? -1.73 + sign * 0.33 : -0.63 * bend,
+          0,
+          sign * (active ? 0.14 : 0.7 * bend),
+        );
+        pose("elbow" + side, active ? -0.28 : -0.4 * bend);
+        pose("hip" + side, -0.91 * bend);
+        pose("knee" + side, 1.35 * bend);
+      }
+      return;
+    }
+    if (["haul", "lift", "carry"].includes(action)) {
+      const pulling = action === "haul",
+        seated = action === "carry";
+      const u = pulling ? 1 : progress,
+        load = Math.sin(Math.PI * u),
+        reach = (stroke + 1) / 2;
+      pose(
+        "spine",
+        pulling
+          ? 0.4 - 0.72 * reach
+          : seated
+            ? -0.14 * u
+            : 0.43 * load + 0.09 * u,
+        0,
+        stroke * 0.05,
+      );
+      pose("neck", pulling ? -0.14 : seated ? 0.1 * u : -0.15 * load);
+      for (const sign of [-1, 1]) {
+        const suffix = sign < 0 ? "_L" : "_R";
+        pose(
+          "shoulder" + suffix,
+          pulling
+            ? -0.95 + 0.5 * reach
+            : seated
+              ? -0.68 * u
+              : -1.94 * u - 0.68 * load,
+          0,
+          sign * (seated ? 0.42 * u : pulling ? 0.13 : 0.34 * u),
+        );
+        pose(
+          "elbow" + suffix,
+          pulling ? -0.19 - 0.91 * reach : seated ? -0.38 * u : -0.6 * u,
+        );
+        pose(
+          "hip" + suffix,
+          pulling ? -0.36 - 0.18 * sign : seated ? -1.28 * u : -0.52 * load,
+          0.0,
+          sign * (seated ? 0.35 * u : 0),
+        );
+        pose(
+          "knee" + suffix,
+          pulling
+            ? 0.48 + 0.22 * reach
+            : seated
+              ? u * (1.15 + sign * 0.14 * stroke)
+              : 0.68 * load,
+        );
+      }
+      return;
+    }
+    if (["throw", "board", "return", "pitch", "crank"].includes(action)) {
+      const air =
+          action === "throw" || action === "board" || action === "return",
+        turn = action === "crank";
+      const swing = Math.sin(
+        Math.PI * (turn ? crank / 24 : air ? progress : pitch / 24),
+      );
+      pose(
+        "spine",
+        air ? 0.54 * swing : turn ? 0.19 : 0.52 * swing,
+        turn ? 0.45 * swing : 0,
+        air ? 0.32 * Math.sin(progress * 6.28) - drift * 3.4 : 0,
+      );
+      pose("neck", -0.17 * swing);
+      for (const sign of [-1, 1]) {
+        const suffix = sign < 0 ? "_L" : "_R";
+        pose(
+          "shoulder" + suffix,
+          air
+            ? -0.6 * swing
+            : turn
+              ? -1.23 + sign * 0.54 * swing
+              : -2.32 + 1.8 * swing,
+          0,
+          sign * (air ? (braced ? 0.44 : 1.14) : 0.29),
+        );
+        pose("elbow" + suffix, turn ? -0.53 : -0.22 * swing);
+        pose(
+          "hip" + suffix,
+          air ? -(0.66 + 0.29 * sign) * swing : -0.21 * swing,
+        );
+        pose("knee" + suffix, air ? 0.9 * swing : 0.34 * swing);
+      }
+      return;
+    }
+    if (action) {
+      const swim = action === "swim",
+        slide = action === "slide",
+        grip = action === "climb",
+        seated = action === "carry",
+        hit = action === "strike";
+      pose("spine", swim ? 0.94 : slide ? -0.48 : hit ? 0.28 * punch : 0.1);
+      pose("neck", swim ? -0.65 : slide ? 0.38 : 0);
+      for (const sign of [-1, 1]) {
+        const suffix = sign < 0 ? "_L" : "_R",
+          wave = stroke * sign;
+        pose(
+          "shoulder" + suffix,
+          swim
+            ? -1 + wave
+            : grip
+              ? -2 + 0.5 * wave
+              : hit
+                ? -1.45 * punch
+                : slide || seated
+                  ? 0.2
+                  : -2.38,
+          0,
+          sign * (swim ? 0.85 : seated ? 0.9 : 0.28),
+        );
+        pose("elbow" + suffix, grip || seated ? -0.62 : -0.23);
+        pose(
+          "hip" + suffix,
+          slide || seated
+            ? -1.26
+            : swim
+              ? 0.31 * wave
+              : grip
+                ? -0.7 + 0.52 * wave
+                : action === "rope"
+                  ? -0.62
+                  : -0.12,
+        );
+        pose(
+          "knee" + suffix,
+          grip
+            ? 0.85 - 0.5 * wave
+            : seated || action === "rope"
+              ? 0.85
+              : slide && sign > 0
+                ? 1
+                : 0.21,
+        );
+      }
+      return;
+    }
+    const drive = deck?.run || 0,
+      stop = deck?.brake || 0;
+    const flight =
+      deck && air?.kind === "jump" && !glide && !tuck
+        ? Math.sin(air.progress * Math.PI)
+        : 0;
+    const reach = flight * (1 - (air?.progress || 0));
+    const tilt =
+      0.09 * drive -
+      0.15 * stop +
+      0.13 * flight +
+      lean +
+      0.38 * burst +
+      0.18 * land +
+      0.12 * tuck;
     pose("spine", tilt * 0.66, 0, -bank * 0.65);
     pose(
       "chest",
@@ -148,14 +490,37 @@ export function overlay(actor) {
       const leading = sign === side;
       pose(
         "shoulder" + suffix,
-        burst * (leading ? -0.48 : 0.72) - tuck * 0.32,
+        burst * (leading ? -0.48 : 0.72) -
+          tuck * 0.32 +
+          stop * 0.28 +
+          reach * (sign === deck?.foot ? -0.72 : 0.36),
         0,
-        sign * (0.85 * glide + 0.18 * burst + 0.45 * tuck + 0.18 * land),
+        sign *
+          (0.31 * flight +
+            0.22 * stop +
+            0.85 * glide +
+            0.18 * burst +
+            0.45 * tuck +
+            0.18 * land),
       );
-      pose("elbow" + suffix, -burst * (leading ? 0.5 : 0.15) - 0.26 * tuck);
+      pose(
+        "elbow" + suffix,
+        -burst * (leading ? 0.5 : 0.15) -
+          0.26 * tuck -
+          0.22 * drive -
+          0.28 * reach,
+      );
       // Extra knee drive only in flight. Grounded leg contacts belong to the gait.
-      pose("hip" + suffix, -tuck * (leading ? 0.64 : 0.22));
-      pose("knee" + suffix, tuck * (leading ? 0.74 : 0.48));
+      pose(
+        "hip" + suffix,
+        -flight * (sign === deck?.foot ? 0.32 : 0.1) -
+          tuck * (leading ? 0.64 : 0.22),
+      );
+      pose(
+        "knee" + suffix,
+        flight * (sign === deck?.foot ? 0.39 : 0.19) +
+          tuck * (leading ? 0.74 : 0.48),
+      );
     }
   }
   return { restore, apply };

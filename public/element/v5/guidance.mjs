@@ -1,0 +1,255 @@
+import { clearance } from "./passage.mjs";
+import { aim, route, reef, waveAhead, safeSail, crest } from "./passage.mjs";
+import { targets, band, near, stations, strokeOf, dwell } from "./dock.mjs";
+import {
+  anchor,
+  reserve,
+  onTile,
+  windowStart,
+  duration,
+  sideOf,
+} from "./relay.mjs";
+import { spot, fillTime } from "./wish.mjs";
+import { floating, floatTime } from "./lifeline.mjs";
+import { onPlate } from "./launch.mjs";
+
+const clamp = (v) => Math.max(0, Math.min(1, v));
+// All values are derived from the same simulation snapshot as the action prompt.
+export function guide(a, P, i) {
+  const d = a.dock,
+    b = a.skiff,
+    p = P[i],
+    q = P[1 - i],
+    hot = a.fire === i;
+  const card = (
+    stage,
+    name,
+    detail = "",
+    value = null,
+    range = null,
+    alert = false,
+  ) => ({
+    stage,
+    name,
+    detail,
+    value: value === null ? null : clamp(value),
+    range,
+    alert,
+  });
+  if (b) {
+    const { helm, x, low, lantern } = route(b),
+      steer = i === helm;
+    if (b.prism) {
+      const r = b.prism,
+        t = aim(b);
+      if (!t)
+        return card(
+          5,
+          "Geçit açıldı",
+          "Dalga " + [1, 2, 4].filter((n) => b.medals & n).length + "/3",
+          1,
+        );
+      return card(
+        5,
+        "Kristal " + (r.step + 1) + "/3",
+        (steer ? "Yükseklik" : "Yön") +
+          ((steer ? t.vertical : t.horizontal) ? " hazır" : " ayarlanıyor"),
+        r.fill / 54,
+      );
+    }
+    const title = (steer ? "Dümen" : "Yelken") + " · " + (b.index + 1) + "/12";
+    if (b.stun) return card(4, title, "Tekrar", 1 - b.stun / 54, null, true);
+    if (waveAhead(b))
+      return card(
+        4,
+        title,
+        (b.lights ? "Fener ×" + b.lights + " · " : "") +
+          (b.braced[1 - i] ? "Eşin hazır" : "Dalga"),
+        (b.d - crest) / 15,
+        null,
+        !b.braced[i],
+      );
+    const reefed = reef(b),
+      down = low || reefed;
+    const ok = reefed ? b.sail <= 0.22 : safeSail(b);
+    const detail = steer
+      ? ok
+        ? "Yelken hazır"
+        : down
+          ? "Yelken insin"
+          : "Yelken açılsın"
+      : Math.abs(x - b.x) <= clearance(lantern)
+        ? "Rota hazır"
+        : "Dümen dönüyor";
+    return card(
+      4,
+      title,
+      (lantern ? "Altın · " : b.retries >= 2 ? "Destek · " : "") + detail,
+      steer ? (b.x + 8) / 16 : b.sail,
+      steer
+        ? [
+            clamp((x + 8 - clearance(lantern)) / 16),
+            clamp((x + 8 + clearance(lantern)) / 16),
+          ]
+        : down
+          ? [0, 0.22]
+          : [0.78, 1],
+    );
+  }
+  if (floating(p) || floating(q)) {
+    const r = (floating(p) ? p : q).ride;
+    return card(
+      0,
+      "Kurtarma",
+      ((r.len ?? floatTime) - r.age > 0
+        ? (((r.len ?? floatTime) - r.age) / 60).toFixed(1)
+        : "0") + " sn",
+      1 - r.age / (r.len ?? floatTime),
+      null,
+      true,
+    );
+  }
+  if (p.ride?.kind === "save" || q.ride?.kind === "save")
+    return card(
+      0,
+      "Kurtarma",
+      "Halat",
+      (p.ride || q.ride).age / (p.ride || q.ride).len,
+    );
+  if (d.boarding) return card(3, "Yelkenler fora", "", d.boarding / 48);
+  if (d.lit)
+    return card(
+      3,
+      "Tekne",
+      d.slack
+        ? "Bırakın"
+        : strokeOf(d) === 0
+          ? "Sol halat"
+          : strokeOf(d) === 1
+            ? "Sağ halat"
+            : "İki halat",
+      d.haul / 72,
+    );
+  if (a.gate) {
+    const r = d.relay;
+    if (!r)
+      return card(
+        2,
+        "Mercekler",
+        "Hizalı " + d.angles.filter((v, j) => v === targets[j]).length + "/2",
+      );
+    const j = sideOf(r, q);
+    if (r.extra)
+      return card(
+        2,
+        "Son şans",
+        anchor(r) === j ? "Eşin tutuyor" : "Bağı koru",
+        1 - r.extra / reserve,
+        null,
+        true,
+      );
+    if (r.linked)
+      return card(
+        2,
+        "Işık bağı",
+        anchor(r) === j ? "Eşin tutuyor" : "Yedek 1,5 sn",
+        1 - r.clock / duration(r),
+      );
+    return card(
+      2,
+      "Işık " + (1 + r.round) + "/3",
+      r.caught[j]
+        ? "Eşin yakaladı"
+        : onTile(r, q)
+          ? "Eşin hazır"
+          : "Eşin yolda",
+      r.clock ? r.clock / duration(r) : null,
+      r.clock ? [windowStart(r) / duration(r), 1] : null,
+    );
+  }
+  if (d.pins === 2) return card(1, "Köprü", "", d.bridge / 84);
+  if (
+    (p.floor === "far" || q.floor === "far") &&
+    !P.some((v) => v.ride?.kind === "throw")
+  ) {
+    const [lo, hi] = band(d);
+    return card(
+      1,
+      d.pins ? "Soğutma" : "Basınç",
+      d.vent
+        ? "Bekle"
+        : !stations.some((pos) => near(q, pos))
+          ? "Eşin yolda"
+          : d.stable === dwell
+            ? "Sabit"
+            : Math.floor(d.pressure) + " / 100",
+      d.pressure / 100,
+      [lo / 100, hi / 100],
+    );
+  }
+  if (spot(p) >= 0 || spot(q) >= 0)
+    return card(
+      0,
+      "Dilek feneri",
+      d.wish?.lit ? "Hatıra" : "İsteğe bağlı",
+      (d.wish?.fill || 0) / fillTime,
+    );
+  const r = P.find((v) => v.ride?.kind === "throw")?.ride;
+  if (r)
+    return card(
+      0,
+      hot ? "Ateş bağı" : "İniş",
+      r.linked ? "Bağ hazır" : "Bağ kuruluyor",
+      hot ? r.charge / 36 : (r.x + 5) / 10,
+      hot ? null : [0.785, 1],
+    );
+  if (a.carry >= 0)
+    return card(
+      0,
+      "Fırlatma",
+      onPlate(d.aim) ? "Hedef hazır" : "Nişan",
+      (d.aim + 5) / 10,
+      [0.785, 1],
+    );
+  return card(0, "Kopuk Halat", hot ? "Taşıyıcı" : "Atlayıcı");
+}
+export function guidance(el, model, task, hot) {
+  if (!el.classList.contains("voyage")) {
+    el.classList.add("voyage");
+    el.innerHTML =
+      '<span class="voyage-title"><b></b><i></i><em></em></span><span class="voyage-action"></span><span class="voyage-meter"><i></i><b></b></span>';
+  }
+  const [top, action, meter] = el.children;
+  const [name, steps, detail] = top.children;
+  const write = (node, text) => {
+    if (node.textContent !== text) node.textContent = text;
+  };
+  write(name, model.name);
+  write(detail, model.detail);
+  write(action, task);
+  const stage = String(model.stage);
+  if (steps.dataset.stage !== stage) {
+    steps.dataset.stage = stage;
+    steps.innerHTML = Array.from(
+      { length: 6 },
+      (_, j) =>
+        '<span class="' +
+        (j < model.stage ? "done" : j === model.stage ? "now" : "") +
+        '"></span>',
+    ).join("");
+  }
+  el.style.setProperty("--element", hot ? "#ffb572" : "#77e6fa");
+  meter.hidden = model.value === null;
+  if (!meter.hidden) {
+    const [zone, needle] = meter.children;
+    const range = model.range;
+    zone.hidden = !range;
+    if (range) {
+      zone.style.left = range[0] * 100 + "%";
+      zone.style.width = (range[1] - range[0]) * 100 + "%";
+    }
+    needle.style.width = range ? "4px" : model.value * 100 + "%";
+    needle.style.left = range ? "calc(" + model.value * 100 + "% - 2px)" : "0";
+  }
+  el.classList.toggle("urgent", !!model.alert);
+}

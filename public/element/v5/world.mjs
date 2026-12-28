@@ -1,3 +1,4 @@
+import { moveSpecial } from "./tide.mjs";
 import { airPower, fireSeat } from "./powers.mjs";
 import { adventure, reset } from "./story.mjs";
 import { link, fly, restore } from "./duet.mjs";
@@ -76,7 +77,9 @@ export function tick(s, inputs = []) {
   if (s.duet) link(s, inputs);
   const old = s.raft.z;
   s.raft.z = -11.5 + 1.16 * Math.cos((++s.t * Math.PI) / 180);
+  if (s.tale?.skiff) return;
   for (const p of s.players) {
+    if (p.ride && moveSpecial(s, p)) continue;
     if (p.flight) {
       p.power = p.dash = p.pulse = 0;
       p.aerial = false;
@@ -140,6 +143,10 @@ export function tick(s, inputs = []) {
       }
     }
     airPower(p, fireSeat(s) === p.seat, dash && !jump, free, x, z);
+    if (p.slide) {
+      p.vz = -9;
+      p.heading = Math.PI;
+    }
     const near = s.solids.filter((b) =>
       inside(
         b,

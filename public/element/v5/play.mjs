@@ -1,3 +1,11 @@
+import { castTime } from "./lifeline.mjs";
+import { strain } from "./dock.mjs";
+import { spot, fillTime } from "./wish.mjs";
+import { footing, below } from "./footing.mjs";
+import { deckFX } from "./deck-fx.mjs";
+import { channel, waveAhead } from "./passage.mjs";
+import { onTile, sideOf, sender, receiver, duration } from "./relay.mjs";
+import { coast } from "./coast.mjs";
 import { trails } from "./trails.mjs";
 import { motion, overlay } from "./motion.mjs";
 import { look } from "./look.mjs";
@@ -129,16 +137,21 @@ export async function play(
     });
     const movement = actors.map(() => motion()),
       poses = actors.map(overlay);
+    const steps = actors.map(() => footing()),
+      dust = deckFX(scene, low);
     const powerEffects = trails(scene, s, net?.seat);
-    const animate = lake(scene, s, low);
+    const tide = mode >= 7;
+    const animate = tide ? () => {} : lake(scene, s, low);
     const sound = s.tale
       ? harbor(document.querySelector("#sound"), abort.signal, net?.seat)
       : null;
-    const paint = s.tale
-      ? stage(scene, s, net?.seat, rigs)
-      : s.duet
-        ? effects(scene, s, net?.seat)
-        : null;
+    const paint = tide
+      ? coast(scene, s, net?.seat, rigs, low)
+      : s.tale
+        ? stage(scene, s, net?.seat, rigs)
+        : s.duet
+          ? effects(scene, s, net?.seat)
+          : null;
     keys = controls(keyboard(window), net?.seat, abort.signal);
     const view = look(canvas, net?.seat, abort.signal);
     if (net) net.start(s, keys, rigs[net.seat]);
@@ -173,7 +186,15 @@ export async function play(
           );
         } else {
           const input = rigs.map((c) =>
-            keys.read(s.tale?.chapter === 4 ? { seat: c.seat, yaw: 0 } : c),
+            keys.read(
+              s.tale?.skiff ||
+                s.tale?.chapter === 4 ||
+                ["throw", "carry"].includes(s.players[c.seat].ride?.kind)
+                ? { seat: c.seat, yaw: 0 }
+                : c.screenYaw == null
+                  ? c
+                  : { seat: c.seat, yaw: c.screenYaw },
+            ),
           );
           tick(s, input);
           rigs.forEach((c, i) =>
@@ -196,6 +217,7 @@ export async function play(
       )
         document.querySelector("#saveError").hidden = false;
       animate(s.t / 60);
+      keys.layout?.(s.tale?.skiff);
       paint?.();
       sound?.(s.tale);
       actors.forEach((a, i) => {
@@ -218,8 +240,15 @@ export async function play(
             p.z - Math.cos(p.heading) * offset,
           );
         }
+        paint?.restore?.(a);
         poses[i].restore();
         const gait = movement[i](p, elapsed);
+        const docked = s.tale?.chapter === 12 && !s.tale.skiff;
+        if (docked) {
+          gait.deck = steps[i](p, elapsed);
+          if (gait.air?.kind === "fall") gait.air.kind = "jump";
+        }
+        dust(s, p, i, gait, docked);
         a.root.position.set(p.x, p.y, p.z);
         a.update({
           dt: elapsed,
@@ -233,11 +262,121 @@ export async function play(
           mode: gait.mode,
           air: gait.air,
         });
+        if (s.tale?.chapter >= 12) {
+          gait.progress = Math.min(1, p.ride?.age / p.ride?.len || 0);
+          if (s.tale.carry >= 0)
+            gait.progress = Math.min(
+              1,
+              (s.players[s.tale.carry].ride?.age || 0) / 20,
+            );
+          gait.crank = p.crank || 0;
+          gait.pitch = p.pitch || 0;
+          const dock = s.tale.dock;
+          const flying = s.players[1 - s.tale.fire]?.ride;
+          const supporting =
+            flying?.kind === "throw" && i === s.tale.fire && flying.charge > 0;
+          const impact =
+            dock?.landedSeat === i ? s.tale.age - dock.touchdown : 100;
+          gait.impact = impact;
+          gait.drift = p.ride?.drift || 0;
+          gait.braced = p.ride?.braced;
+          const relay = dock?.relay;
+          let gesture = "";
+          if (s.tale.chapter === 12 && s.tale.age < 90) {
+            gesture = i ? "point" : "glance";
+            gait.progress = s.tale.age / 90;
+          }
+          const boat = s.tale.skiff;
+          if (docked && dock.wish?.fill && spot(p) >= 0) {
+            const lift = dock.wish.lit ? s.tale.age - dock.wish.lit : 0;
+            if (lift < 55) {
+              gesture = "wish";
+              gait.progress = dock.wish.fill / fillTime;
+              gait.impact = lift;
+            }
+          }
+          const partnerRide = s.players[1 - i].ride;
+          if (docked && partnerRide?.buoy) {
+            gesture = "castLine";
+            gait.progress = Math.min(
+              1,
+              (partnerRide.age - partnerRide.buoy.start) / castTime,
+            );
+          }
+          if (docked && p.ride?.buoy?.held) gait.braced = true;
+          if (docked && partnerRide?.kind === "save") {
+            gesture = "reel";
+            gait.progress = partnerRide.age / partnerRide.len;
+          }
+          if (boat) {
+            gesture = "sail";
+            gait.balance = boat.wheel;
+            gait.helm = channel(boat).helm === i;
+            gait.crouch = boat.stun
+              ? 0.92
+              : boat.surge
+                ? Math.sin((Math.PI * boat.surge) / 48) * 0.73
+                : waveAhead(boat) && boat.braced[i]
+                  ? 0.66
+                  : 0.16;
+          }
+          if (
+            relay &&
+            !dock.lit &&
+            (onTile(relay, p) ||
+              (relay.round === 2 && relay.clock > 0 && relay.clock < 12))
+          ) {
+            const side = sideOf(relay, p);
+            if (relay.round === 2 && relay.caught[side]) {
+              gesture = "bind";
+              gait.progress = Math.min(
+                1,
+                (s.tale.age - (relay.grabAt?.[side] ?? s.tale.age)) / 14,
+              );
+              gait.braced = relay.linked;
+              gait.balance = relay.caught[1 - side] ? 1 : 0;
+            } else if (
+              sender(relay, side) &&
+              relay.clock > 0 &&
+              relay.clock < 32
+            ) {
+              gesture = "send";
+              gait.progress = relay.clock / 32;
+            } else if (receiver(relay, side) && relay.clock) {
+              gesture = "receive";
+              gait.progress = relay.clock / duration(relay);
+            }
+          }
+          gait.action =
+            p.ride?.kind ||
+            gesture ||
+            (supporting ? "support" : impact < 19 ? "impact" : "") ||
+            (s.tale.dock?.pulling?.[i] ? "haul" : "") ||
+            (p.pitch ? "pitch" : p.crank ? "crank" : "") ||
+            (p.swim
+              ? "swim"
+              : p.slide
+                ? "slide"
+                : s.tale.carry >= 0
+                  ? "lift"
+                  : p.strike
+                    ? "strike"
+                    : "");
+          gait.stroke =
+            gait.action === "haul"
+              ? strain(dock) * 2 - 1
+              : Math.sin(s.t * 0.16);
+          gait.punch = Math.sin(((p.strike || 0) * Math.PI) / 26);
+        }
         if (![7, 11].includes(s.tale?.chapter)) poses[i].apply(gait);
         paint?.pose?.(a, i);
         const shadow = shadows[i];
-        shadow.visible = !!p.floor;
-        shadow.position.set(p.x, p.y + 0.025, p.z);
+        const surface = docked ? below(p, s.solids) : null;
+        const h = surface ? Math.min(1, (p.y - surface.y) / 3) : 0;
+        shadow.visible = !!p.floor || !!surface;
+        shadow.scale.setScalar(1 - 0.36 * h);
+        shadow.material.opacity = (low ? 0.22 : 0.34) * (1 - 0.68 * h);
+        shadow.position.set(p.x, (surface?.y ?? p.y) + 0.025, p.z);
         shadow.rotation.y = p.floor === "ramp" ? -Math.atan(0.45) : 0;
       });
       if (w !== innerWidth || h !== innerHeight) {
@@ -255,6 +394,14 @@ export async function play(
         lens.updateProjectionMatrix();
         lens.position.set(...c.eye);
         lens.lookAt(...c.target);
+        paint?.direct?.(lens, i);
+        // Scripted cameras can face away from the free rig. Match movement
+        // to the displayed view, while boat steering stays in world space.
+        if (s.tale?.chapter === 12 && !s.tale.skiff) {
+          const m = lens.matrixWorld.elements;
+          lens.updateMatrixWorld();
+          c.screenYaw = Math.atan2(-m[8], m[10]);
+        } else c.screenYaw = undefined;
         renderer.setViewport(left, 0, width, height);
         renderer.setScissor(left, 0, width, height);
         renderer.render(scene, lens);

@@ -1,0 +1,173 @@
+import { fillTime } from "./wish.mjs";
+import * as T from "three";
+
+// World-sized camera-facing lights, one draw for the entire quay.
+export function dusk(scene, { put, rod, low }) {
+  const geo = new T.InstancedBufferGeometry(),
+    quad = new T.PlaneGeometry();
+  geo.index = quad.index;
+  geo.setAttribute("position", quad.attributes.position);
+  const bulbs = new T.InstancedBufferAttribute(new Float32Array(160 * 4), 4);
+  geo.setAttribute("bulb", bulbs);
+  const halo = new T.Mesh(
+    geo,
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader: `attribute vec4 bulb;varying vec2 st;
+  void main(){st=position.xy*2.;vec4 p=viewMatrix*vec4(bulb.xyz,1.);
+  p.xy+=position.xy*bulb.w;p.z+=.22;gl_Position=projectionMatrix*p;}`,
+      fragmentShader: `varying vec2 st;
+  void main(){float r=length(st);float a=max(0.,1.-r);
+  vec3 c=vec3(1.,.44,.1)*a*a*.48+vec3(1.,.89,.52)*(1.-smoothstep(.035,.14,r));
+  gl_FragColor=vec4(c,1.);}`,
+    }),
+  );
+  halo.frustumCulled = false;
+  scene.add(halo);
+  const lamps = [-1, 1].map((side) => {
+    const l = new T.PointLight(0xff9b40, 0, 9);
+    l.position.set(side * 5.55, 2.7, 10);
+    scene.add(l);
+    return l;
+  });
+  const fill = new T.DirectionalLight(0xffe0c4, 0);
+  fill.position.set(7, 6, 16);
+  scene.add(fill);
+  const duskSky = new T.Color(0x242358),
+    horizon = new T.Color(0xff9074),
+    sea = new T.Color(0x09516c);
+  return function (a, t, u, sun, ambient) {
+    const active = a.chapter === 12 && !a.skiff;
+    halo.visible = active;
+    fill.intensity = active ? 1.22 : 0;
+    ambient.color.setHex(active ? 0xb6c3ff : 0xfff3ec);
+    ambient.intensity = active ? 1.36 : 1.6;
+    sun.position.set(-12, active ? 13 : 24, active ? -18 : 14);
+    for (const l of lamps)
+      l.intensity =
+        active && !low ? 23 + Math.sin(t * 3 + l.position.x) * 1.3 : 0;
+    if (!active) return;
+    const dawn = a.dock.lit
+      ? T.MathUtils.smoothstep(a.age - a.dock.litAt, 0, 118)
+      : 0;
+    u.zen.value.setHex(0x38476c).lerp(duskSky, 1 - dawn);
+    u.sun.value.setHex(0xffc487).lerp(horizon, 1 - dawn);
+    u.sea.value.setHex(0x137985).lerp(sea, 1 - dawn);
+    scene.fog.color.copy(u.sun.value);
+    sun.color.setHex(0xffa472).lerp(u.sun.value, dawn * 0.5);
+    let count = 0;
+    function glow(x, y, z, r) {
+      bulbs.setXYZW(count++, x, y, z, r);
+    }
+    for (const side of [-1, 1]) {
+      // Pendant lights follow a sagging cable along the edges of the jetty.
+      let prev;
+      for (let j = 0; j <= 16; j++) {
+        const x = side * 6.48,
+          z = 4.5 + 0.8 * j,
+          y = 4.5 - 0.93 * Math.sin(((j % 8) * Math.PI) / 8);
+        if (j % 8 === 0) put("pole", 0x463142, x, 2.26, z, 0.15, 4.55, 0.15);
+        if (prev) rod(prev, [x, y, z], 0.036, 0x352342);
+        prev = [x, y, z];
+        if (j % 2 === 0) continue;
+        const swing = 0.12 * Math.sin(t * 2.4 + j * 0.8 + side);
+        rod(prev, [x + swing, y - 0.33, z], 0.025, 0x492639);
+        put(
+          "pole",
+          0xffb544,
+          x + swing,
+          y - 0.48,
+          z,
+          0.32,
+          0.45,
+          0.32,
+          0,
+          0,
+          swing,
+        );
+        for (const cap of [-1, 1])
+          put(
+            "pole",
+            0x46283b,
+            x + swing - cap * swing * 0.2,
+            y - 0.48 + cap * 0.23,
+            z,
+            0.36,
+            0.065,
+            0.36,
+          );
+        glow(x + swing, y - 0.48, z, 2.6 + 0.12 * Math.sin(t * 3 + j));
+      }
+      for (let j = 0; j < 4; j++) {
+        const x = side * (10.8 + j * 1.3 - 1.97),
+          z = -8 - j * 4.5,
+          h = 3 + (j % 3) * 1.3;
+        for (const k of [-1, 1])
+          for (let y = 0.85; y < h; y += 1.55) glow(x, y, z + k, 2.3);
+      }
+      for (let k = 0; k < (low ? 5 : 13); k++) {
+        const v = (t * 0.046 + k * 0.618) % 1,
+          x = side * (9 + (k % 6) * 2.7) + Math.sin(4 * v + k),
+          y = v * 15,
+          z = -24 + ((k * 7) % 32);
+        put(
+          "pole",
+          0xff9e53,
+          x,
+          y,
+          z,
+          0.48,
+          0.74,
+          0.48,
+          0,
+          0,
+          0.1 * Math.sin(k + t),
+        );
+        glow(x, y, z, 3.8);
+      }
+    }
+    const w = a.dock.wish;
+    if (w?.fill) {
+      const lift = w.lit ? (a.age - w.lit) / 120 : 0;
+      if (lift < 1.76)
+        glow(
+          -10.1 + lift * Math.sin(t),
+          1.03 +
+            (0.76 * w.fill) / fillTime +
+            0.09 * Math.sin(t * 2) +
+            4.9 * lift,
+          10.58 - 3 * lift,
+          (4 * w.fill) / fillTime,
+        );
+    }
+    if (a.dock.lit) {
+      const age = a.age - a.dock.litAt;
+      glow(-6, 13, -19.1, 10 * T.MathUtils.smoothstep(age, 0, 22));
+      if (age < 100)
+        for (let j = 0; j < (low ? 24 : 54); j++) {
+          const v = (age - (j % 15)) / 85;
+          if (v <= 0 || v >= 1) continue;
+          const angle = j * 2.4 + v * 0.8,
+            rad = 2.1 + v * (5 + (j % 6));
+          glow(
+            -6 + rad * Math.cos(angle),
+            13 + v * (9 + (j % 6)) - 17 * v * v,
+            -21 + rad * Math.sin(angle),
+            1.85 * (1 - v),
+          );
+        }
+    }
+    geo.instanceCount = count;
+    bulbs.needsUpdate = true;
+  };
+}
+export function opening(lens, rig, i, age) {
+  const v = T.MathUtils.smoothstep(age, 0, 90),
+    side = i ? 1 : -1;
+  const eye = new T.Vector3(side * (3.95 - v), 1.48 + v * 1.8, 15.35 + v * 3.6);
+  const target = new T.Vector3(0, 1.18, 13.85);
+  lens.position.lerp(eye, 1 - v);
+  lens.lookAt(target.lerp(new T.Vector3(...rig.target), v));
+}

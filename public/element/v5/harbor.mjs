@@ -1,3 +1,5 @@
+import { transitions } from "./harbor-cues.mjs";
+import { windSide } from "./passage.mjs";
 import { cycle, helmsman } from "./story.mjs";
 export function release(a, i) {
   if (a.chapter !== 3 && a.chapter !== 5) return false;
@@ -115,7 +117,160 @@ export function harbor(button, signal, seat) {
     { once: true },
   );
   sync();
+  let step = 0,
+    due = 0,
+    lastBeat,
+    lastFlash,
+    lastWind = 0,
+    lastSurge = 0;
+  function note(hz, length, volume, type = "sine") {
+    const osc = ctx.createOscillator(),
+      env = ctx.createGain(),
+      t = ctx.currentTime;
+    osc.type = type;
+    osc.frequency.value = hz;
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(volume, t + 0.03);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(env).connect(bus);
+    osc.start(t);
+    osc.stop(t + length);
+  }
+  const accents = transitions();
+  let nextLock = 0;
+  function tideAudio(a) {
+    for (const cue of accents(a)) {
+      if (cue === "cast") spray(1650, 0.26, 0.46);
+      if (cue === "grip") {
+        spray(340, 0.27, 0.24);
+        spray(2610, 0.13, 0.32);
+      }
+      if (cue === "swim") {
+        spray(385, 0.41, 0.62);
+        spray(3000, 0.14, 0.42);
+      }
+      if (cue === "save" || cue === "haul") {
+        spray(242, 0.32, 0.3);
+        spray(1520, 0.13, 0.19);
+      }
+      if (cue === "cool" || cue === "heat" || cue === "grab")
+        note(1120, 0.24, 0.078);
+      if (cue === "tether") {
+        spray(490, 0.29, 0.75);
+        spray(1780, 0.12, 0.42);
+      }
+      if (cue === "united") {
+        spray(220, 0.32, 0.46);
+        spray(3200, 0.17, 0.86);
+      }
+      if (cue === "lantern") {
+        spray(1760, 0.21, 0.45);
+        spray(3900, 0.16, 0.76);
+      }
+      if (cue === "shield") {
+        spray(290, 0.36, 0.75);
+        spray(2100, 0.24, 0.5);
+      }
+      if (cue === "wave") {
+        spray(175, 0.34, 1.18);
+        spray(1450, 0.19, 1.45);
+      }
+      if (cue === "crash") {
+        spray(105, 0.64, 0.68);
+        spray(1840, 0.17, 0.43);
+      }
+      if (cue === "wish") note(1360, 0.86, 0.065);
+      if (cue === "lock" && ctx.currentTime > nextLock) {
+        spray(2400, 0.095, 0.5);
+        nextLock = ctx.currentTime + 0.7;
+      }
+      if (cue === "open") {
+        spray(175, 0.55, 2.3);
+        spray(680, 0.32, 2.6);
+      }
+    }
+    const wind = windSide(a.skiff);
+    if (wind && !lastWind) {
+      spray(290, 0.23, 1.9);
+      spray(930, 0.11, 1.55);
+    }
+    lastWind = wind;
+    if (a.skiff?.surge && !lastSurge) {
+      spray(a.skiff.surf ? 1450 : 320, 0.43, 1.2);
+      if (a.skiff.surf) note(740, 0.53, 0.13);
+    }
+    lastSurge = a.skiff?.surge || 0;
+    if (a.flash && !lastFlash) spray(125, 0.55, 0.42);
+    if (a.beat !== lastBeat && a.beat) {
+      const effect =
+        a.chapter === 12 && !a.skiff && a.dock && a.age - a.dock.stamp < 10
+          ? a.dock.event
+          : null;
+      if (effect === "send") spray(1200, 0.24, 0.67);
+      else if (effect === "catch" || effect === "aligned") {
+        note(784, 0.51, 0.13);
+        spray(1980, 0.16, 0.31);
+      } else if (effect === "retry") spray(230, 0.27, 0.61);
+      else if (effect === "linked") spray(950, 0.19, 0.48);
+      else if (effect === "combo") {
+        spray(320, 0.36, 0.77);
+        note(880, 0.55, 0.075);
+      } else if (effect === "depart") spray(530, 0.42, 1.3);
+      else if (effect === "pennant") note(1320, 0.55, 0.09);
+      else if (effect === "land") spray(260, 0.33, 0.46);
+      else if (effect === "click") spray(2150, 0.24, 0.09);
+      else if (effect === "light") {
+        note(660, 1.7, 0.1);
+        note(990, 1.8, 0.09);
+        spray(1700, 0.12, 1.2);
+      } else if (effect === "bridge" || effect === "pin")
+        spray(330, 0.35, 1.25);
+      else if (effect) spray(1400, 0.32, 0.64);
+      else spray(880, 0.17, 0.23);
+      note(a.beam ? 740 : 494, 0.45, 0.15);
+    }
+    lastFlash = a.flash;
+    lastBeat = a.beat;
+    if (ctx.currentTime < due) return;
+    const combat = a.chapter === 15 || a.chapter === 16;
+    due = ctx.currentTime + (combat ? 0.24 : 0.42);
+    const root = [146.83, 110, 130.81, 98][(step >> 3) % 4];
+    if (document.querySelector("#score")?.checked) {
+      if (step % 8 === 0) {
+        note(root, 3, 0.14);
+        note(root * 1.5, 2, 0.09);
+      }
+      const intervals = [
+        12,
+        19,
+        null,
+        26,
+        16,
+        null,
+        23,
+        19,
+        12,
+        null,
+        28,
+        26,
+        null,
+        19,
+        21,
+        null,
+      ];
+      const offset = intervals[step % 16];
+      if (offset !== null)
+        note(root * 2 ** (offset / 12), combat ? 0.46 : 1.5, 0.085, "triangle");
+      if (combat && step % 2 === 0) note(root / 2, 0.32, 0.23, "triangle");
+    }
+    if (step % 8 === 0) spray(a.chapter === 13 ? 760 : 280, 0.11, 2.6);
+    step++;
+  }
   return (a) => {
+    if (a.chapter >= 12) {
+      if (enabled && !document.hidden) tideAudio(a);
+      return;
+    }
     const next = snapshot(a),
       event = cue(previous, next, seat);
     previous = next;
