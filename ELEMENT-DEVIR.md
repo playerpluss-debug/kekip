@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V7.5 Kopuk Halat
+
+#136 e15609e. Ateş fırlatma tuşunu basılı tutarak bağı kuruyor. Su sağa yönelip iniş sırasında etkileşime yeniden basıyor. Hedefte ortak iniş ilk kilitte 90 kare basınç desteği sağlıyor. Flama ve destek ayrı, ikisi de isteğe bağlı. 153 test geçti. İki rol sırasıyla Chromium ve iki Socket.IO odasında flama, destek ve mağaraya geçiş kontrol edildi. Fiziksel telefon, gecikmeli bağlantı ve insanlarla zamanlama testi bekliyor. launch.mjs uçuş hesabını, flight-art.mjs kamerayı ve nişangâhı içerir.
+
 ### 28 Aralık 2026 · V7.4 Kopuk Halat
 
 #136 2da49ac. İskele tahtaları, metal donanım, hareketli kıyı köpüğü ve vana efektleri yenilendi. İki kolun bilekleri tutamağa yöneliyor. Halatın başlangıcı bileklerden hesaplanıyor. Çekişte iki oyuncunun kamerası kendi tarafına yaklaşıyor. 148 test geçti. Chromium’da yerel iki oyuncu ve ekonomik ayar kontrol edildi. Fiziksel telefon ve insanlarla oynanış testi bekliyor. grip.mjs iskelet pozunu her kareden önce geri yükler. wharf.mjs yüzey ve su shader kodunu taşır.
