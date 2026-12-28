@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V7.1 Fırtına geçidi
+
+#136 üzerinde 797357c. V7.1 ile iskeleden sonra 12 geçitli tekne yolculuğu eklendi. Altıncı geçitten sonra dümen ve yelken el değiştiriyor. Hatalarda aynı geçit tekrarlanıyor. Mağarada üç çift element kilidi ve Bekçi'de iki kalkan var. 135 test geçti. Otomatik Socket.IO koşuları 98,95 ve 99,25 saniyede tamamlandı. Chromium'da iki rol, fırtına ve final kontrol edildi. Gerçek oyuncular ve fiziksel telefon testi bekliyor. passage.mjs içindeki skiff alanını Bahçe'nin boat alanından ayrı tut. Geçit kontrol noktaları yalnızca oturum boyunca geçerli.
+
 ### 28 Aralık 2026 · V7.0 Kayıp İskele
 
 - element-v7-tide, #135 üstüne uygulama 413a28e. Main ve Render değişmedi. Önce #132–135 sırasını koru.
