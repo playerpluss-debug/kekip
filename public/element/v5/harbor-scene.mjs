@@ -1,5 +1,6 @@
 import { grip } from "./grip.mjs";
 import * as T from "three";
+import { channel } from "./passage.mjs";
 import { boatZ, cleats } from "./dock.mjs";
 export function harborScene(scene, { put, rod, box, paintRing, low }) {
   const brass = 0xffb54a,
@@ -77,7 +78,7 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
       );
     }
   }
-  function hull(x, y, z, sail, won, t) {
+  function hull(x, y, z, sail, won, t, underway = false) {
     for (let k = -3; k <= 3; k++) {
       put(
         "board",
@@ -109,16 +110,17 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
     }
     const h = 1.4 + 3.3 * sail;
     put("pole", wood, x, y + h * 0.5, z - 1.65, 0.15, h, 0.15);
-    for (let j = 0; j < 9; j++)
-      box(
-        j % 3 === 0 ? 0xef633e : 0xffdf91,
-        x,
-        y + h - 0.2 - j * 0.34 * sail,
-        z - 1.65 - 0.43 * Math.sin(j * 0.38) * sail,
-        2.7 - j * 0.05,
-        0.12 + 0.25 * sail,
-        0.1,
-      );
+    if (!underway)
+      for (let j = 0; j < 9; j++)
+        box(
+          j % 3 === 0 ? 0xef633e : 0xffdf91,
+          x,
+          y + h - 0.2 - j * 0.34 * sail,
+          z - 1.65 - 0.43 * Math.sin(j * 0.38) * sail,
+          2.7 - j * 0.05,
+          0.12 + 0.25 * sail,
+          0.1,
+        );
     if (won) {
       put("pole", brass, x, y + h + 0.26, z - 1.65, 0.08, 0.6, 0.08);
       for (let k = 0; k < 9; k++)
@@ -243,7 +245,37 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
   function pose(actor, i, s) {
     const a = s.tale,
       d = a.dock;
-    if (!d?.pulling?.[i] || d.boarding || a.skiff) return;
+    if (a.skiff) {
+      const b = a.skiff,
+        p = s.players[i],
+        helm = i === channel(b).helm;
+      if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
+      if (helm) {
+        center.set(p.x, p.y + 0.96, -0.49);
+        const theta = -0.83 * b.wheel;
+        const axis = new T.Vector3(
+          0.36 * Math.cos(theta),
+          0.36 * Math.sin(theta),
+          0,
+        );
+        rigs.get(actor)?.reach(center, axis);
+      } else {
+        center.set(p.x, p.y + 0.85 + 0.18 * b.sail, -0.51 + 0.21 * b.sail);
+        const hands = rigs.get(actor)?.reach(center);
+        if (hands) {
+          middle.lerpVectors(hands[0], hands[1], 0.5);
+          rod(hands[0].toArray(), hands[1].toArray(), 0.085, wood);
+        } else middle.copy(center);
+        rod(
+          middle.toArray(),
+          [b.x, p.y + 1.4 + 3.3 * b.sail, -1.65],
+          0.055,
+          rope,
+        );
+      }
+      return;
+    }
+    if (!d?.pulling?.[i] || d.boarding) return;
     const p = s.players[i],
       phase = 0.5 + 0.5 * Math.sin(s.t * 0.16);
     if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));

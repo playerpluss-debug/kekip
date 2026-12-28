@@ -147,10 +147,25 @@ export function overlay(actor) {
     progress,
     crank,
     pitch,
+    balance,
+    helm,
+    crouch,
     impact,
     drift = 0,
     braced,
   }) {
+    if (action === "sail") {
+      pose("spine", 0.39 * crouch, helm ? 0.14 * balance : 0, -0.18 * balance);
+      pose("neck", -0.29 * crouch, 0, 0.07 * balance);
+      for (const sign of [-1, 1]) {
+        const suffix = sign < 0 ? "_L" : "_R";
+        pose("shoulder" + suffix, -1.1, 0, 0.15 * sign);
+        pose("elbow" + suffix, -0.48);
+        pose("hip" + suffix, -0.6 * crouch - 0.14 * sign, 0, 0.13 * sign);
+        pose("knee" + suffix, 1.05 * crouch);
+      }
+      return;
+    }
     if (action === "send" || action === "receive") {
       const send = action === "send",
         sweep = send

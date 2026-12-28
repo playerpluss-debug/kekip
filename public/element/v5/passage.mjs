@@ -8,9 +8,40 @@ export function channel(b) {
     helm: i < 6 ? 0 : 1,
   };
 }
+// Three cross-waves pass the hull before the next gate. A fresh jump edge
+// braces each seat independently. Missing a wave slows the boat, not the inputs.
+export const breakers = [3, 7, 10];
+export const crest = 10;
+export function waveAhead(b) {
+  return breakers.includes(b.index) && b.d > crest && b.d <= 25;
+}
+export function heave(b, age) {
+  const u = 1 - b.surge / 48;
+  return (
+    0.09 * Math.sin(age * 0.065) +
+    (b.surge ? Math.sin(Math.PI * u) * (b.surf ? 1.2 : 0.44) : 0)
+  );
+}
+export function safeSail(b) {
+  return channel(b).low ? b.sail <= 0.22 : b.sail >= 0.78;
+}
 export function board(s) {
   const a = s.tale;
-  a.skiff = { index: 0, x: 0, v: 0, d: 27, sail: 0, stun: 0, reason: "" };
+  a.skiff = {
+    braced: [false, false],
+    surge: 0,
+    surf: false,
+    medals: 0,
+    wheel: 0,
+    lastSpeed: 0,
+    index: 0,
+    x: 0,
+    v: 0,
+    d: 27,
+    sail: 0,
+    stun: 0,
+    reason: "",
+  };
   s.solids = [];
   for (const p of s.players)
     Object.assign(p, {
@@ -30,14 +61,20 @@ export function sail(s, K) {
   const a = s.tale,
     b = a.skiff,
     { x, low, helm } = channel(b);
+  if (b.surge) b.surge--;
   if (b.stun) {
     if (!--b.stun) {
       b.x = cuts[b.index - 1] ?? 0;
       b.d = 27;
       b.v = 0;
       b.reason = "";
+      b.braced = [false, false];
+      b.wheel = 0;
+      b.surge = 0;
+      b.surf = false;
     }
   } else {
+    b.wheel += ((K[helm].x || 0) - b.wheel) * 0.19;
     b.v =
       0.89 * b.v + 0.015 * (K[helm].x || 0) + 0.0025 * Math.sin(a.age * 0.041);
     b.x = Math.max(-8, Math.min(8, b.x + b.v));
@@ -45,14 +82,27 @@ export function sail(s, K) {
       1,
       Math.max(0, b.sail + (K[1 - helm].use ? 0.035 : -0.045)),
     );
-    b.d -= 0.112 + 0.067 * b.sail;
+    if (waveAhead(b))
+      for (let i = 0; i < 2; i++) if (K[i].jump) b.braced[i] = true;
+    const before = b.d;
+    b.lastSpeed =
+      (0.112 + 0.067 * b.sail) * (b.surge ? (b.surf ? 1.18 : 0.52) : 1);
+    b.d -= b.lastSpeed;
+    if (breakers.includes(b.index) && before > crest && b.d <= crest) {
+      b.surf = b.braced.every(Boolean);
+      b.surge = 48;
+      if (b.surf) {
+        b.medals |= 1 << breakers.indexOf(b.index);
+        a.beat++;
+      } else a.flash = 10;
+    }
     if (b.d <= 0) {
       b.reason =
         Math.abs(b.x - x) > 2.35
           ? "Kayalığa çarptınız"
-          : low && b.sail > 0.22
+          : low && !safeSail(b)
             ? "Yelken kemere takıldı"
-            : !low && b.sail < 0.78
+            : !low && !safeSail(b)
               ? "Akıntı sizi geri itti"
               : "";
       if (b.reason) {
@@ -61,6 +111,9 @@ export function sail(s, K) {
         a.flash = 12;
       } else {
         b.index++;
+        b.braced = [false, false];
+        b.surge = 0;
+        b.surf = false;
         a.beat++;
         b.d = 27;
         if (b.index === cuts.length) return true;
@@ -69,7 +122,7 @@ export function sail(s, K) {
   }
   for (const p of s.players) {
     p.x = b.x + (p.seat ? 1 : -1);
-    p.y = 0.09 * Math.sin(a.age * 0.065);
+    p.y = heave(b, a.age);
     p.heading = Math.PI - b.v * 2;
   }
   return false;

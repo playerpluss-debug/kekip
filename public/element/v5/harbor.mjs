@@ -118,7 +118,8 @@ export function harbor(button, signal, seat) {
   let step = 0,
     due = 0,
     lastBeat,
-    lastFlash;
+    lastFlash,
+    lastSurge = 0;
   function note(hz, length, volume, type = "sine") {
     const osc = ctx.createOscillator(),
       env = ctx.createGain(),
@@ -133,6 +134,11 @@ export function harbor(button, signal, seat) {
     osc.stop(t + length);
   }
   function tideAudio(a) {
+    if (a.skiff?.surge && !lastSurge) {
+      spray(a.skiff.surf ? 1450 : 320, 0.43, 1.2);
+      if (a.skiff.surf) note(740, 0.53, 0.13);
+    }
+    lastSurge = a.skiff?.surge || 0;
     if (a.flash && !lastFlash) spray(125, 0.55, 0.42);
     if (a.beat !== lastBeat && a.beat) {
       const effect =

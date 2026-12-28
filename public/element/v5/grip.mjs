@@ -27,7 +27,7 @@ export function grip(root) {
       for (let j = 0; j < 2; j++) chain[j].quaternion.copy(saved[i][j]);
     active = false;
   }
-  function reach(center) {
+  function reach(center, axis) {
     restore();
     active = true;
     for (const [i, chain] of arms.entries()) {
@@ -36,7 +36,9 @@ export function grip(root) {
       saved[i][1].copy(elbow.quaternion);
       shoulder.getWorldPosition(pivot);
       target.copy(center);
-      target.x += pivot.x < center.x ? -0.165 : 0.165;
+      const sign = pivot.x < center.x ? -1 : 1;
+      if (axis) target.addScaledVector(axis, sign);
+      else target.x += 0.165 * sign;
       for (let k = 0; k < 5; k++) {
         for (const joint of [elbow, shoulder]) {
           joint.getWorldPosition(pivot);

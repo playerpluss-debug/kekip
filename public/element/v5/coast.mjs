@@ -1,10 +1,12 @@
+import { sailing, sailingHint } from "./sailing.mjs";
+import { heave } from "./passage.mjs";
 import { flightArt } from "./flight-art.mjs";
 import { timber, shoreline } from "./wharf.mjs";
 import { boatZ } from "./dock.mjs";
 import { harborScene } from "./harbor-scene.mjs";
 import { pierArt } from "./pier-art.mjs";
 import { dockHint } from "./dock.mjs";
-import { channel, pad } from "./passage.mjs";
+import { pad } from "./passage.mjs";
 import * as T from "three";
 import {
   anchor,
@@ -222,6 +224,7 @@ export function coast(scene, s, local, rigs, low) {
     staticCounts = {},
     lastHit = 0;
   const flight = flightArt({ put, rod, paintRing, low });
+  const voyage = sailing(scene, { put, rod, rock, paintRing, box, low });
   const port = harborScene(scene, { put, rod, box, paintRing, low });
   const pier = pierArt({ put, box, rod, rock, paintRing, low });
   function build(a) {
@@ -545,16 +548,14 @@ export function coast(scene, s, local, rigs, low) {
           -0.18,
         );
       }
-    const { x, low } = channel(b),
-      z = -b.d,
-      hull = b.x,
-      y = 0.09 * Math.sin(s.tale.age * 0.065);
+    const hull = b.x,
+      y = heave(b, s.tale.age);
 
-    port.hull(hull, y, 0, b.sail, s.tale.dock?.pennant, t);
+    port.hull(hull, y, 0, b.sail, s.tale.dock?.pennant, t, true);
     for (const side of [-1, 1]) {
       for (let j = 0; j < 14; j++) {
-        const i = b.index * 9 + j;
-        const dz = 12 - ((j * 3 + b.d) % 42);
+        const i = j;
+        const dz = 12 - ((j * 3 + b.d + 42 - ((b.index * 27) % 42)) % 42);
         rock(
           j % 2 ? 0x455471 : 0x343b58,
           side * (14 + Math.sin(i)),
@@ -568,53 +569,15 @@ export function coast(scene, s, local, rigs, low) {
         );
         box(
           0xafffff,
-          hull + side * (1.85 + j * 0.085),
+          hull - b.v * j * 1.7 + side * (1.85 + j * 0.085),
           -0.34,
-          1 + ((j * 0.39 + t * 5) % 5),
+          1 + ((j * 0.39 + (b.index * 27 + 27 - b.d)) % 5),
           0.12,
           0.08,
           0.7,
         );
       }
-      const edge = x + side * 4.2;
-      put("pole", 0x473344, edge, 1.9, z, 0.66, 5, 0.66);
-      for (let h = 0; h < 3; h++)
-        box(
-          low ? 0xff7d52 : 0x61faff,
-          edge,
-          0.65 + h * 1.44,
-          z,
-          0.78,
-          0.4,
-          0.78,
-        );
-      for (let j = 0; j < 8; j++)
-        rock(
-          0x4b3b51,
-          edge + side * (1 + j * 1.7),
-          -0.22,
-          z,
-          2.6,
-          3 + (j % 3),
-          3,
-          0,
-          j,
-        );
-      if (!low)
-        for (let j = 0; j < 5; j++)
-          box(
-            0x96ffff,
-            x + side * 2,
-            -0.34,
-            z + ((t * 4 + j) % 5),
-            0.28,
-            0.08,
-            0.56,
-          );
     }
-    if (low) box(0x8e4938, x, 3, z, 9.4, 0.75, 1.3);
-    else put("ring", 0x6ffaff, x, 2, z, 2, 2, 2);
-    paintRing(x, -0.28, z, 2.35, 0xffdf7e);
   }
   function paint() {
     const a = s.tale,
@@ -649,6 +612,7 @@ export function coast(scene, s, local, rigs, low) {
         t * 2,
       );
     port.draw(a, P, t);
+    voyage(a, t);
     if (a.skiff) crossing(a.skiff, t);
     else if (n === 12) {
       pier.animate(a, P, t);
@@ -836,8 +800,11 @@ export function coast(scene, s, local, rigs, low) {
       p = s.players[i];
     if (a.skiff) {
       const b = a.skiff;
-      lens.position.set(b.x * 0.78 + (i ? 1 : -1), 8, 10);
-      lens.lookAt(b.x * 0.6, 0, -5);
+      const still = document.querySelector("#still")?.checked;
+      const rise = still ? 0 : heave(b, a.age) * 0.35;
+      const side = i ? 1 : -1;
+      lens.position.set(b.x * 0.87 + side * 2.55, 6.8 + rise, 8.7);
+      lens.lookAt(b.x * 0.7 + side * 0.45, 1 + rise, -6.3);
       return;
     }
     if (
@@ -1061,18 +1028,17 @@ function hud(s, local, rigs, hints, line) {
         "/3 hatıra";
     }
     if (a.skiff) {
-      const b = a.skiff,
-        { helm, x, low } = channel(b);
       target = null;
-      const delta = x - b.x;
-      task =
-        b.reason ||
-        (helm === i
-          ? "Dümen · " +
-            (Math.abs(delta) < 1 ? "Düz git" : delta < 0 ? "← Sola" : "Sağa →")
-          : low
-            ? key + " bırak · Yelkeni indir"
-            : key + " tut · Yelkeni aç");
+      task = sailingHint(
+        a.skiff,
+        i,
+        key,
+        document.querySelector("#touch")?.checked
+          ? "Zıpla"
+          : second
+            ? "Sağ Shift"
+            : "Boşluk",
+      );
     } else if (pad(a, i)) {
       target = pad(a, i);
       task =

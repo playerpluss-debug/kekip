@@ -1,0 +1,300 @@
+import * as T from "three";
+import {
+  channel,
+  crest,
+  cuts,
+  safeSail,
+  waveAhead,
+  heave,
+  breakers,
+} from "./passage.mjs";
+const gold = 0xffc66a,
+  foam = 0xd7ffff,
+  jade = 0x3ae4cc,
+  red = 0xff6541,
+  wood = 0x533643,
+  iron = 0x273044;
+export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
+  // One continuous sheet. The outer edges stay attached to the yard as the centre fills.
+  const grid = new T.PlaneGeometry(1, 1, low ? 12 : 24, low ? 14 : 28);
+  const canvas = new T.Mesh(
+    grid,
+    new T.ShaderMaterial({
+      side: T.DoubleSide,
+      uniforms: { lift: { value: 0 }, wind: { value: 0 }, clock: { value: 0 } },
+      vertexShader: `varying vec2 cloth; varying float belly;
+ uniform float lift,wind,clock;
+ void main(){
+ cloth=uv; float a=uv.x*2.-1.;
+ belly=sin(uv.y*3.14159)*(1.-a*a);
+ float fold=sin(uv.y*37.+.5*sin(clock*3.+a))*(1.-lift)*.09;
+ vec3 p=vec3(a*(.86+.45*uv.y),.28+uv.y*(1.03+3.28*lift),fold-belly*(.4+.48*lift)+a*wind*.19);
+ p.y+=.09*a*wind+.04*sin(clock*5.+a*6.)*belly;
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ }`,
+      fragmentShader: `varying vec2 cloth;varying float belly;
+ void main(){
+ vec2 p=cloth-.5;
+ float edge=max(abs(p.x),abs(p.y));
+ float emblem=abs(p.x)*1.1+abs(p.y);
+ vec3 c=vec3(1.,.79,.42);
+ if(edge>.45||abs(p.y)>.33&&abs(p.y)<.36)c=vec3(.73,.115,.055);
+ if(emblem<.28)c=vec3(.04,.23,.28);
+ if(emblem<.18)c=vec3(1.,.49,.13);
+ if(emblem<.095)c=vec3(.85,1.,.87);
+ c*=.82+.22*belly+.045*sin(cloth.x*62.);
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`,
+    }),
+  );
+  canvas.frustumCulled = false;
+  canvas.visible = false;
+  scene.add(canvas);
+  const wave = new T.Mesh(
+    new T.PlaneGeometry(1, 1, low ? 48 : 96, 24),
+    new T.ShaderMaterial({
+      side: T.DoubleSide,
+      uniforms: { clock: { value: 0 } },
+      vertexShader: `uniform float clock;varying float level;varying vec2 v;
+ void main(){
+ v=uv;
+ float x=position.x*27.;
+ float bend=sin(x*.66+clock*4.)*.18+.12*cos(x*1.6-clock*2.);
+ float u=uv.y*2.-1.;
+ level=exp(-u*u*(u<0.?4.:13.));
+ vec3 point=vec3(x,-.57+level*(1.49+bend),u*2.8+level*.6+bend*1.8);
+ gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
+ }`,
+      fragmentShader: `varying float level;varying vec2 v;uniform float clock;
+ void main(){
+ float rip=sin(v.x*232.+sin(v.y*20.+clock*4.)*2.)*.07+cos(v.x*172.-clock*3.)*.04;
+ vec3 c=mix(vec3(.015,.17,.24),vec3(.035,.61,.64),level);
+ c=mix(c,vec3(.85,1.,1.),smoothstep(.78,.96,level+rip));
+ gl_FragColor=vec4(c,1.);
+ #include <colorspace_fragment>
+ }`,
+    }),
+  );
+  wave.frustumCulled = false;
+  wave.visible = false;
+  scene.add(wave);
+  function gate(b, index, d, t) {
+    const { x, low: arch } = channel({ index }),
+      z = -d,
+      active = b.index === index;
+    const good = active && safeSail(b) && Math.abs(x - b.x) <= 2.35;
+    const hue = arch ? red : jade;
+    for (const side of [-1, 1]) {
+      const edge = x + side * 4.2;
+      put("pole", iron, edge, 1.65, z, 0.8, 4.9, 0.8);
+      for (let j = 0; j < 4; j++)
+        put("pole", j % 2 ? gold : hue, edge, 0.32 + j * 0.9, z, 1, 0.26, 1);
+      put("gem", good ? foam : hue, edge, 4.55, z, 0.9, 1.75, 0.9, 0, t);
+      for (let j = 0; j < 6; j++)
+        rock(
+          0x3b4059,
+          edge + side * (1 + j * 1.85),
+          -0.4,
+          z,
+          2.9,
+          3 + (j % 3),
+          3,
+          0.1,
+          j,
+        );
+      for (let j = 0; j < 3; j++) {
+        const y = 1.45 + j * 0.66;
+        for (const k of [-1, 1])
+          rod(
+            [edge - side * 0.92, y + (arch ? -0.21 : 0.21), z + 0.4],
+            [edge - side * 0.92 + k * 0.29, y, z + 0.4],
+            0.105,
+            hue,
+          );
+      }
+      if (active)
+        for (let j = 0; j < 10; j++) {
+          const v = (j / 10 + t * 0.36) % 1;
+          put(
+            "ball",
+            good ? foam : hue,
+            x + side * 2.35,
+            -0.24,
+            z + v * Math.min(d, 10),
+            0.18,
+            0.15,
+            0.47,
+          );
+        }
+    }
+    if (arch) {
+      box(wood, x, 3.1, z, 9.6, 0.81, 1.22);
+      for (let j = -4; j <= 4; j++)
+        box(
+          j % 2 ? gold : red,
+          x + j,
+          3.1,
+          z + 0.62,
+          0.45,
+          0.78,
+          0.1,
+          0,
+          0,
+          0.39,
+        );
+    } else {
+      put("ring", hue, x, 2.3, z, 2.65, 2.65, 2.65);
+      for (let j = 0; j < 12; j++) {
+        const angle = (j * Math.PI) / 6 + t;
+        put(
+          "gem",
+          foam,
+          x + 2.65 * Math.cos(angle),
+          2.3 + 2.65 * Math.sin(angle),
+          z,
+          0.22,
+          0.35,
+          0.22,
+        );
+      }
+    }
+  }
+  function draw(a, t) {
+    const b = a.skiff;
+    wave.visible = false;
+    canvas.visible = !!b;
+    if (!b) return;
+    const { helm } = channel(b),
+      x = b.x,
+      y = heave(b, a.age);
+    canvas.position.set(x, y, -1.72);
+    const u = canvas.material.uniforms;
+    u.lift.value = b.sail;
+    u.wind.value = b.wheel;
+    u.clock.value = t;
+    const h = 1.4 + 3.3 * b.sail;
+    rod(
+      [x - 1.48, y + h - 0.12 * b.wheel, -1.69],
+      [x + 1.48, y + h + 0.12 * b.wheel, -1.69],
+      0.09,
+      wood,
+    );
+    for (const side of [-1, 1])
+      rod(
+        [x + side * 1.32, y + h, -1.68],
+        [x + side * 1.78, y + 0.27, -0.36],
+        0.035,
+        gold,
+      );
+    const wheel = x + (helm ? 1 : -1);
+    put("pole", wood, wheel, y + 0.43, -0.49, 0.17, 0.91, 0.17);
+    put("ring", gold, wheel, y + 0.96, -0.49, 0.39, 0.39, 0.39);
+    for (let k = 0; k < 8; k++) {
+      const angle = (k * Math.PI) / 4 - b.wheel * 1.45;
+      rod(
+        [wheel, y + 0.96, -0.49],
+        [
+          wheel + 0.49 * Math.cos(angle),
+          y + 0.96 + 0.49 * Math.sin(angle),
+          -0.49,
+        ],
+        0.062,
+        wood,
+      );
+    }
+    for (let j = 0; j < 3; j++)
+      put(
+        "gem",
+        b.medals & (1 << j) ? gold : iron,
+        x + (j - 1) * 0.36,
+        y + 0.21,
+        1.44,
+        0.32,
+        0.44,
+        0.32,
+        0,
+        t,
+      );
+    gate(b, b.index, b.d, t);
+    if (b.index + 1 < cuts.length) gate(b, b.index + 1, b.d + 27, t);
+    else {
+      for (let k = 0; k < 15; k++) {
+        const angle = (k * Math.PI) / 14;
+        rock(
+          iron,
+          10 * Math.cos(angle),
+          10 * Math.sin(angle),
+          -b.d - 12,
+          5,
+          6,
+          7,
+          0,
+          k,
+        );
+      }
+    }
+    if (breakers.includes(b.index) && b.d > crest - 4) {
+      const z = (crest - b.d) * 1.5;
+      wave.visible = true;
+      wave.position.z = z;
+      wave.material.uniforms.clock.value = t;
+      for (let j = 0; j < (low ? 50 : 100); j++) {
+        const xx = Math.sin(j * 4.3) * 13,
+          dy =
+            0.18 * Math.sin(xx * 0.66 + t * 4) +
+            0.12 * Math.cos(xx * 1.6 - t * 2),
+          u = (t * 2.6 + 0.618 * j) % 1;
+        put(
+          "ball",
+          foam,
+          xx,
+          0.91 + dy + u * (1 - u) * 1.56,
+          z + 0.6 + dy * 1.8 + u * 0.5,
+          0.14,
+          0.23 * (1 - u),
+          0.15,
+        );
+      }
+    }
+    if (b.surge) {
+      const v = 1 - b.surge / 48;
+      for (let j = 0; j < 36; j++) {
+        const a = j * 2.4;
+        put(
+          "ball",
+          j % 4 || !b.surf ? foam : gold,
+          x + Math.sin(a) * (1.7 + v * 2),
+          0.18 + v * (1 - v) * (5 + (j % 7)),
+          Math.cos(a) * (2 + v * 2),
+          0.13,
+          0.48 * (1 - v),
+          0.13,
+        );
+      }
+    }
+    for (let j = 0; j < 2; j++)
+      if (waveAhead(b))
+        paintRing(x + (j ? 1 : -1), y + 0.08, 0, 0.6, b.braced[j] ? jade : red);
+  }
+  return draw;
+}
+export function sailingHint(b, i, key, jump) {
+  const { helm, x, low } = channel(b);
+  if (b.reason) return b.reason;
+  if (waveAhead(b) && !b.braced[i])
+    return "Dalga geliyor · " + jump + " ile tutun";
+  if (waveAhead(b) && b.braced[i] && !b.braced[1 - i])
+    return "Tutundun · Eşini bekle";
+  if (b.surge > 24)
+    return b.surf
+      ? "Dalga desteği · Hızlandınız"
+      : "Dalga vurdu · Yavaşladınız";
+  const delta = x - b.x - b.v * 7;
+  return i === helm
+    ? "Dümen · " +
+        (Math.abs(delta) < 0.94 ? "Rotadasın" : delta < 0 ? "← Sola" : "Sağa →")
+    : (low ? key + " bırak · Kemer" : key + " tut · Akıntı") +
+        " %" +
+        Math.round(b.sail * 100);
+}

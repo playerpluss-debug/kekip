@@ -1,3 +1,4 @@
+import { channel, waveAhead } from "./passage.mjs";
 import { onTile, sideOf, sender, receiver, duration } from "./relay.mjs";
 import { coast } from "./coast.mjs";
 import { trails } from "./trails.mjs";
@@ -265,6 +266,19 @@ export async function play(
           gait.braced = p.ride?.braced;
           const relay = dock?.relay;
           let gesture = "";
+          const boat = s.tale.skiff;
+          if (boat) {
+            gesture = "sail";
+            gait.balance = boat.wheel;
+            gait.helm = channel(boat).helm === i;
+            gait.crouch = boat.stun
+              ? 0.92
+              : boat.surge
+                ? Math.sin((Math.PI * boat.surge) / 48) * 0.73
+                : waveAhead(boat) && boat.braced[i]
+                  ? 0.66
+                  : 0.16;
+          }
           if (relay && !dock.lit && onTile(relay, p)) {
             const side = sideOf(relay, p);
             if (sender(relay, side) && relay.clock > 0 && relay.clock < 32) {

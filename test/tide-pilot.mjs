@@ -11,7 +11,7 @@ import {
   controls,
   remaining,
 } from "../public/element/v5/dock.mjs";
-import { channel, pad } from "../public/element/v5/passage.mjs";
+import { channel, pad, waveAhead } from "../public/element/v5/passage.mjs";
 export function pilot(s, i) {
   const a = s.tale,
     p = s.players[i],
@@ -28,6 +28,7 @@ export function pilot(s, i) {
     if (i === helm)
       k.x = Math.max(-1, Math.min(1, (x - a.skiff.x - a.skiff.v * 8) * 0.75));
     k.use = !low;
+    k.jump = waveAhead(a.skiff) && a.skiff.d < 21 && !a.skiff.braced[i];
     return k;
   }
   const socket = pad(a, i);
