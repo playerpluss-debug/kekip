@@ -1075,7 +1075,8 @@ function hud(s, local, rigs, hints, line) {
     {
       0: "Gece · Dümen bende. Yelkeni sana bırakıyorum.",
       5: "Gece · Yan rüzgâr! Geçidi aşınca dümen sende.",
-      6: "Gölge · Dümeni aldım. Sen yelkeni indir!",
+      2: "Sağdaki altın geçit · Yelkeni indirip fener alabiliriz.",
+      6: "Gölge · Dümen bende. Soldaki fener için yelkeni aç!",
       11: "Gece · Mağara göründü, az kaldı.",
     }[a.skiff.index];
   if (exchange) line.hidden = false;

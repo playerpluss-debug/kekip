@@ -199,3 +199,83 @@ test("Both gusts allow sail recovery before the exit", async () => {
     assert.equal(s.tale.falls, 0);
   }
 });
+for (const index of [2, 6]) {
+  test(
+    "Mill " + index + " offers two lanes with opposite sail requirements",
+    async () => {
+      const { mill, channel, sail, route } = await api;
+      for (const bonus of [true, false])
+        for (const correct of [true, false]) {
+          const s = await voyage(index),
+            b = s.tale.skiff;
+          b.d = 0.01;
+          if (bonus) b.x = mill(index);
+          const { helm, low } = route(b);
+          assert.equal(low, bonus ? !channel(b).low : channel(b).low);
+          b.sail = Number(correct !== low);
+          const keys = [{}, {}];
+          keys[1 - helm].use = !!b.sail;
+          sail(s, keys);
+          assert.equal(b.index, index + Number(correct));
+          assert.equal(b.lights, Number(bonus && correct));
+          assert.equal(!!b.stun, !correct);
+        }
+    },
+  );
+  test("The divider blocks passage at mill " + index, async () => {
+    const { mill, sail } = await api,
+      s = await voyage(index),
+      b = s.tale.skiff;
+    b.x = (b.x + mill(index)) / 2;
+    b.d = 0.01;
+    sail(s, [{}, {}]);
+    assert.equal(b.stun, 54);
+    assert.equal(b.lights, 0);
+  });
+}
+test("A lantern absorbs only a single missed brace without granting a medal", async () => {
+  const { sail } = await api;
+  for (const count of [0, 1, 2]) {
+    const s = await voyage(),
+      b = s.tale.skiff;
+    b.d = 10.01;
+    b.lights = 2;
+    sail(s, [{ jump: count > 0 }, { jump: count > 1 }]);
+    assert.equal(b.guard, count === 1);
+    assert.equal(b.lights, count === 1 ? 1 : 2);
+    assert.equal(b.medals, Number(count === 2));
+    sail(s, [{}, {}]);
+    assert.equal(
+      b.lastSpeed,
+      0.112 * (count === 2 ? 1.18 : count === 1 ? 1 : 0.52),
+    );
+  }
+});
+test("Retry preserves the mill exit and does not replace a spent lantern", async () => {
+  const { mill, sail } = await api,
+    s = await voyage(2),
+    b = s.tale.skiff;
+  b.x = mill(2);
+  b.d = 0.01;
+  sail(s, [{}, {}]);
+  b.d = 10.01;
+  sail(s, [{ jump: true }, {}]);
+  b.x = -7;
+  b.d = 0.01;
+  for (let i = 0; i < 55; i++) sail(s, [{}, {}]);
+  assert.equal(b.x, mill(2));
+  assert.equal(b.lights, 0);
+  assert.equal(b.guard, false);
+});
+test("The mill reward needs precise steering, even with correct trim", async () => {
+  const { mill, sail } = await api;
+  for (const offset of [1.2, 1.3]) {
+    const s = await voyage(2),
+      b = s.tale.skiff;
+    b.x = mill(2) + offset;
+    b.d = 0.01;
+    sail(s, [{}, {}]);
+    assert.equal(b.lights, Number(offset < 1.25));
+    assert.equal(!!b.stun, offset > 1.25);
+  }
+});

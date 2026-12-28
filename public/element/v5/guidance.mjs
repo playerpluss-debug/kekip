@@ -1,4 +1,5 @@
-import { aim, channel, reef, waveAhead, safeSail, crest } from "./passage.mjs";
+import { clearance } from "./passage.mjs";
+import { aim, route, reef, waveAhead, safeSail, crest } from "./passage.mjs";
 import { targets, band, near, stations, strokeOf, dwell } from "./dock.mjs";
 import {
   anchor,
@@ -36,7 +37,7 @@ export function guide(a, P, i) {
     alert,
   });
   if (b) {
-    const { helm, x, low } = channel(b),
+    const { helm, x, low, lantern } = route(b),
       steer = i === helm;
     if (b.prism) {
       const r = b.prism,
@@ -62,7 +63,8 @@ export function guide(a, P, i) {
       return card(
         4,
         title,
-        b.braced[1 - i] ? "Eşin hazır" : "Dalga",
+        (b.lights ? "Fener ×" + b.lights + " · " : "") +
+          (b.braced[1 - i] ? "Eşin hazır" : "Dalga"),
         (b.d - crest) / 15,
         null,
         !b.braced[i],
@@ -76,16 +78,19 @@ export function guide(a, P, i) {
         : down
           ? "Yelken insin"
           : "Yelken açılsın"
-      : Math.abs(x - b.x) <= 2.35
+      : Math.abs(x - b.x) <= clearance(lantern)
         ? "Rota hazır"
         : "Dümen dönüyor";
     return card(
       4,
       title,
-      (b.retries >= 2 ? "Destek · " : "") + detail,
+      (lantern ? "Altın · " : b.retries >= 2 ? "Destek · " : "") + detail,
       steer ? (b.x + 8) / 16 : b.sail,
       steer
-        ? [clamp((x + 8 - 2.35) / 16), clamp((x + 8 + 2.35) / 16)]
+        ? [
+            clamp((x + 8 - clearance(lantern)) / 16),
+            clamp((x + 8 + clearance(lantern)) / 16),
+          ]
         : down
           ? [0, 0.22]
           : [0.78, 1],

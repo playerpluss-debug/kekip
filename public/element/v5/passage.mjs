@@ -8,6 +8,18 @@ export function channel(b) {
     helm: i < 6 ? 0 : 1,
   };
 }
+// The second channel at the two mills requires the opposite sail setting.
+export const clearance = (bonus) => (bonus ? 1.25 : 2.35);
+export function mill(index) {
+  return index === 2 ? 6 : index === 6 ? -4 : null;
+}
+export function route(b) {
+  const main = channel(b),
+    other = mill(b.index);
+  if (other === null || Math.abs(b.x - main.x) <= Math.abs(b.x - other))
+    return main;
+  return { ...main, x: other, low: !main.low, lantern: true };
+}
 // Three cross-waves pass the hull before the next gate. A fresh jump edge
 // braces each seat independently. Missing a wave slows the boat, not the inputs.
 export const breakers = [3, 7, 10];
@@ -37,7 +49,7 @@ export function heave(b, age) {
   );
 }
 export function safeSail(b) {
-  return channel(b).low ? b.sail <= 0.22 : b.sail >= 0.78;
+  return route(b).low ? b.sail <= 0.22 : b.sail >= 0.78;
 }
 export function board(s) {
   const a = s.tale;
@@ -46,6 +58,9 @@ export function board(s) {
     surge: 0,
     surf: false,
     medals: 0,
+    lights: 0,
+    litGates: 0,
+    guard: false,
     retries: 0,
     wheel: 0,
     lastSpeed: 0,
@@ -121,13 +136,17 @@ function refract(a, b, K, helm) {
 export function sail(s, K) {
   const a = s.tale,
     b = a.skiff,
-    { x, low, helm } = channel(b);
+    { helm } = channel(b);
   if (b.surge) b.surge--;
   if (b.prism) {
     if (refract(a, b, K, helm)) return true;
   } else if (b.stun) {
     if (!--b.stun) {
-      b.x = cuts[b.index - 1] ?? 0;
+      b.x =
+        b.litGates & (1 << (b.index - 1))
+          ? mill(b.index - 1)
+          : (cuts[b.index - 1] ?? 0);
+      b.guard = false;
       b.d = 27;
       b.v = 0;
       b.reason = "";
@@ -152,21 +171,27 @@ export function sail(s, K) {
       for (let i = 0; i < 2; i++) if (K[i].jump) b.braced[i] = true;
     const before = b.d;
     b.lastSpeed =
-      (0.112 + 0.067 * b.sail) * (b.surge ? (b.surf ? 1.18 : 0.52) : 1);
+      (0.112 + 0.067 * b.sail) *
+      (b.surge ? (b.surf ? 1.18 : b.guard ? 1 : 0.52) : 1);
     if (b.retries >= 2) b.lastSpeed *= 0.76;
     b.d -= b.lastSpeed;
     if (breakers.includes(b.index) && before > crest && b.d <= crest) {
       b.surf = b.braced.every(Boolean);
+      b.guard = !!(b.lights && !b.surf && b.braced.some(Boolean));
+      if (b.guard) b.lights--;
       b.surge = 48;
       if (b.surf) {
         b.medals |= 1 << breakers.indexOf(b.index);
         a.beat++;
-      } else a.flash = 10;
+      } else if (!b.guard) a.flash = 10;
     }
     if (b.d <= 0) {
+      const { x, low, lantern } = route(b);
       b.reason =
-        Math.abs(b.x - x) > 2.35
-          ? "Kayalığa çarptınız"
+        Math.abs(b.x - x) > clearance(lantern)
+          ? lantern
+            ? "Fener kapısı dar · Ortayı hedefle"
+            : "Kayalığa çarptınız"
           : low && !safeSail(b)
             ? "Yelken kemere takıldı"
             : !low && !safeSail(b)
@@ -186,6 +211,11 @@ export function sail(s, K) {
           b.wheel = 0;
           a.beat++;
         } else {
+          if (lantern && !(b.litGates & (1 << b.index))) {
+            b.litGates |= 1 << b.index;
+            b.lights = (b.lights || 0) + 1;
+          }
+          b.guard = false;
           b.retries = 0;
           b.index++;
           b.braced = [false, false];

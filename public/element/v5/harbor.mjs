@@ -158,6 +158,14 @@ export function harbor(button, signal, seat) {
         spray(220, 0.32, 0.46);
         spray(3200, 0.17, 0.86);
       }
+      if (cue === "lantern") {
+        spray(1760, 0.21, 0.45);
+        spray(3900, 0.16, 0.76);
+      }
+      if (cue === "shield") {
+        spray(290, 0.36, 0.75);
+        spray(2100, 0.24, 0.5);
+      }
       if (cue === "wave") {
         spray(175, 0.34, 1.18);
         spray(1450, 0.19, 1.45);

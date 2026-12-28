@@ -27,6 +27,8 @@ export function transitions() {
       wish: d.wish?.fill === fillTime && !d.wish.lit,
       haul: d.lit ? strokeOf(d) : 0,
       wave: !!b && waveAhead(b),
+      lantern: b?.litGates,
+      shield: !!b?.guard,
       crash: !!b?.stun,
       lock: target?.horizontal && target.vertical,
       open: b?.prism?.step === 3,

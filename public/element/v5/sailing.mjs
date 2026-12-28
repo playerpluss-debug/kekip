@@ -1,5 +1,8 @@
+import { clearance } from "./passage.mjs";
 import * as T from "three";
 import {
+  route,
+  mill,
   windSide,
   crosswind,
   reef,
@@ -236,29 +239,96 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     }
   }
   function gate(b, index, d, t) {
-    const { x, low: arch } = channel({ index }),
+    const alt = mill(index);
+    opening(b, index, d, t, false);
+    if (alt === null) return;
+    opening(b, index, d, t, true);
+    // Paddle wheel in the divider, driven by the current.
+    const cx = (cuts[index] + alt) / 2,
+      z = -d;
+    for (const h of [-1, 1]) {
+      const depth = z + h * 0.52;
+      put("ring", wood, cx, 3.8, depth, 1.55, 1.55, 1.55);
+      put("ring", gold, cx, 3.8, depth, 1.28, 1.28, 1.28);
+      for (let i = 0; i < 8; i++) {
+        const theta = t * 1.6 * Math.sign(alt) + (i * Math.PI) / 4,
+          px = cx + 1.55 * Math.cos(theta),
+          py = 3.8 + 1.55 * Math.sin(theta);
+        rod([cx, 3.8, depth], [px, py, depth], 0.16, wood);
+        if (h === 1)
+          box(i % 2 ? gold : wood, px, py, z, 0.35, 0.68, 1.45, 0, 0, theta);
+      }
+    }
+    put("ball", gold, cx, 3.8, z + 0.58, 0.78, 0.78, 0.78);
+    for (let k = 0; k < (low ? 6 : 16); k++) {
+      const u = (k * 0.618 + t * 1.1) % 1;
+      put(
+        "ball",
+        foam,
+        cx + Math.sin(k * 5) * u,
+        2.35 * (1 - u * u),
+        z + 0.5 + u,
+        0.13,
+        0.3,
+        0.13,
+      );
+    }
+  }
+  function opening(b, index, d, t, bonus) {
+    const base = channel({ index }),
+      x = bonus ? mill(index) : base.x,
+      arch = bonus ? !base.low : base.low,
       z = -d,
       active = b.index === index;
-    const good = active && safeSail(b) && Math.abs(x - b.x) <= 2.35;
-    const hue = arch ? red : jade;
+    const good = active && safeSail(b) && Math.abs(x - b.x) <= clearance(bonus);
+    const hue = bonus ? gold : arch ? red : jade;
+    if (bonus) {
+      const y = arch ? 4.85 : 6.1;
+      // Brass water doors retract when the crew trims the sail for this lane.
+      const trim = arch ? 1 - b.sail : b.sail;
+      for (const side of [-1, 1]) {
+        const px =
+          x + side * (2.55 + 1.25 * T.MathUtils.smoothstep(trim, 0.18, 0.78));
+        box(wood, px, 1, z, 1.32, 2.55, 1.4);
+        for (let k = 0; k < 3; k++)
+          box(gold, px, 0.42 + 0.78 * k, z, 1.42, 0.14, 1.54);
+        put("gem", good ? foam : gold, px, 1.23, z + 0.78, 0.82, 1.23, 0.45);
+      }
+      put("ring", gold, x, y, z, 1.18, 1.18, 1.18);
+      put("gem", good ? foam : gold, x, y, z, 0.92, 1.54, 0.92, 0, t * 2);
+      for (let j = 0; j < 8; j++) {
+        const u = (j / 8 + t * 0.3) % 1;
+        put(
+          "ball",
+          gold,
+          x + 1.7 * Math.sin(6.28 * u),
+          0.46 + 0.28 * Math.cos(t + j),
+          z + u * 5,
+          0.24,
+          0.24,
+          0.24,
+        );
+      }
+    }
     for (const side of [-1, 1]) {
       const edge = x + side * 4.2;
       put("pole", iron, edge, 1.65, z, 0.8, 4.9, 0.8);
       for (let j = 0; j < 4; j++)
         put("pole", j % 2 ? gold : hue, edge, 0.32 + j * 0.9, z, 1, 0.26, 1);
       put("gem", good ? foam : hue, edge, 4.55, z, 0.9, 1.75, 0.9, 0, t);
-      for (let j = 0; j < 6; j++)
-        rock(
-          0x3b4059,
-          edge + side * (1 + j * 1.85),
-          -0.4,
-          z,
-          2.9,
-          3 + (j % 3),
-          3,
-          0.1,
-          j,
-        );
+      if (mill(index) === null || side === Math.sign(x))
+        for (let j = 0; j < 6; j++)
+          rock(
+            0x3b4059,
+            edge + side * (1 + j * 1.85),
+            -0.4,
+            z,
+            2.9,
+            3 + (j % 3),
+            3,
+            0.1,
+            j,
+          );
       for (let j = 0; j < 3; j++) {
         const y = 1.45 + j * 0.66;
         for (const k of [-1, 1])
@@ -275,7 +345,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
           put(
             "ball",
             good ? foam : hue,
-            x + side * 2.35,
+            x + side * clearance(bonus),
             -0.24,
             z + v * Math.min(d, 10),
             0.18,
@@ -288,7 +358,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       box(wood, x, 3.1, z, 9.6, 0.81, 1.22);
       for (let j = -4; j <= 4; j++)
         box(
-          j % 2 ? gold : red,
+          j % 2 ? gold : bonus ? foam : red,
           x + j,
           3.1,
           z + 0.62,
@@ -325,6 +395,45 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     const { helm } = channel(b),
       x = b.x,
       y = heave(b, a.age);
+    for (let j = 0; j < b.lights; j++) {
+      const px = x + (j ? 1 : -1) * 1.48,
+        py = y + 1.25 + 0.18 * Math.sin(t * 4 + j);
+      rod([px, y, 1], [px, py, 1], 0.06, wood);
+      put("gem", gold, px, py, 1, 0.54, 0.82, 0.54, 0, t);
+      put("ring", gold, px, py, 1, 0.42, 0.42, 0.42, 0, t);
+    }
+    if (b.guard && b.surge) {
+      const u = 1 - b.surge / 48;
+      // Leave the camera-facing side clear so the deck remains readable.
+      for (const side of [-1, 1]) {
+        let prev;
+        const count = low ? 12 : 24;
+        for (let j = 0; j <= count; j++) {
+          const angle = (j / count) * 2.35,
+            radius = 2.1 + u * 0.95;
+          const tip = [
+            x + side * radius * Math.sin(angle),
+            y + 0.2 + (1 - j / count) * (1.2 + u),
+            -radius * Math.cos(angle),
+          ];
+          if (prev) rod(prev, tip, 0.095 * (1 - u * u), j % 5 ? gold : foam);
+          prev = tip;
+        }
+      }
+      for (let j = 0; j < (low ? 12 : 32); j++) {
+        const theta = j * 2.4 + t * 3;
+        put(
+          "gem",
+          gold,
+          x + 2.3 * Math.sin(theta),
+          y + u * (2 + (j % 4)),
+          2.3 * Math.cos(theta),
+          0.25 * (1 - u),
+          0.68 * (1 - u),
+          0.25 * (1 - u),
+        );
+      }
+    }
     canvas.position.set(x, y, -1.72);
     const u = canvas.material.uniforms;
     u.lift.value = b.sail;
@@ -503,7 +612,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
   return draw;
 }
 export function sailingHint(b, i, key, jump) {
-  const { helm, x, low } = channel(b);
+  const { helm, x, low } = route(b);
   if (b.prism) {
     const target = aim(b);
     if (!target) return "Şelale açıldı · Geçiyoruz";
@@ -561,6 +670,7 @@ export function sailingHint(b, i, key, jump) {
     return "Dalga geliyor · " + jump + " ile tutun";
   if (waveAhead(b) && b.braced[i] && !b.braced[1 - i])
     return "Tutundun · Eşini bekle";
+  if (b.guard && b.surge) return "Fener korudu · Hız kaybı yok";
   if (b.surge > 24)
     return b.surf
       ? "Dalga desteği · Hızlandınız"
