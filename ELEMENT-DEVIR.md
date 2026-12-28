@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V8.3 Kopuk Halat
+
+#136 e131cc2. İskelede yakında bir eş varken suya düşen oyuncu 2,5 saniye yüzebilir. Kurtarma menzili 5 birim. Halat oyuncuyu güvenli bir noktaya taşır. 186 test geçti. Chromium’da yüzme, çekiş ve ayrı noktalara iniş kontrol edildi. Fiziksel telefon ve gecikmeli ağda oyuncu testi bekliyor.
+
 ### 28 Aralık 2026 · V8.2 Kopuk Halat
 
 #136 7dea547. Batı iskelesinde isteğe bağlı dilek feneri. Ayrı halkalarda etkileşim tuşlarını 1,2 saniye tutup 0,7 saniye içinde birlikte bırakın. Başarıda balıklar sıçrar ve o yolculukta teknede bir fener görünür. 182 test geçti. Chromium’da etkinlikten mağaraya geçiş kontrol edildi. Fiziksel telefon ve gerçek oyuncularla zamanlama testi bekliyor.
