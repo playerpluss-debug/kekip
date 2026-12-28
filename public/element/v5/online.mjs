@@ -169,9 +169,9 @@ export function enter(mode, code, chapter) {
             yaw:
               s.tale?.skiff ||
               s.tale?.chapter === 4 ||
-              s.players[state.seat].ride?.kind === "throw"
+              ["throw", "carry"].includes(s.players[state.seat].ride?.kind)
                 ? 0
-                : rig.yaw,
+                : (rig.screenYaw ?? rig.yaw),
           });
           turn = v.turn;
           center ||= v.center;
@@ -203,7 +203,7 @@ export function enter(mode, code, chapter) {
         const lag = performance.now() - lastPacket > 1100;
         marker.hidden = !lag && distance < 5;
         if (!marker.hidden) {
-          const angle = Math.atan2(x, -z) - rigView.yaw;
+          const angle = Math.atan2(x, -z) - (rigView.screenYaw ?? rigView.yaw);
           marker.firstElementChild.style.transform = "rotate(" + angle + "rad)";
           marker.firstElementChild.hidden = lag;
           const label = lag

@@ -1,3 +1,4 @@
+import { transitions } from "./harbor-cues.mjs";
 import { windSide } from "./passage.mjs";
 import { cycle, helmsman } from "./story.mjs";
 export function release(a, i) {
@@ -135,7 +136,38 @@ export function harbor(button, signal, seat) {
     osc.start(t);
     osc.stop(t + length);
   }
+  const accents = transitions();
+  let nextLock = 0;
   function tideAudio(a) {
+    for (const cue of accents(a)) {
+      if (cue === "swim") {
+        spray(385, 0.41, 0.62);
+        spray(3000, 0.14, 0.42);
+      }
+      if (cue === "save" || cue === "haul") {
+        spray(242, 0.32, 0.3);
+        spray(1520, 0.13, 0.19);
+      }
+      if (cue === "cool" || cue === "heat" || cue === "grab")
+        note(1120, 0.24, 0.078);
+      if (cue === "wave") {
+        spray(175, 0.34, 1.18);
+        spray(1450, 0.19, 1.45);
+      }
+      if (cue === "crash") {
+        spray(105, 0.64, 0.68);
+        spray(1840, 0.17, 0.43);
+      }
+      if (cue === "wish") note(1360, 0.86, 0.065);
+      if (cue === "lock" && ctx.currentTime > nextLock) {
+        spray(2400, 0.095, 0.5);
+        nextLock = ctx.currentTime + 0.7;
+      }
+      if (cue === "open") {
+        spray(175, 0.55, 2.3);
+        spray(680, 0.32, 2.6);
+      }
+    }
     const wind = windSide(a.skiff);
     if (wind && !lastWind) {
       spray(290, 0.23, 1.9);

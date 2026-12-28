@@ -105,6 +105,60 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     }),
   );
   scene.add(veil);
+  function reveal(b, t, z) {
+    const age = b.prism.open;
+    const spread = T.MathUtils.smoothstep(age, 0, 58);
+    const fade = 1 - T.MathUtils.smoothstep(age, 80, 112);
+    const pulse = spread * fade;
+    // Each successful wave leaves a distinct illuminated arch in the tunnel.
+    for (let j = 0; j < 3; j++) {
+      const depth = z - 1.7 - 4 * j;
+      const won = b.medals & (1 << j);
+      const radius = 5.6 + 0.4 * Math.sin(t * 1.7 - j);
+      let prev;
+      const segments = low ? 12 : 24;
+      for (let k = 0; k <= segments; k++) {
+        const angle = (Math.PI * k) / segments;
+        const point = [
+          radius * Math.cos(angle),
+          0.18 + radius * Math.sin(angle),
+          depth,
+        ];
+        if (prev) rod(prev, point, 0.11, won ? gold : jade);
+        if (k % 3 === 0)
+          put(
+            "gem",
+            won ? foam : jade,
+            ...point,
+            0.38,
+            0.74,
+            0.38,
+            0,
+            t,
+            angle - Math.PI / 2,
+          );
+        prev = point;
+      }
+    }
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < (low ? 18 : 42); j++) {
+        const u = (j * 0.618 + t * 0.57) % 1;
+        const x = side * (2.5 + 2.1 * Math.cos(u * 4.2 + j) + 1.8 * spread);
+        const y = 0.1 + u * 7;
+        const size = pulse * (1 - u) * 0.23;
+        put(
+          "ball",
+          j % 4 ? foam : gold,
+          x,
+          y,
+          z + 0.6 + Math.sin(j) * 1.6,
+          size,
+          size * 2,
+          size,
+        );
+      }
+    }
+  }
   function waterfall(b, t, z) {
     const r = b.prism,
       part = Math.min(1, (r?.open || 0) / 60);
@@ -158,6 +212,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
         );
       }
     }
+    if (r?.open) reveal(b, t, z);
     if (!r || r.open) return;
     const y = 2.15 + b.sail * 4.55,
       tip = [r.x, y, z + 1.1],

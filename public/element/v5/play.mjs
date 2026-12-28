@@ -188,9 +188,11 @@ export async function play(
             keys.read(
               s.tale?.skiff ||
                 s.tale?.chapter === 4 ||
-                s.players[c.seat].ride?.kind === "throw"
+                ["throw", "carry"].includes(s.players[c.seat].ride?.kind)
                 ? { seat: c.seat, yaw: 0 }
-                : c,
+                : c.screenYaw == null
+                  ? c
+                  : { seat: c.seat, yaw: c.screenYaw },
             ),
           );
           tick(s, input);
@@ -214,6 +216,7 @@ export async function play(
       )
         document.querySelector("#saveError").hidden = false;
       animate(s.t / 60);
+      keys.layout?.(s.tale?.skiff);
       paint?.();
       sound?.(s.tale);
       actors.forEach((a, i) => {
@@ -370,6 +373,13 @@ export async function play(
         lens.position.set(...c.eye);
         lens.lookAt(...c.target);
         paint?.direct?.(lens, i);
+        // Scripted cameras can face away from the free rig. Match movement
+        // to the displayed view, while boat steering stays in world space.
+        if (s.tale?.chapter === 12 && !s.tale.skiff) {
+          const m = lens.matrixWorld.elements;
+          lens.updateMatrixWorld();
+          c.screenYaw = Math.atan2(-m[8], m[10]);
+        } else c.screenYaw = undefined;
         renderer.setViewport(left, 0, width, height);
         renderer.setScissor(left, 0, width, height);
         renderer.render(scene, lens);

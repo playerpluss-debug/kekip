@@ -1,3 +1,4 @@
+import { guide, guidance } from "./guidance.mjs";
 import { crosswind } from "./passage.mjs";
 import { lineHint } from "./lifeline.mjs";
 import { fillTime } from "./wish.mjs";
@@ -879,7 +880,16 @@ export function coast(scene, s, local, rigs, low) {
       lens.position.set(b.x * 0.87 + side * 2.55, 6.8 + rise, 8.7);
       const nearFalls =
         b.index === 11 ? 1 - T.MathUtils.smoothstep(b.d, 0, 15) : 0;
-      lens.lookAt(b.x * 0.7 + side * 0.45, 1 + rise + nearFalls * 2.15, -6.3);
+      const exit = still
+        ? 0
+        : T.MathUtils.smoothstep(b.prism?.open || 0, 0, 100);
+      lens.position.y -= exit * 2.35;
+      lens.position.x += side * exit * 0.93;
+      lens.lookAt(
+        b.x * 0.7 + side * 0.45,
+        1 + rise + nearFalls * 2.15 - exit * 1.65,
+        -6.3 - exit * 5,
+      );
       return;
     }
     const wish = a.dock?.wish;
@@ -1040,7 +1050,7 @@ function tideTime(a) {
 function hud(s, local, rigs, hints, line) {
   const a = s.tale,
     n = a.chapter,
-    P = s.players;
+    P = n === 12 && s.confirmed?.length === 2 ? s.confirmed : s.players;
   const dialogue = lines[n - 12];
   line.hidden = a.age > 480 && n !== 17;
   const exchange =
@@ -1093,7 +1103,16 @@ function hud(s, local, rigs, hints, line) {
     }[a.dock.event];
   if (n === 12 && !a.skiff && a.age > 210) line.hidden = true;
   if (cue) line.hidden = false;
-  const text = cue || exchange || dialogue[a.age < 218 ? 0 : 1];
+  const finish =
+    a.skiff?.prism?.step === 3
+      ? "Gece · Bak, geçtiğimiz dalgalar yolu aydınlatıyor."
+      : null;
+  if (finish && a.skiff.medals === 7) line.hidden = false;
+  const text =
+    (a.skiff?.medals === 7 && finish) ||
+    cue ||
+    exchange ||
+    dialogue[a.age < 218 ? 0 : 1];
   if (line.textContent !== text) line.textContent = text;
   hints.forEach((el, i) => {
     const p = P[i],
@@ -1185,9 +1204,9 @@ function hud(s, local, rigs, hints, line) {
       task = sailingHint(
         a.skiff,
         i,
-        key,
+        document.body.classList.contains("touch") ? "Yelken" : key,
         document.querySelector("#touch")?.checked
-          ? "Zıpla"
+          ? "Tutun"
           : second
             ? "Sağ Shift"
             : "Boşluk",
@@ -1217,7 +1236,8 @@ function hud(s, local, rigs, hints, line) {
       target && distance(p, ...target) > 1.6
         ? ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][
             ((Math.round(
-              ((Math.atan2(target[0] - p.x, p.z - target[1]) - rigs[i].yaw) *
+              ((Math.atan2(target[0] - p.x, p.z - target[1]) -
+                (rigs[i].screenYaw ?? rigs[i].yaw)) *
                 4) /
                 Math.PI,
             ) %
@@ -1243,7 +1263,25 @@ function hud(s, local, rigs, hints, line) {
           "   /   " +
           dir +
           task;
-    if (el.textContent !== label) el.textContent = label;
+    if (n === 12 && a.age >= 90) {
+      const model = guide(a, P, i);
+      if (a.dock.relay && !a.dock.lit) task = task.replace(/^\d\/3 · /, "");
+      if (a.skiff && document.body.classList.contains("touch"))
+        task = task
+          .replace("Tutun ile tutun", "Tutun’a bas")
+          .replace("Yelken tut", "Yelkeni tut")
+          .replace("Yelken bırak", "Yelkeni bırak");
+      const message =
+        a.skiff?.prism?.step === 3
+          ? (a.dock.wish?.lit ? "Dilek feneri · " : "") +
+            (a.dock.pennant ? "Flama · " : "") +
+            "Cam Mağara"
+          : dir + task;
+      guidance(el, model, message, hot);
+    } else {
+      el.classList.remove("voyage", "urgent");
+      if (el.textContent !== label) el.textContent = label;
+    }
     el.style.borderColor = hot ? "#ffaf68" : "#50e2e2";
     el.dataset.now = String(!!(p.safe || threat(a, p)));
     const footer = el.nextElementSibling,
@@ -1252,7 +1290,17 @@ function hud(s, local, rigs, hints, line) {
         "   ·   " +
         ("◆".repeat(p.hp) + "◇".repeat(4 - p.hp)) +
         "   ·   " +
-        (second ? "Oklar / L / P" : "WASD / F / T");
+        (n === 12
+          ? a.skiff
+            ? second
+              ? "← → · L · Sağ Shift"
+              : "A D · F · Boşluk"
+            : second
+              ? "Oklar · L · Sağ Shift · K"
+              : "WASD · F · Boşluk · C"
+          : second
+            ? "Oklar / L / P"
+            : "WASD / F / T");
     if (footer.textContent !== caption) footer.textContent = caption;
     if (document.body.classList.contains("touch"))
       el.dataset.health = "◆".repeat(p.hp) + "◇".repeat(4 - p.hp);

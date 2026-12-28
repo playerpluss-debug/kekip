@@ -46,6 +46,7 @@ export function board(s) {
     surge: 0,
     surf: false,
     medals: 0,
+    retries: 0,
     wheel: 0,
     lastSpeed: 0,
     index: 0,
@@ -152,6 +153,7 @@ export function sail(s, K) {
     const before = b.d;
     b.lastSpeed =
       (0.112 + 0.067 * b.sail) * (b.surge ? (b.surf ? 1.18 : 0.52) : 1);
+    if (b.retries >= 2) b.lastSpeed *= 0.76;
     b.d -= b.lastSpeed;
     if (breakers.includes(b.index) && before > crest && b.d <= crest) {
       b.surf = b.braced.every(Boolean);
@@ -171,6 +173,7 @@ export function sail(s, K) {
               ? "Akıntı sizi geri itti"
               : "";
       if (b.reason) {
+        b.retries = (b.retries || 0) + 1;
         b.stun = 54;
         a.falls++;
         a.flash = 12;
@@ -183,6 +186,7 @@ export function sail(s, K) {
           b.wheel = 0;
           a.beat++;
         } else {
+          b.retries = 0;
           b.index++;
           b.braced = [false, false];
           b.surge = 0;

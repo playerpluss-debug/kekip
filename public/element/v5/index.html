@@ -274,6 +274,49 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
 #bookmark{color:#94ddd9}
 @media(max-width:690px){main{grid-template-columns:minmax(0,420px);padding:12px}main header{text-align:center;margin:0}main h1{font-size:46px;margin:6px}main .setup{padding:10px}}
 @media(max-height:530px){main{align-content:start;padding:8px}main .setup{padding:6px;font-size:12px}.setup select,.setup #start{padding:5px}main h1{font-size:42px}}
+    /* Kopuk Halat: stage, local task and a shared live gauge. */
+    .hint.voyage {
+      box-sizing:border-box;width:min(92%,490px);margin:6px auto 0;
+      padding:9px 15px 11px;border:1px solid;border-radius:15px;
+      background:linear-gradient(125deg,#101d31f5,#102637ea);
+      box-shadow:0 5px 18px #0a0d242b;color:#fff8e9;
+      font:650 clamp(13px,1.25vw,18px)/1.23 system-ui;
+    }
+    .voyage-title{display:flex;align-items:center;justify-content:space-between;gap:8px;
+      color:var(--element);font:700 clamp(10px,1vw,14px)/1.2 system-ui;letter-spacing:.035em}
+    .voyage-title b,.voyage-title em{font:inherit}
+    .voyage-title em{color:#e2eeee}
+    .voyage-title i{display:flex;gap:6px}
+    .voyage-title i span{width:5px;height:5px;transform:rotate(45deg);background:#516173}
+    .voyage-title .done{background:var(--element)}
+    .voyage-title .now{background:#fff6cc;box-shadow:0 0 5px var(--element);outline:1px solid var(--element);outline-offset:2px}
+    .voyage-action{display:block;margin-top:5px}
+    .voyage-meter{display:block;position:relative;height:6px;background:#030e1d;border-radius:4px;margin:8px 2px 0}
+    .voyage-meter i,.voyage-meter b{position:absolute;top:0;height:100%;border-radius:4px}
+    .voyage-meter i{background:repeating-linear-gradient(115deg,#288b79 0 4px,#46ba91 4px 8px);outline:1px solid #85edcb}
+    .voyage-meter b{background:var(--element)}
+    .voyage-meter i:not([hidden])+b{height:12px;top:-3px;background:ivory;box-shadow:0 0 4px #000}
+    .hint.voyage.urgent{background:#4c2831f7;color:#fff4b4}
+    aside:has(.voyage) section+section{border-left:2px solid #ffedc477}
+    aside:has(.voyage) section{padding-top:7px;font:700 clamp(10px,1vw,13px) system-ui;letter-spacing:.12em}
+    aside:has(.voyage) footer{letter-spacing:normal}
+    @media(max-height:500px),(max-width:720px){
+      .hint.voyage{padding:5px 9px 7px;font-size:12px;margin-top:3px}
+      .voyage-action{margin-top:3px}
+      .voyage-meter{height:4px;margin-top:5px}
+      .voyage-meter i:not([hidden])+b{height:10px}
+      .voyage-title i{gap:4px}
+      .voyage-title i span{width:4px;height:4px}
+    }
+    @media(max-width:640px){section:not([style]) .voyage-title i{display:none}}
+    @media(max-width:440px){.voyage-title{letter-spacing:0;font-size:9px;gap:3px}}
+    .pad.aboard {min-height:78px;display:flex;align-items:end;justify-content:space-between;padding:0 10px}
+    .pad.aboard button:not([hidden]) {position:static;width:clamp(60px,12vw,95px);height:64px;border-radius:24px;font-size:13px;font-weight:700}
+    .pad.aboard [data-index="-1"]:not([hidden]) {width:clamp(82px,16vw,148px);border-radius:34px}
+    .pad.aboard [data-index="4"] {border-color:#7be8ff}
+    .pad.aboard [data-index="8"] {margin-left:auto}
+    .pad.aboard button:active {box-shadow:inset 0 0 0 3px #fff;color:#fff}
+    @media(max-width:380px){.pad.aboard{padding:0 4px}}
 </style>
   <script type="importmap">
     {

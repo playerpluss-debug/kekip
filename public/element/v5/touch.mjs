@@ -1,3 +1,4 @@
+import { channel } from "./passage.mjs";
 import { bindings } from "./keys.mjs";
 // Separate input source so a pointer release never cancels a held physical key.
 export function controls(keyboard, local, signal) {
@@ -88,7 +89,36 @@ export function controls(keyboard, local, signal) {
     },
     { once: true },
   );
+  let lastLayout = "";
+  function layout(boat) {
+    const helm = boat ? channel(boat).helm : -1;
+    const id = helm + ":" + !!boat?.prism;
+    if (lastLayout === id) return;
+    lastLayout = id;
+    for (const [i, pad] of Array.from(root.children).entries()) {
+      const steering = (local ?? i) === helm;
+      pad.classList.toggle("aboard", !!boat);
+      for (const b of pad.children) {
+        const n = Number(b.dataset.index);
+        const visible =
+          !boat || (steering ? n === -1 : n === 8) || (n === 4 && !boat.prism);
+        if (!visible && !b.hidden) {
+          const row = bindings[i],
+            codes = n === -1 ? row.slice(0, 4) : [row[n]];
+          for (const [pointer, active] of held)
+            if (active.some((code) => codes.includes(code)))
+              held.delete(pointer);
+          for (const code of codes) edges.delete(code);
+        }
+        b.hidden = !visible;
+        if (n === -1) b.textContent = boat ? "Dümen" : "Yön";
+        if (n === 4) b.textContent = boat ? "Tutun" : "Zıpla";
+        if (n === 8) b.textContent = boat ? "Yelken" : i ? "L" : "F";
+      }
+    }
+  }
   return {
+    layout,
     clear,
     dispose: () => keyboard.dispose(),
     read(rig) {
