@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V8.0 Kopuk Halat
+
+#136 8bf99ce. V8.0 ilk görsel çalışma. Kopuk Halat iskelesinde gün batımı, asılı ve uçan fenerler, su yansımaları, açılış jestleri ve deniz feneri kamera geçişi. Giriş 90 adım, sabit kamera seçeneği korunur. 174 test geçti. Chromium ile iki rol dağılımı ve tekneye geçiş kontrol edildi. Efekt kapasitesi 160, ölçülen tepe 141. Fiziksel telefon, insanlarla oynanış ve performans ölçümü bekliyor.
+
 ### 28 Aralık 2026 · V7.11 Kopuk Halat
 
 #136 3f3f0a8. Fenerin üçüncü turunda iki oyuncu üçgenlerden ışık gönderip kendi yıldızına koşar. Beyaz halkada yeni basış gerekir. İki kaçırmadan sonra süre 2,6 saniyeden 3,3 saniyeye çıkar. 174 test geçti. İki Socket.IO odasında otomatik oyuncular üç turu tamamlayıp mağaraya ulaştı. Chromium’da iki kamera kontrol edildi. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor.
