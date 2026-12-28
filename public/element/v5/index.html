@@ -254,6 +254,9 @@
     @media(max-width:620px){.pad:not(:only-child) [data-index="10"]{left:12px;bottom:72px}}
     @media(min-width:521px) and (max-width:620px){.pad:not(:only-child) [data-index="10"]{bottom:94px}}
     #moves{font-size:12px;color:#ffe1a4}
+    body > canvas {touch-action:none;cursor:grab}
+    body > canvas:active {cursor:grabbing}
+    .voice {pointer-events:none}
   </style>
   <script type="importmap">
     {
@@ -330,7 +333,7 @@
       <p><label><input id="touch" type="checkbox"> Dokunmatik</label>
          <label><input id="contrast" type="checkbox"> Yüksek kontrast</label></p>
       <span id="tip" hidden>İki kişi tek telefonda oynarken ekranı yatay çevirin.</span>
-      <div id="moves">Çift zıplamak için havada tekrar zıpla.<br>Yerde atıl · Gece C / Gölge K · Çevrim içi C</div>
+      <div id="moves">Kamera · Ekranını sürükle · Tekerlekle yakınlaş · R / Enter ile ortala<br>Çift zıplamak için havada tekrar zıpla.<br>Yerde atıl · Gece C / Gölge K · Çevrim içi C</div>
     </main>
     <div id="partner" hidden><b>↑</b> <span></span></div>
     <div id="room" hidden>

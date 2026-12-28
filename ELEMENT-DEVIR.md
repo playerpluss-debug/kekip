@@ -4,6 +4,12 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V6.2 Kamera
+
+- #132 üzerine element-v6-02, uygulama 06a77bd. public/element/v5/ içinde look.mjs, world.mjs, play.mjs ve index.html. test/element-look-v6.test.cjs ile kamera testleri. Main ve manuel yayın bekliyor.
+- Sürüklemeyi başlatan yarı kamerayı tutar. Çevrim içi tek koltuk tüm ekranı kullanır. Tekerlek mesafesi 2,6–5,3 m, R veya Enter ortalar. Tavan ve duvar kontrolü yükseltilmiş görüş hattında da çalışır. Fizik ve ağ mesajları değişmedi.
+- Chromium’da fareyle ortayı geçme, tekerlek ve iki eşzamanlı ters dokunuş doğrulandı. 106 test ve sonradan eklenen çevrim içi koltuk testi geçti. Fiziksel cihaz, gerçek oyuncu konforu ve yalnız dekor olarak çizilen nesnelerin örtmesi açık. Sonraki paket V6.3 karakter animasyonları.
+
 ### 28 Aralık 2026 · V6.0 ölçüm ve V6.1 ilk hareket paketi
 
 - main 0110cb3, dal element-v6-01, kod ce3645f. Çalışan V5 yolu ve kayıtları korunuyor. Yeni dünya eklemeden ilk bölümü iyileştir. Birleşme ve yayın bekliyor.
