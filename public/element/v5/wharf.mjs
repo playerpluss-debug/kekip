@@ -60,6 +60,10 @@ vec3 harborWater(vec3 base,vec3 pt,float t,vec3 dock){
  float pulse=edge+.13*chop;
  float foam=(1.-smoothstep(-.07,.19,pulse))*(.41+.18*chop);
  foam+=.5*(1.-smoothstep(0.,.09,abs(pulse-.42-.13*sin(t*2.))))*smoothstep(-.4,.3,chop);
+ float lane=abs(p.x)-6.5+.32*chop;
+ float lights=exp(-lane*lane*1.9)*smoothstep(1.,5.,p.y)*(1.-smoothstep(17.,23.,p.y));
+ float broken=sin(p.y*24.+p.x*2.+chop*3.+t*2.);
+ base+=vec3(1.,.33,.06)*lights*(.14+.84*smoothstep(.32,.97,broken));
  base*=.6+.4*smoothstep(.05,1.85,edge);
  float shimmer=pow(max(0.,sin(p.y*9.+t*1.3+chop)),5.);
  float path=exp(-.15*pow(abs(p.x+6.+chop),2.));

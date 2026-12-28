@@ -154,6 +154,21 @@ export function overlay(actor) {
     drift = 0,
     braced,
   }) {
+    if (action === "point" || action === "glance") {
+      const point = action === "point",
+        wave = Math.sin(Math.PI * progress),
+        turn = (point ? 1 : -1) * wave;
+      pose("neck", 0.15 * wave, 0.59 * turn * (1 - progress), -0.09 * turn);
+      pose("spine", -0.08 * wave, 0.23 * turn, 0.045 * turn);
+      if (point) {
+        pose("shoulder_R", -1.48 * wave, 0.13 * wave, 0.22 * wave);
+        pose("elbow_R", -0.32 * Math.sin(Math.PI * Math.sqrt(progress)));
+      } else {
+        pose("shoulder_L", -0.68 * wave, 0, -0.26 * wave);
+        pose("elbow_L", -1.26 * wave);
+      }
+      return;
+    }
     if (action === "sail") {
       pose("spine", 0.39 * crouch, helm ? 0.14 * balance : 0, -0.18 * balance);
       pose("neck", -0.29 * crouch, 0, 0.07 * balance);

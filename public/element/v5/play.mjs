@@ -266,6 +266,10 @@ export async function play(
           gait.braced = p.ride?.braced;
           const relay = dock?.relay;
           let gesture = "";
+          if (s.tale.chapter === 12 && s.tale.age < 90) {
+            gesture = i ? "point" : "glance";
+            gait.progress = s.tale.age / 90;
+          }
           const boat = s.tale.skiff;
           if (boat) {
             gesture = "sail";

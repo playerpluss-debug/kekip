@@ -1,3 +1,4 @@
+import { dusk, opening } from "./dusk.mjs";
 import { sailing, sailingHint } from "./sailing.mjs";
 import { heave } from "./passage.mjs";
 import { flightArt } from "./flight-art.mjs";
@@ -50,12 +51,17 @@ function atmosphere(scene) {
  varying vec3 dir;
  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     `
- uniform vec3 zen,sun;varying vec3 dir;
+ uniform vec3 zen,sun,dock;uniform float time;varying vec3 dir;
  void main(){
  vec3 v=normalize(dir);float h=smoothstep(-.09,.6,v.y);
  float d=length(v-normalize(vec3(-.36,.22,-1.)));
  vec3 c=mix(sun,zen,h)+sun*(.46*exp(-d*5.)+1.7*(1.-smoothstep(.08,.083,d)));
- c+=.08*pow(max(0.,sin(180.*v.y+3.*sin(v.x*11.))),5.)*(1.-h);
+ if(dock.x>0.){
+ float w=v.x+time*.008;
+ float strata=sin(v.y*52.+sin(w*8.)+sin(w*18.)*.65)+.45*sin(v.y*116.+w*33.);
+ c=mix(c,mix(vec3(.85,.29,.22),zen,h),smoothstep(.3,1.45,strata)*.52*smoothstep(.02,.18,v.y));
+ c+=vec3(1.,.54,.24)*(.38*exp(-d*8.)+1.-smoothstep(.068,.071,d));
+ }else c+=.08*pow(max(0.,sin(180.*v.y+3.*sin(v.x*11.))),5.)*(1.-h);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -225,6 +231,7 @@ export function coast(scene, s, local, rigs, low) {
     lastHit = 0;
   const flight = flightArt({ put, rod, paintRing, low });
   const voyage = sailing(scene, { put, rod, rock, paintRing, box, low });
+  const sunset = dusk(scene, { put, rod, low });
   const port = harborScene(scene, { put, rod, box, paintRing, low });
   const pier = pierArt({ put, box, rod, rock, paintRing, low });
   function build(a) {
@@ -598,6 +605,7 @@ export function coast(scene, s, local, rigs, low) {
       current = a.skiff ? 0 : n;
     }
     for (const [k, m] of Object.entries(batches)) m.count = staticCounts[k];
+    sunset(a, t, u, sun, ambient);
     u.time.value = t;
     u.dock.value.set(
       n === 12 && !a.skiff ? 1 : 0,
@@ -871,6 +879,13 @@ export function coast(scene, s, local, rigs, low) {
           const side = i ? 1 : -1;
           lens.position.lerp(new T.Vector3(side * 6.7, 3.05, -11.25), pull);
           focus.lerp(new T.Vector3(side * 1.6, 0.86, -15.4), pull);
+          if (age < 82) {
+            const glimpse =
+              T.MathUtils.smoothstep(age, 0, 29) *
+              (1 - T.MathUtils.smoothstep(age, 46, 82));
+            lens.position.lerp(new T.Vector3(i ? 4 : -4, 9, -1), glimpse);
+            focus.lerp(new T.Vector3(-4, 8, -21), glimpse);
+          }
           lens.position.lerp(new T.Vector3(i ? 1 : -1, 8, -9), launch);
           focus.lerp(new T.Vector3(0, 0, -24), launch);
         }
@@ -908,6 +923,7 @@ export function coast(scene, s, local, rigs, low) {
       (a.age >= 90 && a.chapter !== 17)
     )
       return;
+    if (a.chapter === 12) return opening(lens, rigs[i], i, a.age);
     const v = Math.min(1, a.age / 90),
       k = 1 - v * v * (3 - 2 * v);
     const eye = new T.Vector3(
@@ -1117,20 +1133,22 @@ function hud(s, local, rigs, hints, line) {
           ] + "  "
         : "";
     const label =
-      (a.skiff
-        ? a.skiff.prism
-          ? "Kristal " + Math.min(3, a.skiff.prism.step + 1) + "/3"
-          : "Geçit " + (a.skiff.index + 1) + "/12"
-        : n === 16
-          ? "Bekçi " +
-            (1 + Math.floor((6 - a.boss) / 2)) +
-            "/3 · " +
-            a.boss +
-            "/6"
-          : chapters[n - 12]) +
-      "   /   " +
-      dir +
-      task;
+      n === 12 && a.age < 90
+        ? "I   ·   Kopuk Halat"
+        : (a.skiff
+            ? a.skiff.prism
+              ? "Kristal " + Math.min(3, a.skiff.prism.step + 1) + "/3"
+              : "Geçit " + (a.skiff.index + 1) + "/12"
+            : n === 16
+              ? "Bekçi " +
+                (1 + Math.floor((6 - a.boss) / 2)) +
+                "/3 · " +
+                a.boss +
+                "/6"
+              : chapters[n - 12]) +
+          "   /   " +
+          dir +
+          task;
     if (el.textContent !== label) el.textContent = label;
     el.style.borderColor = hot ? "#ffaf68" : "#50e2e2";
     el.dataset.now = String(!!(p.safe || threat(a, p)));
