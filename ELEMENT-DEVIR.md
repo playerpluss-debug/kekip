@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V8.2 Kopuk Halat
+
+#136 7dea547. Batı iskelesinde isteğe bağlı dilek feneri. Ayrı halkalarda etkileşim tuşlarını 1,2 saniye tutup 0,7 saniye içinde birlikte bırakın. Başarıda balıklar sıçrar ve o yolculukta teknede bir fener görünür. 182 test geçti. Chromium’da etkinlikten mağaraya geçiş kontrol edildi. Fiziksel telefon ve gerçek oyuncularla zamanlama testi bekliyor.
+
 ### 28 Aralık 2026 · V8.1 Kopuk Halat
 
 #136 70d2fd3. Kopuk Halat iskelesinde hızlanma, frenleme, havada kol ve diz hareketleri, zemine düşen gölge ve adım mesafesine bağlı kıvılcım/damla efektleri. Fizik değişmedi. 178 test geçti. Chromium’da iki karakter aynı anda koşup zıpladı ve indi. Fiziksel telefon ve gerçek oyuncularla performans ölçümü bekliyor.
