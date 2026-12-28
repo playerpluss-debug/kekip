@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V7.4 Kopuk Halat
+
+#136 2da49ac. İskele tahtaları, metal donanım, hareketli kıyı köpüğü ve vana efektleri yenilendi. İki kolun bilekleri tutamağa yöneliyor. Halatın başlangıcı bileklerden hesaplanıyor. Çekişte iki oyuncunun kamerası kendi tarafına yaklaşıyor. 148 test geçti. Chromium’da yerel iki oyuncu ve ekonomik ayar kontrol edildi. Fiziksel telefon ve insanlarla oynanış testi bekliyor. grip.mjs iskelet pozunu her kareden önce geri yükler. wharf.mjs yüzey ve su shader kodunu taşır.
+
 ### 28 Aralık 2026 · V7.3 Kopuk Halat
 
 #136 5ad0a9f. İlk bölümde omza kaldırma, havada isteğe bağlı flama, yeni liman çevresi ve fener ışığı, iki ayrı halatla tekneyi çekme ve güverteye birlikte atlama. 145 test geçti. İki rol sırasıyla Chromium geçiş kontrolü ve iki Socket.IO odasında otomatik final. Fiziksel telefon, insanlarla tempo ve gecikmeli ağ henüz doğrulanmadı. harbor-scene.mjs liman ve ortak tekne modelini içerir. İlk bölüm önceliğini koru.
