@@ -24,11 +24,13 @@ for (const role of [0, 1])
     K[role].use = true;
     for (const pin of [1, 2]) {
       while (d.vent) tideTick(s, K);
-      for (let j = 0; j < (pin === 1 ? 80 : 135); j++) tideTick(s, K);
+      K[role].use = pin === 1;
+      K[1 - role].use = pin === 2;
+      for (let j = 0; j < (pin === 1 ? 80 : 146); j++) tideTick(s, K);
       assert.equal(d.pins, pin - 1);
-      K[1 - role].press = true;
+      K[pin === 1 ? 1 - role : role].press = true;
       tideTick(s, K);
-      K[1 - role].press = false;
+      K[pin === 1 ? 1 - role : role].press = false;
       assert.equal(d.pins, pin);
     }
     for (let i = 0; i < 83; i++) tideTick(s, K);
@@ -36,7 +38,7 @@ for (const role of [0, 1])
     tideTick(s, K);
     assert.ok(s.solids.some((b) => b.id === "planks"));
   });
-test("Early, late and overheated inputs preserve the first pin", async () => {
+test("Early, late and overheated inputs cannot open the first pin", async () => {
   const { tideTick } = await ready;
   for (const [pressure, event] of [
     [12, "early"],
@@ -45,10 +47,10 @@ test("Early, late and overheated inputs preserve the first pin", async () => {
   ]) {
     const s = await init(),
       d = s.tale.dock;
-    Object.assign(d, { pressure, pins: 1 });
+    Object.assign(d, { pressure, pins: 0 });
     tideTick(s, [{ use: true }, { press: true }]);
     assert.equal(d.event, event);
-    assert.equal(d.pins, 1);
+    assert.equal(d.pins, 0);
     assert.equal(d.pressure, 0);
   }
 });
@@ -164,4 +166,39 @@ test("Optional pennant requires air steering and never blocks landing", async ()
     assert.equal(s.tale.dock.pennant, steer);
     assert.equal(s.players[1].floor, "far");
   }
+});
+
+test("Freezing resets only the second gauge", async () => {
+  const { tideTick } = await ready,
+    s = await init(),
+    d = s.tale.dock;
+  Object.assign(d, { pins: 1, pressure: 0.4 });
+  tideTick(s, [{}, { use: true }]);
+  assert.deepEqual(
+    [d.pins, d.event, d.pressure, d.stable],
+    [1, "freeze", 100, 0],
+  );
+});
+test("Fire needs a fresh edge after both players sustain the green band", async () => {
+  const { tideTick, dwell } = await ready,
+    s = await init(),
+    d = s.tale.dock;
+  Object.assign(d, { pins: 1, pressure: 30 });
+  tideTick(s, [{ press: true }, {}]);
+  assert.equal(d.event, "settle");
+  for (let i = 0; i < dwell; i++) tideTick(s, [{ use: true }, {}]);
+  assert.equal(d.pins, 1);
+  assert.equal(d.stable, dwell);
+  s.players[1].x = 0;
+  tideTick(s, [{ press: true }, {}]);
+  assert.equal(d.stable, 0);
+  assert.equal(d.pins, 1);
+});
+test("Leaving the band loses stability but not the first pin", async () => {
+  const { tideTick } = await ready,
+    s = await init(),
+    d = s.tale.dock;
+  Object.assign(d, { pins: 1, pressure: 47.9, stable: 36 });
+  tideTick(s, [{ press: true }, {}]);
+  assert.deepEqual([d.pins, d.stable, d.event], [1, 0, "outside"]);
 });

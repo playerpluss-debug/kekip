@@ -7,6 +7,7 @@ import {
 } from "../public/element/v5/relay.mjs";
 import {
   band,
+  dwell,
   stations,
   controls,
   remaining,
@@ -86,6 +87,10 @@ export function pilot(s, i) {
       p.ride?.kind === "throw"
     ) {
       go(...stations[p.floor === "far" || p.ride ? 1 : 0]);
+      if (d.pins === 1) {
+        k.use = i === a.fire ? (k.press = d.stable === dwell) : d.pressure > 36;
+        return k;
+      }
       const [lo, hi] = band(d);
       k.use =
         i === a.fire

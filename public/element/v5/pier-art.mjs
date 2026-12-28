@@ -1,5 +1,5 @@
 import { optics } from "./optics.mjs";
-import { band, stations } from "./dock.mjs";
+import { band, stations, dwell } from "./dock.mjs";
 const brass = 0xf6b850,
   copper = 0xae582d,
   iron = 0x273044,
@@ -104,7 +104,14 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
         const [lo, hi] = band(d);
         const ready = d.pressure >= lo && d.pressure <= hi;
         const tint = hot ? 0xff7129 : 0x74f5ff;
-        const power = hot ? d.heat : ready;
+        const power =
+          d.pins === 1
+            ? hot
+              ? d.stable === dwell
+              : d.cooling
+            : hot
+              ? d.heat
+              : ready;
         for (let k = 0; k < (low ? 9 : 18); k++) {
           const u = (k / (low ? 9 : 18) + t * (hot ? 0.41 : -0.41) + 1e3) % 1;
           const r = power ? 0.66 : 0.56;
@@ -163,6 +170,38 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
               0.148,
               k * 5 >= lo && k * 5 <= hi ? 0x66ff91 : 0xe17d44,
             );
+          }
+          if (d.pins === 1) {
+            for (let k = 0; k < 24; k++) {
+              const angle = (Math.PI * 2 * k) / 24;
+              const lit = k * dwell < 24 * d.stable;
+              put(
+                "gem",
+                lit ? (d.stable === dwell ? 0x66ff91 : teal) : iron,
+                x + 1.08 * Math.sin(angle),
+                2.35 + 1.08 * Math.cos(angle),
+                q + 0.13,
+                0.14,
+                0.23,
+                0.16,
+                0,
+                0,
+                -angle,
+              );
+            }
+            if (d.cooling) {
+              for (let side of [-1, 1])
+                for (let k = 0; k < (low ? 8 : 16); k++) {
+                  const u = (k / (low ? 8 : 16) + t * 1.25) % 1;
+                  bead(
+                    x + side * (1.1 - 0.8 * u),
+                    2.05 + u * (1 - u) * 3.8 - u,
+                    q + 0.34,
+                    0.15,
+                    k % 3 ? teal : foam,
+                  );
+                }
+            }
           }
           if (d.buffer) {
             for (let segment = 0; segment < 9; segment++) {
@@ -254,7 +293,8 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
         );
     }
     for (let i = 0; i < 12; i++) {
-      const u = Math.min(1, Math.max(0, (d.bridge - i * 6) / 18)),
+      const step = Math.min(i, 11 - i);
+      const u = Math.min(1, Math.max(0, (d.bridge - step * 10) / 26)),
         z = 3.75 - i * 0.5;
       if (!u) continue;
       put(
@@ -266,10 +306,30 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
         4,
         0.18,
         0.48,
-        (1 - u) * 1.2,
+        (i < 6 ? 1 : -1) * (1 - u) * 1.2,
       );
       for (const side of [-1, 1]) {
         box(brass, side * 1.88, 0.1 - 1.25 * (1 - u), z, 0.1, 0.05, 0.44);
+        const hue = i < 6 ? brass : teal;
+        put(
+          "gem",
+          hue,
+          side * 1.64,
+          0.13 - 1.25 * (1 - u),
+          z,
+          0.15,
+          0.12,
+          0.28,
+        );
+        if (step % 2 === 0 || step === 5) {
+          const y = 0.95 * u - 1.25 * (1 - u);
+          box(iron, side * 1.94, y - 0.52, z, 0.1, 1.1, 0.1);
+          bead(side * 1.94, y + 0.03, z, 0.2, hue);
+          if (step > 0) {
+            const dz = (i < 6 ? 1 : -1) * (step === 5 ? 0.5 : 1);
+            rod([side * 1.94, y, z], [side * 1.94, y, z + dz], 0.055, copper);
+          }
+        }
         if (u < 1)
           rock(
             foam,
@@ -280,6 +340,19 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
             0.3,
             0.44,
           );
+      }
+    }
+    if (d.bridge >= 72 && (!a.gate || a.age - d.openedAt < 36)) {
+      const u = (d.bridge - 72 + (a.gate ? a.age - d.openedAt : 0)) / 48;
+      for (let k = 0; k < 32; k++) {
+        const side = k % 2 ? 1 : -1;
+        bead(
+          side * (1.9 - u * (k % 6) * 0.48),
+          0.2 + u * (1 - u) * (3 + (k % 8)),
+          1 + u * Math.sin(k) * 2,
+          0.18 * (1 - u),
+          side === 1 ? brass : teal,
+        );
       }
     }
     if (!a.gate) return;

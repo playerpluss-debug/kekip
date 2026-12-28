@@ -876,7 +876,32 @@ export function coast(scene, s, local, rigs, low) {
         }
         lens.lookAt(focus);
       }
-      return;
+    }
+    if (
+      a.chapter === 12 &&
+      a.dock.bridge &&
+      !document.querySelector("#still")?.checked
+    ) {
+      const elapsed = a.gate ? a.age - a.dock.openedAt : 0;
+      const mix =
+        T.MathUtils.smoothstep(a.dock.bridge, 0, 34) *
+        (1 - T.MathUtils.smoothstep(elapsed, 0, 34));
+      if (mix > 0) {
+        const side = p.z > 0 ? -1 : 1;
+        const focus = lens
+          .getWorldDirection(new T.Vector3())
+          .multiplyScalar(8)
+          .add(lens.position);
+        lens.position.lerp(
+          new T.Vector3(
+            side * 2.6,
+            10.8,
+            8 + Math.max(0, 0.9 - lens.aspect) * 12,
+          ),
+          mix,
+        );
+        lens.lookAt(focus.lerp(new T.Vector3(0, 0, 1), mix));
+      }
     }
     if (
       document.querySelector("#still")?.checked ||
@@ -941,13 +966,16 @@ function hud(s, local, rigs, hints, line) {
         : "Ortak iniş · İlk kilitte basınç 1,5 saniye sabit",
       pennant: "Flama senin · Teknenin direğine takılacak",
       depart: "Gece · Seninle aynı teknedeyim.",
+      freeze: "Kazan dondu · İbre yeşile gelince suyu azaltın",
+      outside: "İbre yeşile gelsin, sonra Ateş sabitlesin",
+      settle: "Halka dolunca Ateş tekrar bassın",
       early: "Çok erken · İbre işaretli aralığa gelsin",
       late: "Geç kaldınız · Ateş biraz soğutsun",
       over: "Kazan taştı · Ateş tuşunu aralıklı tut",
       absent: "İki çarkın da başında olun",
       pin:
         a.dock.pins === 1
-          ? "İlk kilit açıldı · Şimdi daha yüksek basınç"
+          ? "Su kazanı soğutsun · Halka dolunca Ateş sabitlesin"
           : "İki kilit de açık · Köprü yükseliyor",
       bridge: "Gölge · İki kol da iki ışığı birden çeviriyor.",
       light: "Gece · İlk buluşmamızdaki gibi. Bu kez biz yaktık.",

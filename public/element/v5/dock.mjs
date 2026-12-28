@@ -8,6 +8,8 @@ export function dockState() {
     pennant: false,
     buffer: 0,
     spent: false,
+    cooling: false,
+    stable: 0,
     pressure: 0,
     pins: 0,
     bridge: 0,
@@ -30,7 +32,8 @@ export const controls = [
   [4, -10],
 ];
 export const targets = [3, 2];
-export const band = (d) => (d.pins ? [63, 83] : [32, 60]);
+export const dwell = 36;
+export const band = (d) => (d.pins ? [25, 48] : [32, 60]);
 export const near = (p, [x, z]) =>
   !!p.floor && Math.hypot(x - p.x, z - p.z) < 1.65;
 export function signal(a, event) {
@@ -91,6 +94,7 @@ export function dockTick(a, P, K) {
   if (d.pins === 2) {
     if (++d.bridge === 84) {
       a.gate = true;
+      d.openedAt = a.age;
       signal(a, "bridge");
       return true;
     }
@@ -111,6 +115,30 @@ export function dockTick(a, P, K) {
   d.heat = seat !== -1 && K[f.seat].use === true;
   if (d.heat) f.crank = 12 + 11 * Math.sin(a.age * 0.16);
   const [lo, hi] = band(d);
+  if (d.pins === 1) {
+    d.heat = false;
+    d.cooling = valve !== -1 && !!K[w.seat].use;
+    if (d.cooling) w.crank = 12 + 11 * Math.sin(a.age * 0.16);
+    d.pressure = Math.min(100, d.pressure + (d.cooling ? -0.49 : 0.26));
+    const paired = seat !== -1 && valve !== -1 && seat !== valve;
+    const inside = d.pressure >= lo && d.pressure <= hi;
+    d.stable = paired && inside ? Math.min(dwell, d.stable + 1) : 0;
+    if (d.pressure <= 0) {
+      d.pressure = 100;
+      d.cooling = false;
+      d.vent = 45;
+      signal(a, "freeze");
+    } else if (seat !== -1 && K[f.seat].press) {
+      if (d.stable === dwell) {
+        d.pins = 2;
+        d.cooling = false;
+        d.pressure = 0;
+        d.vent = 32;
+        signal(a, "pin");
+      } else signal(a, !paired ? "absent" : !inside ? "outside" : "settle");
+    }
+    return;
+  }
   if (d.buffer > 0 && d.pressure >= lo + 2 && d.pressure <= hi) {
     d.buffer--;
     d.spent = true;
@@ -135,7 +163,7 @@ export function dockTick(a, P, K) {
       );
     }
     d.heat = false;
-    d.pressure = 0;
+    d.pressure = d.pins === 1 ? 100 : 0;
   }
 }
 export const cleats = [
@@ -254,6 +282,27 @@ export function dockHint(a, p, other, key) {
     const point = stations[p.floor === "far" ? 1 : 0];
     const [lo, hi] = band(d);
     const meter = Math.floor(d.pressure) + " / " + lo + "–" + hi;
+    if (d.pins === 1) {
+      const ready = d.stable === dwell;
+      const action = !near(p, point)
+        ? "Çarka git"
+        : d.vent
+          ? "Buharı bekle"
+          : !near(other, stations[p.floor === "far" ? 0 : 1])
+            ? "Eşin çarka gelsin"
+            : hot
+              ? ready
+                ? key + " BAS · Sabitle"
+                : d.stable
+                  ? "Denge %" + Math.floor((100 * d.stable) / dwell)
+                  : "Soğumasını bekle"
+              : d.pressure > 40
+                ? key + " tut · Soğut"
+                : d.pressure < 31
+                  ? key + " bırak · Isınsın"
+                  : key + " bas-bırak · Dengede tut";
+      return [point, meter + " · " + action];
+    }
     const task = !near(p, point)
       ? "Çarka git"
       : d.spent && d.buffer > 0
