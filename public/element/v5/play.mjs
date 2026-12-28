@@ -1,3 +1,4 @@
+import { look } from "./look.mjs";
 import { controls } from "./touch.mjs";
 import { harbor } from "./harbor.mjs";
 import { story } from "./story.mjs";
@@ -134,6 +135,7 @@ export async function play(
         ? effects(scene, s, net?.seat)
         : null;
     keys = controls(keyboard(window), net?.seat, abort.signal);
+    const view = look(canvas, net?.seat, abort.signal);
     if (net) net.start(s, keys, rigs[net.seat]);
     renderer.info.autoReset = false;
     renderer.setScissorTest(true);
@@ -147,6 +149,7 @@ export async function play(
       last = now;
       // Keep the last picture while the other device loads or reconnects.
       if (net && !net.active && w === innerWidth && h === innerHeight) {
+        view.clear();
         frame = requestAnimationFrame(draw);
         return;
       }
@@ -155,14 +158,28 @@ export async function play(
       while (debt >= 1 / 60) {
         if (net) {
           const { turn, center } = net.camera();
-          follow(rigs[net.seat], s.players[net.seat], s.solids, turn, center);
+          follow(
+            rigs[net.seat],
+            s.players[net.seat],
+            s.solids,
+            turn,
+            center,
+            view.read(net.seat),
+          );
         } else {
           const input = rigs.map((c) =>
             keys.read(s.tale?.chapter === 4 ? { seat: c.seat, yaw: 0 } : c),
           );
           tick(s, input);
           rigs.forEach((c, i) =>
-            follow(c, s.players[i], s.solids, input[i].turn, input[i].center),
+            follow(
+              c,
+              s.players[i],
+              s.solids,
+              input[i].turn,
+              input[i].center,
+              view.read(i),
+            ),
           );
         }
         debt -= 1 / 60;

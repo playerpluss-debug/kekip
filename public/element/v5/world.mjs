@@ -136,7 +136,14 @@ export function tick(s, inputs = []) {
         p.vz = z * rate;
       }
     }
-    const near = s.solids.filter((b) => inside(b, p.x, p.z, R + Math.max(Math.abs(p.vx), Math.abs(p.vz)) / 60 + .001));
+    const near = s.solids.filter((b) =>
+      inside(
+        b,
+        p.x,
+        p.z,
+        R + Math.max(Math.abs(p.vx), Math.abs(p.vz)) / 60 + 0.001,
+      ),
+    );
     if (p.vx) move(p, "x", p.vx / 60, near);
     if (p.vz) move(p, "z", p.vz / 60, near);
     p.vy = Math.max(-32, p.vy - 22 / 60);
@@ -181,6 +188,11 @@ export function camera(p) {
   return {
     seat: p.seat,
     yaw: 0,
+    pitch: 0.245,
+    zoom: 5.3,
+    pendingYaw: 0,
+    pendingPitch: 0,
+    angular: 0,
     leadX: 0,
     leadZ: 0,
     y: p.y + 1.24,
@@ -191,10 +203,56 @@ export function camera(p) {
     deaths: p.deaths,
   };
 }
-export function follow(c, p, blocks, turn = 0, center = false) {
+// Intersect a padded camera ray with the three slab pairs of each solid.
+// Subtract the ramp's rise from the vertical axis to test it in flat space.
+function clearance(c, blocks, dx, dy, dz, max) {
+  for (const b of blocks) {
+    const slope = b.slope || 0;
+    let start = 0,
+      end = max;
+    for (let axis = 0; axis < 3; axis++) {
+      const offset =
+        axis === 0
+          ? c.x - b.x
+          : axis === 1
+            ? c.z - b.z
+            : c.y - b.y + b.h / 2 - slope * (c.x - b.x);
+      const velocity = axis === 0 ? dx : axis === 1 ? dz : dy - slope * dx;
+      const extent = (axis === 0 ? b.w : axis === 1 ? b.d : b.h) / 2 + 0.16;
+      if (Math.abs(velocity) < 1e-8) {
+        if (Math.abs(offset) > extent) {
+          end = -1;
+          break;
+        }
+      } else {
+        const a = (-extent - offset) / velocity,
+          bound = (extent - offset) / velocity;
+        start = Math.max(start, Math.min(a, bound));
+        end = Math.min(end, Math.max(a, bound));
+        if (start > end) break;
+      }
+    }
+    if (start <= end) max = Math.max(0.02, start - 0.025);
+  }
+  return max;
+}
+export function follow(c, p, blocks, turn = 0, center = false, motion) {
   if (c.deaths !== p.deaths || c.scene !== p.scene) Object.assign(c, camera(p));
-  if (center) c.yaw = Math.PI - p.heading;
-  c.yaw += turn * 0.044;
+  if (center) {
+    c.yaw = Math.PI - p.heading;
+    c.pitch = 0.245;
+    c.zoom = 5.3;
+    c.pendingYaw = c.pendingPitch = c.angular = 0;
+  } else {
+    c.pendingYaw += motion?.yaw || 0;
+    c.pendingPitch += motion?.pitch || 0;
+    c.zoom = Math.min(5.3, Math.max(2.6, c.zoom + (motion?.zoom || 0)));
+  }
+  c.angular += (turn * 0.044 - c.angular) * 0.4;
+  c.yaw += c.angular + c.pendingYaw * 0.4;
+  c.pitch = Math.min(0.95, Math.max(-0.16, c.pitch + c.pendingPitch * 0.4));
+  c.pendingYaw *= 0.6;
+  c.pendingPitch *= 0.6;
   // Smooth the shoulder target. Keep yaw fixed while strafing to prevent feedback.
   c.x += (p.x - c.x) * 0.24;
   c.z += (p.z - c.z) * 0.24;
@@ -202,37 +260,28 @@ export function follow(c, p, blocks, turn = 0, center = false) {
   c.y = Math.min(p.y + 1.66, Math.max(p.y + 0.78, c.y));
   const dx = -Math.sin(c.yaw),
     dz = Math.cos(c.yaw),
-    dy = 0.245 + Math.min(0.4, Math.max(0, -p.vy - 5) * 0.06);
-  let limit = 5.3;
-  for (let t = 0.12; t <= 5.4; t += 0.09) {
-    const x = c.x + dx * t,
-      z = c.z + dz * t,
-      y = c.y + dy * t;
-    if (
-      blocks.some(
-        (b) =>
-          inside(b, x, z, 0.16) &&
-          y < top(b, x) + 0.16 &&
-          y > top(b, x) - b.h - 0.16,
-      )
-    ) {
-      limit = t - 0.1;
-      break;
+    dy = c.pitch + Math.min(0.4, Math.max(0, -p.vy - 5) * 0.06);
+  const limit = clearance(c, blocks, dx, dy, dz, 5.3);
+  // Pull in immediately for collision, ease zoom and recovery in open space.
+  c.d = Math.min(
+    limit,
+    c.d + Math.max(-0.12, Math.min(0.105, (c.zoom - c.d) * 0.12)),
+  );
+  let rise = dy * c.d;
+  if (c.d < 1.9) {
+    // Recheck the entire elevated segment so a low ceiling blocks the lift.
+    const wanted = rise + (1.9 - c.d) * 1.5;
+    let low = rise,
+      high = wanted;
+    for (let i = 0; i < 7; i++) {
+      const mid = (low + high) / 2;
+      if (clearance(c, blocks, dx, mid / c.d, dz, c.d + 0.024) >= c.d)
+        low = mid;
+      else high = mid;
     }
+    rise = low;
   }
-  c.d = Math.min(limit, c.d + 0.06);
-  c.eye = [c.x + dx * c.d, c.y + dy * c.d, c.z + dz * c.d];
-  if (c.d < 1.65) {
-    // Raise the viewpoint along the wall when the boom collapses.
-    const lift = (1.65 - c.d) * 1.55;
-    let y = c.eye[1] + lift;
-    for (const b of blocks) {
-      const ceiling = top(b, c.eye[0]) - b.h;
-      if (inside(b, c.eye[0], c.eye[2], 0.12) && ceiling > c.eye[1])
-        y = Math.min(y, ceiling - 0.12);
-    }
-    c.eye[1] = y;
-  }
+  c.eye = [c.x + dx * c.d, c.y + rise, c.z + dz * c.d];
   c.leadX = (c.leadX || 0) * 0.9 + p.vx * 0.1;
   c.leadZ = (c.leadZ || 0) * 0.9 + p.vz * 0.1;
   const lead = Math.min(0.135, c.d * 0.028);
