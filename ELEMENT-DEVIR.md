@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V7.6 Kopuk Halat
+
+#136 0329bc4. İlk bölümde yıldız kadranları aynı ve zıt yönlerde döner. İki mercek hizalanınca üç turlu ışık aktarımı başlar. Göndermek için etkileşimi tut, beyaz halkada yakalamak için bırakıp yeniden bas. İki hatadan sonra yakalama süresi uzar. Son turda iki oyuncu da ışığı yakalamalı. 159 test geçti. İki Socket.IO odasında mağaraya geçiş ve Chromium'da iki rol sırası doğrulandı. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor. relay.mjs ortak simülasyonu, optics.mjs kadranları ve taşları yönetir.
+
 ### 28 Aralık 2026 · V7.5 Kopuk Halat
 
 #136 e15609e. Ateş fırlatma tuşunu basılı tutarak bağı kuruyor. Su sağa yönelip iniş sırasında etkileşime yeniden basıyor. Hedefte ortak iniş ilk kilitte 90 kare basınç desteği sağlıyor. Flama ve destek ayrı, ikisi de isteğe bağlı. 153 test geçti. İki rol sırasıyla Chromium ve iki Socket.IO odasında flama, destek ve mağaraya geçiş kontrol edildi. Fiziksel telefon, gecikmeli bağlantı ve insanlarla zamanlama testi bekliyor. launch.mjs uçuş hesabını, flight-art.mjs kamerayı ve nişangâhı içerir.
