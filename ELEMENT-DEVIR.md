@@ -4,6 +4,10 @@
 
 ## Buradan devam et
 
+### 28 Aralık 2026 · V7.7 Kopuk Halat
+
+#136 17a2250. Kopuk Halat tekne geçişinde 4, 8 ve 11. geçitlerde iki oyuncu da dalgadan önce zıplama tuşuna basarsa hız kazanır. Kaçırmak sadece yavaşlatır. Sıradaki geçit, rüzgârla şekillenen yelken, dümen ve halat tutuşu yenilendi. 164 test geçti. İki Socket.IO odasında otomatik oyuncular üç dalgayı da başarıyla geçti. Chromium’da mağaraya geçiş kontrol edildi. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor. passage.mjs ortak simülasyonu, sailing.mjs tekne sahnesini yönetir.
+
 ### 28 Aralık 2026 · V7.6 Kopuk Halat
 
 #136 0329bc4. İlk bölümde yıldız kadranları aynı ve zıt yönlerde döner. İki mercek hizalanınca üç turlu ışık aktarımı başlar. Göndermek için etkileşimi tut, beyaz halkada yakalamak için bırakıp yeniden bas. İki hatadan sonra yakalama süresi uzar. Son turda iki oyuncu da ışığı yakalamalı. 159 test geçti. İki Socket.IO odasında mağaraya geçiş ve Chromium'da iki rol sırası doğrulandı. Fiziksel telefon, insanlarla zamanlama ve gecikmeli ağ testi bekliyor. relay.mjs ortak simülasyonu, optics.mjs kadranları ve taşları yönetir.
