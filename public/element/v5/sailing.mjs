@@ -1,6 +1,8 @@
 import * as T from "three";
 import {
   channel,
+  aim,
+  lenses,
   crest,
   cuts,
   safeSail,
@@ -79,6 +81,102 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
   wave.frustumCulled = false;
   wave.visible = false;
   scene.add(wave);
+  const veil = new T.Mesh(
+    new T.PlaneGeometry(17, 10),
+    new T.ShaderMaterial({
+      uniforms: { clock: { value: 0 }, part: { value: 0 } },
+      vertexShader: `varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+      fragmentShader: `uniform float clock,part; varying vec2 v;
+    void main(){
+      float x=abs(v.x-.5)*2.;
+      float y=v.y+clock*.78;
+      float edge=x-part*(.92-.28*v.y+.03*sin(y*12.));
+      if(edge<0.) discard;
+      float u=v.x+.003*sin(y*9.+x*12.)+.015*part*sin(7.*v.y);
+      float flow=sin(u*180.)*.28+sin(u*312.+sin(14.*y))*.15+sin(y*18.+u*79.)*.14;
+      vec3 col=mix(vec3(.006,.055,.145),vec3(.06,.5,.55),.48+flow);
+      col=mix(col,vec3(.58,1.,1.),smoothstep(.74,1.,1.-v.y+flow*.27)+.4*part*(1.-smoothstep(0.,.06,edge)));
+      gl_FragColor=vec4(col,1.);
+      #include <colorspace_fragment>
+    }`,
+    }),
+  );
+  scene.add(veil);
+  function waterfall(b, t, z) {
+    const r = b.prism,
+      part = Math.min(1, (r?.open || 0) / 60);
+    veil.visible = true;
+    veil.position.set(0, 4.4, z);
+    veil.material.uniforms.clock.value = t;
+    veil.material.uniforms.part.value = part;
+    for (let j = 0; j < (low ? 36 : 84); j++) {
+      const u = (j * 0.618 + t * 1.4) % 1,
+        x =
+          (j % 2 ? 1 : -1) *
+          (part * 7.4 + Math.abs(Math.sin(j * 7.23)) * (8 - part * 7.4));
+      put(
+        "ball",
+        j % 3 ? foam : jade,
+        x,
+        -0.2 + u * (1 - u) * 2,
+        z + 0.2 + u * 0.85,
+        0.45,
+        0.5 * (1 - u),
+        0.52,
+      );
+    }
+    for (const [j, [x, h]] of lenses.entries()) {
+      const active = r?.step === j,
+        lit = r?.step > j,
+        y = 2.15 + h * 4.55 + part * 10;
+      put(
+        "gem",
+        lit ? jade : active ? gold : iron,
+        x,
+        y,
+        z + 0.46,
+        1.1,
+        1.75,
+        1.1,
+        0,
+        t,
+      );
+      for (let k = 0; k < 24; k++) {
+        const angle = (k * Math.PI) / 12;
+        put(
+          "gem",
+          lit || (active && k * 54 < r.fill * 24) ? jade : active ? gold : wood,
+          x + 1.12 * Math.sin(angle),
+          y + 1.12 * Math.cos(angle),
+          z + 0.58,
+          0.19,
+          0.19,
+          0.22,
+        );
+      }
+    }
+    if (!r || r.open) return;
+    const y = 2.15 + b.sail * 4.55,
+      tip = [r.x, y, z + 1.1],
+      target = aim(b);
+    const color = target.horizontal && target.vertical ? jade : foam;
+    rod([b.x, 1.65 + 3.3 * b.sail, -1.72], tip, 0.055, color);
+    put("ball", color, ...tip, 0.52, 0.52, 0.52);
+    for (const sign of [-1, 1]) {
+      rod(
+        [r.x + sign * 0.36, y, tip[2]],
+        [r.x + sign * 0.73, y, tip[2]],
+        0.065,
+        target.horizontal ? jade : gold,
+      );
+      rod(
+        [r.x, y + sign * 0.36, tip[2]],
+        [r.x, y + sign * 0.73, tip[2]],
+        0.065,
+        target.vertical ? jade : gold,
+      );
+    }
+  }
   function gate(b, index, d, t) {
     const { x, low: arch } = channel({ index }),
       z = -d,
@@ -162,6 +260,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
   }
   function draw(a, t) {
     const b = a.skiff;
+    veil.visible = false;
     wave.visible = false;
     canvas.visible = !!b;
     if (!b) return;
@@ -216,16 +315,42 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
         0,
         t,
       );
-    gate(b, b.index, b.d, t);
+    if (!b.prism) gate(b, b.index, b.d, t);
     if (b.index + 1 < cuts.length) gate(b, b.index + 1, b.d + 27, t);
     else {
+      const z = -b.d - 12 + Math.max(0, (b.prism?.open || 0) - 50) * 0.24;
+      waterfall(b, t, z);
+      // A shaded inlet behind the cascade masks the open sea as the boat enters.
+      box(0x102239, 0, 6, z - 19, 35, 22, 1);
+      for (let row = 0; row < 4; row++) {
+        const depth = z - 4 - row * 4;
+        box(iron, 0, 12, depth, 24, 5, 5);
+        for (const side of [-1, 1]) {
+          rock(iron, side * 10, 2, depth, 6, 15, 6, 0, row);
+          for (let j = 0; j < 3; j++) {
+            put(
+              "gem",
+              j === 1 ? jade : 0x36789b,
+              side * (6.6 + j * 0.54),
+              1 + j * 0.5,
+              depth + j * 0.52,
+              1,
+              3 + j,
+              1,
+              0,
+              row,
+              side * 0.32,
+            );
+          }
+        }
+      }
       for (let k = 0; k < 15; k++) {
         const angle = (k * Math.PI) / 14;
         rock(
           iron,
           10 * Math.cos(angle),
-          10 * Math.sin(angle),
-          -b.d - 12,
+          12.8 * Math.sin(angle),
+          z - 1.8,
           5,
           6,
           7,
@@ -281,6 +406,34 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
 }
 export function sailingHint(b, i, key, jump) {
   const { helm, x, low } = channel(b);
+  if (b.prism) {
+    const target = aim(b);
+    if (!target) return "Şelale açıldı · Geçiyoruz";
+    const ok = i === helm ? target.horizontal : target.vertical;
+    const act =
+      i === helm
+        ? target.dx < 0
+          ? "← Sola"
+          : "Sağa →"
+        : target.dy > 0
+          ? key + " tut"
+          : key + " bırak";
+    return (
+      (i === helm ? "Dümen" : "Yelken") +
+      " · " +
+      (ok
+        ? i === helm
+          ? "Dümeni bırak"
+          : b.prism.step === 2
+            ? key + " bas-bırak"
+            : b.prism.step === 0
+              ? key + " tut"
+              : key + " bırak"
+        : act) +
+      " · %" +
+      Math.floor((b.prism.fill * 100) / 54)
+    );
+  }
   if (b.reason) return b.reason;
   if (waveAhead(b) && !b.braced[i])
     return "Dalga geliyor · " + jump + " ile tutun";

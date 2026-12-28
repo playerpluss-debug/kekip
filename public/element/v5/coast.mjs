@@ -520,7 +520,8 @@ export function coast(scene, s, local, rigs, low) {
   const lowQuality = low;
   const stormSky = new T.Color(0x142547),
     stormMist = new T.Color(0x81a6c4),
-    stormSea = new T.Color(0x113951);
+    stormSea = new T.Color(0x113951),
+    caveLight = palettes[1].map((c) => new T.Color(c));
   function crossing(b, t) {
     const distance = b.index + 1 - b.d / 27;
     const storm = Math.max(
@@ -532,6 +533,14 @@ export function coast(scene, s, local, rigs, low) {
     u.sea.value.setHex(palettes[0][2]).lerp(stormSea, storm);
     scene.fog.color.copy(u.sun.value);
     sun.color.setHex(palettes[0][3]).lerp(stormMist, storm);
+    if (b.prism) {
+      const mix = T.MathUtils.smoothstep(b.prism.open, 0, 85);
+      u.zen.value.lerp(caveLight[0], mix);
+      u.sun.value.lerp(caveLight[1], mix);
+      u.sea.value.lerp(caveLight[2], mix);
+      sun.color.lerp(caveLight[3], mix);
+      scene.fog.color.copy(u.sun.value);
+    }
     if (storm > 0)
       for (let j = 0; j < (lowQuality ? 55 : 135); j++) {
         const h = 12 - ((j * 7.33 + t * 13) % 12);
@@ -804,7 +813,9 @@ export function coast(scene, s, local, rigs, low) {
       const rise = still ? 0 : heave(b, a.age) * 0.35;
       const side = i ? 1 : -1;
       lens.position.set(b.x * 0.87 + side * 2.55, 6.8 + rise, 8.7);
-      lens.lookAt(b.x * 0.7 + side * 0.45, 1 + rise, -6.3);
+      const nearFalls =
+        b.index === 11 ? 1 - T.MathUtils.smoothstep(b.d, 0, 15) : 0;
+      lens.lookAt(b.x * 0.7 + side * 0.45, 1 + rise + nearFalls * 2.15, -6.3);
       return;
     }
     if (
@@ -905,6 +916,7 @@ function hud(s, local, rigs, hints, line) {
   line.hidden = a.age > 480 && n !== 17;
   const exchange =
     a.skiff &&
+    !a.skiff.prism &&
     {
       0: "Gece · Dümen bende. Yelkeni sana bırakıyorum.",
       5: "Gece · Fırtına yaklaşıyor. Sonraki geçitte yer değiştirelim.",
@@ -1071,7 +1083,9 @@ function hud(s, local, rigs, hints, line) {
         : "";
     const label =
       (a.skiff
-        ? "Geçit " + (a.skiff.index + 1) + "/12"
+        ? a.skiff.prism
+          ? "Kristal " + Math.min(3, a.skiff.prism.step + 1) + "/3"
+          : "Geçit " + (a.skiff.index + 1) + "/12"
         : n === 16
           ? "Bekçi " +
             (1 + Math.floor((6 - a.boss) / 2)) +

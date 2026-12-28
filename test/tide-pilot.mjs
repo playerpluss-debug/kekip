@@ -11,7 +11,7 @@ import {
   controls,
   remaining,
 } from "../public/element/v5/dock.mjs";
-import { channel, pad, waveAhead } from "../public/element/v5/passage.mjs";
+import { aim, channel, pad, waveAhead } from "../public/element/v5/passage.mjs";
 export function pilot(s, i) {
   const a = s.tale,
     p = s.players[i],
@@ -25,6 +25,15 @@ export function pilot(s, i) {
   }
   if (a.skiff) {
     const { helm, x, low } = channel(a.skiff);
+    if (a.skiff.prism) {
+      const target = aim(a.skiff);
+      k.x =
+        i === helm && target && Math.abs(target.dx) > 0.27
+          ? Math.sign(target.dx)
+          : 0;
+      k.use = !!target && target.dy > 0;
+      return k;
+    }
     if (i === helm)
       k.x = Math.max(-1, Math.min(1, (x - a.skiff.x - a.skiff.v * 8) * 0.75));
     k.use = !low;

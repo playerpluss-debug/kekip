@@ -95,3 +95,55 @@ test("Both players stay on the bobbing deck, all three awards persist and do not
   }
   assert.equal(b.medals, 7);
 });
+async function moor() {
+  const { sail } = await api,
+    s = await voyage(11),
+    b = s.tale.skiff;
+  b.d = 0.01;
+  assert.equal(sail(s, [{}, {}]), false);
+  assert.equal(b.prism.step, 0);
+  return s;
+}
+test("Neither helm nor halyard alone can light the first lens", async () => {
+  const { sail } = await api;
+  for (const inputs of [
+    [{ use: true, x: -1 }, {}],
+    [{}, { x: -1, use: true }],
+  ]) {
+    const s = await moor(),
+      b = s.tale.skiff;
+    for (let i = 0; i < 300; i++) sail(s, inputs);
+    assert.equal(b.prism.fill, 0);
+    assert.equal(b.prism.step, 0);
+    assert.equal(s.tale.falls, 0);
+  }
+});
+test("Losing alignment drains one tick and preserves locked lenses", async () => {
+  const { sail } = await api,
+    s = await moor(),
+    b = s.tale.skiff;
+  b.prism.x = -4;
+  b.sail = 1;
+  for (let i = 0; i < 54; i++) sail(s, [{ use: true }, {}]);
+  assert.equal(b.prism.step, 1);
+  b.prism.x = 4;
+  b.sail = 0;
+  for (let i = 0; i < 20; i++) sail(s, [{}, {}]);
+  b.prism.x = 1;
+  sail(s, [{}, {}]);
+  assert.equal(b.prism.fill, 19);
+  for (let i = 0; i < 80; i++) sail(s, [{}, {}]);
+  assert.equal(b.prism.step, 1);
+  assert.equal(b.prism.fill, 0);
+});
+test("The waterfall opens only after all three lenses and the exit animation", async () => {
+  const { sail } = await api,
+    { pilot } = await import("./tide-pilot.mjs"),
+    s = await moor(),
+    b = s.tale.skiff;
+  for (let i = 0; i < 600 && b.prism.step < 3; i++)
+    assert.equal(sail(s, [pilot(s, 0), pilot(s, 1)]), false);
+  assert.equal(b.prism.step, 3);
+  for (let i = 0; i < 113; i++) assert.equal(sail(s, [{}, {}]), false);
+  assert.equal(sail(s, [{}, {}]), true);
+});

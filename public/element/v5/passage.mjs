@@ -57,12 +57,60 @@ export function board(s) {
       z: 0,
     });
 }
+// Horizontal refraction follows the helm, vertical refraction follows the sail.
+// Progress bleeds slowly when either axis slips. Completed lenses stay lit.
+export const lenses = [
+  [-4, 1],
+  [4, 0],
+  [0, 0.5],
+];
+export function aim(b) {
+  const r = b.prism,
+    target = lenses[r.step];
+  if (!target) return null;
+  const dx = target[0] - r.x,
+    dy = target[1] - b.sail;
+  return {
+    dx,
+    dy,
+    horizontal: Math.abs(dx) <= 0.85,
+    vertical: Math.abs(dy) <= 0.18,
+  };
+}
+function refract(a, b, K, helm) {
+  const r = b.prism;
+  b.x *= 0.93;
+  if (r.step === lenses.length) {
+    b.sail *= 0.93;
+    b.wheel *= 0.92;
+    r.x *= 0.92;
+    r.open++;
+    b.lastSpeed = Math.min(0.24, Math.max(0, (r.open - 50) * 0.01));
+    return r.open >= 114;
+  }
+  b.wheel += ((K[helm].x || 0) - b.wheel) * 0.27;
+  r.x = Math.max(-5.6, Math.min(5.6, r.x + b.wheel * 0.087));
+  b.sail = Math.max(
+    0,
+    Math.min(1, b.sail + (K[1 - helm].use ? 0.012 : -0.012)),
+  );
+  const { horizontal, vertical } = aim(b);
+  r.fill = horizontal && vertical ? r.fill + 1 : Math.max(0, r.fill - 1);
+  if (r.fill >= 54) {
+    r.fill = 0;
+    r.step++;
+    a.beat++;
+  }
+  return false;
+}
 export function sail(s, K) {
   const a = s.tale,
     b = a.skiff,
     { x, low, helm } = channel(b);
   if (b.surge) b.surge--;
-  if (b.stun) {
+  if (b.prism) {
+    if (refract(a, b, K, helm)) return true;
+  } else if (b.stun) {
     if (!--b.stun) {
       b.x = cuts[b.index - 1] ?? 0;
       b.d = 27;
@@ -110,13 +158,21 @@ export function sail(s, K) {
         a.falls++;
         a.flash = 12;
       } else {
-        b.index++;
-        b.braced = [false, false];
-        b.surge = 0;
-        b.surf = false;
-        a.beat++;
-        b.d = 27;
-        if (b.index === cuts.length) return true;
+        if (b.index === cuts.length - 1) {
+          b.prism = { step: 0, x: 0, fill: 0, open: 0 };
+          b.d = 0;
+          b.v = 0;
+          b.lastSpeed = 0;
+          b.wheel = 0;
+          a.beat++;
+        } else {
+          b.index++;
+          b.braced = [false, false];
+          b.surge = 0;
+          b.surf = false;
+          a.beat++;
+          b.d = 27;
+        }
       }
     }
   }
