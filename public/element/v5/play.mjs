@@ -1,3 +1,4 @@
+import { strain } from "./dock.mjs";
 import { spot, fillTime } from "./wish.mjs";
 import { footing, below } from "./footing.mjs";
 import { deckFX } from "./deck-fx.mjs";
@@ -336,7 +337,10 @@ export async function play(
                   : p.strike
                     ? "strike"
                     : "");
-          gait.stroke = Math.sin(s.t * 0.16);
+          gait.stroke =
+            gait.action === "haul"
+              ? strain(dock) * 2 - 1
+              : Math.sin(s.t * 0.16);
           gait.punch = Math.sin(((p.strike || 0) * Math.PI) / 26);
         }
         if (![7, 11].includes(s.tale?.chapter)) poses[i].apply(gait);

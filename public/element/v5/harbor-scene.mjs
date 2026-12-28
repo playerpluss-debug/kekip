@@ -1,7 +1,7 @@
 import { grip } from "./grip.mjs";
 import * as T from "three";
 import { channel } from "./passage.mjs";
-import { boatZ, cleats } from "./dock.mjs";
+import { boatZ, cleats, strokeOf, strain } from "./dock.mjs";
 export function harborScene(scene, { put, rod, box, paintRing, low }) {
   const brass = 0xffb54a,
     rope = 0xffda94,
@@ -206,17 +206,85 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
     if (!d.lit) return;
     const z = boatZ(d),
       y = 0.085 * Math.sin(t * 3.9);
-    hull(0, y, z, 0, d.pennant, t);
+    const drift = d.sway || 0,
+      stage = strokeOf(d);
+    hull(drift, y, z, 0, d.pennant, t);
+    if (!d.boarding) {
+      for (let k = 0; k < 3; k++) {
+        const tint = k < stage ? blue : k === stage ? brass : wood;
+        put(
+          "gem",
+          tint,
+          drift + (k - 1) * 0.54,
+          y + 0.69,
+          z + 1.91,
+          0.38,
+          0.58,
+          0.38,
+          0,
+          t,
+        );
+      }
+    }
     for (const [i, [x, cz]] of cleats.entries()) {
       const side = i ? 1 : -1;
       if (d.boarding) continue;
-      paintRing(x, 0.14, cz, 1.43, d.pulling?.[i] ? blue : brass);
-      if (!d.pulling?.[i]) line([x, 0.2, cz], side, z, y, false);
+      const active = !d.slack && (stage === 2 || stage === i);
+      const hue = d.slack
+        ? rope
+        : active
+          ? blue
+          : d.pulling?.[i]
+            ? 0xff5735
+            : wood;
+      paintRing(x, 0.14, cz, 1.43, hue);
+      for (let k = 0; k < 20; k++) {
+        const a = (k * Math.PI) / 10;
+        put(
+          "gem",
+          active && k < 20 * strain(d) ? brass : hue,
+          x + 1.28 * Math.sin(a),
+          0.16,
+          cz - 1.28 * Math.cos(a),
+          0.17,
+          0.23,
+          0.17,
+        );
+      }
+      if (active) {
+        for (let k = 0; k < 3; k++) {
+          const u = (t * 1.25 + k / 3) % 1;
+          const px = x + (drift + side * 1.7 - x) * (1 - u),
+            pz = z + 1 + (cz - z - 1) * u;
+          for (const sign of [-1, 1])
+            rod(
+              [px, 0.44, pz],
+              [px + sign * 0.17, 0.44, pz - 0.26],
+              0.062,
+              blue,
+            );
+        }
+      }
+      if (d.tension || Math.abs(drift) > 0.2)
+        for (let k = 0; k < (low ? 8 : 18); k++) {
+          const v = (t * 1.8 + k * 0.618) % 1;
+          put(
+            "ball",
+            k % 3 ? blue : 0xfffdee,
+            drift + side * (1.72 + v * 0.7),
+            -0.35 + v * (1 - v) * (1.25 + Math.abs(drift)),
+            z + 1.8 - 3 * Math.sin(k) * 0.66,
+            0.14,
+            0.23 * (1 - v),
+            0.15,
+          );
+        }
+      if (!d.pulling?.[i]) line([x, 0.2, cz], side, z, y, false, drift);
       for (let k = 0; k < 8; k++)
         put(
           "ball",
           0xe0ffff,
-          side * (2 + 0.07 * Math.sin(k + t)),
+          drift + side * (2 + 0.07 * Math.sin(k + t)),
           -0.32,
           z + 1 - k * 0.43,
           0.34,
@@ -225,8 +293,8 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
         );
     }
   }
-  function line(start, side, z, y, taut) {
-    const tip = [side * 1.7, y + 0.23, z + 1];
+  function line(start, side, z, y, taut, drift) {
+    const tip = [drift + side * 1.7, y + 0.23, z + 1];
     let prev = start;
     for (let k = 1; k <= 9; k++) {
       const u = k / 9;
@@ -277,7 +345,7 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
     }
     if (!d?.pulling?.[i] || d.boarding) return;
     const p = s.players[i],
-      phase = 0.5 + 0.5 * Math.sin(s.t * 0.16);
+      phase = strain(d);
     if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
     center.set(p.x, p.y + 0.94 + 0.13 * phase, p.z - 0.51 + 0.26 * phase);
     const hands = rigs.get(actor)?.reach(center);
@@ -294,6 +362,7 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
       boatZ(d),
       0.085 * Math.sin(s.t * 0.065),
       true,
+      d.sway || 0,
     );
   }
   return { quay, draw, hull, restore, pose };

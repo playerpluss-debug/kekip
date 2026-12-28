@@ -1,7 +1,15 @@
 import { floating, overboard } from "./lifeline.mjs";
 import { wishTick } from "./wish.mjs";
 import { flight, flightTime, plate } from "./launch.mjs";
-import { haul, boatZ, dockState, dockTick, signal, near } from "./dock.mjs";
+import {
+  unveiling,
+  haul,
+  boatZ,
+  dockState,
+  dockTick,
+  signal,
+  near,
+} from "./dock.mjs";
 import { board, sail, charge } from "./passage.mjs";
 // Authoritative simulation. A client supplies movement and action edges only.
 export const chapters = [
@@ -298,7 +306,7 @@ export function tideTick(s, input) {
     }
     if (w.ride?.kind === "throw") flight(a, w, f, K, signal);
     if (dockTick(a, P, K)) s.solids = terrain(a);
-    if (d.lit && haul(d, P, K)) {
+    if (d.lit && !unveiling(a) && haul(d, P, K)) {
       d.boarding = 1;
       signal(a, "depart");
       for (const p of P)

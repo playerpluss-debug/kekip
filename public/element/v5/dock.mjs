@@ -172,16 +172,38 @@ export const cleats = [
   [2.4, -14],
 ];
 export const boatZ = (d) => -25 + (6 * d.haul) / 72;
+export const unveiling = (a) =>
+  a.dock.litAt != null && a.age - a.dock.litAt < 82;
+export const strokeOf = (d) => Math.min(2, Math.floor(d.haul / 24));
+export const strain = (d) => (d.haul === 72 ? 1 : (d.haul % 24) / 24);
 export function haul(d, P, K) {
-  const pulling = P.map(
-    (p, i) => p.floor === "far" && near(p, cleats[i]) && !!K[i].use,
-  );
-  for (const p of P) if (pulling[p.seat]) p.heading = Math.PI;
+  const ready = P.map((p, i) => p.floor === "far" && near(p, cleats[i]));
+  const pulling = ready.map((at, i) => at && !!K[i].use);
+  for (const p of P) if (ready[p.seat]) p.heading = Math.PI;
   d.pulling = pulling;
-  d.haul = Math.max(
-    0,
-    Math.min(72, d.haul + (pulling.every(Boolean) ? 1 : -0.5)),
-  );
+  d.moored = ready.every(Boolean);
+  const stage = strokeOf(d);
+  const correct =
+    stage === 2
+      ? pulling.every(Boolean)
+      : pulling[stage] && !pulling[1 - stage];
+  const side =
+    pulling.every(Boolean) && stage < 2
+      ? stage === 0
+        ? 1
+        : -1
+      : Number(pulling[1]) - Number(pulling[0]);
+  d.tension = d.moored && correct && !d.slack;
+  if (d.slack) {
+    if (d.moored && !pulling.some(Boolean)) d.slack--;
+    else d.slack = 10;
+  } else if (d.tension) {
+    d.haul = Math.min((stage + 1) * 24, d.haul + 0.5);
+    if (d.haul % 24 === 0 && d.haul < 72) d.slack = 10;
+  } else d.haul = Math.max(24 * stage, d.haul - 0.25);
+  const target = (1 - d.haul / 72) * side * (correct ? 1.4 : 2.6);
+  d.sway = (d.sway || 0) * 0.93 + target * 0.07;
+  if (d.haul === 72) d.sway = 0;
   return d.haul === 72;
 }
 export function dockHint(a, p, other, key) {
@@ -191,14 +213,23 @@ export function dockHint(a, p, other, key) {
   if (wish) return wish;
   if (d.boarding) return [null, "Yelkenler fora"];
   if (d.lit) {
-    const target = cleats[p.seat];
+    if (unveiling(a)) return [null, "Fener yandı · Tekne geliyor"];
+    const target = cleats[p.seat],
+      stage = strokeOf(d);
+    if (!near(p, target)) return [target, "Halatın başına geç"];
+    if (!d.moored) return [target, "Eşin halata gelsin"];
+    const prefix = stage + 1 + "/3 · ";
+    if (d.slack) return [null, "İkiniz de bırakın · Halat gevşesin"];
+    const percent = " %" + Math.floor(strain(d) * 100);
+    if (stage === 2)
+      return [null, prefix + key + " tut · Birlikte çek" + percent];
+    if (stage === p.seat) return [null, prefix + key + " tut · Çek" + percent];
     return [
-      target,
-      !near(p, target)
-        ? "Halatın başına geç"
-        : d.pulling?.[p.seat] && !d.pulling[other.seat]
-          ? "Basılı tut · Eşini bekle"
-          : key + " tut · Tekneyi çek %" + Math.floor((d.haul * 100) / 72),
+      null,
+      prefix +
+        (d.pulling[p.seat]
+          ? key + " bırak · Tekne kayıyor"
+          : "Halatı boşta tut" + percent),
     ];
   }
   if (a.gate) {

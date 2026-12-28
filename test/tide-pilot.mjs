@@ -7,6 +7,7 @@ import {
   receiver,
 } from "../public/element/v5/relay.mjs";
 import {
+  strokeOf,
   band,
   dwell,
   stations,
@@ -67,8 +68,10 @@ export function pilot(s, i) {
     }
     if (a.gate) {
       if (p.z > -3) go(0, p.z > 6 ? 5.85 : -4);
-      else if (d.lit) go(side * 2.4, -14);
-      else if (d.relay) {
+      else if (d.lit) {
+        go(side * 2.4, -14);
+        k.use = !d.slack && (strokeOf(d) === 2 || strokeOf(d) === i);
+      } else if (d.relay) {
         const r = d.relay,
           j = sideOf(r, p);
         go(...goal(r, p));

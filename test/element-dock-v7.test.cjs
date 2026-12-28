@@ -125,21 +125,40 @@ test("Moorings require two grounded players and lose tension on release", async 
     p.floor = "far";
     [p.x, p.z] = cleats[p.seat];
   }
-  for (let j = 0; j < 90; j++) haul(d, s.players, [hold, {}]);
+  const step = (left, right, n = 1) => {
+    for (let j = 0; j < n; j++)
+      haul(d, s.players, [left ? hold : {}, right ? hold : {}]);
+  };
+  step(false, true, 90);
   assert.equal(boatZ(d), -25);
-  for (let j = 0; j < 40; j++) haul(d, s.players, [hold, hold]);
+  assert.ok(d.sway > 1);
+  step(true, true, 70);
+  assert.equal(d.haul, 0);
+  step(true, false, 40);
+  assert.equal(d.haul, 20);
   s.players[0].floor = null;
-  haul(d, s.players, [hold, hold]);
-  assert.equal(d.haul, 39.5);
+  step(true, false);
+  assert.equal(d.haul, 19.75);
   s.players[0].floor = "far";
-  for (let j = 0; j < 33; j++) haul(d, s.players, [hold, hold]);
+  step(true, false, 9);
+  assert.equal(d.haul, 24);
+  step(false, true, 55);
+  assert.equal(d.haul, 24);
+  step(false, false, 10);
+  step(false, true, 48);
+  assert.equal(d.haul, 48);
+  step(false, false, 10);
+  step(true, false, 40);
+  assert.equal(d.haul, 48);
+  step(true, true, 48);
+  assert.equal(d.sway, 0);
   assert.equal(boatZ(d), -19);
 });
 test("Boarding uses two arcs, preserves pennant, and clears the rides", async () => {
   const { tick, cleats } = await ready,
     s = await init(),
     d = s.tale.dock;
-  Object.assign(d, { lit: true, pennant: true, haul: 71 });
+  Object.assign(d, { lit: true, pennant: true, haul: 71.5 });
   s.tale.gate = true;
   for (const p of s.players) {
     p.floor = "far";
@@ -201,4 +220,33 @@ test("Leaving the band loses stability but not the first pin", async () => {
   Object.assign(d, { pins: 1, pressure: 47.9, stable: 36 });
   tideTick(s, [{ press: true }, {}]);
   assert.deepEqual([d.pins, d.stable, d.event], [1, 0, "outside"]);
+});
+test("The reveal cannot consume an unseen stroke", async () => {
+  const { tideTick, cleats } = await ready,
+    s = await init(),
+    a = s.tale,
+    d = a.dock;
+  a.gate = true;
+  d.lit = true;
+  d.litAt = a.age;
+  for (const p of s.players) {
+    p.floor = "far";
+    [p.x, p.z] = cleats[p.seat];
+  }
+  for (let i = 0; i < 81; i++) tideTick(s, [{ use: true }, {}]);
+  assert.equal(d.haul, 0);
+  tideTick(s, [{ use: true }, {}]);
+  assert.equal(d.haul, 0.5);
+});
+test("An interrupted last pull stops precisely at the pier", async () => {
+  const { haul, cleats } = await ready,
+    s = await init(),
+    d = s.tale.dock;
+  for (const p of s.players) {
+    p.floor = "far";
+    [p.x, p.z] = cleats[p.seat];
+  }
+  d.haul = 71.75;
+  assert.ok(haul(d, s.players, [{ use: true }, { use: true }]));
+  assert.equal(d.haul, 72);
 });

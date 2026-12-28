@@ -950,10 +950,13 @@ export function coast(scene, s, local, rigs, low) {
           lens.position.z -= approach * 6;
           focus.z -= approach * 3;
           focus.z -= reveal * 6;
-          const pull = T.MathUtils.smoothstep(a.dock.haul, 0, 42) * weight;
+          const pull = T.MathUtils.smoothstep(age, 50, 104) * weight;
           const side = i ? 1 : -1;
-          lens.position.lerp(new T.Vector3(side * 6.7, 3.05, -11.25), pull);
-          focus.lerp(new T.Vector3(side * 1.6, 0.86, -15.4), pull);
+          lens.position.lerp(new T.Vector3(side * 4.9, 4.25, -9.5), pull);
+          focus.lerp(
+            new T.Vector3(side * 1.2 + (a.dock.sway || 0) * 0.35, 0.86, -16.3),
+            pull,
+          );
           if (age < 82) {
             const glimpse =
               T.MathUtils.smoothstep(age, 0, 29) *
