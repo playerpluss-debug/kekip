@@ -1,8 +1,14 @@
-# KEKIP Element Tapınağı V6 | Aktif devir
+# KEKIP Element Tapınağı V7 | Aktif devir
 
 27 Aralık 2026 · V5 Aşama 1–4 #123–126 ile main `ecf401e` üzerinde birleşti. Aşama 5–8 #127–130 ile main d4a940b üzerinde birleşti. V4 kayıtları arşivdir.
 
 ## Buradan devam et
+
+### 28 Aralık 2026 · V7.0 Kayıp İskele
+
+- element-v7-tide, #135 üstüne uygulama 413a28e. Main ve Render değişmedi. Önce #132–135 sırasını koru.
+- Varsayılan parkur 7, ters roller 8. Bölümler 12–16 ve final 17. tide.mjs sunucu ile ortak simülasyon, coast.mjs sahne ve yönlendirme. Yerel F/L, çevrim içi F. Taşımak için ikiniz de tutun, halkada Ateş bırakıp tekrar bassın. Son evrede iki oyuncu da sarıda zıplayıp karşılıklı saldırsın.
+- 130 test geçti. Chromium klavye otomasyonu, mobil görünüm ve iki Socket.IO odasında otomatik bitiriş kontrol edildi. Optimum rota yaklaşık 50 saniye. İnsanlarla tempo, gecikmeli bağlantı ve fiziksel telefon testi bekliyor. Tırmanma işaretli kenarlarda. Serbest duvar tırmanışı ve tam hava döngüsü yok. Sonraki iş daha uzun keşif yolları ve sahne detayları.
 
 ### 28 Aralık 2026 · V6.4 Element güçleri
 
