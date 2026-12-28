@@ -43,6 +43,10 @@ export function world() {
     buffer: 0,
     land: 0,
     deaths: 0,
+    dash: 0,
+    cooldown: 0,
+    aerial: false,
+    pulse: 0,
   }));
   return { solids, players, raft, t: 0 };
 }
@@ -72,31 +76,67 @@ export function tick(s, inputs = []) {
   s.raft.z = -11.5 + 1.16 * Math.cos((++s.t * Math.PI) / 180);
   for (const p of s.players) {
     if (p.flight) {
+      p.dash = p.pulse = 0;
+      p.aerial = false;
       fly(p);
       continue;
     }
-    const { x = 0, z = 0, jump = false } = inputs[p.seat] || {};
+    const { x = 0, z = 0, jump = false, dash = false } = inputs[p.seat] || {};
     if (p.floor === "raft") p.z += s.raft.z - old;
     const length = Math.hypot(x, z),
       rate = 5.6 / Math.max(1, length);
-    const dx = x * rate - p.vx,
-      dz = z * rate - p.vz;
-    const f = Math.min(
-      1,
-      (p.floor ? (length ? 36 : 48) : 16) / 60 / (Math.hypot(dx, dz) || 1),
-    );
-    p.vx += dx * f;
-    p.vz += dz * f;
-    if (length) p.heading = Math.atan2(x, z);
+    const free = ![4, 7, 11].includes(s.tale?.chapter);
+    if (p.cooldown) p.cooldown--;
+    if (p.pulse) p.pulse--;
+    // Ground burst lasts 10 fixed steps. Brake to running speed before takeoff.
+    if (free && dash && p.floor && !p.cooldown && !jump && !p.buffer) {
+      p.dash = 10;
+      p.cooldown = 48;
+      if (length > 0.1) p.heading = Math.atan2(x, z);
+    }
+    if (p.dash && (!free || !p.floor || jump)) {
+      p.dash = 0;
+      const scale = Math.max(1, Math.hypot(p.vx, p.vz) / 5.6);
+      p.vx /= scale;
+      p.vz /= scale;
+    }
+    if (p.dash) {
+      const speed = 5.6 + (10 * (p.dash - 1)) / 9;
+      p.vx = Math.sin(p.heading) * speed;
+      p.vz = Math.cos(p.heading) * speed;
+      p.dash--;
+    } else {
+      const dx = x * rate - p.vx,
+        dz = z * rate - p.vz;
+      const f = Math.min(
+        1,
+        (p.floor ? (length ? 36 : 48) : 16) / 60 / (Math.hypot(dx, dz) || 1),
+      );
+      p.vx += dx * f;
+      p.vz += dz * f;
+      if (length) p.heading = Math.atan2(x, z);
+    }
     p.buffer = jump ? 8 : Math.max(0, p.buffer - 1);
     p.grace = p.floor ? 6 : Math.max(0, p.grace - 1);
     p.land = Math.max(0, p.land - 1);
     if (p.buffer && p.grace) {
+      p.aerial = free;
       p.vy = 8.3;
       p.grace = p.buffer = p.land = 0;
       p.floor = null;
     }
-    const near = s.solids.filter((b) => inside(b, p.x, p.z, 0.5));
+    // Only a fresh press after takeoff can spend the second jump.
+    else if (free && jump && p.aerial && !p.floor) {
+      p.aerial = false;
+      p.buffer = 0;
+      p.pulse = 15;
+      p.vy = Math.max(6.9, p.vy);
+      if (length > 0.1) {
+        p.vx = x * rate;
+        p.vz = z * rate;
+      }
+    }
+    const near = s.solids.filter((b) => inside(b, p.x, p.z, R + Math.max(Math.abs(p.vx), Math.abs(p.vz)) / 60 + .001));
     if (p.vx) move(p, "x", p.vx / 60, near);
     if (p.vz) move(p, "z", p.vz / 60, near);
     p.vy = Math.max(-32, p.vy - 22 / 60);
@@ -122,6 +162,7 @@ export function tick(s, inputs = []) {
       }
     }
     if (ground) {
+      p.aerial = false;
       if (!p.floor && p.vy < -3) p.land = 9;
       next = best;
       p.vy = 0;

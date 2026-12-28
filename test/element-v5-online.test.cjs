@@ -294,3 +294,13 @@ test("host can select a chapter, never a result, step or guest override", async 
     assert.equal(p.state.tale.step, 0);
   }
 });
+
+test("online burst is one shot and stays on its seat", async (t) => {
+  const { pair } = await setup(t);
+  const { a, b } = await pair(3);
+  a.emit("input", { seq: 1, x: 1, z: 0, dash: true });
+  await until(() => b.state?.players[0].cooldown > 0);
+  assert.equal(b.state.players[1].cooldown, 0);
+  await until(() => a.state?.players[0].cooldown === 0);
+  assert.equal(a.state.players[0].dash, 0);
+});

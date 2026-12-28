@@ -9,6 +9,7 @@ const neutral = () => ({
   z: 0,
   use: false,
   jump: false,
+  dash: false,
   swap: false,
   press: false,
 });
@@ -196,7 +197,8 @@ module.exports = function attach(
       k.x = v.x;
       k.z = v.z;
       k.use = v.use === true;
-      for (const key of ["press", "jump", "swap"]) k[key] ||= v[key] === true;
+      for (const key of ["press", "jump", "dash", "swap"])
+        k[key] ||= v[key] === true;
     });
   });
   let tick;
@@ -221,7 +223,7 @@ module.exports = function attach(
           now - p.seen > 350 ? (p.input = neutral()) : p.input,
         );
         tick(r.state, inputs);
-        for (const k of inputs) k.jump = k.swap = k.press = false;
+        for (const k of inputs) k.jump = k.dash = k.swap = k.press = false;
         if (r.state.t % 3 === 0) {
           const data = frame(r);
           for (const p of r.seats) p.socket.volatile.emit("state", data);

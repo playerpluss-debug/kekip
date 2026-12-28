@@ -111,6 +111,19 @@ export async function play(
     if (closed) return;
     renderer.shadowMap.enabled = !low;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
+    const sparks = s.players.map(() => {
+      const m = new T.Mesh(
+        new T.RingGeometry(0.82, 1, 32),
+        new T.MeshBasicMaterial({
+          transparent: true,
+          depthWrite: false,
+          side: T.DoubleSide,
+        }),
+      );
+      m.rotation.x = -Math.PI / 2;
+      scene.add(m);
+      return m;
+    });
     const animate = lake(scene, s, low);
     const sound = s.tale
       ? harbor(document.querySelector("#sound"), abort.signal, net?.seat)
@@ -166,6 +179,23 @@ export async function play(
       actors.forEach((a, i) => {
         const p = s.players[i],
           speed = Math.hypot(p.vx, p.vz);
+        const ring = sparks[i];
+        ring.visible = !!(p.dash || p.pulse);
+        if (ring.visible) {
+          const hot = (s.tale?.fire ?? s.duet?.fire ?? 0) === i;
+          ring.material.color.setHex(hot ? 0xffaf39 : 0x54edff);
+          ring.material.opacity = p.dash ? 0.82 : p.pulse / 18;
+          const r = p.dash ? 0.3 : 1.15 - p.pulse * 0.055;
+          ring.scale.set(r, p.dash ? 0.84 : r, 1);
+          ring.rotation.order = "YXZ";
+          ring.rotation.y = p.heading;
+          const offset = p.dash ? 0.54 : 0;
+          ring.position.set(
+            p.x - Math.sin(p.heading) * offset,
+            p.y + 0.09 - (p.pulse ? 1 - p.pulse / 15 : 0),
+            p.z - Math.cos(p.heading) * offset,
+          );
+        }
         a.root.position.set(p.x, p.y, p.z);
         a.update({
           dt: elapsed,

@@ -170,8 +170,17 @@ export function enter(mode, code, chapter) {
           });
           turn = v.turn;
           center ||= v.center;
-          const { x, z, use, press, jump, swap } = v;
-          socket.emit("input", { seq: ++seq, x, z, use, press, jump, swap });
+          const { x, z, use, press, jump, dash, swap } = v;
+          socket.emit("input", {
+            seq: ++seq,
+            x,
+            z,
+            use,
+            press,
+            jump,
+            dash,
+            swap,
+          });
         }, 1000 / 30);
       },
       update(s, dt) {

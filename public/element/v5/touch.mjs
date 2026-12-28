@@ -32,6 +32,7 @@ export function controls(keyboard, local, signal) {
     const row = bindings[i];
     for (const [label, index] of [
       ["Yön", -1],
+      ["Atıl", 10],
       ["↶", 5],
       ["↷", 6],
       ["Ortala", 7],
@@ -108,6 +109,7 @@ export function controls(keyboard, local, signal) {
       if (down(8)) k.use = true;
       for (const [index, action] of [
         [4, "jump"],
+        [10, "dash"],
         [7, "center"],
         [8, "press"],
         [9, "swap"],
