@@ -1,0 +1,252 @@
+import * as T from "three";
+import { boatZ, cleats } from "./dock.mjs";
+export function harborScene(scene, { put, rod, box, paintRing, low }) {
+  const brass = 0xffb54a,
+    rope = 0xffda94,
+    wood = 0x613933,
+    blue = 0x6feaf5;
+  const beam = new T.Mesh(
+    new T.CylinderGeometry(0.22, 3.8, 32, 32, 1, true),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+      vertexShader:
+        "varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:
+        "varying vec2 v;void main(){gl_FragColor=vec4(1.,.73,.37,.23*v.y*v.y);}",
+    }),
+  );
+  const lamp = new T.PointLight(0xffc574, 0, 27);
+  lamp.position.set(-6, 13, -21);
+  beam.visible = false;
+  scene.add(beam, lamp);
+  const axis = new T.Vector3(0, 1, 0),
+    dir = new T.Vector3();
+  function quay() {
+    for (const side of [-1, 1]) {
+      for (let j = 0; j < 4; j++) {
+        const x = side * (10.8 + j * 1.3),
+          z = -8 - j * 4.5,
+          h = 3 + (j % 3) * 1.3;
+        box(j % 2 ? 0xa8644e : 0x416477, x, h * 0.5, z, 3.5, h, 4);
+        for (const k of [-1, 1]) {
+          box(
+            0x442d45,
+            x + k * 0.92,
+            h + 0.53,
+            z,
+            2.45,
+            0.24,
+            4.7,
+            0,
+            0,
+            -k * 0.56,
+          );
+          for (let y = 0.85; y < h; y += 1.55) {
+            box(0x342e42, x - side * 1.79, y, z + k, 0.14, 1, 0.97);
+            box(0xffce75, x - side * 1.87, y, z + k, 0.08, 0.66, 0.61);
+            box(wood, x - side * 1.94, y, z + k, 0.07, 0.8, 0.06);
+          }
+        }
+        put("pole", wood, x, 0, z, 1.1, 6, 1.1);
+      }
+      for (let i = 0; i < 9; i++) {
+        const x = side * (7.7 + 0.65 * i),
+          z = 2 - i * 0.92;
+        put("pole", wood, x, 0.25, z, 0.33, 3, 0.33);
+        paintRing(x, 1.7, z, 0.23, brass);
+        if (i) rod([x, 1.44, z], [x - 0.65 * side, 1.44, z + 0.92], 0.07, rope);
+      }
+    }
+    for (const y of [11.6, 11.9, 13.88]) {
+      put("pole", wood, -6, y, -21, 5, 0.2, 5);
+    }
+    for (let i = 0; i < 12; i++) {
+      const a = (i * Math.PI) / 6;
+      put(
+        "pole",
+        brass,
+        -6 + 1.79 * Math.sin(a),
+        12.9,
+        -21 + 1.79 * Math.cos(a),
+        0.1,
+        2,
+        0.1,
+      );
+    }
+  }
+  function hull(x, y, z, sail, won, t) {
+    for (let k = -3; k <= 3; k++) {
+      box(
+        k % 2 ? 0xb96942 : 0xe79f5a,
+        x + k * 0.51,
+        y - 0.16,
+        z,
+        0.5,
+        0.31,
+        5 - 0.16 * k * k,
+      );
+    }
+    for (const side of [-1, 1]) {
+      box(wood, x + side * 1.83, y, z, 0.19, 0.5, 3.6);
+      rod([x + side * 1.8, y, z - 1.6], [x, y + 0.25, z - 3], 0.22, 0xffd077);
+      for (let j = 0; j < 3; j++)
+        put(
+          "ring",
+          rope,
+          x + side * 1.93,
+          y,
+          z + j - 1,
+          0.26,
+          0.26,
+          0.26,
+          0,
+          Math.PI / 2,
+        );
+    }
+    const h = 1.4 + 3.3 * sail;
+    put("pole", wood, x, y + h * 0.5, z - 1.65, 0.15, h, 0.15);
+    for (let j = 0; j < 9; j++)
+      box(
+        j % 3 === 0 ? 0xef633e : 0xffdf91,
+        x,
+        y + h - 0.2 - j * 0.34 * sail,
+        z - 1.65 - 0.43 * Math.sin(j * 0.38) * sail,
+        2.7 - j * 0.05,
+        0.12 + 0.25 * sail,
+        0.1,
+      );
+    if (won) {
+      put("pole", brass, x, y + h + 0.26, z - 1.65, 0.08, 0.6, 0.08);
+      for (let k = 0; k < 9; k++)
+        box(
+          k % 3 === 0 ? 0xffeeac : blue,
+          x + k * 0.14,
+          y + h + 0.36 + 0.065 * Math.sin(t * 7 - k * 0.56),
+          z - 1.65 + 0.09 * Math.cos(t * 7 - k * 0.56),
+          0.16,
+          0.47 - k * 0.04,
+          0.05,
+        );
+    }
+  }
+  function draw(a, P, t) {
+    const d = a.chapter === 12 && !a.skiff ? a.dock : null;
+    beam.visible = !!d?.lit;
+    lamp.intensity = beam.visible ? 165 : 0;
+    if (!d) return;
+    if (d.lit) {
+      const theta = (a.age - d.litAt) * 0.012;
+      dir.set(0.8 * Math.sin(theta), -0.42, 0.8 * Math.cos(theta)).normalize();
+      beam.position.copy(lamp.position).addScaledVector(dir, 16);
+      beam.quaternion.setFromUnitVectors(axis, dir.negate());
+    }
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 9; k++) {
+        const u = (k + 1) / 10,
+          x = side * (6.3 + 5 * u),
+          y = 4.75 - 3 * u * (1 - u),
+          z = 4.5 - u * 12;
+        rod(
+          [x, y, z],
+          [x + side * 0.5, 4.75 - 3 * (u + 0.1) * (0.9 - u), z - 1.2],
+          0.038,
+          wood,
+        );
+        put(
+          "cone",
+          k % 2 ? 0xea6442 : 0x52b6be,
+          x + 0.11 * Math.sin(t * 3 + k),
+          y - 0.36,
+          z,
+          0.39,
+          0.7,
+          0.11,
+          Math.PI,
+          0,
+          0.27 * Math.sin(t * 3 + k),
+        );
+      }
+    }
+    for (let k = 0; k < (low ? 3 : 7); k++) {
+      const x = Math.sin(t * 0.24 + k * 0.71) * 13,
+        y = 8 + Math.sin(t + k) * 1.1 + k * 0.55,
+        z = -16 - Math.cos(t * 0.24 + k * 0.71) * 6;
+      for (const side of [-1, 1]) {
+        const tip = [x + side * 0.46, y + 0.18 * Math.sin(t * 5 + k) + 0.15, z];
+        rod([x, y, z], tip, 0.085, 0xffefcb);
+        rod(tip, [x + side * 0.78, tip[1] - 0.16, z + 0.14], 0.065, 0xffefcb);
+      }
+    }
+    if (
+      !d.pennant &&
+      !a.gate &&
+      (a.carry >= 0 || P.some((p) => p.ride?.kind === "throw"))
+    ) {
+      put("ring", brass, 1.85, 5.6, -0.15, 1.18, 1.18, 1.18);
+      for (let k = 0; k < 12; k++)
+        put(
+          "gem",
+          k % 2 ? blue : rope,
+          1.85 + 1.19 * Math.cos(t + k * 0.524),
+          5.6 + 1.19 * Math.sin(t + k * 0.524),
+          -0.15,
+          0.19,
+          0.19,
+          0.19,
+        );
+    }
+    for (const p of P) {
+      const r = p.ride;
+      if (r?.kind !== "throw" && r?.kind !== "board") continue;
+      for (let j = 1; j <= 12; j++) {
+        const v = (r.age - j * 0.75) / r.len;
+        if (v <= 0) continue;
+        const [x, y, z] = r.from;
+        const size = 0.2 - j * 0.014;
+        put(
+          "ball",
+          p.seat === a.fire ? brass : blue,
+          x + (r.x - x) * v,
+          y + (r.y - y) * v + r.h * 4 * v * (1 - v) + 0.6,
+          z + (r.z - z) * v,
+          size,
+          size,
+          size,
+        );
+      }
+    }
+    if (!d.lit) return;
+    const z = boatZ(d),
+      y = 0.085 * Math.sin(t * 3.9);
+    hull(0, y, z, 0, d.pennant, t);
+    for (const [i, [x, cz]] of cleats.entries()) {
+      const side = i ? 1 : -1;
+      if (d.boarding) continue;
+      paintRing(x, 0.14, cz, 1.43, d.pulling?.[i] ? blue : brass);
+      const start = d.pulling?.[i]
+        ? [P[i].x, P[i].y + 0.92, P[i].z - 0.42]
+        : [x, 0.2, cz];
+      const mid = [
+        side * 1.88,
+        0.18 + (d.pulling?.[i] ? 0.24 : 0),
+        (cz + z + 1) * 0.5,
+      ];
+      rod(start, mid, 0.092, rope);
+      rod(mid, [side * 1.7, y + 0.23, z + 1], 0.092, rope);
+      for (let k = 0; k < 8; k++)
+        put(
+          "ball",
+          0xe0ffff,
+          side * (2 + 0.07 * Math.sin(k + t)),
+          -0.32,
+          z + 1 - k * 0.43,
+          0.34,
+          0.13,
+          0.29,
+        );
+    }
+  }
+  return { quay, draw, hull };
+}

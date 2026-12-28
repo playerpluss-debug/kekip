@@ -30,7 +30,10 @@ for (const role of [0, 1])
     assert.equal(s.tale.fire, role);
     assert.deepEqual([...seen], [12, 13, 14, 15, 16]);
     assert.deepEqual([...phases], [0, 1, 2]);
-    assert.deepEqual([...actions], ["carry", "throw", "climb", "rope"]);
+    assert.deepEqual(
+      [...actions],
+      ["carry", "throw", "board", "climb", "rope"],
+    );
   });
 test("Only tide chapters can be requested, no finale", async () => {
   const { selectable } = await ready;

@@ -148,8 +148,59 @@ export function overlay(actor) {
     crank,
     pitch,
   }) {
-    if (["throw", "return", "pitch", "crank"].includes(action)) {
-      const air = action === "throw" || action === "return",
+    if (["haul", "lift", "carry"].includes(action)) {
+      const pulling = action === "haul",
+        seated = action === "carry";
+      const u = pulling ? 1 : progress,
+        load = Math.sin(Math.PI * u),
+        reach = (stroke + 1) / 2;
+      pose(
+        "spine",
+        pulling
+          ? 0.4 - 0.72 * reach
+          : seated
+            ? -0.14 * u
+            : 0.43 * load + 0.09 * u,
+        0,
+        stroke * 0.05,
+      );
+      pose("neck", pulling ? -0.14 : seated ? 0.1 * u : -0.15 * load);
+      for (const sign of [-1, 1]) {
+        const suffix = sign < 0 ? "_L" : "_R";
+        pose(
+          "shoulder" + suffix,
+          pulling
+            ? -0.95 + 0.5 * reach
+            : seated
+              ? -0.68 * u
+              : -1.94 * u - 0.68 * load,
+          0,
+          sign * (seated ? 0.42 * u : pulling ? 0.13 : 0.34 * u),
+        );
+        pose(
+          "elbow" + suffix,
+          pulling ? -0.19 - 0.91 * reach : seated ? -0.38 * u : -0.6 * u,
+        );
+        pose(
+          "hip" + suffix,
+          pulling ? -0.36 - 0.18 * sign : seated ? -1.28 * u : -0.52 * load,
+          0.0,
+          sign * (seated ? 0.35 * u : 0),
+        );
+        pose(
+          "knee" + suffix,
+          pulling
+            ? 0.48 + 0.22 * reach
+            : seated
+              ? u * (1.15 + sign * 0.14 * stroke)
+              : 0.68 * load,
+        );
+      }
+      return;
+    }
+    if (["throw", "board", "return", "pitch", "crank"].includes(action)) {
+      const air =
+          action === "throw" || action === "board" || action === "return",
         turn = action === "crank";
       const swing = Math.sin(
         Math.PI * (turn ? crank / 24 : air ? progress : pitch / 24),

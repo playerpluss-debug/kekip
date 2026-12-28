@@ -242,11 +242,17 @@ export async function play(
           air: gait.air,
         });
         if (s.tale?.chapter >= 12) {
-          gait.progress = p.ride?.age / p.ride?.len || 0;
+          gait.progress = Math.min(1, p.ride?.age / p.ride?.len || 0);
+          if (s.tale.carry >= 0)
+            gait.progress = Math.min(
+              1,
+              (s.players[s.tale.carry].ride?.age || 0) / 20,
+            );
           gait.crank = p.crank || 0;
           gait.pitch = p.pitch || 0;
           gait.action =
             p.ride?.kind ||
+            (s.tale.dock?.pulling?.[i] ? "haul" : "") ||
             (p.pitch ? "pitch" : p.crank ? "crank" : "") ||
             (p.swim
               ? "swim"

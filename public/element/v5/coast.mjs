@@ -1,3 +1,4 @@
+import { harborScene } from "./harbor-scene.mjs";
 import { pierArt } from "./pier-art.mjs";
 import { dockHint } from "./dock.mjs";
 import { channel, pad } from "./passage.mjs";
@@ -196,6 +197,7 @@ export function coast(scene, s, local, rigs, low) {
   let current = -1,
     staticCounts = {},
     lastHit = 0;
+  const port = harborScene(scene, { put, rod, box, paintRing, low });
   const pier = pierArt({ put, box, rod, rock, paintRing, low });
   function build(a) {
     const n = a.chapter,
@@ -318,7 +320,10 @@ export function coast(scene, s, local, rigs, low) {
           }
       }
     }
-    if (n === 12) pier.scenery();
+    if (n === 12) {
+      pier.scenery();
+      port.quay();
+    }
     if (n === 12 || n === 17) {
       const x = -6,
         z = -21;
@@ -493,21 +498,9 @@ export function coast(scene, s, local, rigs, low) {
       z = -b.d,
       hull = b.x,
       y = 0.09 * Math.sin(s.tale.age * 0.065);
-    for (let k = -3; k <= 3; k++) {
-      const len = 5 - 0.16 * k * k;
-      box(
-        k % 2 ? 0xb96942 : 0xe79f5a,
-        hull + k * 0.51,
-        y - 0.16,
-        0,
-        0.5,
-        0.31,
-        len,
-      );
-    }
+
+    port.hull(hull, y, 0, b.sail, s.tale.dock?.pennant, t);
     for (const side of [-1, 1]) {
-      box(0x58333a, hull + side * 1.83, y, 0.1, 0.19, 0.5, 3.6);
-      rod([hull + side * 1.8, y, -1.6], [hull, y + 0.25, -3], 0.22, 0xffd077);
       for (let j = 0; j < 14; j++) {
         const i = b.index * 9 + j;
         const dz = 12 - ((j * 3 + b.d) % 42);
@@ -570,18 +563,6 @@ export function coast(scene, s, local, rigs, low) {
     }
     if (low) box(0x8e4938, x, 3, z, 9.4, 0.75, 1.3);
     else put("ring", 0x6ffaff, x, 2, z, 2, 2, 2);
-    const height = 1.4 + 3.3 * b.sail;
-    put("pole", 0x533643, hull, y + height * 0.5, -1.65, 0.15, height, 0.15);
-    for (let j = 0; j < 9; j++)
-      box(
-        j % 3 === 0 ? 0xef633e : 0xffdf91,
-        hull,
-        y + height - 0.2 - j * 0.34 * b.sail,
-        -1.65 - 0.43 * Math.sin(j * 0.38) * b.sail,
-        2.7 - j * 0.05,
-        0.12 + 0.25 * b.sail,
-        0.1,
-      );
     paintRing(x, -0.28, z, 2.35, 0xffdf7e);
   }
   function paint() {
@@ -611,17 +592,12 @@ export function coast(scene, s, local, rigs, low) {
         0,
         t * 2,
       );
+    port.draw(a, P, t);
     if (a.skiff) crossing(a.skiff, t);
     else if (n === 12) {
       pier.animate(a, P, t);
-      const end = [
-        -6 + 15 * Math.sin(t * 0.42),
-        10,
-        -21 + 15 * Math.cos(t * 0.42),
-      ];
       if (a.dock.lit) {
         put("pole", 0xffdd76, -6, 13, -21, 3.1, 2, 3.1);
-        rod([-6, 13, -21], end, 0.34, 0xffdf8c);
       }
     }
     if (n === 13) {
@@ -821,6 +797,19 @@ export function coast(scene, s, local, rigs, low) {
           new T.Vector3(0, 1.6, -12),
           weight,
         );
+        if (a.dock.lit) {
+          const age = a.age - a.dock.litAt;
+          const reveal = Math.sin(Math.PI * Math.min(1, age / 85)) * weight;
+          const launch = T.MathUtils.smoothstep(a.dock.boarding, 0, 48);
+          lens.position.y += reveal * 2;
+          focus.y += reveal * 3.7;
+          const approach = T.MathUtils.smoothstep(age, 42, 98) * weight;
+          lens.position.z -= approach * 6;
+          focus.z -= approach * 3;
+          focus.z -= reveal * 6;
+          lens.position.lerp(new T.Vector3(i ? 1 : -1, 8, -9), launch);
+          focus.lerp(new T.Vector3(0, 0, -24), launch);
+        }
         lens.lookAt(focus);
       }
       return;
@@ -875,6 +864,8 @@ function hud(s, local, rigs, hints, line) {
     !a.skiff &&
     a.age - a.dock.stamp < 126 &&
     {
+      pennant: "Flama senin · Teknenin direğine takılacak",
+      depart: "Gece · Seninle aynı teknedeyim.",
       early: "Çok erken · İbre işaretli aralığa gelsin",
       late: "Geç kaldınız · Ateş biraz soğutsun",
       over: "Kazan taştı · Ateş tuşunu aralıklı tut",

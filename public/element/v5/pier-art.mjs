@@ -222,37 +222,52 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       }
     }
     if (!a.gate) return;
-    for (let j = 0; j < 2; j++) {
-      const [x, z] = controls[j],
-        c = j ? teal : 0xff8b43;
-      paintRing(x, 0.09, z, 1.44, c);
-      put("pole", iron, x, 0.68, z - 1.3, 0.51, 1.36, 0.51);
-      put("gem", c, x, 1.72, z - 1.3, 0.67, 1.16, 0.67, 0, t);
-      const end = [x + (d.angles[j] - 2) * 1.23, 2.7, -15];
-      rod([x, 1.72, z - 1.3], end, 0.086, c);
-      for (let k = 0; k < 5; k++) {
-        const px = x + (k - 2) * 1.23;
-        wheel(px, 2.7, -15, 0.42, k === targets[j] ? glow : iron);
-        if (k === targets[j]) {
-          for (let l = 0; l < 4; l++)
-            box(
-              glow,
-              px,
-              2.7,
-              -15.08,
-              0.066,
-              1.12,
-              0.08,
-              0,
-              0,
-              (l * Math.PI) / 4,
-            );
+    const fade = d.lit
+      ? Math.max(0, 1 - Math.max(0, a.age - d.litAt - 36) / 32)
+      : 1;
+    if (fade > 0)
+      for (let j = 0; j < 2; j++) {
+        const [x, z] = controls[j],
+          c = j ? teal : 0xff8b43;
+        paintRing(x, 0.09, z, 1.44 * fade, c);
+        put("pole", iron, x, 0.68 * fade, z - 1.3, 0.51, 1.36 * fade, 0.51);
+        put(
+          "gem",
+          c,
+          x,
+          1.72 * fade,
+          z - 1.3,
+          0.67 * fade,
+          1.16 * fade,
+          0.67 * fade,
+          0,
+          t,
+        );
+        const end = [x + (d.angles[j] - 2) * 1.23, 2.7, -15];
+        rod([x, 1.72 * fade, z - 1.3], end, 0.086 * fade, c);
+        for (let k = 0; k < 5; k++) {
+          const px = x + (k - 2) * 1.23;
+          wheel(px, 2.7, -15, 0.42 * fade, k === targets[j] ? glow : iron);
+          if (k === targets[j]) {
+            for (let l = 0; l < 4; l++)
+              box(
+                glow,
+                px,
+                2.7,
+                -15.08,
+                0.066 * fade,
+                1.12 * fade,
+                0.08,
+                0,
+                0,
+                (l * Math.PI) / 4,
+              );
+          }
+          if (k === d.angles[j]) bead(px, 2.7, -14.9, 0.44 * fade, c);
         }
-        if (k === d.angles[j]) bead(px, 2.7, -14.9, 0.44, c);
+        if (d.lit) rod(end, [-6, 13, -21], 0.17 * fade, c);
       }
-      if (d.lit) rod(end, [-6, 13, -21], 0.17, c);
-    }
-    if (d.lit) {
+    if (d.lit && fade > 0) {
       for (let i = 0; i < 24; i++) {
         const u = (t * 0.65 + i / 24) % 1;
         put(

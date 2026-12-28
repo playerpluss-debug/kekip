@@ -1,6 +1,9 @@
 // All timers are simulation frames. Only input edges can open a valve or turn a lens.
 export function dockState() {
   return {
+    haul: 0,
+    boarding: 0,
+    pennant: false,
     pressure: 0,
     pins: 0,
     bridge: 0,
@@ -64,6 +67,7 @@ export function dockTick(a, P, K) {
       controls.every((point) => P.some((p) => near(p, point)))
     ) {
       d.lit = true;
+      d.litAt = a.age;
       signal(a, "light");
     }
     return;
@@ -113,10 +117,38 @@ export function dockTick(a, P, K) {
     d.pressure = 0;
   }
 }
+export const cleats = [
+  [-2.4, -14],
+  [2.4, -14],
+];
+export const boatZ = (d) => -25 + (6 * d.haul) / 72;
+export function haul(d, P, K) {
+  const pulling = P.map(
+    (p, i) => p.floor === "far" && near(p, cleats[i]) && !!K[i].use,
+  );
+  for (const p of P) if (pulling[p.seat]) p.heading = Math.PI;
+  d.pulling = pulling;
+  d.haul = Math.max(
+    0,
+    Math.min(72, d.haul + (pulling.every(Boolean) ? 1 : -0.5)),
+  );
+  return d.haul === 72;
+}
 export function dockHint(a, p, other, key) {
   const d = a.dock,
     hot = p.seat === a.fire;
-  if (d.lit) return [[0, -14], "Fener yandı · Tekneye gidin"];
+  if (d.boarding) return [null, "Yelkenler fora"];
+  if (d.lit) {
+    const target = cleats[p.seat];
+    return [
+      target,
+      !near(p, target)
+        ? "Halatın başına geç"
+        : d.pulling?.[p.seat] && !d.pulling[other.seat]
+          ? "Basılı tut · Eşini bekle"
+          : key + " tut · Tekneyi çek %" + Math.floor((d.haul * 100) / 72),
+    ];
+  }
   if (a.gate) {
     if (p.z > -3)
       return [[0, p.z > 3 && Math.abs(p.x) > 1.6 ? 5 : -4], "Köprüden geç"];
@@ -135,7 +167,13 @@ export function dockHint(a, p, other, key) {
     ];
   }
   if (d.pins === 2) return [null, "Köprü kuruluyor"];
-  if (p.ride?.kind === "throw") return [null, "Havada sağa veya sola yön ver"];
+  if (p.ride?.kind === "throw")
+    return [
+      null,
+      d.pennant
+        ? "Flama alındı · İnişe hazırlan"
+        : "Sağa yönel · Flama halkası",
+    ];
   if (a.carry >= 0)
     return [
       [0, 5.6],

@@ -35,7 +35,7 @@ export function pilot(s, i) {
     const d = a.dock;
     if (a.gate) {
       if (p.z > -3) go(0, p.z > 6 ? 5.85 : -4);
-      else if (d.lit) go(side, -14);
+      else if (d.lit) go(side * 2.4, -14);
       else {
         go(...controls[i]);
         k.use = k.press =

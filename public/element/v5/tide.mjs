@@ -1,3 +1,4 @@
+import { haul, boatZ } from "./dock.mjs";
 import { dockState, dockTick, signal, near } from "./dock.mjs";
 import { board, sail, charge } from "./passage.mjs";
 // Authoritative simulation. A client supplies movement and action edges only.
@@ -205,6 +206,14 @@ export function tideTick(s, input) {
     p.swim = p.floor === "pool";
     if (p.slide) p.slide--;
   }
+  if (a.dock?.boarding) {
+    if (++a.dock.boarding >= 49) {
+      a.dock.boarding = 0;
+      a.dock.pulling = [];
+      board(s);
+    }
+    return [{}, {}];
+  }
   if (a.skiff) {
     if (sail(s, K)) enterTide(s, 13);
     return [{}, {}];
@@ -246,7 +255,7 @@ export function tideTick(s, input) {
       K.every((k) => k.use)
     ) {
       a.carry = w.seat;
-      ride(w, "carry", 0, 0, 0, 1, 0);
+      ride(w, "carry", 0, 0, 0, 20, 0);
       a.beat++;
     } else if (a.carry >= 0) {
       if (!f.floor || f.z > 18) {
@@ -268,18 +277,21 @@ export function tideTick(s, input) {
       if (p.ride?.kind === "throw") {
         const r = p.ride;
         r.x = Math.max(-5, Math.min(5, r.x + 0.095 * (K[p.seat].x || 0)));
+        if (r.age === 32 && Math.abs(p.x - 1.85) < 0.95 && !d.pennant) {
+          d.pennant = true;
+          signal(a, "pennant");
+        }
         if (r.age === r.len - 1) {
           d.landing = r.x;
           signal(a, "land");
         }
       }
     if (dockTick(a, P, K)) s.solids = terrain(a);
-    if (
-      d.lit &&
-      a.age - d.stamp >= 48 &&
-      both((p) => p.floor === "far" && p.z < -12)
-    ) {
-      board(s);
+    if (d.lit && haul(d, P, K)) {
+      d.boarding = 1;
+      signal(a, "depart");
+      for (const p of P)
+        ride(p, "board", p.seat ? 1 : -1, 0, boatZ(d), 48, 1.9);
       return [{}, {}];
     }
   } else if (n === 13) {
@@ -428,9 +440,17 @@ export function moveSpecial(s, p) {
   if (!p.ride) return false;
   if (p.ride.kind === "carry") {
     const f = s.players[1 - p.seat];
-    p.x = f.x;
-    p.y = f.y + 1.12;
-    p.z = f.z + 0.25;
+    const r = p.ride,
+      u = Math.min(1, ++r.age / r.len),
+      blend = u * u * (3 - 2 * u);
+    const [x, y, z] = r.from;
+    p.x = x + (f.x + 0.24 * Math.cos(f.heading) - x) * blend;
+    p.y =
+      y +
+      (f.y + 1.15 + 0.036 * Math.sin(s.t * 0.26) - y) * blend +
+      0.32 * Math.sin(u * Math.PI);
+    p.z = z + (f.z - 0.24 * Math.sin(f.heading) - z) * blend;
+    p.heading = f.heading;
   } else travel(p);
   return true;
 }

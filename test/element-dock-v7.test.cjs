@@ -113,3 +113,54 @@ test("Two players stranded on the far shore can return before the bridge", async
   assert.equal(s.players[0].floor, "jetty");
   assert.equal(s.players[1].floor, "far");
 });
+test("Moorings require two grounded players and lose tension on release", async () => {
+  const { haul, cleats, boatZ } = await ready,
+    s = await init(),
+    d = s.tale.dock;
+  const hold = { use: true };
+  for (const p of s.players) {
+    p.floor = "far";
+    [p.x, p.z] = cleats[p.seat];
+  }
+  for (let j = 0; j < 90; j++) haul(d, s.players, [hold, {}]);
+  assert.equal(boatZ(d), -25);
+  for (let j = 0; j < 40; j++) haul(d, s.players, [hold, hold]);
+  s.players[0].floor = null;
+  haul(d, s.players, [hold, hold]);
+  assert.equal(d.haul, 39.5);
+  s.players[0].floor = "far";
+  for (let j = 0; j < 33; j++) haul(d, s.players, [hold, hold]);
+  assert.equal(boatZ(d), -19);
+});
+test("Boarding uses two arcs, preserves pennant, and clears the rides", async () => {
+  const { tick, cleats } = await ready,
+    s = await init(),
+    d = s.tale.dock;
+  Object.assign(d, { lit: true, pennant: true, haul: 71 });
+  s.tale.gate = true;
+  for (const p of s.players) {
+    p.floor = "far";
+    [p.x, p.z] = cleats[p.seat];
+  }
+  tick(s, [{ use: true }, { use: true }]);
+  for (let i = 0; i < 23; i++) tick(s);
+  assert.ok(s.players.every((p) => p.ride?.kind === "board" && p.y > 1.8));
+  for (let i = 0; i < 25; i++) tick(s);
+  assert.ok(s.tale.skiff);
+  assert.ok(s.players.every((p) => p.floor === "skiff" && !p.ride));
+  assert.equal(d.pennant, true);
+});
+test("Optional pennant requires air steering and never blocks landing", async () => {
+  const { tick, story, world } = await ready,
+    { pilot } = await import("./tide-pilot.mjs");
+  for (const steer of [false, true]) {
+    const s = story(world(), 4);
+    for (let j = 0; j < 320; j++) {
+      const keys = [pilot(s, 0), pilot(s, 1)];
+      if (!steer && s.players[1].ride?.kind === "throw") keys[1].x = 0;
+      tick(s, keys);
+    }
+    assert.equal(s.tale.dock.pennant, steer);
+    assert.equal(s.players[1].floor, "far");
+  }
+});
