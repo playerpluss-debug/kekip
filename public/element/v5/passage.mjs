@@ -1,3 +1,4 @@
+import { keeper, begin, rescue } from "./keeper.mjs";
 // The boat stays at z=0. Distance along the channel advances past it.
 export const cuts = [-5, 4, -3, 6, -6, 0, 5, -5, 3, -6, 5, 0];
 export function channel(b) {
@@ -39,6 +40,7 @@ export function reef(b) {
 }
 
 export function waveAhead(b) {
+  if (b.prism?.keeper) return b.prism.keeper.phase === "wave";
   return breakers.includes(b.index) && b.d > crest && b.d <= 25;
 }
 export function heave(b, age) {
@@ -97,6 +99,7 @@ export const lenses = [
 export function aim(b) {
   const r = b.prism,
     target = lenses[r.step];
+  if (r.keeper && r.keeper.phase !== "align") return null;
   if (!target) return null;
   const dx = target[0] - r.x,
     dy = target[1] - b.sail;
@@ -115,6 +118,7 @@ function refract(a, b, K, helm) {
     b.wheel *= 0.92;
     r.x *= 0.92;
     r.open++;
+    if (r.keeper?.phase === "free") r.keeper.time = r.open;
     b.lastSpeed = Math.min(0.24, Math.max(0, (r.open - 50) * 0.01));
     return r.open >= 114;
   }
@@ -128,7 +132,8 @@ function refract(a, b, K, helm) {
   r.fill = horizontal && vertical ? r.fill + 1 : Math.max(0, r.fill - 1);
   if (r.fill >= 54) {
     r.fill = 0;
-    r.step++;
+    if (r.keeper) begin(b, "pull");
+    else r.step++;
     a.beat++;
   }
   return false;
@@ -139,7 +144,9 @@ export function sail(s, K) {
     { helm } = channel(b);
   if (b.surge) b.surge--;
   if (b.prism) {
-    if (refract(a, b, K, helm)) return true;
+    if (b.prism.keeper && !["align", "free"].includes(b.prism.keeper.phase))
+      rescue(a, b, K);
+    else if (refract(a, b, K, helm)) return true;
   } else if (b.stun) {
     if (!--b.stun) {
       b.x =
@@ -156,7 +163,8 @@ export function sail(s, K) {
       b.surf = false;
     }
   } else {
-    b.wheel += ((K[helm].x || 0) - b.wheel) * 0.19;
+    b.wheel +=
+      ((K[helm].x || 0) - b.wheel) * (0.19 - 0.07 * Math.abs(crosswind(b)));
     b.v =
       0.89 * b.v +
       0.015 * (K[helm].x || 0) +
@@ -204,7 +212,13 @@ export function sail(s, K) {
         a.flash = 12;
       } else {
         if (b.index === cuts.length - 1) {
-          b.prism = { step: 0, x: 0, fill: 0, open: 0 };
+          b.prism = {
+            keeper: keeper(a.fire, b.x),
+            step: 0,
+            x: 0,
+            fill: 0,
+            open: 0,
+          };
           b.d = 0;
           b.v = 0;
           b.lastSpeed = 0;

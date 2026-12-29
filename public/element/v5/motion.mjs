@@ -155,6 +155,8 @@ export function overlay(actor) {
     impact,
     drift = 0,
     braced,
+    crew,
+    omega = 0,
   }) {
     if (action === "point" || action === "glance") {
       const point = action === "point",
@@ -231,6 +233,56 @@ export function overlay(actor) {
       }
       return;
     }
+    if (action === "slideWeight") {
+      const drive = Math.sin(progress * Math.PI),
+        strain = 0.5 + 0.5 * Math.sin(progress * 8 * Math.PI);
+      pose("spine", 0.26 + 0.22 * drive, 0.04 * stroke);
+      pose("neck", -0.23);
+      for (const sign of [-1, 1]) {
+        const side = sign === 1 ? "_R" : "_L";
+        pose("hip" + side, -0.32 + sign * 0.18 * drive);
+        pose("knee" + side, 0.41 + 0.19 * strain);
+        pose("shoulder" + side, -1.35 - 0.15 * drive, 0, sign * 0.12);
+        pose("elbow" + side, -0.31 - 0.32 * strain);
+      }
+      return;
+    }
+    if (["pendulum", "freeFall", "balanceDeck", "descent"].includes(action)) {
+      const hanging = action === "pendulum",
+        air = action === "freeFall" || action === "descent";
+      pose(
+        "spine",
+        hanging ? -0.31 * balance : air ? 0.16 : 0.18 + 0.05 * stroke,
+      );
+      pose("neck", hanging ? 0.18 * balance : -0.13);
+      for (const sign of [-1, 1]) {
+        const s = sign === 1 ? "_R" : "_L";
+        pose(
+          "shoulder" + s,
+          hanging ? -2.84 : air ? -0.72 : -0.86,
+          0,
+          sign * (hanging ? 0.11 : air ? 1.22 : 0.4),
+        );
+        pose("elbow" + s, hanging ? -0.25 : -0.58);
+        pose(
+          "hip" + s,
+          hanging
+            ? -0.36 + 0.28 * balance - 0.16 * omega + sign * 0.09 * omega
+            : air
+              ? -0.46 + sign * 0.26
+              : -0.23,
+        );
+        pose(
+          "knee" + s,
+          hanging
+            ? 0.57 + 0.19 * sign + 0.14 * Math.abs(omega)
+            : air
+              ? 0.85
+              : 0.36,
+        );
+      }
+      return;
+    }
     if (action === "bell") {
       const arc = Math.sin(Math.PI * Math.sqrt(progress));
       pose("shoulder_R", -1.76 * arc, 0, 0.27 * arc);
@@ -271,14 +323,48 @@ export function overlay(actor) {
       return;
     }
     if (action === "sail") {
-      pose("spine", 0.39 * crouch, helm ? 0.14 * balance : 0, -0.18 * balance);
-      pose("neck", -0.29 * crouch, 0, 0.07 * balance);
+      const {
+        roll = 0,
+        breath = 0,
+        load = 0,
+        pull = 0,
+        release = 0,
+        glance = 0,
+        impact = 0,
+      } = crew || {};
+      const weight = crouch + 0.06 * load + 0.04 * breath;
+      pose(
+        "spine",
+        0.39 * weight - 0.66 * pull,
+        (helm ? 0.14 * balance : 0) + 0.2 * glance,
+        -0.18 * balance + roll,
+      );
+      pose("chest", 0.035 * breath - 0.11 * pull, 0.15 * glance, -0.38 * roll);
+      pose(
+        "neck",
+        -0.29 * crouch + 0.13 * pull - 0.14 * release,
+        0.68 * glance,
+        0.07 * balance - 0.57 * roll,
+      );
       for (const sign of [-1, 1]) {
         const suffix = sign < 0 ? "_L" : "_R";
-        pose("shoulder" + suffix, -1.1, 0, 0.15 * sign);
-        pose("elbow" + suffix, -0.48);
-        pose("hip" + suffix, -0.6 * crouch - 0.14 * sign, 0, 0.13 * sign);
-        pose("knee" + suffix, 1.05 * crouch);
+        pose(
+          "shoulder" + suffix,
+          -1.1 + 0.72 * release + 0.12 * sign * balance,
+          0,
+          0.15 * sign,
+        );
+        pose("elbow" + suffix, -0.48 - 0.57 * pull);
+        pose(
+          "hip" + suffix,
+          -0.6 * weight - 0.14 * sign - 0.1 * sign * pull,
+          0,
+          0.13 * sign - roll * 0.32,
+        );
+        pose(
+          "knee" + suffix,
+          Math.max(0.04, 1.05 * weight + 0.11 * sign * impact),
+        );
       }
       return;
     }

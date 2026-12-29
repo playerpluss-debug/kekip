@@ -32,7 +32,7 @@ for (const role of [0, 1])
     assert.deepEqual([...phases], [0, 1, 2]);
     assert.deepEqual(
       [...actions],
-      ["carry", "throw", "board", "climb", "rope"],
+      ["carry", "throw", "descent", "gallery", "board", "climb", "rope"],
     );
   });
 test("Only tide chapters can be requested, no finale", async () => {
@@ -44,7 +44,7 @@ test("Only tide chapters can be requested, no finale", async () => {
 test("Carry needs consent and a separate throw edge", async () => {
   const s = await setup(12),
     { tideTick } = await ready;
-  s.tale.dock.winch = {open:true};
+  s.tale.dock.winch = { open: true };
   for (const p of s.players) {
     p.z = 5;
     p.x = 0;

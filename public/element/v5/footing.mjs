@@ -82,7 +82,7 @@ export function supportFoot(root) {
         ankles.length === 2 &&
         p.floor &&
         !p.ride &&
-        ["winch", "lift", "reel", "haul"].includes(gait.action)
+        ["winch", "lift", "reel", "haul", "slideWeight"].includes(gait.action)
           ? sole()
           : null;
     },

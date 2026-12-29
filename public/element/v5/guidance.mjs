@@ -1,3 +1,6 @@
+import { meter } from "./keeper.mjs";
+import { activeGallery, galleryCard } from "./gallery.mjs";
+import { working, shore } from "./sluice.mjs";
 import { at, bells } from "./winch.mjs";
 import { clearance } from "./passage.mjs";
 import { aim, route, reef, waveAhead, safeSail, crest } from "./passage.mjs";
@@ -41,6 +44,8 @@ export function guide(a, P, i) {
     const { helm, x, low, lantern } = route(b),
       steer = i === helm;
     if (b.prism) {
+      const info = b.prism.keeper && meter(b, i);
+      if (info) return card(5, ...info);
       const r = b.prism,
         t = aim(b);
       if (!t)
@@ -117,6 +122,7 @@ export function guide(a, P, i) {
       "Halat",
       (p.ride || q.ride).age / (p.ride || q.ride).len,
     );
+  if (activeGallery(d)) return galleryCard(d.gallery, i, card);
   if (d.boarding) return card(3, "Yelkenler fora", "", d.boarding / 48);
   if (d.lit)
     return card(
@@ -166,6 +172,39 @@ export function guide(a, P, i) {
           : "Eşin yolda",
       r.clock ? r.clock / duration(r) : null,
       r.clock ? [windowStart(r) / duration(r), 1] : null,
+    );
+  }
+  if (working(d) && shore(p) !== shore(q)) {
+    const g = d.sluice;
+    if (g.stage === "prime") {
+      if (g.relief && !g.wide)
+        return card(1, "Yan tahliye", "İkisi birlikte", g.relief / 90);
+      return card(
+        1,
+        "İki katlı savak",
+        g.wide ? "Tahliye açık" : "Bakır pim",
+        g.heat / 100,
+        [g.wide ? 0.35 : 0.55, 0.99],
+      );
+    }
+    if (g.stage === "pump")
+      return card(
+        1,
+        "Debi",
+        "Yükseklik %" + Math.floor(g.rise),
+        g.flow / 100,
+        g.wide ? [0.2, 0.9] : [0.35, 0.69],
+      );
+    return card(
+      1,
+      {
+        push: "Karşı ağırlık",
+        reset: "Geri dönüş",
+        catch: "Basamak",
+        return: "İniş",
+      }[g.stage],
+      g.stage === "push" ? "Ray" : "Piston",
+      (g.stage === "push" ? g.slide : g.rise) / 100,
     );
   }
   if (d.pins === 2) return card(1, "Köprü", "", d.bridge / 84);
