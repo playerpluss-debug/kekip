@@ -317,6 +317,22 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
     .pad.aboard [data-index="8"] {margin-left:auto}
     .pad.aboard button:active {box-shadow:inset 0 0 0 3px #fff;color:#fff}
     @media(max-width:380px){.pad.aboard{padding:0 4px}}
+    .touch .hint.voyage[data-role]::before{content:attr(data-role);position:absolute;top:6px;margin-left:46px;color:var(--element);font:700 10px system-ui;letter-spacing:0}
+    @media(max-height:500px) and (orientation:landscape){
+      body.touch:has(.voyage):not(:has(#room:not([hidden]))) #pads{bottom:4px}
+      body.touch:has(.voyage):not(:has(#room:not([hidden]))) #home{bottom:101px;padding:4px 7px}
+      body.touch:has(.voyage):not(:has(#room:not([hidden]))) #sound{bottom:101px;padding:4px 7px}
+      body.touch:has(.voyage):not(:has(#room:not([hidden]))) .tideLine{bottom:auto!important;top:max(80px,22%);font-size:11px;max-width:71%;padding:3px 8px}
+    }
+    @media(max-width:620px) and (orientation:landscape){
+      body.touch:has(.voyage) .pad:not(:only-child):not(.aboard){grid-template-columns:repeat(3,40px)}
+      body.touch:has(.voyage) .pad:not(:only-child):not(.aboard) [data-index="-1"]{width:65px;height:65px;left:3px}
+      body.touch:has(.voyage) .pad:not(:only-child) [data-index="10"]{left:71px;bottom:0;width:40px}
+    }
+    @media(max-width:479px) and (orientation:landscape){
+      body.touch:has(.voyage) .pad:not(:only-child) [data-index="10"]{left:4px;bottom:66px}
+      body.touch:has(.voyage):not(:has(#room:not([hidden]))) :is(#home,#sound){bottom:115px}
+    }
 </style>
   <script type="importmap">
     {

@@ -93,3 +93,47 @@ test("Compare original three alignments with rescue using the same pilot", async
     console.log(old ? "Lenses" : "Rescue", t + 1);
   }
 });
+test("Neither sailor can align the crystal alone after the giant wave", async () => {
+  for (const seat of [0, 1]) {
+    const { s, r, reach, step, k } = await run(seat);
+    const { pilot } = await import("./tide-pilot.mjs");
+    reach("align");
+    assert.ok(Math.abs(r.x) > 0.85);
+    for (let t = 0; t < 180; t++) {
+      const keys = [{}, {}];
+      keys[seat] = pilot(s, seat);
+      step(keys);
+    }
+    assert.equal(k.phase, "align");
+    assert.equal(r.fill, 0);
+    reach("pull");
+  }
+});
+test("Rope input cannot refresh its own window by repeated presses", async () => {
+  const { reach, step, k } = await run();
+  reach("pull");
+  for (let i = 0; i < 30; i++) step();
+  step([{ press: true }, {}]);
+  step();
+  step([{ press: true }, {}]);
+  assert.equal(k.taps[0], 52);
+});
+test("Touch layout follows element swaps, wave and pull", async () => {
+  const { boatButton } = await import("../public/element/v5/touch.mjs");
+  for (const fire of [0, 1]) {
+    const { b, k } = await run(fire);
+    const active = (i) => [-1, 4, 8, 9, 10].filter((n) => boatButton(b, i, n));
+    for (const i of [0, 1]) {
+      for (const [phase, expected] of [
+        ["hook", i ? [-1] : [8]],
+        ["brake", i === fire ? [8] : [-1]],
+        ["wave", [4]],
+        ["pull", [8]],
+        ["free", []],
+      ]) {
+        k.phase = phase;
+        assert.deepEqual(active(i), expected);
+      }
+    }
+  }
+});

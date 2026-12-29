@@ -1584,7 +1584,7 @@ function hud(s, local, rigs, hints, line) {
       target = null;
     }
     const dir =
-      target && distance(p, ...target) > 1.6
+      target && distance(p, ...target) > (n === 12 ? 0.95 : 1.6)
         ? ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"][
             ((Math.round(
               ((Math.atan2(target[0] - p.x, p.z - target[1]) -
@@ -1619,6 +1619,7 @@ function hud(s, local, rigs, hints, line) {
       if (a.dock.relay && !a.dock.lit) task = task.replace(/^\d\/3 · /, "");
       if (a.skiff && document.body.classList.contains("touch"))
         task = task
+          .replace("Tutun · Tutun", "Tutun’a bas")
           .replace("Tutun ile tutun", "Tutun’a bas")
           .replace("Yelken tut", "Yelkeni tut")
           .replace("Yelken bırak", "Yelkeni bırak");
@@ -1653,6 +1654,8 @@ function hud(s, local, rigs, hints, line) {
             ? "Oklar / L / P"
             : "WASD / F / T");
     if (footer.textContent !== caption) footer.textContent = caption;
+    if (n === 12) el.dataset.role = hot ? "Ateş" : "Su";
+    else delete el.dataset.role;
     if (document.body.classList.contains("touch"))
       el.dataset.health = "◆".repeat(p.hp) + "◇".repeat(4 - p.hp);
   });
