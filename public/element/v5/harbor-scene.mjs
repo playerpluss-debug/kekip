@@ -1,9 +1,12 @@
+import { currents } from "./current-art.mjs";
+import { wheelAngle, crew, machine } from "./sea-motion.mjs";
 import { pullWeight } from "./keeper.mjs";
 import { grip } from "./grip.mjs";
 import * as T from "three";
 import { channel } from "./passage.mjs";
 import { boatZ, cleats, strokeOf, strain } from "./dock.mjs";
 export function harborScene(scene, { put, rod, box, paintRing, low }) {
+  const flow = currents(scene, low);
   const brass = 0xffb54a,
     rope = 0xffda94,
     wood = 0x613933,
@@ -137,6 +140,7 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
     }
   }
   function draw(a, P, t) {
+    flow.reset();
     const d = a.chapter === 12 && !a.skiff ? a.dock : null;
     beam.visible = !!d?.lit;
     lamp.intensity = beam.visible ? 165 : 0;
@@ -320,7 +324,7 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
       const p = s.players[i],
         x = gallery.fire === i ? -9 : 9;
       if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
-      const angle = (gallery.rotation + gallery.wash + gallery.dry) * 0.064;
+      const angle = (gallery.rotation + gallery.wash + gallery.dry) * 0.069;
       center.set(p.x, p.y + 0.99, p.z - 0.43);
       const hands = rigs
         .get(actor)
@@ -331,6 +335,8 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
       if (hands) {
         middle.lerpVectors(...hands, 0.5);
         rod(hands[0].toArray(), hands[1].toArray(), 0.076, brass);
+        if (["dry", "wash"].includes(gallery.phase))
+          flow.connect(i, middle, [x, 4.57, -8.05], i === a.fire, s.t / 60);
         rod(middle.toArray(), [x, 3.91, -7.74], 0.077, wood);
       }
       return;
@@ -355,19 +361,43 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
         k = b.prism?.keeper,
         helm = i === (k?.phase === "brake" ? 1 - k.fire : channel(b).helm);
       if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
-      if (k?.phase === "pull" || (k?.phase === "free" && k.time < 26)) {
+      const { release } = crew(b, i, a.age);
+      if (k?.phase === "free" && k.time >= 48) return;
+      if (k?.phase === "pull" || k?.phase === "free") {
         center.set(p.x, p.y + 0.96, -0.58 + 0.34 * pullWeight(k, i));
-        rigs.get(actor)?.reach(center);
-        rod(center.toArray(), [i ? 4.3 : -4.3, 3.1, -9.3], 0.064, rope);
+        const hands = rigs.get(actor)?.reach(center, undefined, 1 - release);
+        if (hands) {
+          middle.lerpVectors(hands[0], hands[1], 0.5);
+          rod(
+            hands[0].toArray(),
+            hands[1].toArray(),
+            0.084 * (1 - release),
+            wood,
+          );
+        } else middle.copy(center);
+        const target = machine(b, s.t / 60, -12).arms[i].end;
+        let last = middle.toArray();
+        for (let j = 1; j <= 12; j++) {
+          const u = j / 12;
+          const tip = target.map(
+            (n, h) => middle.getComponent(h) * (1 - u) + n * u,
+          );
+          tip[1] -=
+            4 * u * (1 - u) * (0.41 - 0.37 * pullWeight(k, i) + release * 1.2);
+          rod(last, tip, 0.063 * (1 - release), rope);
+          last = tip;
+        }
       } else if (helm) {
         center.set(p.x, p.y + 0.96, -0.49);
-        const theta = -0.83 * b.wheel;
+        const theta = wheelAngle(b);
         const axis = new T.Vector3(
           0.36 * Math.cos(theta),
           0.36 * Math.sin(theta),
           0,
         );
-        rigs.get(actor)?.reach(center, axis);
+        const wrists = rigs.get(actor)?.reach(center, axis);
+        if (k?.phase === "brake" && wrists)
+          flow.connect(i, center, [0, 3.55, -7.86], false, s.t / 60);
       } else {
         center.set(p.x, p.y + 0.85 + 0.18 * b.sail, -0.51 + 0.21 * b.sail);
         const hands = rigs.get(actor)?.reach(center);
@@ -375,6 +405,8 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
           middle.lerpVectors(hands[0], hands[1], 0.5);
           rod(hands[0].toArray(), hands[1].toArray(), 0.085, wood);
         } else middle.copy(center);
+        if (k?.phase === "brake" && k.heat > 0)
+          flow.connect(i, middle, [0, 3.55, -7.86], true, s.t / 60);
         rod(
           middle.toArray(),
           [b.x, p.y + 1.4 + 3.3 * b.sail, -1.65],
@@ -436,6 +468,13 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
           0.09,
           0x273044,
         );
+        flow.connect(
+          i,
+          middle,
+          [bank ? 4.6 : -4.6, p.y + 1.12, (bank ? -6 : 7) - 1.06],
+          i === a.fire,
+          s.t / 60,
+        );
         for (const h of hands)
           put("ball", wood, h.x, h.y, h.z, 0.13, 0.13, 0.13);
       }
@@ -459,6 +498,13 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
           [hot ? 3 : -3, hot ? 1.15 : 2.6 - level * 1.35, 9.15],
           0.055,
           hot ? brass : rope,
+        );
+        flow.connect(
+          i,
+          middle,
+          [hot ? 3 : -3, hot ? 1.15 : 2.6 - level * 1.35, 9.15],
+          hot,
+          s.t / 60,
         );
         for (const h of hands)
           put("ball", brass, h.x, h.y, h.z, 0.096, 0.096, 0.096);

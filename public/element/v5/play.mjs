@@ -1,3 +1,6 @@
+import { acting, performanceLayer } from "./performance.mjs";
+import { keepsake } from "./keepsake.mjs";
+import { crew } from "./sea-motion.mjs";
 import { pullWeight } from "./keeper.mjs";
 import { castTime } from "./lifeline.mjs";
 import { strain } from "./dock.mjs";
@@ -46,6 +49,8 @@ export async function play(
     lenses = rigs.map(() => new T.PerspectiveCamera(59, 1, 0.055, 120));
   const loader = new GLTFLoader(),
     actors = [],
+    faces = [],
+    ties = [],
     shadows = [];
   const abort = new AbortController();
   let keys,
@@ -58,6 +63,8 @@ export async function play(
     cancelAnimationFrame(frame);
     net?.close();
     keys?.dispose();
+    faces.forEach((f) => f.restore());
+    ties.forEach((t) => t?.dispose());
     actors.forEach((a) => a.dispose());
     scene.traverse((o) => {
       o.shadow?.dispose();
@@ -106,6 +113,10 @@ export async function play(
         }
         for (let n = 0; n < 6; n++) a.update({ dt: 0.08, heading: Math.PI });
         actors[i] = a;
+        if (mode >= 7) {
+          faces[i] = performanceLayer(a.root);
+          ties[i] = keepsake(a.root, i, low);
+        }
         scene.add(a.root);
         const shadow = new T.Mesh(
           new T.CircleGeometry(0.42, 20),
@@ -242,6 +253,7 @@ export async function play(
             p.z - Math.cos(p.heading) * offset,
           );
         }
+        faces[i]?.restore();
         paint?.restore?.(a);
         poses[i].restore();
         const gait = movement[i](p, elapsed);
@@ -330,6 +342,7 @@ export async function play(
           }
           if (boat) {
             gesture = "sail";
+            gait.crew = crew(boat, i, s.tale.age);
             gait.balance = boat.wheel;
             const keeper = boat.prism?.keeper;
             gait.helm =
@@ -401,6 +414,7 @@ export async function play(
                   drop: "freeFall",
                 }[g.phase] || "balanceDeck";
               gait.balance = p.ride.angle || 0;
+              gait.omega = p.ride.omega || 0;
               gait.progress = g.canvas / 45;
             } else if (g.phase === "tension" && g.tension && i !== g.fire) {
               gait.action = "reel";
@@ -416,6 +430,12 @@ export async function play(
         if (docked) soles[i].sample(p, gait);
         if (![7, 11].includes(s.tale?.chapter)) poses[i].apply(gait);
         if (docked) soles[i].plant();
+        if (s.tale?.chapter === 12) {
+          const expression = acting(s.tale, i);
+          faces[i]?.apply(expression);
+          ties[i]?.update(s.tale, p);
+          ties[i]?.touch(a, expression.promise);
+        } else if (ties[i]) ties[i].hide();
         paint?.pose?.(a, i);
         const shadow = shadows[i];
         const surface = docked ? below(p, s.solids) : null;
@@ -444,7 +464,11 @@ export async function play(
         paint?.direct?.(lens, i);
         // Scripted cameras can face away from the free rig. Match movement
         // to the displayed view, while boat steering stays in world space.
-        if (s.tale?.chapter === 12 && !s.tale.skiff) {
+        if (
+          s.tale?.chapter === 12 &&
+          !s.tale.skiff &&
+          (s.tale.age >= 53 || s.tale.dock.freeLook)
+        ) {
           const m = lens.matrixWorld.elements;
           lens.updateMatrixWorld();
           c.screenYaw = Math.atan2(-m[8], m[10]);

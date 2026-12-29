@@ -102,7 +102,13 @@ export function meter(b, i) {
         !b.braced[i],
       ];
     case "pull":
-      return ["Kopuk Halat", "Çekiş " + (k.pulls + 1) + "/2", k.pulls / 2];
+      return [
+        "Çekiş " + (k.pulls + 1) + "/2",
+        k.taps[1 - i] ? "Şimdi çek" : k.taps[i] ? "Eşini bekle" : "Birlikte",
+        Math.max(...k.taps) / 54,
+        null,
+        !!k.taps[1 - i],
+      ];
     case "align":
     case "free":
       return;
@@ -184,6 +190,10 @@ export function rescue(a, b, K) {
         if (b.surf) {
           k.miss = 0;
           a.beat++;
+          // The freed arm knocks the beam towards the escape lane. Neither
+          // seat can finish the last crystal without the other.
+          r.x = k.side * 3.25;
+          b.wheel = 0;
           begin(b, "align");
         } else retry("wash");
       }
@@ -191,8 +201,9 @@ export function rescue(a, b, K) {
     case "pull":
       for (let i = 0; i < 2; i++) {
         if (k.taps[i]) k.taps[i]--;
-        if (k.time > 26 && !K[i].use && !K[i].press) k.ready[i] = true;
-        if (k.ready[i] && K[i].press) {
+        if (!k.taps[i] && k.time > 26 && !K[i].use && !K[i].press)
+          k.ready[i] = true;
+        if (!k.taps[i] && k.ready[i] && K[i].press) {
           k.taps[i] = 54;
           k.ready[i] = false;
         }

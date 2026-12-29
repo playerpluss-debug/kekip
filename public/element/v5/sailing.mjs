@@ -1,3 +1,4 @@
+import { wheelAngle } from "./sea-motion.mjs";
 import { automaton } from "./keeper-art.mjs";
 import { command, deadline } from "./keeper.mjs";
 import { clearance } from "./passage.mjs";
@@ -53,7 +54,10 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
  if(emblem<.28)c=vec3(.04,.23,.28);
  if(emblem<.18)c=vec3(1.,.49,.13);
  if(emblem<.095)c=vec3(.85,1.,.87);
+ float seam=abs(fract(cloth.y*6.+.035*sin(cloth.x*5.))-.5);
  c*=.82+.22*belly+.045*sin(cloth.x*62.);
+ c*=1.-.23*(1.-smoothstep(.004,.028,seam));
+ if(seam<.012&&fract(cloth.x*37.)<.52)c+=vec3(.22,.16,.09);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -208,10 +212,11 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       );
     }
     for (const [j, [x, h]] of lenses.entries()) {
+      if (r?.keeper && j === 2 && r.step < 2) continue;
       const front = r?.keeper ? (j === 2 ? 4.6 : 3.6) : 0,
         active = r?.step === j,
         lit = r?.step > j,
-        y = 2.15 + h * 4.55 + part * 10;
+        y = 2.15 + h * 4.55 + part * 10 - (r?.keeper && j === 2 ? 1.14 : 0);
       put(
         "gem",
         lit ? jade : active ? gold : iron,
@@ -241,7 +246,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     drawMaster(b, t, z);
     if (r?.open) reveal(b, t, z);
     if (!r || r.open || !aim(b)) return;
-    const y = 2.15 + b.sail * 4.55,
+    const y = 2.15 + b.sail * 4.55 - (r.keeper ? 1.14 : 0),
       tip = [r.x, y, z + (r.keeper ? 5.7 : 1.1)],
       target = aim(b);
     const color = target.horizontal && target.vertical ? jade : foam;
@@ -524,8 +529,29 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
         : -1);
     put("pole", wood, wheel, y + 0.43, -0.49, 0.17, 0.91, 0.17);
     put("ring", gold, wheel, y + 0.96, -0.49, 0.39, 0.39, 0.39);
+    put(
+      "brassPole",
+      gold,
+      wheel,
+      y + 0.96,
+      -0.49,
+      0.21,
+      0.21,
+      0.21,
+      Math.PI / 2,
+    );
     for (let k = 0; k < 8; k++) {
-      const angle = (k * Math.PI) / 4 - b.wheel * 1.45;
+      const angle = (k * Math.PI) / 4 + wheelAngle(b);
+      put(
+        "ball",
+        k % 4 ? wood : gold,
+        wheel + 0.46 * Math.cos(angle),
+        y + 0.96 + 0.46 * Math.sin(angle),
+        -0.49,
+        0.093,
+        0.093,
+        0.093,
+      );
       rod(
         [wheel, y + 0.96, -0.49],
         [
@@ -597,11 +623,17 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     const k = b.prism?.keeper;
     const giant = k?.phase === "wave";
     if (giant || (breakers.includes(b.index) && b.d > crest - 4)) {
-      const z = giant ? -9 * (1 - k.time / deadline(k)) : (crest - b.d) * 1.5;
-      wave.visible = true;
+      const waveTime = giant ? k.time / deadline(k) : 0;
+      const z = giant
+        ? -8.52 * Math.min(1, (1 - waveTime) / 0.79)
+        : (crest - b.d) * 1.5;
+      wave.scale.y = giant ? T.MathUtils.smoothstep(waveTime, 0.16, 0.29) : 1;
+      wave.visible = wave.scale.y > 0.005;
+      wave.position.y = -0.57 * (1 - wave.scale.y);
       wave.position.z = z;
       wave.material.uniforms.clock.value = t;
       for (let j = 0; j < (low ? 50 : 100); j++) {
+        if (giant && waveTime < 0.21) break;
         const xx = Math.sin(j * 4.3) * 13,
           dy =
             0.18 * Math.sin(xx * 0.66 + t * 4) +
@@ -611,7 +643,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
           "ball",
           foam,
           xx,
-          0.91 + dy + u * (1 - u) * 1.56,
+          -0.49 + wave.scale.y * (1.4 + dy + u * (1 - u) * 1.56),
           z + 0.6 + dy * 1.8 + u * 0.5,
           0.14,
           0.23 * (1 - u),
