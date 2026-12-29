@@ -1,3 +1,4 @@
+import { coat } from "./regalia.mjs";
 import { mantle } from "./craft.mjs";
 import { breeze } from "./wind.mjs";
 import * as T from "three";
@@ -30,6 +31,7 @@ export function keepsake(root, i, low) {
   );
   knot.position.set(0.026, -0.024, 0.133);
   group.add(knot);
+  const tailor = coat(group, i, low);
   const cape = mantle(group, i, silk, thread);
   const strands = [-1, 1].map((side) => {
     const n = low ? 7 : 12;
@@ -120,6 +122,7 @@ export function keepsake(root, i, low) {
     },
     update(a, p) {
       group.visible = true;
+      tailor(a, p);
       const age = a.age,
         boat = a.skiff,
         dt = last < 0 ? 0 : Math.min(12, Math.max(0, age - last));

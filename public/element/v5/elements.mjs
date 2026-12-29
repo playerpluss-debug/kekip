@@ -1,3 +1,4 @@
+import { bracer } from "./regalia.mjs";
 import * as T from "three";
 import { fireSeat } from "./powers.mjs";
 
@@ -28,7 +29,7 @@ uniform float strength,scaleFX;
 void main(){
  v=uv;
  vec4 eye=modelViewMatrix*vec4(0.,0.,0.,1.);
- eye.xy+=position.xy*vec2(.43,.61)*scaleFX*(1.+strength*.55);
+ eye.xy+=position.xy*vec2(.46,.69)*scaleFX*(1.+strength*.55);
  gl_Position=projectionMatrix*eye;
 }`;
 const fragmentShader = `
@@ -48,31 +49,36 @@ void main(){
  vec3 col;float alpha;
  if(heat>.5){
   float h=p.y;
-  vec2 uv=vec2(p.x*2.3,h*3.-time*3.8);
-  float f=.68*noise(uv)+.32*noise(uv*2.72);
-  float x=p.x+.42*h*sin(8.*h-time*5.)+(f-.5)*h*.84;
-  float taper=1.-smoothstep(.05,.96,h);
-  float field=(.64-abs(x))*.93*taper+.46*(f-.48)-.17*h;
-  float flame=smoothstep(.015,.23,field)*smoothstep(.02,.27,h)*(1.-smoothstep(.76,1.,h));
-  float ember=exp(-7.*p.x*p.x-12.*pow(abs(h-.31),2.));
-  alpha=clamp(flame+.29*ember,0.,1.);
-  col=mix(vec3(1.7,.084,.008),vec3(2.5,1.03,.07),smoothstep(.02,.4,field));
-  col+=vec3(1.,1.1,.57)*smoothstep(.37,.63,field);
+  vec2 adv=vec2(p.x*3.4,h*4.-time*4.7);
+  float f=noise(adv)*.62+noise(adv*2.1)*.26+noise(adv*4.2)*.12;
+  float x=p.x+h*(.25*sin(h*9.-time*6.)+.82*(f-.5));
+  float field=-1.;
+  for(int j=-1;j<=1;j++){
+    float k=float(j);
+    float height=.87-.22*abs(k)+.1*sin(time*7.+k*3.);
+    float y=(h-.27)/height;
+    float tip=k*.32*(1.-y)+.12*sin(8.*h-time*5.+4.*k);
+    float tongue=1.-length(vec2((x-tip)/(.23-.06*abs(k)),(y-.21)*2.1));
+    field=max(field,tongue+.84*(f-.55)-max(y,0.)*.56);
+  }
+  float base=smoothstep(.085,.29,h)*(1.-smoothstep(.83,1.,h));
+  alpha=base*(.92*smoothstep(-.16,.12,field)+.16*exp(-4.*x*x));
+  col=mix(vec3(1.22,.03,.001),vec3(2.1,.46,.012),smoothstep(-.1,.38,field));
+  col+=vec3(.7,1.22,.54)*smoothstep(.35,.82,field+.35-h);
  }else{
-  // Travelling sheet, crest and a smaller counter-flow below the palm.
-  float x=p.x;
-  float phi=x*3.7+time*4.8;
-  float mask=max(0.,1.-x*x);
-  float center=.36+.1*sin(phi)+.08*x+.055*sin(time*7.+x*7.);
-  float dist=abs(p.y-center);
-  float width=mask*(.09+.053*cos(phi*1.7)+.04*noise(vec2(time*2.,x*3.)));
-  float liquid=1.-smoothstep(width,width+.025,dist);
-  float rim=1.-smoothstep(.0,.026,abs(dist-width));
-  float glint=pow(max(0.,cos(phi*1.36)),5.);
-  float crest=1.-smoothstep(.008,.03,abs(p.y-.47+.16*sin(phi+.75)));
-  alpha=mask*(.83*liquid+.7*crest+.27*exp(-dist*6.));
-  col=mix(vec3(.008,.21,.62),vec3(.02,.91,1.28),liquid);
-  col+=vec3(.75,1.,1.28)*(rim+.62*crest+glint*.59);
+  // Refract a moving sky/water gradient through a rippling liquid meniscus.
+  vec2 q=vec2(p.x*1.34,(p.y-.38)*4.35);
+  float n=noise(q*2.2+vec2(time*1.42,-time*1.56));
+  q+=.12*vec2(sin(q.y*4.+time*4.),cos(q.x*3.+time*4.))+.21*(n-.5);
+  float r=length(q);
+  vec3 normal=normalize(vec3(q,sqrt(max(.001,1.-r*r))));
+  float facing=pow(1.-normal.z,1.6);
+  float band=sin(refract(vec3(0.,0.,-1.),normal,.75).y*17.+n*4.+time*2.);
+  float foam=smoothstep(.78,.95,r)*smoothstep(.43,.73,n);
+  float glint=pow(max(dot(normal,normalize(vec3(-.43,.64,.72))),0.),35.);
+  col=mix(vec3(.004,.078,.22),vec3(.018,.54,.81),.45+.35*band+.2*n);
+  col+=vec3(.44,.85,1.)*facing+vec3(.96,1.1,1.18)*(glint+foam);
+  alpha=(1.-smoothstep(.9,1.,r))*(.47+.46*facing+.3*glint+.22*n);
  }
  gl_FragColor=vec4(col,min(1.,alpha)*(.87+.13*strength));
  #include <colorspace_fragment>
@@ -101,7 +107,13 @@ export function elements(scene, actors, low) {
       );
       mesh.renderOrder = 3;
       scene.add(mesh);
-      return { mesh, bone, uniforms, flow: low ? null : stream(scene, j) };
+      return {
+        mesh,
+        bone,
+        uniforms,
+        cuff: bracer(scene, root, side),
+        flow: low ? null : stream(scene, j),
+      };
     });
     const count = low ? 12 : 32;
     const spray = new T.InstancedMesh(
@@ -134,7 +146,8 @@ export function elements(scene, actors, low) {
     const t = s.t / 60,
       active = !p.swim && p.ride?.kind !== "float";
     light.position.set(0, 0, 0);
-    for (const [j, { bone, mesh, uniforms, flow }] of hands.entries()) {
+    for (const [j, { bone, mesh, uniforms, flow, cuff }] of hands.entries()) {
+      cuff?.(a?.chapter === 12, hot, strength);
       mesh.visible = active;
       if (bone) bone.getWorldPosition(mesh.position);
       else mesh.position.set(p.x + (j ? 1 : -1) * 0.27, p.y + 0.65, p.z);
@@ -167,14 +180,16 @@ export function elements(scene, actors, low) {
         scale * (0.043 + 0.12 * u) * (0.75 + 0.33 * Math.cos(seed));
       const size =
         scale *
-        (hot ? 0.014 : 0.023) *
+        (hot ? 0.012 : 0.029) *
         (1 + strength) *
         Math.sin(Math.PI * u) ** 0.55;
       tmp.position.copy(hands[side].mesh.position);
       const travel = burst ? 1.62 * u : running * 0.27 * u;
       const phi = seed + t * (hot ? 2.5 : 4.6);
-      tmp.position.x += radius * Math.cos(phi) - Math.sin(p.heading ?? Math.PI) * travel;
-      tmp.position.z += radius * Math.sin(phi) - Math.cos(p.heading ?? Math.PI) * travel;
+      tmp.position.x +=
+        radius * Math.cos(phi) - Math.sin(p.heading ?? Math.PI) * travel;
+      tmp.position.z +=
+        radius * Math.sin(phi) - Math.cos(p.heading ?? Math.PI) * travel;
       tmp.position.y +=
         scale *
         (hot
@@ -243,7 +258,7 @@ function stream(scene, side) {
       const a = track[i],
         u = i / n,
         theta = side * 2.1 + t * 0.092 - u * 3.6;
-      const radius = scale * (0.064 + 0.126 * u),
+      const radius = scale * (0.052 + 0.062 * u),
         width = scale * (1 - u * 0.83) * 0.059;
       for (const j of [0, 1]) {
         const d = radius + (j ? 1 : -1) * width;
@@ -251,7 +266,7 @@ function stream(scene, side) {
           i + j * (n + 1),
           a.x + d * Math.cos(theta),
           a.y +
-            scale * (0.061 * Math.sin(theta * 1.75) - 0.29 * u * u) +
+            scale * (0.034 * Math.sin(theta) - 0.29 * u * u) +
             width * (j - 0.5),
           a.z + d * Math.sin(theta),
         );

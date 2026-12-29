@@ -506,10 +506,19 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
         level = d.winch[hot ? "heat" : "water"] / 48;
       if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
       const force = Math.sin(level * Math.PI) * 0.13;
+      const twist = (hot ? 1 : -1) * level * Math.PI * 0.34;
       center.set(p.x, p.y + 1.02 - force, p.z - 0.46 + force * 0.6);
       const hands = rigs
         .get(actor)
-        ?.reach(center, null, T.MathUtils.smoothstep(level, 0, 0.28));
+        ?.reach(
+          center,
+          new T.Vector3(
+            0.175 * Math.cos(twist),
+            0.155 * Math.sin(twist),
+            -0.046 * Math.sin(twist),
+          ),
+          T.MathUtils.smoothstep(level, 0, 0.28),
+        );
       if (hands) {
         middle.lerpVectors(hands[0], hands[1], 0.5);
         rod(hands[0].toArray(), hands[1].toArray(), 0.078, wood);

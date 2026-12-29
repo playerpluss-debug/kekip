@@ -327,7 +327,9 @@ export function coast(scene, s, local, rigs, low) {
           "#include <clipping_planes_fragment>",
           `
       #include <clipping_planes_fragment>
-      if(focusPoint.w>0. && sight.z>focusPoint.z+.42){
+      // The view matrix's second column is world up in camera space.
+      float aboveFeet=dot(sight-focusPoint.xyz,viewMatrix[1].xyz)+.96;
+      if(focusPoint.w>0. && aboveFeet>.13 && sight.z>focusPoint.z+.42){
         vec2 delta=sight.xy*focusPoint.z/min(-.01,sight.z)-focusPoint.xy;
         float cut=(1.-smoothstep(.63,1.14,length(delta*vec2(1.,.72))))*smoothstep(.42,1.04,sight.z-focusPoint.z);
         if(cut>fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard;
@@ -1249,8 +1251,35 @@ export function coast(scene, s, local, rigs, low) {
   }
   paint.restore = port.restore;
   paint.pose = (actor, i) => port.pose(actor, i, s);
+  const lead = [new T.Vector3(), new T.Vector3()],
+    lastTick = [-1, -1],
+    aim = new T.Vector3();
   paint.direct = (lens, i) => {
     frameCamera(lens, i);
+    const actor = s.players[i],
+      elapsed = s.t - lastTick[i];
+    const tracking =
+      s.tale.chapter === 12 &&
+      !s.tale.skiff &&
+      actor.floor === "jetty" &&
+      !actor.ride &&
+      s.tale.age > 53 &&
+      !document.querySelector("#still")?.checked;
+    if (!tracking || elapsed > 10 || elapsed < 0) lead[i].set(0, 0, 0);
+    else {
+      aim
+        .set(actor.vx || 0, 0, actor.vz || 0)
+        .multiplyScalar(0.065)
+        .clampLength(0, 0.35);
+      lead[i].lerp(aim, 1 - Math.exp(-elapsed * 0.12));
+      lens
+        .getWorldDirection(aim)
+        .multiplyScalar(5)
+        .add(lens.position)
+        .add(lead[i]);
+      lens.lookAt(aim);
+    }
+    lastTick[i] = s.t;
     lens.updateMatrixWorld();
     const p = s.players[i];
     focusPoint.value

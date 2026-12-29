@@ -43,6 +43,8 @@ export function footing() {
       ride: !!p.ride,
     };
     return {
+      stride:
+        foot * Math.sin(Math.PI * Math.min(1, distance / (run ? 1.12 : 0.68))),
       contact,
       landing,
       launch,

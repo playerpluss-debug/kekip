@@ -134,11 +134,27 @@ export function rigging(scene, low) {
     color: 0xc58347,
     roughness: 0.93,
   });
+  const gustTime = { value: 0 };
+  ropeMaterial.onBeforeCompile = (shader) => {
+    shader.uniforms.gustTime = gustTime;
+    shader.vertexShader =
+      "uniform float gustTime;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+    #include <begin_vertex>
+    float tail=pow(clamp((2.97-abs(position.x))/2.5,0.,1.),2.);
+    transformed.y+=tail*.078*sin(gustTime*3.1+position.x);
+    transformed.z+=tail*(.1*sin(gustTime*1.86+position.x*.63)+.04*sin(gustTime*4.6));
+    `,
+      );
+  };
   for (const geometry of strands) group.add(new T.Mesh(geometry, ropeMaterial));
   let lastTime;
   return (a, t, concealed = false) => {
     group.visible = !concealed && a.chapter === 12 && !a.skiff;
     if (group.visible && lastTime !== t) {
+      gustTime.value = t;
       lastTime = t;
       for (const cloth of cloths) cloth.update(t, a.age / 60);
     }

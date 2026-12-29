@@ -186,27 +186,50 @@ export function beacon(scene, s, local, signal) {
   mesh.rotation.x = -Math.PI / 2;
   mesh.visible = false;
   scene.add(mesh);
+  // A label rendered in the same viewport survives canvas-only fullscreen.
   const tags = s.players.map(() => {
-    const el = document.createElement("div");
-    el.hidden = true;
-    el.style.cssText =
-      "position:fixed;top:0;left:0;pointer-events:none;z-index:5;background:#10192ceb;border:1px solid currentColor;border-radius:14px;padding:4px 9px;white-space:nowrap;font:700 clamp(11px,1vw,14px) system-ui;box-shadow:0 3px 10px #09132b60";
-    (document.fullscreenElement || document.body).append(el);
-    return el;
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 80;
+    const ctx = canvas.getContext("2d"),
+      map = new T.CanvasTexture(canvas);
+    map.colorSpace = T.SRGBColorSpace;
+    map.minFilter = T.LinearFilter;
+    map.generateMipmaps = false;
+    const sprite = new T.Sprite(
+      new T.SpriteMaterial({
+        map,
+        depthTest: false,
+        depthWrite: false,
+        fog: false,
+      }),
+    );
+    sprite.renderOrder = 1000;
+    sprite.visible = false;
+    scene.add(sprite);
+    return { ctx, map, sprite };
   });
-  signal.addEventListener("abort", () => tags.forEach((el) => el.remove()), {
-    once: true,
-  });
+  signal.addEventListener(
+    "abort",
+    () => {
+      for (const { sprite, map } of tags) {
+        scene.remove(sprite);
+        sprite.material.dispose();
+        map.dispose();
+      }
+    },
+    { once: true },
+  );
   const pos = new T.Vector3();
   const still = document.querySelector("#still"),
     reduced = matchMedia("(prefers-reduced-motion: reduce)");
   return (lens, i, left, w, h) => {
+    for (const tag of tags) tag.sprite.visible = false;
     const el = tags[i],
       a = s.tale,
       touch = document.body.classList.contains("touch");
     const b = beaconState(a, s.players, i, local, touch);
     if (!b || (!still?.checked && !a.dock.freeLook && a.age < 53)) {
-      el.hidden = true;
       mesh.visible = false;
       return;
     }
@@ -251,17 +274,41 @@ export function beacon(scene, s, local, signal) {
         ? ""
         : (b.hot ? "Ateş" : "Su") + " · ") +
       label;
-    if (el.textContent !== text) el.textContent = text;
-    el.style.color = b.ready ? "#fff9d9" : b.hot ? "#ffb56a" : "#82edff";
-    const pad = Math.min(w * 0.49, w < 345 ? 66 : 88);
+    const tint = b.ready ? "#fff2bd" : b.hot ? "#ffad50" : "#67ecff";
+    const { ctx, map, sprite } = el;
+    if (el.last !== text + tint) {
+      el.last = text + tint;
+      ctx.clearRect(0, 0, 512, 80);
+      ctx.font = "bold 30px system-ui";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const size = Math.min(502, ctx.measureText(text).width + 50);
+      el.size = size;
+      ctx.beginPath();
+      ctx.roundRect(256 - size / 2, 6, size, 68, 30);
+      ctx.fillStyle = "#081426";
+      ctx.fill();
+      ctx.strokeStyle = tint;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = tint;
+      ctx.fillText(text, 256, 39, 450);
+      map.needsUpdate = true;
+    }
+    const pixels = Math.min(w < 345 ? 0.36 : 0.43, (w - 8) / el.size);
+    const pad = el.size * pixels * 0.5 + 3;
     const x = T.MathUtils.clamp(((pos.x + 1) * w) / 2, pad, w - pad);
     const y = T.MathUtils.clamp(
       ((1 - pos.y) * h) / 2,
       Math.min(123, h * 0.29),
       h * (touch ? 0.64 : 0.81),
     );
-    el.style.transform =
-      "translate(" + (left + x) + "px," + y + "px) translate(-50%,-50%)";
-    el.hidden = w < 155 || h < 270;
+    const depth = 1.5;
+    const unit = (2 * depth) / (lens.projectionMatrix.elements[5] * h);
+    sprite.position
+      .set((x - w / 2) * unit, (h / 2 - y) * unit, -depth)
+      .applyMatrix4(lens.matrixWorld);
+    sprite.scale.set(512 * pixels * unit, 80 * pixels * unit, 1);
+    sprite.visible = w >= 155 && h >= 270;
   };
 }

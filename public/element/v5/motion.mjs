@@ -573,13 +573,20 @@ export function overlay(actor) {
       return;
     }
     if (restTime != null && !air && !burst && !land && !deck?.brake) {
-      const breath = Math.sin(restTime * 2.12);
+      const breath = Math.sin(restTime * (hot ? 2.29 : 1.87));
+      const gather = Math.pow(0.5 + 0.5 * Math.sin(restTime * 1.19), 4);
+      const palm = hot ? 1 : -1;
       const shift = Math.sin(
         restTime * 1.18 + 0.45 * Math.cos(restTime * 0.91),
       );
-      pose("spine", -0.013 * breath, 0.032 * shift, 0.044 * shift);
+      pose("spine", -0.013 * breath, 0.061 * shift, 0.064 * shift);
       pose("chest", -0.025 * breath, -0.019 * shift, -0.021 * shift);
-      pose("neck", 0.014 * breath, 0.045 * shift, -0.028 * shift);
+      pose(
+        "neck",
+        0.014 * breath + 0.082 * gather,
+        0.045 * shift + 0.19 * gather * palm,
+        -0.028 * shift,
+      );
       for (const sign of [-1, 1]) {
         const suffix = sign === 1 ? "_R" : "_L";
         const drift = Math.sin(restTime * (hot ? 2.6 : 1.8) + sign);
@@ -587,12 +594,16 @@ export function overlay(actor) {
           "shoulder" + suffix,
           -0.058 + 0.04 * drift,
           0.012 * shift,
-          sign * (0.081 + 0.035 * breath),
+          sign * (0.13 + 0.052 * breath + 0.08 * gather),
         );
-        pose("elbow" + suffix, -0.13 - 0.076 * drift);
+        pose(
+          "elbow" + suffix,
+          -0.24 - 0.091 * drift - (sign === palm ? 0.54 : 0.13) * gather,
+        );
       }
       return;
     }
+    const stride = (deck?.stride || 0) * (deck?.run || 0);
     const drive = deck?.run || 0,
       stop = deck?.brake || 0;
     const flight =
@@ -608,14 +619,14 @@ export function overlay(actor) {
       0.38 * burst +
       0.18 * land +
       0.12 * tuck;
-    pose("spine", tilt * 0.66, 0, -bank * 0.65);
+    pose("spine", tilt * 0.66, -0.073 * stride, -bank * 0.65 + 0.031 * stride);
     pose(
       "chest",
       tilt * 0.34,
-      bank * 0.42 + side * (burst * 0.16 - tuck * 0.24),
+      bank * 0.42 + 0.152 * stride + side * (burst * 0.16 - tuck * 0.24),
       -bank * 0.35,
     );
-    pose("neck", -tilt * 0.58, -bank * 0.3, bank * 0.38);
+    pose("neck", -tilt * 0.58, -bank * 0.3 - 0.055 * stride, bank * 0.38);
     for (const sign of [-1, 1]) {
       const suffix = sign < 0 ? "_L" : "_R";
       const leading = sign === side;
