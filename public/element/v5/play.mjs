@@ -99,7 +99,21 @@ export async function play(
       const x = ((i % 64) - 31.5) / 32,
         y = ((i >> 6) - 31.5) / 32;
       pixels.set(
-        [255, 255, 255, Math.round(255 * Math.max(0, 1 - x * x - y * y) ** 3)],
+        [
+          255,
+          255,
+          255,
+          Math.round(
+            255 *
+              Math.min(
+                1,
+                mode >= 7
+                  ? 0.66 * Math.exp(-3.6 * (x * x + y * y)) +
+                      0.59 * Math.exp(-13 * x * x - 24 * y * y)
+                  : Math.max(0, 1 - x * x - y * y) ** 3,
+              ),
+          ),
+        ],
         4 * i,
       );
     }

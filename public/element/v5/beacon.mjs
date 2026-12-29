@@ -43,7 +43,34 @@ export function beaconState(a, P, i, local, touch = false) {
     charge = (d.wish?.fill || 0) / fillTime;
   } else if (activeGallery(d)) {
     if (!point) return null;
-    name = "Galeri";
+    const g = d.gallery;
+    name = g.phase === "cross" ? "Üst geçit" : hot ? "İç mercek" : "Dış mercek";
+    if (g.phase === "stairs" && !hot) name = "Merdiveni bekle";
+    if (
+      point[1] === -7 &&
+      Math.abs(point[0]) === landing &&
+      p.floor?.startsWith("tower") &&
+      p.y > level - 0.27 &&
+      Math.hypot(p.x - point[0], p.z + 7) < 1.17
+    ) {
+      ready = true;
+      if (g.phase === "stairs") action = hot ? key + " tut · Çevir" : "Bekle";
+      if (g.phase === "wash") action = hot ? "Suyu bekle" : key + " tut · Yıka";
+      if (g.phase === "dry")
+        action = hot ? key + " tut · Kurut" : key + " bırak";
+      if (g.phase === "match")
+        action = hot
+          ? key + " · Şekli değiştir"
+          : task.split(" · ")[0] + " · " + key + " onay";
+      charge =
+        g.phase === "wash"
+          ? g.wash / 90
+          : g.phase === "dry"
+            ? g.dry / 65
+            : g.phase === "stairs"
+              ? g.rotation / 100
+              : 0;
+    }
     if (Math.abs(point[0]) === landing) {
       y += level * (point[0] < 0 ? 1 : d.gallery.rotation / 100);
       r = 1.04;
@@ -163,8 +190,8 @@ export function beacon(scene, s, local, signal) {
     const el = document.createElement("div");
     el.hidden = true;
     el.style.cssText =
-      "position:fixed;top:0;left:0;pointer-events:none;z-index:2;background:#10192ceb;border:1px solid currentColor;border-radius:14px;padding:4px 9px;white-space:nowrap;font:700 clamp(11px,1vw,14px) system-ui;box-shadow:0 3px 10px #09132b60";
-    document.body.append(el);
+      "position:fixed;top:0;left:0;pointer-events:none;z-index:5;background:#10192ceb;border:1px solid currentColor;border-radius:14px;padding:4px 9px;white-space:nowrap;font:700 clamp(11px,1vw,14px) system-ui;box-shadow:0 3px 10px #09132b60";
+    (document.fullscreenElement || document.body).append(el);
     return el;
   });
   signal.addEventListener("abort", () => tags.forEach((el) => el.remove()), {
@@ -193,7 +220,13 @@ export function beacon(scene, s, local, signal) {
     uniforms.charge.value = b.charge;
     lens.updateMatrixWorld();
     pos
-      .set(b.x, b.y + (b.ready ? 1.82 : 1.06) + 0.064 * Math.sin(t * 3), b.z)
+      .set(
+        b.x,
+        b.y +
+          (b.ready ? (activeGallery(a.dock) ? -0.52 : 1.82) : 1.06) +
+          0.064 * Math.sin(t * 3),
+        b.z,
+      )
       .applyMatrix4(lens.matrixWorldInverse);
     const behind = pos.z > -0.05;
     if (behind) pos.z = -Math.max(0.1, pos.z);
@@ -214,7 +247,9 @@ export function beacon(scene, s, local, signal) {
         : b.name;
     const text =
       (edge ? arrow + " " : "") +
-      (w < 345 ? "" : (b.hot ? "Ateş" : "Su") + " · ") +
+      (w < 345 || (b.ready && activeGallery(a.dock))
+        ? ""
+        : (b.hot ? "Ateş" : "Su") + " · ") +
       label;
     if (el.textContent !== text) el.textContent = text;
     el.style.color = b.ready ? "#fff9d9" : b.hot ? "#ffb56a" : "#82edff";

@@ -50,7 +50,27 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
             0,
             -k * 0.56,
           );
+          if (!low) {
+            box(wood, x - side * 1.8, h * 0.5, z + k * 1.91, 0.18, h, 0.18);
+            box(
+              wood,
+              x + k * 0.94,
+              h + 0.46,
+              z + 2.03,
+              2.33,
+              0.16,
+              0.18,
+              0,
+              0,
+              -k * 0.56,
+            );
+            box(0x372941, x + k * 0.91, h + 0.72, z, 0.13, 0.12, 4.65);
+          }
           for (let y = 0.85; y < h; y += 1.55) {
+            if (!low) {
+              box(wood, x - side * 1.94, y - 0.46, z + k, 0.39, 0.12, 1.16);
+              box(wood, x - side * 1.95, y + 0.08, z + k, 0.065, 0.055, 0.73);
+            }
             box(0x342e42, x - side * 1.79, y, z + k, 0.14, 1, 0.97);
             box(0xffce75, x - side * 1.87, y, z + k, 0.08, 0.66, 0.61);
             box(wood, x - side * 1.94, y, z + k, 0.07, 0.8, 0.06);

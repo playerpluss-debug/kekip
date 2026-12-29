@@ -3,7 +3,7 @@ import { fillTime } from "./wish.mjs";
 import * as T from "three";
 
 // World-sized camera-facing lights, one draw for the entire quay.
-export function dusk(scene, { put, rod, low }) {
+export function dusk(scene, { put, rod, low, focusPoint }) {
   const geo = new T.InstancedBufferGeometry(),
     quad = new T.PlaneGeometry();
   geo.index = quad.index;
@@ -16,13 +16,19 @@ export function dusk(scene, { put, rod, low }) {
       transparent: true,
       depthWrite: false,
       blending: T.AdditiveBlending,
-      vertexShader: `attribute vec4 bulb;varying vec2 st;
-  void main(){st=position.xy*2.;vec4 p=viewMatrix*vec4(bulb.xyz,1.);
-  p.xy+=position.xy*bulb.w;p.z+=.22;gl_Position=projectionMatrix*p;}`,
-      fragmentShader: `varying vec2 st;
+      uniforms: { focusPoint },
+      vertexShader: `uniform vec4 focusPoint; attribute vec4 bulb;varying float mist;varying vec2 st;
+  void main(){mist=step(bulb.w,0.);st=position.xy*2.;vec4 p=viewMatrix*vec4(bulb.xyz,1.);
+  float visibility=1.;
+  if(focusPoint.w>0. && p.z>focusPoint.z+.35){
+   float r=length(p.xy*focusPoint.z/min(-.01,p.z)-focusPoint.xy);
+   visibility=smoothstep(.94,2.4,r);
+  }
+  p.xy+=position.xy*bulb.w*visibility;p.z+=.22;gl_Position=projectionMatrix*p;}`,
+      fragmentShader: `varying float mist;varying vec2 st;
   void main(){float r=length(st);float a=max(0.,1.-r);
-  vec3 c=vec3(1.,.44,.1)*a*a*.48+vec3(1.,.89,.52)*(1.-smoothstep(.035,.14,r));
-  gl_FragColor=vec4(c,1.);}`,
+  vec3 c=vec3(1.,.44,.1)*a*a*.34+vec3(1.,.89,.52)*(1.-smoothstep(.035,.14,r));
+  gl_FragColor=vec4(mix(c,vec3(.13,.17,.21)*a*a,mist),1.);}`,
     }),
   );
   halo.frustumCulled = false;
@@ -110,6 +116,18 @@ export function dusk(scene, { put, rod, low }) {
     scene.fog.color.copy(u.sun.value);
     sun.color.setHex(0xffb575).lerp(u.sun.value, dawn * 0.5);
     let count = 0;
+    const g = a.dock.gallery;
+    if (g?.phase === "dry" && g.held && !low) {
+      for (let j = 0; j < 16; j++) {
+        const v = (t * 0.91 + j * 0.618) % 1;
+        glow(
+          -9 + (j % 2 ? 1 : -1) * (0.68 + 0.18 * Math.sin(t * 3 + j + v * 4)),
+          4.32 + v * 1.74,
+          -7.98,
+          -(0.42 + v) * Math.sin(v * Math.PI),
+        );
+      }
+    }
     function glow(x, y, z, r) {
       bulbs.setXYZW(count++, x, y, z, r);
     }

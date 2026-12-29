@@ -232,6 +232,8 @@ export function coast(scene, s, local, rigs, low) {
     ring: new T.TorusGeometry(1, 0.062, 7, 40),
     ball: new T.SphereGeometry(0.5, 12, 8),
   };
+  // View-space focus is shared by scenery batches, never by the actors or shadow pass.
+  const focusPoint = { value: new T.Vector4() };
   const batches = {},
     tmp = new T.Object3D(),
     color = new T.Color();
@@ -262,7 +264,7 @@ export function coast(scene, s, local, rigs, low) {
                     roughness: 0.84,
                     flatShading: true,
                   }),
-      1024,
+      id === "box" ? 1280 : 1024,
     );
     if (id === "stone") {
       m.material.onBeforeCompile = (shader) => {
@@ -306,6 +308,32 @@ export function coast(scene, s, local, rigs, low) {
           );
       };
     }
+    const mat = m.material,
+      before = mat.onBeforeCompile,
+      cache = mat.customProgramCacheKey();
+    mat.customProgramCacheKey = () => cache + "-sightline";
+    mat.onBeforeCompile = function (shader, renderer) {
+      before.call(this, shader, renderer);
+      shader.uniforms.focusPoint = focusPoint;
+      shader.vertexShader =
+        "varying vec3 sight;\n" +
+        shader.vertexShader.replace(
+          "#include <project_vertex>",
+          "#include <project_vertex>\n sight=mvPosition.xyz;",
+        );
+      shader.fragmentShader =
+        "varying vec3 sight; uniform vec4 focusPoint;\n" +
+        shader.fragmentShader.replace(
+          "#include <clipping_planes_fragment>",
+          `
+      #include <clipping_planes_fragment>
+      if(focusPoint.w>0. && sight.z>focusPoint.z+.42){
+        vec2 delta=sight.xy*focusPoint.z/min(-.01,sight.z)-focusPoint.xy;
+        float cut=(1.-smoothstep(.63,1.14,length(delta*vec2(1.,.72))))*smoothstep(.42,1.04,sight.z-focusPoint.z);
+        if(cut>fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard;
+      }`,
+        );
+    };
     m.frustumCulled = false;
     m.receiveShadow = true;
     m.castShadow = !low && id !== "ring" && id !== "glass";
@@ -416,7 +444,7 @@ export function coast(scene, s, local, rigs, low) {
   const flight = flightArt({ put, rod, paintRing, low });
   const voyage = sailing(scene, { put, rod, rock, paintRing, box, low });
   const wishes = wishArt({ put, rod, paintRing, low });
-  const sunset = dusk(scene, { put, rod, low });
+  const sunset = dusk(scene, { put, rod, low, focusPoint });
   const port = harborScene(scene, { put, rod, box, paintRing, low });
   const pier = pierArt({ put, box, rod, rock, paintRing, low });
   function build(a) {
@@ -1222,6 +1250,19 @@ export function coast(scene, s, local, rigs, low) {
   paint.restore = port.restore;
   paint.pose = (actor, i) => port.pose(actor, i, s);
   paint.direct = (lens, i) => {
+    frameCamera(lens, i);
+    lens.updateMatrixWorld();
+    const p = s.players[i];
+    focusPoint.value
+      .set(p.x, p.y + 0.96, p.z, 1)
+      .applyMatrix4(lens.matrixWorldInverse);
+    focusPoint.value.w = +(
+      s.tale.chapter === 12 &&
+      !s.tale.skiff &&
+      s.tale.age >= 53
+    );
+  };
+  const frameCamera = (lens, i) => {
     showCrane(s.tale, s.players[i], lens.position);
     const g = s.tale.dock?.gallery,
       player = s.players[i];

@@ -458,12 +458,20 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
       import {menu} from "./journey.mjs"
       import {prepareActors,departure} from "./departure.mjs";
       const choose=menu()
+      let warmed=false;
       const warm=()=>{
-        if(navigator.connection?.saveData)return;
-        const link=document.createElement("link");
-        link.rel="modulepreload";link.href="./play.mjs";document.head.append(link);
+        if(warmed || navigator.connection?.saveData || button.hidden)return;
+        warmed=true;
+        for(const file of ["play","coast","beacon","gallery-art"]){
+          const link=document.createElement("link");
+          link.rel="modulepreload";
+          link.href="./"+file+".mjs";
+          document.head.append(link);
+        }
       };
-      button.addEventListener("pointerenter",warm,{once:true});
+      for(const event of ["pointerenter","focus","touchstart"])
+        button.addEventListener(event,warm,{once:true,passive:true});
+      $("#chapter").addEventListener("change",warm,{once:true});
       const touch=$("#touch")
       touch.checked=matchMedia("(pointer: coarse)").matches
       touch.onchange=()=>$("#tip").hidden=!touch.checked

@@ -88,8 +88,8 @@ export function cinema(renderer) {
  c=mix(c,blur*.1,portrait*smoothstep(2.2,6.,z)*.84);
  c*=1.-ao*.082*(1.-smoothstep(8.,21.,z));
  float y=luma(c);
- c*=mix(vec3(.72,.91,1.14),vec3(1.08,1.02,.96),smoothstep(.012,.36,y));
- c+=.022*haze;
+ c*=mix(vec3(.72,.91,1.14),vec3(1.025,1.02,1.015),smoothstep(.012,.36,y));
+ c+=.015*haze;
  c=max(c,vec3(0.));
  // Soft highlight rolloff, cool toe and subtle per-lens falloff.
  c=c*(1.52*c+.51)/(c*(1.42*c+.65)+.395);

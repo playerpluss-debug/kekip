@@ -69,6 +69,53 @@ export function galleries(g, P, t, { put, rod, paintRing, low }) {
         );
         stud(x + offset * 0.94, h + 0.28, cz + 0.29, 0.2, iron);
       }
+      // Counter-rotating toothed collars and a ratchet linked to actual crank travel.
+      const travel = (g.rotation + g.wash + g.dry) * 0.069;
+      if (!low) {
+        for (let j = 0; j < 24; j++) {
+          const a = (j * Math.PI) / 12 - travel * 0.36;
+          put(
+            "box",
+            j % 3 ? iron : brass,
+            x + 1.08 * Math.sin(a),
+            cy + 1.08 * Math.cos(a),
+            cz - 0.09,
+            0.135,
+            0.21,
+            0.18,
+            0,
+            0,
+            -a,
+          );
+        }
+        const u =
+          g.phase === "wash" ? g.wash / 90 : g.phase === "dry" ? g.dry / 65 : 0;
+        if (u > 0 && g.held && (g.phase === "wash" ? k > 0 : k < 0)) {
+          for (let j = 0; j < 18; j++) {
+            const v = (t * 1.6 + j * 0.618) % 1,
+              dx = Math.sin(j * 7.2) * 0.67;
+            if (k > 0)
+              put(
+                "ball",
+                j % 3 ? 0x68caff : foam,
+                x + dx,
+                cy + 0.77 - 1.56 * v * v,
+                cz + 0.26,
+                0.045,
+                0.07 + v * 0.16,
+                0.048,
+              );
+            else
+              stud(
+                x + dx + 0.08 * Math.sin(7 * v + j),
+                cy - 0.75 + 1.58 * v,
+                cz + 0.24,
+                0.065 * (1 - v),
+                j % 3 ? 0xff7221 : 0xffed99,
+              );
+          }
+        }
+      }
       const wheelY = h + 0.79;
       ring(x, wheelY, cz + 0.58, 0.36, brass);
       for (let j = 0; j < 3; j++) {
