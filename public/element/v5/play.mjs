@@ -1,3 +1,4 @@
+import { attention } from "./duo.mjs";
 import { beacon } from "./beacon.mjs";
 import { elements } from "./elements.mjs";
 import { cinema } from "./cinema.mjs";
@@ -186,6 +187,7 @@ export async function play(
       scene.add(m);
       return m;
     });
+    const glances = [0, 0];
     const movement = actors.map(() => motion()),
       poses = actors.map(overlay);
     const soles = actors.map((a) => supportFoot(a.root));
@@ -300,6 +302,11 @@ export async function play(
         const gait = movement[i](p, elapsed);
         const docked = s.tale?.chapter === 12 && !s.tale.skiff;
         if (docked) {
+          gait.seat = i;
+          glances[i] +=
+            (attention(s.tale, s.players, i) - glances[i]) *
+            (1 - Math.exp(-elapsed * 6));
+          gait.rapport = glances[i];
           gait.deck = steps[i](p, elapsed);
           if (
             gait.mode === "idle" &&
@@ -483,6 +490,15 @@ export async function play(
         if (docked) soles[i].plant();
         if (s.tale?.chapter === 12) {
           const expression = acting(s.tale, i);
+          if (docked && gait.restTime != null && !gait.action) {
+            const glance = glances[i];
+            expression.look += glance * 0.68;
+            expression.smile = Math.max(
+              expression.smile,
+              0.52 * Math.abs(glance),
+            );
+            expression.tilt -= 0.14 * glance;
+          }
           faces[i]?.apply(expression);
           ties[i]?.update(s.tale, p);
           ties[i]?.touch(a, expression.promise);

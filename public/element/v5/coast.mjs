@@ -329,9 +329,9 @@ export function coast(scene, s, local, rigs, low) {
       #include <clipping_planes_fragment>
       // The view matrix's second column is world up in camera space.
       float aboveFeet=dot(sight-focusPoint.xyz,viewMatrix[1].xyz)+.96;
-      if(focusPoint.w>0. && aboveFeet>.13 && sight.z>focusPoint.z+.42){
+      if(focusPoint.w>0. && aboveFeet>.38 && sight.z>focusPoint.z+.42){
         vec2 delta=sight.xy*focusPoint.z/min(-.01,sight.z)-focusPoint.xy;
-        float cut=(1.-smoothstep(.63,1.14,length(delta*vec2(1.,.72))))*smoothstep(.42,1.04,sight.z-focusPoint.z);
+        float cut=smoothstep(.38,.72,aboveFeet)*(1.-smoothstep(.63,1.14,length(delta*vec2(1.,.72))))*smoothstep(.42,1.04,sight.z-focusPoint.z);
         if(cut>fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))))) discard;
       }`,
         );
@@ -424,6 +424,17 @@ export function coast(scene, s, local, rigs, low) {
       opacity: 0.82,
     }),
   );
+  spray.material.depthWrite = false;
+  spray.material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <opaque_fragment>",
+      `
+    float r=length(gl_PointCoord-.5);
+    diffuseColor.a*=1.-smoothstep(.08,.49,r);
+    #include <opaque_fragment>
+    `,
+    );
+  };
   const coords = [];
   for (let j = 0; j < (low ? 100 : 360); j++)
     coords.push(
@@ -615,6 +626,21 @@ export function coast(scene, s, local, rigs, low) {
       put("pole", n === 12 ? 0x493540 : 0xffdd76, x, 13, z, 3, 2, 3);
       put("cone", 0x383550, x, 15, z, 5, 2, 5);
       if (n === 12) {
+        // Copper flashing, a spiral of storm shutters and a weather vane.
+        for (const y of [2.28, 3.73, 6.28, 7.73, 10.27]) {
+          put("pole", 0x503541, x, y, z, 4.38, 0.12, 4.38);
+          put("pole", 0xf6b850, x, y + 0.08, z, 4.36, 0.047, 4.36);
+        }
+        rod([x, 15.6, z], [x, 17.1, z], 0.075, 0x273044);
+        rod([x - 0.91, 16.65, z], [x + 0.88, 16.65, z], 0.055, 0xf6b850);
+        put("gem", 0xf6b850, x + 0.87, 16.65, z, 0.54, 0.27, 0.1);
+        for (const k of [-1, 1])
+          rod(
+            [x - 0.63, 16.65, z],
+            [x - 1, 16.65 + k * 0.24, z],
+            0.085,
+            0xf6b850,
+          );
         // Service gallery, radial corbels and staggered portholes.
         for (const h of [11.5, 12.48, 14.04])
           paintRing(x, h, z, 2.36, 0xf6b850);

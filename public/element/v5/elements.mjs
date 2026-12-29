@@ -159,13 +159,13 @@ export function elements(scene, actors, low) {
       uniforms.strength.value = strength;
       uniforms.heat.value = hot ? 1 : 0;
     }
-    light.position.y += 0.11;
-    light.position.x += Math.sin(p.heading ?? Math.PI) * 0.29;
-    light.position.z += Math.cos(p.heading ?? Math.PI) * 0.29;
+    light.position.y -= 0.09;
+    light.position.x += Math.sin(p.heading ?? Math.PI) * 0.44;
+    light.position.z += Math.cos(p.heading ?? Math.PI) * 0.44;
     light.color.setHex(hot ? 0xff712b : 0x42caff);
     light.intensity = active
       ? scale *
-        (0.34 + strength * 0.78) *
+        ((hot ? 0.18 : 0.105) + strength * 0.39) *
         (hot ? 1 + 0.11 * Math.sin(t * 21) + 0.09 * Math.sin(t * 14) : 0.88)
       : 0;
     spray.visible = active;

@@ -1,3 +1,4 @@
+import { rendezvous } from "./duo.mjs";
 import * as T from "three";
 import { dockHint, stations, cleats, unveiling, strain } from "./dock.mjs";
 import { at, station, bells } from "./winch.mjs";
@@ -228,13 +229,15 @@ export function beacon(scene, s, local, signal) {
     const el = tags[i],
       a = s.tale,
       touch = document.body.classList.contains("touch");
-    const b = beaconState(a, s.players, i, local, touch);
+    const b =
+      beaconState(a, s.players, i, local, touch) ??
+      rendezvous(a, s.players, i, local, touch);
     if (!b || (!still?.checked && !a.dock.freeLook && a.age < 53)) {
       mesh.visible = false;
       return;
     }
     const t = reduced.matches ? 0 : s.t / 60;
-    mesh.visible = true;
+    mesh.visible = !b.partner;
     mesh.position.set(b.x, b.y, b.z);
     mesh.scale.setScalar(b.r);
     uniforms.clock.value = t;
@@ -246,7 +249,13 @@ export function beacon(scene, s, local, signal) {
       .set(
         b.x,
         b.y +
-          (b.ready ? (activeGallery(a.dock) ? -0.52 : 1.82) : 1.06) +
+          (b.partner
+            ? 1.88
+            : b.ready
+              ? activeGallery(a.dock)
+                ? -0.52
+                : 1.82
+              : 1.06) +
           0.064 * Math.sin(t * 3),
         b.z,
       )
@@ -270,7 +279,7 @@ export function beacon(scene, s, local, signal) {
         : b.name;
     const text =
       (edge ? arrow + " " : "") +
-      (w < 345 || (b.ready && activeGallery(a.dock))
+      (b.partner || w < 345 || (b.ready && activeGallery(a.dock))
         ? ""
         : (b.hot ? "Ateş" : "Su") + " · ") +
       label;

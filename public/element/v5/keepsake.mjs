@@ -1,3 +1,4 @@
+import { doublet } from "./duo.mjs";
 import { coat } from "./regalia.mjs";
 import { mantle } from "./craft.mjs";
 import { breeze } from "./wind.mjs";
@@ -32,6 +33,7 @@ export function keepsake(root, i, low) {
   knot.position.set(0.026, -0.024, 0.133);
   group.add(knot);
   const tailor = coat(group, i, low);
+  doublet(group, i, thread);
   const cape = mantle(group, i, silk, thread);
   const strands = [-1, 1].map((side) => {
     const n = low ? 7 : 12;

@@ -158,6 +158,8 @@ export function overlay(actor) {
     crew,
     omega = 0,
     restTime,
+    seat,
+    rapport = 0,
     hot,
   }) {
     if (action === "point" || action === "glance") {
@@ -576,15 +578,21 @@ export function overlay(actor) {
       const breath = Math.sin(restTime * (hot ? 2.29 : 1.87));
       const gather = Math.pow(0.5 + 0.5 * Math.sin(restTime * 1.19), 4);
       const palm = hot ? 1 : -1;
+      const stance = seat === 1 ? -1 : 1;
       const shift = Math.sin(
         restTime * 1.18 + 0.45 * Math.cos(restTime * 0.91),
       );
-      pose("spine", -0.013 * breath, 0.061 * shift, 0.064 * shift);
+      pose(
+        "spine",
+        -0.013 * breath,
+        0.061 * shift + 0.24 * rapport,
+        0.064 * shift + 0.04 * stance,
+      );
       pose("chest", -0.025 * breath, -0.019 * shift, -0.021 * shift);
       pose(
         "neck",
         0.014 * breath + 0.082 * gather,
-        0.045 * shift + 0.19 * gather * palm,
+        0.045 * shift + 0.12 * gather * palm + 0.2 * rapport,
         -0.028 * shift,
       );
       for (const sign of [-1, 1]) {
@@ -598,7 +606,9 @@ export function overlay(actor) {
         );
         pose(
           "elbow" + suffix,
-          -0.24 - 0.091 * drift - (sign === palm ? 0.54 : 0.13) * gather,
+          -(sign === stance ? 0.47 : 0.19) -
+            0.091 * drift -
+            (sign === palm ? 0.54 : 0.13) * gather,
         );
       }
       return;
