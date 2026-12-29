@@ -1,3 +1,5 @@
+import { meter } from "./keeper.mjs";
+import { activeGallery, galleryCard } from "./gallery.mjs";
 import { working, shore } from "./sluice.mjs";
 import { at, bells } from "./winch.mjs";
 import { clearance } from "./passage.mjs";
@@ -42,6 +44,8 @@ export function guide(a, P, i) {
     const { helm, x, low, lantern } = route(b),
       steer = i === helm;
     if (b.prism) {
+      const info = b.prism.keeper && meter(b, i);
+      if (info) return card(5, ...info);
       const r = b.prism,
         t = aim(b);
       if (!t)
@@ -118,6 +122,7 @@ export function guide(a, P, i) {
       "Halat",
       (p.ride || q.ride).age / (p.ride || q.ride).len,
     );
+  if (activeGallery(d)) return galleryCard(d.gallery, i, card);
   if (d.boarding) return card(3, "Yelkenler fora", "", d.boarding / 48);
   if (d.lit)
     return card(

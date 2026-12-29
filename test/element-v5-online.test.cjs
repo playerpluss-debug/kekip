@@ -350,7 +350,7 @@ for (const mode of [7, 8])
     assert.equal(back.state.tale.fire, mode - 7);
   });
 
-test("Sluice resumes on the moving deck and both devices unlock the bridge", async (t) => {
+test("Rejoin on the piston and in the gallery, then reconnect through the waterfall rescue", async (t) => {
   const { pair, connect } = await setup(t);
   const { a, b } = await pair(7);
   const { pilot } = await import("./tide-pilot.mjs");
@@ -361,14 +361,14 @@ test("Sluice resumes on the moving deck and both devices unlock the bridge", asy
     for (const [seat, c] of [a, guest].entries())
       c.emit("input", { ...pilot(c.state, seat), seq: ++seq });
   }, 34);
-  async function reach(fn) {
-    for (let j = 0; j < 400; j++) {
+  async function reach(fn, limit = 400) {
+    for (let j = 0; j < limit; j++) {
       if (fn()) return;
       await wait(45);
     }
     assert.fail(
       JSON.stringify([
-        a.state.tale.dock,
+        a.state.tale.skiff ?? a.state.tale.dock,
         a.state.players.map((p) => [p.x, p.y, p.z, p.floor]),
       ]),
     );
@@ -390,6 +390,43 @@ test("Sluice resumes on the moving deck and both devices unlock the bridge", asy
     await reach(() => a.state.tale.gate && back.state.tale.gate);
     assert.equal(a.state.tale.dock.sluice.stage, "done");
     assert.equal(back.state.tale.dock.pins, 2);
+    await reach(() => a.state.tale.dock.gallery?.phase === "cross");
+    guest = null;
+    back.disconnect();
+    await until(() => !a.room.active);
+    const again = await connect("B");
+    assert.equal((await again.enter()).seat, 1);
+    again.load();
+    await until(() => again.state?.tale?.dock?.gallery?.phase === "cross");
+    guest = again;
+    await reach(() => a.state.tale.dock.gallery.phase === "raise");
+    assert.equal(again.state.tale.dock.haul, 0);
+    await reach(
+      () =>
+        a.state.tale.dock.gallery.phase === "clear" &&
+        again.state.tale.dock.gallery.phase === "clear",
+    );
+    assert.equal(again.state.tale.dock.relay.round, 3);
+    for (const phase of ["hook", "brake", "wave", "pull"]) {
+      await reach(
+        () => a.state.tale.skiff?.prism?.keeper.phase === phase,
+        phase === "hook" ? 1800 : 400,
+      );
+      const client = guest;
+      guest = null;
+      client.disconnect();
+      await until(() => !a.room.active);
+      const frozen = a.state.tale.skiff.prism;
+      const resumed = await connect("B");
+      assert.equal((await resumed.enter()).seat, 1);
+      resumed.load();
+      await until(() => resumed.state?.tale?.skiff?.prism);
+      assert.equal(resumed.state.tale.skiff.prism.step, frozen.step);
+      guest = resumed;
+    }
+    await reach(
+      () => a.state.tale.chapter === 13 && guest.state.tale.chapter === 13,
+    );
   } finally {
     clearInterval(loop);
   }

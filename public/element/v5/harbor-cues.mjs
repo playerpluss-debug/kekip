@@ -31,7 +31,9 @@ export function transitions() {
       wave: !!b && waveAhead(b),
       lantern: b?.litGates,
       shield: !!b?.guard,
-      crash: !!b?.stun,
+      crash: !!b?.stun || b?.prism?.keeper?.phase === "recoil",
+      steam: b?.prism?.keeper?.phase === "steam",
+      tug: b?.prism?.keeper?.pulls,
       lock: target?.horizontal && target.vertical,
       open: b?.prism?.step === 3,
     };

@@ -1,3 +1,4 @@
+import { activeGallery, galleryHint } from "./gallery.mjs";
 import { working, shore, sluiceHint } from "./sluice.mjs";
 import { at, station, bells } from "./winch.mjs";
 import { wishHint } from "./wish.mjs";
@@ -216,6 +217,7 @@ export function haul(d, P, K) {
   return d.haul === 72;
 }
 export function dockHint(a, p, other, key) {
+  if (activeGallery(a.dock)) return galleryHint(a.dock.gallery, p, key);
   const d = a.dock,
     hot = p.seat === a.fire;
   const wish = wishHint(a, p, other, key);

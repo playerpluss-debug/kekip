@@ -1,3 +1,5 @@
+import { activeGallery } from "./gallery.mjs";
+import { galleries } from "./gallery-art.mjs";
 import { drawSluice } from "./sluice-art.mjs";
 import { working } from "./sluice.mjs";
 import { gantry } from "./gantry.mjs";
@@ -364,6 +366,10 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       }
     }
     if (!a.gate) return;
+    if (activeGallery(d)) {
+      galleries(d.gallery, P, t, { put, rod, paintRing, low });
+      return;
+    }
     lenses(a, P, t);
     if (d.lit && a.age - d.litAt < 65) {
       for (let i = 0; i < 24; i++) {

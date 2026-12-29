@@ -1,4 +1,10 @@
 import {
+  activeGallery,
+  escaping,
+  marker,
+  canRelease,
+} from "../public/element/v5/gallery.mjs";
+import {
   goal,
   windowStart,
   onTile,
@@ -35,6 +41,15 @@ export function pilot(s, i) {
   if (a.skiff) {
     const { helm, x, low } = channel(a.skiff);
     if (a.skiff.prism) {
+      const r = a.skiff.prism.keeper;
+      if (r?.phase === "hook") return { z: 0, x: i ? r.side : 0, use: !i };
+      if (r?.phase === "brake")
+        return i === r.fire
+          ? { x: 0, z: 0, use: r.heat < 52 }
+          : { z: 0, x: r.turn < 42 ? -1 : 1 };
+      if (r?.phase === "wave") return { x: 0, z: 0, jump: !a.skiff.braced[i] };
+      if (r?.phase === "pull")
+        return { x: 0, z: 0, press: r.ready[i] && !r.taps[i] };
       const target = aim(a.skiff);
       k.x =
         i === helm && target && Math.abs(target.dx) > 0.27
@@ -89,6 +104,29 @@ export function pilot(s, i) {
         if (hot) k.x = g.bank ? -1 : 1;
       } else if (g.stage === "catch" && g.released && !hot)
         k.use = k.press = true;
+      return k;
+    }
+    if (activeGallery(d)) {
+      const g = d.gallery,
+        hot = i === g.fire;
+      k.use = false;
+      if (escaping(g)) {
+        if (hot) {
+          k.use = g.phase === "crack";
+          k.press =
+            (g.phase === "tension" && g.tension === 48) ||
+            (g.phase === "swing" && canRelease(p.ride));
+        } else if (g.phase === "jump") k.jump = true;
+        else if (g.phase === "tension") {
+          go(-3.6, -13);
+          k.use = true;
+        }
+      } else {
+        go(...marker(g, p));
+        if (g.phase === "match")
+          k.press = hot ? g.symbol !== g.target : g.symbol === g.target;
+        k.use = hot ? ["stairs", "dry"].includes(g.phase) : g.phase === "wash";
+      }
       return k;
     }
     if (a.gate) {
