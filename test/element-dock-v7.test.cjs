@@ -9,6 +9,7 @@ async function init(role = 0) {
   const { story, world, stations } = await ready;
   const s = story(world(), 4 + role);
   s.tale.age = 110;
+  s.tale.dock.sluice = { stage: "done" }; // Isolate the downstream boiler tests.
   s.players.forEach((p, i) => {
     [p.x, p.z] = stations[i];
     p.floor = i ? "far" : "jetty";
@@ -177,7 +178,7 @@ test("Optional pennant requires air steering and never blocks landing", async ()
     { pilot } = await import("./tide-pilot.mjs");
   for (const steer of [false, true]) {
     const s = story(world(), 4);
-    for (let j = 0; j < 320; j++) {
+    for (let j = 0; j < 455; j++) {
       const keys = [pilot(s, 0), pilot(s, 1)];
       if (!steer && s.players[1].ride?.kind === "throw") keys[1].x = 0;
       tick(s, keys);

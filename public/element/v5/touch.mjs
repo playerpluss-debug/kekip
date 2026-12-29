@@ -1,6 +1,18 @@
 import { channel } from "./passage.mjs";
 import { bindings } from "./keys.mjs";
 // Separate input source so a pointer release never cancels a held physical key.
+export function boatButton(boat, seat, n) {
+  const k = boat?.prism?.keeper,
+    phase = k?.phase;
+  if (!boat) return true;
+  if (phase === "wave") return n === 4;
+  if (phase === "pull") return n === 8;
+  if (phase === "brake") return n === (seat === k.fire ? 8 : -1);
+  if (phase && !["align", "hook"].includes(phase)) return false;
+  return (
+    n === (seat === channel(boat).helm ? -1 : 8) || (!boat.prism && n === 4)
+  );
+}
 export function controls(keyboard, local, signal) {
   const root = document.querySelector("#pads");
   const mobile = document.querySelector("#touch").checked;
@@ -92,16 +104,16 @@ export function controls(keyboard, local, signal) {
   let lastLayout = "";
   function layout(boat) {
     const helm = boat ? channel(boat).helm : -1;
-    const id = helm + ":" + !!boat?.prism;
+    const k = boat?.prism?.keeper,
+      phase = k?.phase;
+    const id = helm + ":" + !!boat?.prism + ":" + phase + ":" + k?.fire;
     if (lastLayout === id) return;
     lastLayout = id;
     for (const [i, pad] of Array.from(root.children).entries()) {
-      const steering = (local ?? i) === helm;
       pad.classList.toggle("aboard", !!boat);
       for (const b of pad.children) {
         const n = Number(b.dataset.index);
-        const visible =
-          !boat || (steering ? n === -1 : n === 8) || (n === 4 && !boat.prism);
+        const visible = boatButton(boat, local ?? i, n);
         if (!visible && !b.hidden) {
           const row = bindings[i],
             codes = n === -1 ? row.slice(0, 4) : [row[n]];
@@ -111,9 +123,21 @@ export function controls(keyboard, local, signal) {
           for (const code of codes) edges.delete(code);
         }
         b.hidden = !visible;
-        if (n === -1) b.textContent = boat ? "Dümen" : "Yön";
+        if (n === -1)
+          b.textContent = phase === "brake" ? "Çark" : boat ? "Dümen" : "Yön";
         if (n === 4) b.textContent = boat ? "Tutun" : "Zıpla";
-        if (n === 8) b.textContent = boat ? "Yelken" : i ? "L" : "F";
+        if (n === 8)
+          b.textContent =
+            phase === "brake"
+              ? "Isıt"
+              : phase === "pull"
+                ? "Çek"
+                : boat
+                  ? "Yelken"
+                  : i
+                    ? "L"
+                    : "F";
+        if ([-1, 4, 8].includes(n)) b.setAttribute("aria-label", b.textContent);
       }
     }
   }

@@ -1,3 +1,8 @@
+import { activeGallery } from "./gallery.mjs";
+import { galleries } from "./gallery-art.mjs";
+import { drawSluice } from "./sluice-art.mjs";
+import { working } from "./sluice.mjs";
+import { gantry } from "./gantry.mjs";
 import { optics } from "./optics.mjs";
 import { band, stations, dwell } from "./dock.mjs";
 const brass = 0xf6b850,
@@ -7,6 +12,7 @@ const brass = 0xf6b850,
   glow = 0xffec9a,
   teal = 0x4af4ed;
 export function pierArt({ put, box, rod, rock, paintRing, low }) {
+  const crane = gantry({ put, rod, paintRing, low });
   const lenses = optics({ put, box, rod, paintRing, low });
   const wheel = (x, y, z, r, c, angle = 0) =>
     put("ring", c, x, y, z, r, r, r, 0, 0, angle);
@@ -66,6 +72,10 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
     }
   }
   function animate(a, P, t) {
+    if (working(a.dock)) {
+      drawSluice(a.dock.sluice, t, { put, rod, paintRing, low });
+      return;
+    }
     const d = a.dock;
     for (const side of [-1, 1]) {
       for (let j = 0; j < 8; j++) {
@@ -356,6 +366,10 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       }
     }
     if (!a.gate) return;
+    if (activeGallery(d)) {
+      galleries(d.gallery, P, t, { put, rod, paintRing, low });
+      return;
+    }
     lenses(a, P, t);
     if (d.lit && a.age - d.litAt < 65) {
       for (let i = 0; i < 24; i++) {
@@ -373,5 +387,5 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       }
     }
   }
-  return { scenery, animate };
+  return { scenery, animate, crane };
 }

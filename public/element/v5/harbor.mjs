@@ -123,10 +123,10 @@ export function harbor(button, signal, seat) {
     lastFlash,
     lastWind = 0,
     lastSurge = 0;
-  function note(hz, length, volume, type = "sine") {
+  function note(hz, length, volume, type = "sine", delay = 0) {
     const osc = ctx.createOscillator(),
       env = ctx.createGain(),
-      t = ctx.currentTime;
+      t = ctx.currentTime + delay;
     osc.type = type;
     osc.frequency.value = hz;
     env.gain.setValueAtTime(0, t);
@@ -179,6 +179,8 @@ export function harbor(button, signal, seat) {
         spray(105, 0.64, 0.68);
         spray(1840, 0.17, 0.43);
       }
+      if (cue === "steam") spray(1890, 0.45, 0.6);
+      if (cue === "tug") note(425, 0.34, 0.1);
       if (cue === "wish") note(1360, 0.86, 0.065);
       if (cue === "lock" && ctx.currentTime > nextLock) {
         spray(2400, 0.095, 0.5);
@@ -206,7 +208,43 @@ export function harbor(button, signal, seat) {
         a.chapter === 12 && !a.skiff && a.dock && a.age - a.dock.stamp < 10
           ? a.dock.event
           : null;
-      if (effect === "send") spray(1200, 0.24, 0.67);
+      if (effect === "chime" || ["portrait", "echoSwap"].includes(effect)) {
+        note(880, 0.75, 0.09);
+        note(1764, 0.31, 0.035);
+      } else if (["spill", "coldValve", "fuse", "lostLift"].includes(effect)) {
+        spray(185, 0.55, 0.62);
+        note(127, 0.27, 0.08);
+      } else if (["condense", "relief", "stepLock"].includes(effect)) {
+        spray(1100, 0.41, 0.85);
+        note(460, 0.4, 0.09);
+      } else if (["topLatch", "stepUp", "sluiceReady"].includes(effect)) {
+        note(370, 0.17, 0.09);
+        note(740, 0.45, 0.065);
+      } else if (
+        ["stairLock", "walkOpen", "braceRope", "swapWalk"].includes(effect)
+      ) {
+        spray(218, 0.62, 0.59);
+        note(386, 0.41, 0.08);
+      } else if (effect === "safeQuay" || effect === "woodCrack") {
+        note(758, 0.65, 0.08);
+        note(758, 0.65, 0.08, "sine", 0.34);
+        if (effect === "safeQuay") note(513, 1.25, 0.09, "sine", 1.2);
+        else spray(142, 0.53, 0.47);
+      } else if (["glassTurn", "cleanLens", "focused"].includes(effect)) {
+        note(730, 0.69, 0.075);
+        note(1095, 0.54, 0.05);
+      } else if (["brokenFloor", "drop", "wrongLens"].includes(effect)) {
+        spray(127, 0.54, 0.43);
+        spray(400, 0.22, 0.81);
+      } else if (
+        ["canvas", "swing", "releaseLine", "safetyNet"].includes(effect)
+      ) {
+        spray(772, 0.55, 0.77);
+      } else if (effect === "netLift") {
+        spray(145, 0.62, 0.49);
+        note(392, 0.5, 0.12);
+        note(588, 0.68, 0.08);
+      } else if (effect === "send") spray(1200, 0.24, 0.67);
       else if (effect === "catch" || effect === "aligned") {
         note(784, 0.51, 0.13);
         spray(1980, 0.16, 0.31);

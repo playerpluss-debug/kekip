@@ -9,7 +9,7 @@ async function run(role, help = true, brace = true, steer = true) {
   const { world, tick, story } = await ready,
     { pilot } = await import("./tide-pilot.mjs");
   const s = story(world(), 4 + role);
-  for (let j = 0; j < 370; j++) {
+  for (let j = 0; j < 540; j++) {
     const K = [pilot(s, 0), pilot(s, 1)];
     const water = s.players[1 - role];
     if (water.ride?.kind === "throw") {
@@ -83,7 +83,7 @@ test("Passenger aim is bounded and carried into release for either seat", async 
     { pilot } = await import("./tide-pilot.mjs");
   for (const role of [0, 1]) {
     const s = story(world(), 4 + role);
-    for (let t = 0; t < 340; t++) {
+    for (let t = 0; t < 500; t++) {
       const keys = [pilot(s, 0), pilot(s, 1)];
       if (s.tale.carry >= 0) keys[1 - role].x = 1;
       tick(s, keys);

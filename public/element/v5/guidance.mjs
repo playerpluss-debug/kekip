@@ -1,3 +1,7 @@
+import { meter } from "./keeper.mjs";
+import { activeGallery, galleryCard } from "./gallery.mjs";
+import { working, shore } from "./sluice.mjs";
+import { at, bells } from "./winch.mjs";
 import { clearance } from "./passage.mjs";
 import { aim, route, reef, waveAhead, safeSail, crest } from "./passage.mjs";
 import { targets, band, near, stations, strokeOf, dwell } from "./dock.mjs";
@@ -40,6 +44,8 @@ export function guide(a, P, i) {
     const { helm, x, low, lantern } = route(b),
       steer = i === helm;
     if (b.prism) {
+      const info = b.prism.keeper && meter(b, i);
+      if (info) return card(5, ...info);
       const r = b.prism,
         t = aim(b);
       if (!t)
@@ -116,6 +122,7 @@ export function guide(a, P, i) {
       "Halat",
       (p.ride || q.ride).age / (p.ride || q.ride).len,
     );
+  if (activeGallery(d)) return galleryCard(d.gallery, i, card);
   if (d.boarding) return card(3, "Yelkenler fora", "", d.boarding / 48);
   if (d.lit)
     return card(
@@ -167,6 +174,39 @@ export function guide(a, P, i) {
       r.clock ? [windowStart(r) / duration(r), 1] : null,
     );
   }
+  if (working(d) && shore(p) !== shore(q)) {
+    const g = d.sluice;
+    if (g.stage === "prime") {
+      if (g.relief && !g.wide)
+        return card(1, "Yan tahliye", "İkisi birlikte", g.relief / 90);
+      return card(
+        1,
+        "İki katlı savak",
+        g.wide ? "Tahliye açık" : "Bakır pim",
+        g.heat / 100,
+        [g.wide ? 0.35 : 0.55, 0.99],
+      );
+    }
+    if (g.stage === "pump")
+      return card(
+        1,
+        "Debi",
+        "Yükseklik %" + Math.floor(g.rise),
+        g.flow / 100,
+        g.wide ? [0.2, 0.9] : [0.35, 0.69],
+      );
+    return card(
+      1,
+      {
+        push: "Karşı ağırlık",
+        reset: "Geri dönüş",
+        catch: "Basamak",
+        return: "İniş",
+      }[g.stage],
+      g.stage === "push" ? "Ray" : "Piston",
+      (g.stage === "push" ? g.slide : g.rise) / 100,
+    );
+  }
   if (d.pins === 2) return card(1, "Köprü", "", d.bridge / 84);
   if (
     (p.floor === "far" || q.floor === "far") &&
@@ -185,6 +225,20 @@ export function guide(a, P, i) {
             : Math.floor(d.pressure) + " / 100",
       d.pressure / 100,
       [lo / 100, hi / 100],
+    );
+  }
+  if (at(p, bells) && !a.gate) {
+    const e = d.echo;
+    return card(
+      0,
+      d.photo ? "İlk fotoğraf" : "Çan düeti",
+      d.photo ? "Hatıra" : e?.index ? "Tekrar" : "Üç vuruş",
+      d.photo
+        ? 1
+        : ((e?.round || 0) * 6 +
+            (e?.notes.length || 0) +
+            Math.max(0, (e?.index || 1) - 1)) /
+            12,
     );
   }
   if (spot(p) >= 0 || spot(q) >= 0)
@@ -210,6 +264,13 @@ export function guide(a, P, i) {
       onPlate(d.aim) ? "Hedef hazır" : "Nişan",
       (d.aim + 5) / 10,
       [0.785, 1],
+    );
+  if (d.winch && !d.winch.open)
+    return card(
+      0,
+      "Ağ vinci",
+      d.winch.turn ? "Bom dönüyor" : hot ? "Fren" : "Kova",
+      d.winch[hot ? "heat" : "water"] / 48,
     );
   return card(0, "Kopuk Halat", hot ? "Taşıyıcı" : "Atlayıcı");
 }

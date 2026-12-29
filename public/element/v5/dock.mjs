@@ -1,3 +1,6 @@
+import { activeGallery, galleryHint } from "./gallery.mjs";
+import { working, shore, sluiceHint } from "./sluice.mjs";
+import { at, station, bells } from "./winch.mjs";
 import { wishHint } from "./wish.mjs";
 import { alignment, relayTick, relayHint } from "./relay.mjs";
 import { canBrace, onPlate } from "./launch.mjs";
@@ -34,7 +37,14 @@ export const controls = [
 ];
 export const targets = [3, 2];
 export const dwell = 36;
-export const band = (d) => (d.pins ? [25, 48] : [32, 60]);
+export const band = (d) =>
+  d.sluice?.wide
+    ? d.pins
+      ? [18, 58]
+      : [25, 72]
+    : d.pins
+      ? [25, 48]
+      : [32, 60];
 export const near = (p, [x, z]) =>
   !!p.floor && Math.hypot(x - p.x, z - p.z) < 1.65;
 export function signal(a, event) {
@@ -207,6 +217,7 @@ export function haul(d, P, K) {
   return d.haul === 72;
 }
 export function dockHint(a, p, other, key) {
+  if (activeGallery(a.dock)) return galleryHint(a.dock.gallery, p, key);
   const d = a.dock,
     hot = p.seat === a.fire;
   const wish = wishHint(a, p, other, key);
@@ -306,6 +317,8 @@ export function dockHint(a, p, other, key) {
           ? "Hedef hazır · İnerken " + key + " bas"
           : "Sağa yönel · İnişi hedefle",
     ];
+  if (working(d) && shore(p) !== shore(other))
+    return sluiceHint(a, p, key, stations);
   if (p.floor === "far" && other.floor === "far")
     return [[0, -5], key + " · Geri sıçra"];
   if (
@@ -353,6 +366,33 @@ export function dockHint(a, p, other, key) {
               ? key + " BAS · Vanayı aç"
               : "Yeşili bekle";
     return [point, meter + " · " + task];
+  }
+  if (at(p, bells) && d.photo)
+    return [null, "Fotoğraf alındı · Çandan uzaklaş"];
+  if (at(p, bells) && !d.photo) {
+    const e = d.echo;
+    const mine = e && (e.index ? 1 - e.leader : e.leader) === p.seat;
+    return [
+      bells,
+      mine
+        ? key +
+          " · " +
+          (e.index
+            ? "Ritmi tekrarla " + e.index + "/3"
+            : "Çanı çal " + (e.notes.length + 1) + "/3")
+        : "Çan · Eşinin ritmini dinle",
+    ];
+  }
+  if (!d.winch?.open) {
+    const target = station(hot);
+    return [
+      target,
+      at(p, target)
+        ? key + " tut · " + (hot ? "Freni ısıt" : "Kovayı doldur")
+        : hot
+          ? "Vincin sağ frenine git"
+          : "Soldaki su oluğuna git",
+    ];
   }
   return [
     [other.x, other.z],

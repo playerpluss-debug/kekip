@@ -27,7 +27,7 @@ export function grip(root) {
       for (let j = 0; j < 2; j++) chain[j].quaternion.copy(saved[i][j]);
     active = false;
   }
-  function reach(center, axis) {
+  function reach(center, axis, weight = 1) {
     restore();
     active = true;
     for (const [i, chain] of arms.entries()) {
@@ -53,6 +53,9 @@ export function grip(root) {
             .normalize();
         }
       }
+      if (weight < 1)
+        for (let j = 0; j < 2; j++)
+          chain[j].quaternion.slerp(saved[i][j], 1 - weight);
       wrist.getWorldPosition(hands[i]);
     }
     return hands;
