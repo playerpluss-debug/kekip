@@ -1,3 +1,4 @@
+import { angleFor, flywheel } from "./foundry.mjs";
 import { inlay } from "./inlay.mjs";
 import { heights, outlets } from "./sluice.mjs";
 import { stations } from "./dock.mjs";
@@ -70,37 +71,30 @@ export function drawSluice(g, t, { put, rod, paintRing, low }) {
     post(x, h * 0.5 + 0.52, front, 0.82, h + 1.25, iron);
     for (let j = 0; j < 3; j++)
       paintRing(x, h + 0.17 + j * 0.38, front, 0.44, copper);
-    const spin = hot ? g.heat * 0.019 : g.rise * 0.082 + g.flow * 0.013;
-    put("ring", brass, x, cy, front + 0.37, 0.66, 0.66, 0.66);
-    for (let j = 0; j < 8; j++) {
-      const a = spin + (j * Math.PI) / 4,
-        s = Math.sin(a),
-        c = Math.cos(a);
-      rod(
-        [x, cy, front + 0.39],
-        [x + 0.61 * s, cy + 0.61 * c, front + 0.39],
-        0.065,
-        iron,
-      );
-      put(
-        "board",
-        hot ? copper : 0x33657a,
-        x + 0.58 * s,
-        cy + 0.58 * c,
-        front + 0.38,
-        0.29,
-        0.16,
-        0.22,
-        0,
-        0,
-        -a,
-      );
-    }
-    bead(x, cy, front + 0.43, 0.33, brass);
+    flywheel(
+      { put, rod, low },
+      x,
+      cy,
+      front + 0.4,
+      angleFor(g, hot),
+      hot,
+      hot ? g.heat : g.flow,
+    );
     // Gauge pin and the two physical notches also work with colour disabled.
     const gx = x - inward * 0.98;
     post(gx, h + 1.04, front, 0.13, 1.98, iron);
     const scale = hot ? g.heat : g.flow;
+    const fill = Math.max(0.005, scale * 0.015);
+    put("glass", color, gx, h + 1, front + 0.08, 0.21, 1.58, 0.16);
+    post(gx, h + 0.25 + fill / 2, front + 0.12, 0.082, fill, color);
+    if (!low)
+      for (let j = 0; j <= 10; j++)
+        rod(
+          [gx - 0.12, h + 0.25 + j * 0.15, front + 0.17],
+          [gx - (j % 5 ? 0.064 : 0.012), h + 0.25 + j * 0.15, front + 0.17],
+          0.018,
+          brass,
+        );
     const marks = hot ? [g.wide ? 35 : 55, 98] : g.wide ? [20, 90] : [35, 69];
     for (const mark of marks)
       bar(gx, h + 0.25 + mark * 0.015, front, 0.44, 0.22, brass);
@@ -185,6 +179,35 @@ export function drawSluice(g, t, { put, rod, paintRing, low }) {
     if (!hot) {
       const pane = x + inward * 1.23;
       put("glass", 0x80d7ff, pane, cy + 0.31, front + 0.25, 0.95, 1.21, 0.06);
+      const depth = Math.max(0.01, Math.min(1, g.flow / 100) * 1.1);
+      put(
+        "glass",
+        0x1475bc,
+        pane,
+        cy - 0.26 + depth / 2,
+        front + 0.3,
+        0.86,
+        depth,
+        0.036,
+      );
+      if (g.flow > 0) {
+        rod(
+          [pane - 0.43, cy - 0.26 + depth, front + 0.33],
+          [pane + 0.43, cy - 0.26 + depth, front + 0.33],
+          0.034,
+          foam,
+        );
+        for (let j = 0; j < 9; j++) {
+          const f = (t * 0.7 + j * 0.382) % 1;
+          bead(
+            pane + 0.34 * Math.sin(j * 1.67 + t * 0.35),
+            cy - 0.26 + depth * f,
+            front + 0.342,
+            0.046 * Math.sin(f * 3.14159),
+            foam,
+          );
+        }
+      }
       for (const offset of [-1, 1]) {
         rod(
           [pane + offset * 0.48, cy - 0.3, front + 0.25],

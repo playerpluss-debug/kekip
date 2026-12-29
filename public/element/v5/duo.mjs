@@ -114,7 +114,38 @@ export function doublet(group, i, metal) {
     roughness: 0.75,
     side: T.DoubleSide,
   });
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      "varying vec2 loom;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        "#include <begin_vertex>\n loom=uv;",
+      );
+    shader.fragmentShader =
+      "varying vec2 loom;\n" +
+      shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `
+    #include <roughnessmap_fragment>
+    vec2 weave=loom*vec2(510.,193.);
+    float yarn=sin(weave.x+sin(weave.y))*cos(weave.y)/(1.+length(fwidth(weave)));
+    float hem=smoothstep(.43,.5,abs(fract(loom.y*4.)-.5));
+    diffuseColor.rgb*=1.+.38*yarn-.06*hem;
+    roughnessFactor=clamp(.77+.14*yarn-.22*hem,.35,.94);`,
+      );
+  };
   group.add(new T.Mesh(g, mat));
+  const piping = new T.CatmullRomCurve3(
+    Array.from({ length: 17 }, (_, j) => {
+      const a = (j / 16 - 0.5) * Math.PI;
+      return new T.Vector3(
+        0.163 * Math.sin(a),
+        -0.2 - 0.047 * Math.cos(a),
+        0.146 * Math.cos(a),
+      );
+    }),
+  );
+  group.add(new T.Mesh(new T.TubeGeometry(piping, 20, 0.005, 5, false), metal));
   const buckle = new T.Mesh(
     new T.TorusGeometry(0.034, 0.007, 6, i ? 16 : 4),
     metal,

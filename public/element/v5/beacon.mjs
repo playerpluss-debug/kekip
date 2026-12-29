@@ -127,6 +127,27 @@ export function beaconState(a, P, i, local, touch = false) {
     name !== "Işık taşı"
   )
     ready = !!p.floor && dist < r && Math.abs(p.y - y) < 0.36;
+  if (ready && working(d) && stations.includes(point) && !a.gate) {
+    const g = d.sluice;
+    if (g.stage === "prime") {
+      const threshold = g.wide ? 35 : 55;
+      const mate = stations[1 - stations.indexOf(point)];
+      const paired =
+        q.floor && !q.ride && Math.hypot(q.x - mate[0], q.z - mate[1]) < 1.24;
+      charge = Math.min(1, g.heat / threshold);
+      if (!hot)
+        action = !paired
+          ? "Ateşi bekle"
+          : g.heat < threshold
+            ? "Pimi bekle"
+            : key + " bas";
+      else if (g.heat > 80) action = key + " bırak";
+    } else if (g.stage === "pump") {
+      charge = g.rise / 100;
+      if (hot) action = "Platformda kal";
+    } else if (g.stage === "push" && hot)
+      action = g.held & (1 << (1 - i)) ? key + " tut + yürü" : "Freni bekle";
+  }
   if (!action && ready && task.includes(key + " "))
     action =
       key +

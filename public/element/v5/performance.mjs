@@ -28,7 +28,14 @@ export function acting(a, i) {
     d.gallery?.phase === "crack" ? pulse(d.gallery.age, 62) : 0,
   );
   const glance = !a.skiff && t > 90 ? pulse(((t + i * 81) % 252) - 118, 73) : 0;
-  const smile = Math.max(0.53 * response, 0.78 * relief);
+  const g = d.sluice;
+  const working = g?.held & (1 << i);
+  const strain = working ? 0.5 + 0.5 * Math.sin(t * 0.15 + i) : 0;
+  const smile = Math.max(
+    0.53 * response,
+    0.78 * relief,
+    g?.stage === "return" ? 0.39 : 0,
+  );
   const nod = start
     ? pulse(t - 15 - i * 14, 29)
     : end
@@ -47,10 +54,11 @@ export function acting(a, i) {
   return {
     promise,
     smile,
-    shock,
+    shock: Math.max(shock, strain * 0.32),
     blink: Math.max(blink, flash),
     tilt: (i ? 1 : -1) * (0.092 * response + 0.105 * relief),
     nod:
+      0.095 * strain +
       0.116 * aligned -
       0.08 * flash +
       0.105 * nod -

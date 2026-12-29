@@ -1,3 +1,4 @@
+import { flywheel } from "./foundry.mjs";
 import { inlay } from "./inlay.mjs";
 import { activeGallery } from "./gallery.mjs";
 import { galleries } from "./gallery-art.mjs";
@@ -180,20 +181,15 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       for (const [j, [x, z]] of stations.entries()) {
         const q = z - 1.45;
         const spin = d.pins * 1.57 + d.pressure * 0.035;
-        wheel(x, 1.06 - drop, q + 0.75, 0.49, brass);
-        for (let k = 0; k < 6; k++) {
-          const angle = spin + (k * Math.PI) / 3;
-          rod(
-            [x, 1.06 - drop, q + 0.76],
-            [
-              x + 0.54 * Math.cos(angle),
-              1.06 - drop + 0.54 * Math.sin(angle),
-              q + 0.76,
-            ],
-            0.07,
-            iron,
-          );
-        }
+        flywheel(
+          { put, rod, low: true },
+          x,
+          1.06 - drop,
+          q + 0.82,
+          spin,
+          j === a.fire,
+          d.pressure,
+        );
         if (!a.gate) {
           inlay(put, x, 0.09, z, 1.54, j ? teal : brass);
           wheel(x, 2.35 - drop, q, 0.84, iron);

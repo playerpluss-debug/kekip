@@ -87,6 +87,10 @@ export function keepsake(root, i, low) {
           "#include <opaque_fragment>",
           `
          float silkEdge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+         vec3 eyeDir=normalize(vViewPosition);
+         float sheen=pow(max(0.,dot(reflect(-eyeDir,normal),normalize(vec3(-.4,.64,.61)))),7.);
+         float fiberDetail=sin(vViewPosition.x*260.+vViewPosition.y*71.);
+         outgoingLight+=vec3(.14,.10,.085)*sheen*(.86+.14*fiberDetail);
          outgoingLight+=silkEdge*vec3(.36,.17,.085)*(.55+.45*normal.y);
          #include <opaque_fragment>`,
         );

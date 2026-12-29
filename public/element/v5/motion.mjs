@@ -497,10 +497,12 @@ export function overlay(actor) {
       );
       pose(
         "spine",
-        air ? 0.54 * swing : turn ? 0.19 : 0.52 * swing,
+        air ? 0.54 * swing : turn ? 0.12 + 0.16 * swing : 0.52 * swing,
         turn ? 0.45 * swing : 0,
         air ? 0.32 * Math.sin(progress * 6.28) - drift * 3.4 : 0,
       );
+      if (turn)
+        pose("chest", 0.046 * swing, -0.18 * swing, 0.08 * (crank / 12 - 1));
       pose("neck", -0.17 * swing);
       for (const sign of [-1, 1]) {
         const suffix = sign < 0 ? "_L" : "_R";

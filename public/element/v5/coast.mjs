@@ -1,4 +1,5 @@
 import { quayside, gear } from "./quayside.mjs";
+import { casting, patina } from "./foundry.mjs";
 import { cedar, gulls } from "./craft.mjs";
 import { portrait } from "./performance.mjs";
 import { deadline } from "./keeper.mjs";
@@ -224,8 +225,9 @@ export function coast(scene, s, local, rigs, low) {
     box: new T.BoxGeometry(),
     board: new T.BoxGeometry(),
     brassRing: new T.TorusGeometry(1, 0.075, 9, 40),
+    brassCog: casting(low),
     brassPole: new T.CylinderGeometry(0.47, 0.53, 1, 16),
-    stone: new T.DodecahedronGeometry(0.62),
+    stone: new T.DodecahedronGeometry(0.62, low ? 0 : 1),
     cone: new T.ConeGeometry(0.64, 1, 7),
     gem: new T.OctahedronGeometry(0.66),
     pole: new T.CylinderGeometry(0.47, 0.53, 1, 10),
@@ -264,8 +266,9 @@ export function coast(scene, s, local, rigs, low) {
                     roughness: 0.84,
                     flatShading: true,
                   }),
-      id === "box" ? 1280 : 1024,
+      id === "brassCog" ? 8 : id === "box" ? 1280 : 1024,
     );
+    if (id === "brassCog") patina(m.material);
     if (id === "stone") {
       m.material.onBeforeCompile = (shader) => {
         shader.vertexShader =
@@ -274,7 +277,9 @@ export function coast(scene, s, local, rigs, low) {
             "#include <begin_vertex>",
             `
         #include <begin_vertex>
-        cliff=(instanceMatrix*vec4(position,1.)).xyz;`,
+        float ridge=sin(position.x*10.+position.y*4.)*cos(position.z*8.-position.y*3.);
+        transformed*=1.+.105*ridge;
+        cliff=(instanceMatrix*vec4(transformed,1.)).xyz;`,
           );
         shader.fragmentShader =
           "varying vec3 cliff;\n" +
@@ -499,6 +504,26 @@ export function coast(scene, s, local, rigs, low) {
         z = -26 + Math.floor(i / 2) * 4;
       const h = 2 + ((i * 11) % 5);
       rock(i % 2 ? 0x355061 : 0x574956, x, -1, z, 5, h * 1.8, 6, 0, i, 0.15);
+      if (n === 12) {
+        const side = Math.sign(x);
+        for (let j = 0; j < (low ? 2 : 5); j++) {
+          const r = 0.48 + 0.35 * Math.cos(i * 2 + j);
+          rock(
+            j % 2 ? 0x44415b : 0x535370,
+            x - side * (2 + r),
+            -0.46,
+            z + j * 0.84,
+            r * 3,
+            r * 2.3,
+            2.2,
+            0.26,
+            i + j,
+            0.17,
+          );
+          if (j === 1 || j === 3)
+            pine(x - side * 1.9, r - 0.31, z + j * 0.84, 2.7 + 2 * r, j + i);
+        }
+      }
       if (n === 13) {
         rock(0x202c49, x, 5, z, 6, 16, 7, 0.1, i, 0.12);
         put(

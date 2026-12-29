@@ -1,3 +1,4 @@
+import { angleFor } from "./foundry.mjs";
 import { inlay } from "./inlay.mjs";
 import { currents } from "./current-art.mjs";
 import { wheelAngle, crew, machine } from "./sea-motion.mjs";
@@ -471,8 +472,12 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
         g = d.sluice;
       if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
       const bank = p.z < 1,
-        angle = (i === a.fire ? g.heat : g.flow) * 0.038;
-      center.set(p.x, p.y + 1.03 + 0.075 * Math.sin(angle), p.z - 0.48);
+        angle = angleFor(g, i === a.fire);
+      center.set(
+        p.x,
+        p.y + 1.03 + 0.087 * Math.sin(angle),
+        p.z - 0.46 + 0.045 * Math.cos(angle),
+      );
       const hands = rigs
         .get(actor)
         ?.reach(

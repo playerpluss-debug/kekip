@@ -10,6 +10,11 @@ export function stateFor(s, i) {
   const running = Math.min(1, Math.hypot(p.vx || 0, p.vz || 0) / 5);
   const burst = !!(p.power || p.dash || p.strike);
   const winch = a?.dock?.winch;
+  const pump = a?.dock?.sluice;
+  const load =
+    pump?.held & (1 << i)
+      ? 0.38 + (0.42 * (hot ? pump.heat : pump.flow)) / 100
+      : 0;
   const contact =
     winch?.active & (1 << i) && !winch.open
       ? Math.min(1, (winch[hot ? "heat" : "water"] || 0) / 48)
@@ -20,7 +25,12 @@ export function stateFor(s, i) {
     burst,
     strength: burst
       ? 1
-      : Math.max(contact, 0.35 * running, Math.min(1, (p.pulse || 0) / 15)),
+      : Math.max(
+          load,
+          contact,
+          0.35 * running,
+          Math.min(1, (p.pulse || 0) / 15),
+        ),
   };
 }
 const vertexShader = `
@@ -61,8 +71,18 @@ void main(){
     float tongue=1.-length(vec2((x-tip)/(.23-.06*abs(k)),(y-.21)*2.1));
     field=max(field,tongue+.84*(f-.55)-max(y,0.)*.56);
   }
+  // Integrate the density of the coiling core along the camera ray.
+  float optical=0.;
+  for(int j=0;j<DEPTH_STEPS;j++){
+    float z=(float(j)+.5)/float(DEPTH_STEPS)*2.-1.;
+    float bend=.17*sin(z*3.+time*6.-h*9.)*h;
+    float depth=length(vec2(x+bend,z*.56));
+    float fuel=.44*(1.-smoothstep(.26,.93,h))+.36*(f-.56);
+    optical+=smoothstep(.0,.21,fuel-depth)/float(DEPTH_STEPS);
+  }
+  field+=.39*optical;
   float base=smoothstep(.085,.29,h)*(1.-smoothstep(.83,1.,h));
-  alpha=base*(.92*smoothstep(-.16,.12,field)+.16*exp(-4.*x*x));
+  alpha=base*(.9*smoothstep(-.16,.12,field)+.45*optical+.10*exp(-4.*x*x));
   col=mix(vec3(1.22,.03,.001),vec3(2.1,.46,.012),smoothstep(-.1,.38,field));
   col+=vec3(.7,1.22,.54)*smoothstep(.35,.82,field+.35-h);
  }else{
@@ -70,7 +90,10 @@ void main(){
   vec2 q=vec2(p.x*1.34,(p.y-.38)*4.35);
   float n=noise(q*2.2+vec2(time*1.42,-time*1.56));
   q+=.12*vec2(sin(q.y*4.+time*4.),cos(q.x*3.+time*4.))+.21*(n-.5);
-  float r=length(q);
+  float phase=atan(q.y,q.x);
+  float r=length(q)+.075*sin(phase*3.-time*5.);
+  float gap=smoothstep(.18,.51,r+.12*sin(phase*2.+time*3.));
+  float curl=smoothstep(-.91,-.17,cos(phase-time*3.7));
   vec3 normal=normalize(vec3(q,sqrt(max(.001,1.-r*r))));
   float facing=pow(1.-normal.z,1.6);
   float band=sin(refract(vec3(0.,0.,-1.),normal,.75).y*17.+n*4.+time*2.);
@@ -78,7 +101,7 @@ void main(){
   float glint=pow(max(dot(normal,normalize(vec3(-.43,.64,.72))),0.),35.);
   col=mix(vec3(.004,.078,.22),vec3(.018,.54,.81),.45+.35*band+.2*n);
   col+=vec3(.44,.85,1.)*facing+vec3(.96,1.1,1.18)*(glint+foam);
-  alpha=(1.-smoothstep(.9,1.,r))*(.47+.46*facing+.3*glint+.22*n);
+  alpha=(.09+.91*gap*curl)*(1.-smoothstep(.9,1.,r))*(.47+.46*facing+.3*glint+.22*n);
  }
  gl_FragColor=vec4(col,min(1.,alpha)*(.87+.13*strength));
  #include <colorspace_fragment>
@@ -101,6 +124,7 @@ export function elements(scene, actors, low) {
           uniforms,
           vertexShader,
           fragmentShader,
+          defines: { DEPTH_STEPS: low ? 3 : 9 },
           transparent: true,
           depthWrite: false,
         }),
@@ -216,23 +240,20 @@ export function elements(scene, actors, low) {
 // Advect a narrow stream along the actual wrist path. Reject long edges after
 // respawn, reconnect or a change of power. Different cameras share this history.
 function stream(scene, side) {
-  const n = 12,
+  const n = 18,
     track = Array.from({ length: n + 1 }, () => new T.Vector3());
-  const g = new T.PlaneGeometry(1, 1, n, 1);
+  const g = new T.PlaneGeometry(1, 1, n, 7);
   const m = new T.Mesh(
     g,
-    new T.ShaderMaterial({
+    new T.MeshStandardMaterial({
+      color: 0x44bde6,
+      emissive: 0x064c76,
+      roughness: 0.13,
+      metalness: 0.12,
       transparent: true,
+      opacity: 0.64,
       depthWrite: false,
       side: T.DoubleSide,
-      vertexShader: `varying vec2 st;void main(){st=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec2 st;
- void main(){
- float v=abs(2.*st.y-1.);
- float edge=smoothstep(.35,.82,v);
- gl_FragColor=vec4(mix(vec3(.01,.26,.87),vec3(.54,1.1,1.3),edge),.74*(1.-st.x)*(1.-smoothstep(.81,1.,v)));
- #include <colorspace_fragment>
- }`,
     }),
   );
   m.frustumCulled = false;
@@ -257,21 +278,24 @@ function stream(scene, side) {
     for (let i = 0; i <= n; i++) {
       const a = track[i],
         u = i / n,
-        theta = side * 2.1 + t * 0.092 - u * 3.6;
-      const radius = scale * (0.052 + 0.062 * u),
-        width = scale * (1 - u * 0.83) * 0.059;
-      for (const j of [0, 1]) {
-        const d = radius + (j ? 1 : -1) * width;
+        theta = side * 2.1 + t * 0.088 - u * 5.6;
+      const radius = scale * (0.078 + 0.059 * u),
+        width =
+          scale * (1 - u * 0.96) * (0.036 + 0.007 * Math.sin(t * 0.2 - u * 8));
+      for (let j = 0; j <= 7; j++) {
+        const angle = (j * Math.PI * 2) / 7,
+          d = radius + Math.cos(angle) * width;
         attr.setXYZ(
           i + j * (n + 1),
           a.x + d * Math.cos(theta),
           a.y +
-            scale * (0.034 * Math.sin(theta) - 0.29 * u * u) +
-            width * (j - 0.5),
+            scale * (0.051 * Math.sin(theta) - 0.34 * u * u) +
+            width * Math.sin(angle),
           a.z + d * Math.sin(theta),
         );
       }
     }
     attr.needsUpdate = true;
+    g.computeVertexNormals();
   };
 }
