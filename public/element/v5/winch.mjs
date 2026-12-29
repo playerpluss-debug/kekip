@@ -1,0 +1,78 @@
+export const station = (hot) => [hot ? 3 : -3, 10];
+export function at(p, [x, z]) {
+  return p.floor === "jetty" && !p.ride && Math.hypot(p.x - x, p.z - z) < 1.25;
+}
+export const bells = [4.9, 15];
+export function winchTick(a, P, K, signal) {
+  const d = a.dock;
+  if (a.gate || a.carry >= 0) return;
+  const w = (d.winch ??= {
+    heat: 0,
+    water: 0,
+    turn: 0,
+    active: 0,
+    open: false,
+  });
+  w.active = 0;
+  const visitors = P.map((p) => at(p, bells));
+  if (!visitors.some(Boolean) || d.photo) delete d.echo;
+  else if (!d.photo && !P.some((p) => p.ride)) {
+    const e = (d.echo ??= {
+      leader: visitors.indexOf(true),
+      round: 0,
+      notes: [],
+      index: 0,
+      start: 0,
+    });
+    const player = e.index ? 1 - e.leader : e.leader;
+    if (visitors[player] && K[player].press) {
+      if (!e.index) {
+        if (!e.notes.length) e.start = a.age;
+        const gap = a.age - e.start;
+        if (gap > 150) {
+          e.notes = [];
+          e.start = a.age;
+        }
+        e.notes.push(a.age - e.start);
+        if (e.notes.length === 3) e.index = 1;
+        signal(a, "chime");
+      } else {
+        if (e.index === 1) e.start = a.age;
+        if (Math.abs(a.age - e.start - e.notes[e.index - 1]) > 12) {
+          e.index = 1;
+          signal(a, "echoRetry");
+        } else if (++e.index === 4) {
+          e.leader = 1 - e.leader;
+          e.index = 0;
+          e.notes = [];
+          if (++e.round === 2) {
+            d.photo = true;
+            signal(a, "portrait");
+          } else signal(a, "aligned");
+        } else signal(a, "chime");
+      }
+    }
+  }
+  if (w.open || P.some((p) => p.ride)) return;
+  for (const p of P) {
+    if (K[p.seat].use && at(p, station(p.seat === a.fire))) {
+      w.active |= 1 << p.seat;
+      p.heading = Math.PI;
+    }
+  }
+  for (const [name, i] of [
+    ["heat", a.fire],
+    ["water", 1 - a.fire],
+  ])
+    w[name] = Math.max(
+      0,
+      Math.min(48, w[name] + (w.active & (1 << i) ? 1 : -1)),
+    );
+  if (w.heat >= 36 && w.water >= 36) w.turn++;
+  else w.turn = Math.max(0, w.turn - 1);
+  if (w.turn === 30) {
+    w.open = true;
+    w.active = 0;
+    signal(a, "aligned");
+  }
+}

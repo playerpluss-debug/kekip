@@ -119,6 +119,22 @@ export function coast(scene, s, local, rigs, low) {
   scene.add(ambient, sun);
   scene.fog = new T.FogExp2(0xffdeb0, 0.025);
   const geo = {
+    bell: new T.LatheGeometry(
+      [
+        [0, 0.44],
+        [0.12, 0.41],
+        [0.19, 0.33],
+        [0.22, 0.11],
+        [0.27, -0.04],
+        [0.39, -0.15],
+        [0.4, -0.2],
+        [0.34, -0.2],
+        [0.2, -0.06],
+        [0.14, 0.27],
+        [0, 0.35],
+      ].map(([r, y]) => new T.Vector2(r, y)),
+      24,
+    ),
     box: new T.BoxGeometry(),
     board: new T.BoxGeometry(),
     brassRing: new T.TorusGeometry(1, 0.075, 9, 40),
@@ -1175,6 +1191,8 @@ function hud(s, local, rigs, hints, line) {
     !a.skiff &&
     a.age - a.dock.stamp < 126 &&
     {
+      echoRetry: "Vuruş aralarını dinle · Üç vuruşu tekrar et",
+      portrait: "Gece · İlk fotoğrafımız! Gölge · Hâlâ aynı ritimdeyiz.",
       wish: "Gölge · Dileğini söyleme. Teknede bize yol göstersin.",
       wishRetry: "Tuşları bırakın · Sonra yeniden doldurun",
       aligned: "Yıldızlar hizalandı · Işıklı taşlara geçin.",

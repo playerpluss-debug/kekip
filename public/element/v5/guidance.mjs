@@ -211,6 +211,13 @@ export function guide(a, P, i) {
       (d.aim + 5) / 10,
       [0.785, 1],
     );
+  if (d.winch && !d.winch.open)
+    return card(
+      0,
+      "Ağ vinci",
+      d.winch.turn ? "Bom dönüyor" : hot ? "Fren" : "Kova",
+      d.winch[hot ? "heat" : "water"] / 48,
+    );
   return card(0, "Kopuk Halat", hot ? "Taşıyıcı" : "Atlayıcı");
 }
 export function guidance(el, model, task, hot) {

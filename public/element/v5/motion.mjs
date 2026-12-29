@@ -231,6 +231,20 @@ export function overlay(actor) {
       }
       return;
     }
+    if (action === "winch") {
+      const u = Math.min(1, progress * 4),
+        bend = u * (0.32 + 0.06 * stroke);
+      pose("spine", bend, 0, 0.06 * u * stroke);
+      pose("neck", -bend / 2);
+      for (const sign of [-1, 1]) {
+        const side = sign > 0 ? "_R" : "_L";
+        pose("hip" + side, -bend);
+        pose("knee" + side, 1.6 * bend);
+        pose("shoulder" + side, -1.46 * u + bend, 0, sign * 0.17 * u);
+        pose("elbow" + side, -0.38 * u - sign * 0.13 * u * stroke);
+      }
+      return;
+    }
     if (action === "wish") {
       const release = Math.min(1, impact / 55),
         rise = Math.sin(release * Math.PI),

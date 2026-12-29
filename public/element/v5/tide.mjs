@@ -1,3 +1,4 @@
+import { winchTick, at, bells } from "./winch.mjs";
 import { floating, overboard, tether } from "./lifeline.mjs";
 import { wishTick } from "./wish.mjs";
 import { flight, flightTime, plate } from "./launch.mjs";
@@ -22,8 +23,8 @@ export const chapters = [
 ];
 export const lines = [
   [
-    "Gece · İlk buluşmamızdaki fener söndü.",
-    "Gölge · Seni yine omzuma alayım mı? Bu kez düşürmem.",
+    "Gece · Yıl dönümümüzde fener yine sönmüş, sevgilim.",
+    "Gölge · İki kez çekince yanardı. Üçüncüde elimi tutmuştun.",
   ],
   [
     "Gölge · Şelalenin arkasında bir geçit var.",
@@ -160,7 +161,8 @@ export function rescued(s, i) {
     (q.vy < 0 || floating(q)) &&
     q.y < p.y - 0.2 &&
     q.y > p.y - 2.4 &&
-    distance(q, p.x, p.z) < 5
+    (distance(q, p.x, p.z) < 5 ||
+      (s.tale.chapter === 12 && distance(q, p.x, p.z) === 5))
   );
 }
 function ride(p, kind, x, y, z, len, h) {
@@ -277,12 +279,15 @@ export function tideTick(s, input) {
   }
   if (n === 12) {
     wishTick(a, P, K, signal);
+    winchTick(a, P, K, signal);
     const f = P[a.fire],
       w = P[1 - a.fire];
     if (
       !a.gate &&
       a.carry < 0 &&
       (!a.dock.rescueAt || a.age - a.dock.rescueAt > 60) &&
+      a.dock.winch?.open &&
+      !P.some((p) => at(p, bells)) &&
       both((p) => p.floor === "jetty") &&
       distance(f, w.x, w.z) < 2.2 &&
       K.every((k) => k.use)

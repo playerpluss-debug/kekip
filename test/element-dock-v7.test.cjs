@@ -177,7 +177,7 @@ test("Optional pennant requires air steering and never blocks landing", async ()
     { pilot } = await import("./tide-pilot.mjs");
   for (const steer of [false, true]) {
     const s = story(world(), 4);
-    for (let j = 0; j < 320; j++) {
+    for (let j = 0; j < 455; j++) {
       const keys = [pilot(s, 0), pilot(s, 1)];
       if (!steer && s.players[1].ride?.kind === "throw") keys[1].x = 0;
       tick(s, keys);

@@ -110,7 +110,8 @@ export function pilot(s, i) {
         i === a.fire
           ? d.pressure < hi - 4
           : (k.press = d.pressure >= lo + 3 && d.pressure <= hi);
-    } else if (a.carry === -1) go(side * 0.55, 12);
+    } else if (a.carry === -1 && !d.winch?.open) go(i === a.fire ? 3 : -3, 10);
+    else if (a.carry === -1) go(side * 0.55, 12);
     else {
       go(0, 5.6);
       if (i !== a.fire) k.x = 0;

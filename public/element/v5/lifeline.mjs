@@ -27,7 +27,7 @@ export function overboard(s, K) {
       p.vy < 0 &&
       q.floor &&
       !q.ride &&
-      Math.hypot(q.x - p.x, q.z - p.z) < 8
+      Math.hypot(q.x - p.x, q.z - p.z) <= reach
     ) {
       p.ride = { kind: "float", age: 0, len: floatTime, from: [p.x, p.y, p.z] };
       p.vx = p.vy = p.vz = p.dash = p.power = p.pulse = p.buffer = p.grace = 0;
@@ -46,7 +46,7 @@ export function overboard(s, K) {
     const dist = gap(p, q),
       shore = K[q.seat];
     if (!q.floor || q.ride || dist > reach) delete r.buoy;
-    else if (!r.buoy && dist >= 5 && shore.use) {
+    else if (!r.buoy && dist > 5 && shore.use) {
       r.buoy = { start: r.age, x: p.x, z: p.z };
       // A late throw buys one catch window, never an unlimited swim.
       if (!r.extended) {

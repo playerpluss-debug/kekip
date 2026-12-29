@@ -1,3 +1,4 @@
+import { gantry } from "./gantry.mjs";
 import { optics } from "./optics.mjs";
 import { band, stations, dwell } from "./dock.mjs";
 const brass = 0xf6b850,
@@ -7,6 +8,7 @@ const brass = 0xf6b850,
   glow = 0xffec9a,
   teal = 0x4af4ed;
 export function pierArt({ put, box, rod, rock, paintRing, low }) {
+  const crane = gantry({ put, rod, paintRing, low });
   const lenses = optics({ put, box, rod, paintRing, low });
   const wheel = (x, y, z, r, c, angle = 0) =>
     put("ring", c, x, y, z, r, r, r, 0, 0, angle);
@@ -66,6 +68,7 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
     }
   }
   function animate(a, P, t) {
+    crane(a.dock, t);
     const d = a.dock;
     for (const side of [-1, 1]) {
       for (let j = 0; j < 8; j++) {

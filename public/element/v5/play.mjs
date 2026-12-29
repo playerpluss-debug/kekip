@@ -282,6 +282,11 @@ export async function play(
           gait.braced = p.ride?.braced;
           const relay = dock?.relay;
           let gesture = "";
+          if (dock?.winch?.active & (1 << i)) {
+            gesture = "winch";
+            gait.progress =
+              dock.winch[i === s.tale.fire ? "heat" : "water"] / 48;
+          }
           if (s.tale.chapter === 12 && s.tale.age < 90) {
             gesture = i ? "point" : "glance";
             gait.progress = s.tale.age / 90;
