@@ -1,10 +1,11 @@
+import { inlay } from "./inlay.mjs";
 import { pads, fillTime } from "./wish.mjs";
 import { heave } from "./passage.mjs";
 const amber = 0xffbb42,
   ice = 0x56ecff,
   light = 0xfff4af,
   frame = 0x633646;
-export function wishArt({ put, rod, paintRing, low }) {
+export function wishArt({ put, rod, low }) {
   function lantern(x, y, z, s, t, lit) {
     put("pole", lit ? light : amber, x, y, z, 0.8 * s, 0.94 * s, 0.8 * s, 0, t);
     for (const side of [-1, 1])
@@ -57,15 +58,14 @@ export function wishArt({ put, rod, paintRing, low }) {
     for (const [j, [px, pz]] of pads.entries()) {
       const color = j ? ice : amber;
       if (age < 0) {
-        paintRing(px, 0.11, pz, 0.91, u === 1 ? light : color);
+        inlay(put, px, 0.11, pz, 0.91, u === 1 ? light : color);
         for (let k = 0; k < 18; k++) {
-          const angle = (k * Math.PI) / 9;
           put(
             "gem",
             k < 18 * u ? light : frame,
-            px + 0.79 * Math.cos(angle),
+            px + ((k % 9) - 4) * 0.155,
             0.16,
-            pz + 0.79 * Math.sin(angle),
+            pz + (k < 9 ? -0.53 : 0.53),
             0.15,
             0.2,
             0.15,

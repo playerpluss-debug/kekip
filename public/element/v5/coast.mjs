@@ -1,3 +1,4 @@
+import { quayside, gear } from "./quayside.mjs";
 import { cedar, gulls } from "./craft.mjs";
 import { portrait } from "./performance.mjs";
 import { deadline } from "./keeper.mjs";
@@ -146,6 +147,7 @@ function atmosphere(scene) {
   return uniforms;
 }
 export function coast(scene, s, local, rigs, low) {
+  const reeds = quayside(scene, low);
   const birds = gulls(scene, low);
   const dress = rigging(scene, low);
   const u = atmosphere(scene);
@@ -163,6 +165,8 @@ export function coast(scene, s, local, rigs, low) {
   sun.shadow.camera.updateProjectionMatrix();
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = 0.018;
+  sun.shadow.radius = 2.25;
+  sun.shadow.intensity = 0.88;
   scene.add(ambient, sun);
   scene.fog = new T.FogExp2(0xffdeb0, 0.025);
   const turn = (profile) =>
@@ -568,6 +572,7 @@ export function coast(scene, s, local, rigs, low) {
       }
     }
     if (n === 12) {
+      gear({ put, rod }, low);
       pier.scenery();
       port.quay();
     }
@@ -858,6 +863,7 @@ export function coast(scene, s, local, rigs, low) {
     for (const [k, m] of Object.entries(batches)) m.count = staticCounts[k];
     sunset(a, t, u, sun, ambient);
     birds(n === 12 && !a.skiff, t);
+    reeds(n === 12 && !a.skiff, t);
     // The gantry is drawn last, after both actors' hand-contact props.
     // Record its instance range once. Each camera can then exclude just this range.
     cranePending = true;
@@ -1065,8 +1071,6 @@ export function coast(scene, s, local, rigs, low) {
     for (const p of P) {
       const hot = a.fire === p.seat,
         c = hot ? 0xff8427 : 0x4cfaff;
-      if (n !== 12 || (!p.ride && !a.dock?.pulling?.[p.seat]))
-        paintRing(p.x, p.y + 0.07, p.z, 0.43, c);
       if (p.strike || (a.beam && n === 16)) {
         const e =
           n === 15
@@ -1629,8 +1633,8 @@ function hud(s, local, rigs, hints, line) {
       send: a.dock.relay?.caught.some(Boolean)
         ? null
         : a.dock.relay?.round === 2
-          ? "Yıldızlara koşun · Beyaz halkada yakalayın"
-          : "Beyaz halka görününce yakala.",
+          ? "Yıldızlara koşun · Taş parlayınca yakalayın"
+          : "Taş beyaz parlayınca yakala.",
       catch:
         a.dock.relay?.round === 2
           ? "Üçgenlerden birlikte gönderin, yıldızlarda yakalayın"
@@ -1644,14 +1648,14 @@ function hud(s, local, rigs, hints, line) {
       depart: "Gece · Seninle aynı teknedeyim.",
       freeze: "Kazan dondu · İbre yeşile gelince suyu azaltın",
       outside: "İbre yeşile gelsin, sonra Ateş sabitlesin",
-      settle: "Halka dolunca Ateş tekrar bassın",
+      settle: "Gösterge dolunca Ateş tekrar bassın",
       early: "Çok erken · İbre işaretli aralığa gelsin",
       late: "Geç kaldınız · Ateş biraz soğutsun",
       over: "Kazan taştı · Ateş tuşunu aralıklı tut",
       absent: "İki çarkın da başında olun",
       pin:
         a.dock.pins === 1
-          ? "Su kazanı soğutsun · Halka dolunca Ateş sabitlesin"
+          ? "Su kazanı soğutsun · Gösterge dolunca Ateş sabitlesin"
           : "İki kilit de açık · Köprü yükseliyor",
       bridge: "Gölge · İki kol da iki ışığı birden çeviriyor.",
       light:

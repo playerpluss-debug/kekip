@@ -27,6 +27,7 @@ export function acting(a, i) {
     k?.phase === "wave" ? pulse(k.time, 60) : 0,
     d.gallery?.phase === "crack" ? pulse(d.gallery.age, 62) : 0,
   );
+  const glance = !a.skiff && t > 90 ? pulse(((t + i * 81) % 252) - 118, 73) : 0;
   const smile = Math.max(0.53 * response, 0.78 * relief);
   const nod = start
     ? pulse(t - 15 - i * 14, 29)
@@ -57,7 +58,11 @@ export function acting(a, i) {
       0.084 * wish,
     look:
       (i ? 1 : -1) *
-      (0.17 * close + 0.19 * aligned + 0.33 * rescue + 0.04 * relief),
+      (0.107 * glance +
+        0.17 * close +
+        0.19 * aligned +
+        0.33 * rescue +
+        0.04 * relief),
     close,
   };
 }

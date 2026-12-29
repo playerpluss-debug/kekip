@@ -286,7 +286,7 @@ export function dockHint(a, p, other, key) {
             : r.age <= r.len - 8
               ? key + " bırak ve tekrar bas · Bağı çek"
               : "Sol çarka geç"
-        : key + " tut · Halkada kal %" + Math.floor((r.charge * 100) / 36),
+        : key + " tut · Konumunu koru %" + Math.floor((r.charge * 100) / 36),
     ];
   }
   if (p.ride?.kind === "throw") {

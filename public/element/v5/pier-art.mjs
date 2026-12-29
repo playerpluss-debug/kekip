@@ -1,3 +1,4 @@
+import { inlay } from "./inlay.mjs";
 import { activeGallery } from "./gallery.mjs";
 import { galleries } from "./gallery-art.mjs";
 import { drawSluice } from "./sluice-art.mjs";
@@ -129,7 +130,7 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
         );
       }
     }
-    if (!d.pins && !d.pressure && !a.gate) paintRing(0, 0.1, 5.6, 1.55, brass);
+
     if (!a.gate && d.pins < 2) {
       for (const p of P) {
         const j = p.floor === "far" ? 1 : 0;
@@ -194,7 +195,7 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
           );
         }
         if (!a.gate) {
-          paintRing(x, 0.09, z, 1.54, j ? teal : brass);
+          inlay(put, x, 0.09, z, 1.54, j ? teal : brass);
           wheel(x, 2.35 - drop, q, 0.84, iron);
           for (let k = 0; k <= 20; k++) {
             const theta = Math.PI * (1 - k / 20);
@@ -317,7 +318,7 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       }
 
       const u = age / 32;
-      paintRing(d.landing, 0.12, -5, 0.5 + u * 1.55, teal);
+      inlay(put, d.landing, 0.12, -5, 0.5 + u * 1.55, teal);
       for (let i = 0; i < 16; i++)
         bead(
           d.landing + u * 1.7 * Math.sin(i * 2),

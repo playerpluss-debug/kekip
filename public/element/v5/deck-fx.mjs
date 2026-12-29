@@ -1,7 +1,7 @@
 import * as T from "three";
 export function deckFX(scene, low) {
   const mesh = new T.InstancedMesh(
-    new T.OctahedronGeometry(1),
+    new T.SphereGeometry(1, 6, 4),
     new T.MeshBasicMaterial({
       transparent: true,
       depthWrite: false,
@@ -63,10 +63,10 @@ export function deckFX(scene, low) {
           4 * u * (1 - u) * (e.wide ? 0.54 : 0.17) * (0.45 + (j % 4) * 0.23);
         tmp.position.set(
           e.x + radius * Math.sin(angle),
-          e.y + 0.05 + lift,
+          e.y + 0.05 + (e.hot ? lift * 0.63 + u * 0.27 : lift),
           e.z + radius * Math.cos(angle),
         );
-        const size = (1 - u) * (e.wide ? 0.065 : 0.044);
+        const size = (1 - u) * (e.wide ? 0.042 : 0.025);
         tmp.scale.set(size, size * (e.hot ? 2.2 : 1.35), size);
         tmp.rotation.set(u * 4, angle, j + u);
         tmp.updateMatrix();

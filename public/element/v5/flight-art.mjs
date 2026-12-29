@@ -1,10 +1,11 @@
+import { inlay } from "./inlay.mjs";
 import { arc, hoop, plate, canBrace, onPlate } from "./launch.mjs";
 import * as T from "three";
 const fire = 0xff923b,
   water = 0x60edff,
   gold = 0xffde80,
   white = 0xe2ffff;
-export function flightArt({ put, rod, paintRing, low }) {
+export function flightArt({ put, rod, low }) {
   function dot(point, size, c) {
     put("ball", c, ...point, size, size, size);
   }
@@ -20,7 +21,8 @@ export function flightArt({ put, rod, paintRing, low }) {
       const size = d.caught ? 2.4 : d.combo ? 1.65 : 1;
       for (const side of [-1, 1]) {
         const tint = side === 1 ? water : fire;
-        paintRing(
+        inlay(
+          put,
           d.landing,
           0.12,
           plate[1],
@@ -68,16 +70,15 @@ export function flightArt({ put, rod, paintRing, low }) {
     const ready = air && onPlate(r.x),
       good = ready && r.braced && r.linked;
     const tint = good ? white : ready ? water : gold;
-    paintRing(x, 0.105, z, 1.15, tint);
+    inlay(put, x, 0.105, z, 1.15, tint);
     for (let j = 0; j < 12; j++) {
-      const theta = (j * Math.PI) / 6;
       const radius = 1.32 + 0.06 * Math.sin(t * 7);
       put(
         "gem",
         tint,
-        x + Math.cos(theta) * radius,
+        x + ((j % 6) - 2.5) * 0.35,
         0.16,
-        z + Math.sin(theta) * radius,
+        z + (j < 6 ? -1 : 1) * radius * 0.73,
         0.15,
         0.27,
         0.15,
@@ -86,7 +87,7 @@ export function flightArt({ put, rod, paintRing, low }) {
     if (!air) {
       const aim = d.aim || 0,
         hue = onPlate(aim) ? water : gold;
-      paintRing(aim, 0.19, z, 0.53, hue);
+      inlay(put, aim, 0.19, z, 0.53, hue);
       for (const sign of [-1, 1])
         rod([aim, 0.25, z], [aim + sign * 0.34, 0.66, z], 0.075, hue);
       for (let i = 1; i <= 24; i++) {
@@ -108,7 +109,7 @@ export function flightArt({ put, rod, paintRing, low }) {
         r.x + ((r.drift || 0) * 0.83 * (1 - 0.83 ** (r.len - r.age))) / 0.17,
       ),
     );
-    paintRing(predicted, 0.14, z, 0.37, white);
+    inlay(put, predicted, 0.14, z, 0.37, white);
     for (let j = 0; j < 8; j++) {
       const v = u + ((1 - u) * j) / 8;
       dot(arc(r.from, r.x + ((predicted - r.x) * j) / 8, v), 0.11, water);
@@ -137,16 +138,15 @@ export function flightArt({ put, rod, paintRing, low }) {
     }
     if (!r.linked)
       for (let i = 0; i < 12; i++) {
-        const angle = (i * Math.PI) / 6;
         dot(
-          [f.x + 0.81 * Math.sin(angle), 0.32, f.z + 0.81 * Math.cos(angle)],
+          [f.x + (i - 5.5) * 0.105, 0.42, f.z + 0.54],
           0.135,
           i < 12 * fraction ? fire : 0x514455,
         );
       }
     if (canBrace(r)) {
       const radius = 0.58 + (1 - u) * 2;
-      paintRing(w.x, w.y + 0.22, w.z, radius, r.braced ? white : water);
+      inlay(put, w.x, w.y + 0.22, w.z, radius, r.braced ? white : water);
     }
     if (r.linked)
       for (let j = 0; j < (low ? 10 : 20); j++) {

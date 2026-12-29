@@ -35,7 +35,13 @@ export function timber() {
  float fine=sin(lines)*.09+sin(lines*2.8)*.035;
  float shade=.82+.13*sin(lines*.29)+fine/(1.+fwidth(lines))-.29*warp;
  vec2 edge=.5*sizeBoard-abs(uvBoard);
- float bevel=smoothstep(0.,.031,min(edge.x,edge.y));
+ float abrasion=sin(row*27.+crossGrain*6.)*.006+.006*sin(row*8.3);
+ float bevel=smoothstep(0.,.039,min(edge.x,edge.y)+abrasion);
+ float split=1.-smoothstep(.002,.007+fwidth(crossGrain),abs(crossGrain-.1*sin(seed*82.)-.012*sin(row*8.)));
+ float splitMask=split*(1.-smoothstep(.04,.65,edge.x))*(.25+.75*seed);
+ float salt=smoothstep(.72,1.,sin(row*4.+sin(lines*.12))*.38+sin(row*1.17+seed*21.)*.64);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.41,.271,.16),salt*.37);
+ diffuseColor.rgb*=1.-splitMask*.72;
  float pin=length(edge-vec2(.115,.096));
  float aa=max(.003,fwidth(pin));
  diffuseColor.rgb*=shade*(.63+.37*bevel);
@@ -58,7 +64,7 @@ export function timber() {
         "#include <normal_fragment_maps>",
         `
       #include <normal_fragment_maps>
-      float height=.0025*bevel+.00065*sin(lines)/(1.+fwidth(lines));
+      float height=.0025*bevel-.002*splitMask+.00065*sin(lines)/(1.+fwidth(lines));
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
       vec3 rx=cross(sy,normal),ry=cross(normal,sx);
       float det=dot(sx,rx);

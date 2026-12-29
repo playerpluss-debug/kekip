@@ -1,3 +1,4 @@
+import { inlay } from "./inlay.mjs";
 import { wheelAngle } from "./sea-motion.mjs";
 import { automaton } from "./keeper-art.mjs";
 import { command, deadline } from "./keeper.mjs";
@@ -669,7 +670,14 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     }
     for (let j = 0; j < 2; j++)
       if (waveAhead(b))
-        paintRing(x + (j ? 1 : -1), y + 0.08, 0, 0.6, b.braced[j] ? jade : red);
+        inlay(
+          put,
+          x + (j ? 1 : -1),
+          y + 0.08,
+          0,
+          0.6,
+          b.braced[j] ? jade : red,
+        );
   }
   return draw;
 }

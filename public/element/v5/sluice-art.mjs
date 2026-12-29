@@ -1,3 +1,4 @@
+import { inlay } from "./inlay.mjs";
 import { heights, outlets } from "./sluice.mjs";
 import { stations } from "./dock.mjs";
 const brass = 0xf6b850,
@@ -42,7 +43,7 @@ export function drawSluice(g, t, { put, rod, paintRing, low }) {
     rod([x + inward * 1.25, 0.14, z - 0.9], [u, 0.14, v], 0.21, iron);
     if (g.wide || g.relief)
       rod([x + inward * 1.25, 0.26, z - 0.9], [u, 0.26, v], 0.078, foam);
-    paintRing(u, 0.08, v, 1.15, g.wide ? foam : brass);
+    inlay(put, u, 0.08, v, 1.15, g.wide ? foam : brass);
     for (let j = 0; j < 7; j++)
       bar(u, 0.1, v + (j - 3) * 0.145, 0.94, 0.072, iron);
     for (const side of [-1, 1]) {
@@ -63,7 +64,7 @@ export function drawSluice(g, t, { put, rod, paintRing, low }) {
         2.17,
         j % 2 ? 0x905330 : 0x714235,
       );
-    paintRing(x, h + 0.055, z, 1.18, color);
+    inlay(put, x, h + 0.055, z, 1.18, color);
     const front = z - 1.49,
       cy = h + 1.12;
     post(x, h * 0.5 + 0.52, front, 0.82, h + 1.25, iron);

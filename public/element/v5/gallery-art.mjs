@@ -1,3 +1,4 @@
+import { inlay } from "./inlay.mjs";
 import {
   releaseVelocity,
   escaping,
@@ -51,7 +52,7 @@ export function galleries(g, P, t, { put, rod, paintRing, low }) {
       }
       const cy = h + 1.49,
         cz = -8.32;
-      paintRing(x, h + 0.05, -7, 0.91, color);
+      inlay(put, x, h + 0.05, -7, 0.91, color);
       // Copper bearings, handwheel and a visible shaft couple the two galleries.
       for (const offset of [-1, 1]) {
         rod(
@@ -163,7 +164,7 @@ export function galleries(g, P, t, { put, rod, paintRing, low }) {
           );
         }
       }
-      if (g.phase === "cross") paintRing(x, level + 0.08, -10, 0.86, foam);
+      if (g.phase === "cross") inlay(put, x, level + 0.08, -10, 0.86, foam);
     }
     if (g.phase === "cross") {
       for (let j = 0; j < 32; j++)
@@ -338,7 +339,7 @@ export function galleries(g, P, t, { put, rod, paintRing, low }) {
       rod(point(j / 12), point((j + 1) / 12), 0.078, j % 3 ? rope : brass);
   }
   if (["tension", "swing", "air", "net"].includes(g.phase)) {
-    paintRing(-3.6, 0.09, -13, 1.28, foam);
+    inlay(put, -3.6, 0.09, -13, 1.28, foam);
     rod([-3.6, 0.63, -13.6], [pivot, anchorY, -13], 0.048, rope);
     ring(-3.6, 0.68, -13.6, 0.49, brass);
     if (swing) {
@@ -355,7 +356,7 @@ export function galleries(g, P, t, { put, rod, paintRing, low }) {
           stud(F.x + (vx * j) / 60, y + 0.34, -13, 0.104, good ? foam : brass);
         }
       }
-      paintRing(-3.27, 0.2, -13, 1.62, good ? foam : brass);
+      inlay(put, -3.27, 0.2, -13, 1.62, good ? foam : brass);
       if (good)
         for (let j = 0; j < 5; j++)
           put("gem", foam, -4 + j * 0.42, 0.52, -13, 0.2, 0.38, 0.2);

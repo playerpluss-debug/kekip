@@ -1,3 +1,4 @@
+import { inlay } from "./inlay.mjs";
 import { currents } from "./current-art.mjs";
 import { wheelAngle, crew, machine } from "./sea-motion.mjs";
 import { pullWeight } from "./keeper.mjs";
@@ -243,15 +244,14 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
           : d.pulling?.[i]
             ? 0xff5735
             : wood;
-      paintRing(x, 0.14, cz, 1.43, hue);
+      inlay(put, x, 0.14, cz, 1.43, hue);
       for (let k = 0; k < 20; k++) {
-        const a = (k * Math.PI) / 10;
         put(
           "gem",
           active && k < 20 * strain(d) ? brass : hue,
-          x + 1.28 * Math.sin(a),
+          x + ((k % 10) - 4.5) * 0.175,
           0.16,
-          cz - 1.28 * Math.cos(a),
+          cz + (k < 10 ? -0.7 : 0.7),
           0.17,
           0.23,
           0.17,

@@ -48,7 +48,21 @@ export function gantry({ put, rod, paintRing, low }) {
           0,
           angle + (j * Math.PI) / 3,
         );
-      if (!w?.open) paintRing(x, 0.06, 10, 1.2, color);
+      if (!w?.open) {
+        const charge = sign > 0 ? hot : level;
+        for (let j = 0; j < 5; j++)
+          put(
+            "lamp",
+            charge * 5 > j ? 0xffefbc : color,
+            x,
+            1.98 + j * 0.123,
+            9.008,
+            0.086,
+            0.078,
+            0.058,
+          );
+        put("board", iron, x, 2.22, 8.985, 0.17, 0.71, 0.045);
+      }
       rod([x, 3.8, 9], [x, boomY, boomZ], 0.065, hemp);
       rod([x, boomY, boomZ], [sign * 1.65, 1.43 + lift * 2.13, 6], 0.05, hemp);
       if (!low && !w?.open && w?.active)
@@ -181,7 +195,7 @@ export function gantry({ put, rod, paintRing, low }) {
       Math.sin(t) * 0.04 + Math.sin(age * 0.36) * 0.42 * Math.exp(-age * 0.055);
     put("bell", brass, 4.95, 1.76, 14.5, 1, 1, 1, 0, 0, swing);
     put("ball", iron, 4.95 + swing, 1.5, 14.5, 0.16, 0.2, 0.16);
-    if (!d.photo) paintRing(4.9, 0.06, 15, 1.21, brass);
+    if (!d.photo) put("lamp", 0xffdf86, 4.95, 1.42, 14.51, 0.086, 0.13, 0.086);
     else {
       put("board", 0xffefd6, 5.9, 1.3, 14.63, 0.78, 0.63, 0.04);
       put("board", 0xac6e55, 5.9, 1.34, 14.66, 0.69, 0.45, 0.02);

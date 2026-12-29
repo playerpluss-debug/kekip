@@ -8,7 +8,7 @@ export function trails(scene, s, local) {
     color = new T.Color();
   const plumes = s.players.map(() => {
     const m = new T.InstancedMesh(
-      new T.OctahedronGeometry(1),
+      new T.SphereGeometry(1, 6, 4),
       new T.MeshBasicMaterial({
         transparent: true,
         opacity: 0.88,

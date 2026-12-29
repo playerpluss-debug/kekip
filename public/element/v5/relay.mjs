@@ -1,5 +1,5 @@
 // The player on each physical side keeps that side even if elements change.
-export const symbols = ["Halka", "Üçgen", "Yıldız"];
+export const symbols = ["Elmas", "Üçgen", "Yıldız"];
 const pairs = [
   [0, 2],
   [2, 0],

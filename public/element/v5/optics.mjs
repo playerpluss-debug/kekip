@@ -1,3 +1,4 @@
+import { inlay } from "./inlay.mjs";
 import { controls, targets } from "./dock.mjs";
 import {
   anchor,
@@ -18,7 +19,7 @@ const brass = 0xf6b850,
   white = 0xfff6cd,
   hues = [0xff883e, 0x50eeff];
 const ease = (v) => v * v * (3 - 2 * v);
-export function optics({ put, box, rod, paintRing, low }) {
+export function optics({ put, box, rod, low }) {
   function bead(p, r, c) {
     put("ball", c, ...p, r, r, r);
   }
@@ -27,7 +28,10 @@ export function optics({ put, box, rod, paintRing, low }) {
   }
   function rune(x, z, k, c) {
     if (k === 0) {
-      paintRing(x, 0.16, z, 0.43, c);
+      for (const sign of [-1, 1]) {
+        rod([x, 0.16, z - 0.52], [x + sign * 0.43, 0.16, z], 0.09, c);
+        rod([x + sign * 0.43, 0.16, z], [x, 0.16, z + 0.52], 0.09, c);
+      }
       return;
     }
     const n = k === 1 ? 3 : 10;
@@ -200,7 +204,7 @@ export function optics({ put, box, rod, paintRing, low }) {
       if (hit) dial(x, y, -15.66, 2.24, c);
       if (!r || collapse < 1) {
         const h = 1 - collapse;
-        paintRing(x, 0.1, z, 1.45 * h, c);
+        inlay(put, x, 0.1, z, 1.45 * h, c);
         put("pole", ink, x, 0.67 * h, z - 1.3, 0.55, 1.34 * h, 0.55);
         const turn = (1 - d.turn[j] / 24) * Math.PI * 2;
         dial(x, 1.4 * h, z - 1.3, 0.54 * h, brass);
@@ -276,7 +280,7 @@ export function optics({ put, box, rod, paintRing, low }) {
       }
       if (r.extra) {
         const [x, z] = tile(1 - keeper, 2);
-        paintRing(x, 0.38, z, 0.94 + 1.4 * (1 - r.extra / reserve), brass);
+        inlay(put, x, 0.38, z, 0.94 + 1.4 * (1 - r.extra / reserve), brass);
       }
     }
     for (let i = 0; i < 3; i++) {
@@ -303,13 +307,31 @@ export function optics({ put, box, rod, paintRing, low }) {
         const [x, z] = tile(j, k),
           active = x === goal[0];
         const c = active ? (catching ? white : hues[j]) : 0x948578;
-        put("pole", ink, x, 0.032, z, 1.77, 0.12, 1.77);
-        paintRing(x, 0.14, z, 0.87, c);
+        put(
+          "board",
+          active ? 0x68442e : 0x453437,
+          x,
+          0.032,
+          z,
+          1.59,
+          0.12,
+          1.59,
+        );
+        put("box", c, x, 0.103, z - 0.73, 1.46, 0.021, 0.046);
         rune(x, z, k, c);
         if (active) {
-          paintRing(x, 0.155, z, 0.97 + 0.045 * Math.sin(t * 6), c);
+          put(
+            "box",
+            c,
+            x,
+            0.109,
+            z + 0.73,
+            1.37 + 0.08 * Math.sin(t * 6),
+            0.026,
+            0.063,
+          );
           if (onTile(r, p) && (r.caught[j] || r.armed[j]))
-            paintRing(x, 0.29, z, 0.73, white);
+            put("box", white, x, 0.134, z + 0.73, 1.43, 0.022, 0.067);
           if (catching && r.caught[j]) {
             for (let q = 0; q < (low ? 6 : 12); q++) {
               const theta = t * 4 + q * 2.4;
@@ -329,14 +351,19 @@ export function optics({ put, box, rod, paintRing, low }) {
             }
           }
           if (catching && !r.caught[j])
-            paintRing(
-              x,
-              0.25,
-              z,
-              0.94 +
-                (1.24 * (duration(r) - r.clock)) /
-                  (duration(r) - windowStart(r)),
+            put(
+              "box",
               white,
+              x,
+              0.138,
+              z + 0.73,
+              Math.max(
+                0.01,
+                (1.46 * (duration(r) - r.clock)) /
+                  (duration(r) - windowStart(r)),
+              ),
+              0.025,
+              0.08,
             );
         }
       }
@@ -359,7 +386,7 @@ export function optics({ put, box, rod, paintRing, low }) {
               );
           }
           if (!crossing(r))
-            paintRing(end[0], 0.21, end[1], 0.55 + u * 0.36, brass);
+            inlay(put, end[0], 0.21, end[1], 0.55 + u * 0.36, brass);
         }
         if (crossing(r)) {
           const arrival = r.clock / duration(r),

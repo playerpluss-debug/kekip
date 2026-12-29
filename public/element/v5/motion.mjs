@@ -157,6 +157,8 @@ export function overlay(actor) {
     braced,
     crew,
     omega = 0,
+    restTime,
+    hot,
   }) {
     if (action === "point" || action === "glance") {
       const point = action === "point",
@@ -567,6 +569,27 @@ export function overlay(actor) {
                 ? 1
                 : 0.21,
         );
+      }
+      return;
+    }
+    if (restTime != null && !air && !burst && !land && !deck?.brake) {
+      const breath = Math.sin(restTime * 2.12);
+      const shift = Math.sin(
+        restTime * 1.18 + 0.45 * Math.cos(restTime * 0.91),
+      );
+      pose("spine", -0.013 * breath, 0.032 * shift, 0.044 * shift);
+      pose("chest", -0.025 * breath, -0.019 * shift, -0.021 * shift);
+      pose("neck", 0.014 * breath, 0.045 * shift, -0.028 * shift);
+      for (const sign of [-1, 1]) {
+        const suffix = sign === 1 ? "_R" : "_L";
+        const drift = Math.sin(restTime * (hot ? 2.6 : 1.8) + sign);
+        pose(
+          "shoulder" + suffix,
+          -0.058 + 0.04 * drift,
+          0.012 * shift,
+          sign * (0.081 + 0.035 * breath),
+        );
+        pose("elbow" + suffix, -0.13 - 0.076 * drift);
       }
       return;
     }

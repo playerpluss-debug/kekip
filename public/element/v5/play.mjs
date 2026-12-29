@@ -1,3 +1,4 @@
+import { elements } from "./elements.mjs";
 import { cinema } from "./cinema.mjs";
 import { acting, performanceLayer } from "./performance.mjs";
 import { keepsake } from "./keepsake.mjs";
@@ -156,7 +157,7 @@ export async function play(
     );
     if (closed) return;
     renderer.shadowMap.enabled = !low;
-    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.type = mode >= 7 ? T.PCFShadowMap : T.PCFSoftShadowMap;
     const sparks = s.players.map(() => {
       const m = new T.Mesh(
         new T.RingGeometry(0.82, 1, 32),
@@ -175,6 +176,7 @@ export async function play(
     const soles = actors.map((a) => supportFoot(a.root));
     const steps = actors.map(() => footing()),
       dust = deckFX(scene, low);
+    const elementFX = mode >= 7 ? elements(scene, actors, low) : null;
     const powerEffects = trails(scene, s, net?.seat);
     const tide = mode >= 7;
     const animate = tide ? () => {} : lake(scene, s, low);
@@ -260,7 +262,7 @@ export async function play(
         const p = s.players[i];
         powerEffects(p, i);
         const ring = sparks[i];
-        ring.visible = !!(p.dash || p.pulse);
+        ring.visible = !elementFX && !!(p.dash || p.pulse);
         if (ring.visible) {
           const hot = (s.tale?.fire ?? s.duet?.fire ?? 0) === i;
           ring.material.color.setHex(hot ? 0xffaf39 : 0x54edff);
@@ -283,6 +285,16 @@ export async function play(
         const docked = s.tale?.chapter === 12 && !s.tale.skiff;
         if (docked) {
           gait.deck = steps[i](p, elapsed);
+          if (
+            gait.mode === "idle" &&
+            p.floor &&
+            !p.ride &&
+            !p.dash &&
+            !p.pulse
+          ) {
+            gait.restTime = s.t / 60 + i * 1.27;
+            gait.hot = s.tale.fire === i;
+          }
           if (gait.air?.kind === "fall") gait.air.kind = "jump";
         }
         dust(s, p, i, gait, docked || !!s.tale?.skiff?.prism?.keeper);
@@ -460,6 +472,7 @@ export async function play(
           ties[i]?.touch(a, expression.promise);
         } else if (ties[i]) ties[i].hide();
         paint?.pose?.(a, i);
+        elementFX?.(s, i);
         const shadow = shadows[i];
         const surface = docked ? below(p, s.solids) : null;
         const h = surface ? Math.min(1, (p.y - surface.y) / 3) : 0;

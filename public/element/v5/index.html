@@ -276,11 +276,11 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
 @media(max-height:530px){main{align-content:start;padding:8px}main .setup{padding:6px;font-size:12px}.setup select,.setup #start{padding:5px}main h1{font-size:42px}}
     /* Kopuk Halat: stage, local task and a shared live gauge. */
     .hint.voyage {
-      box-sizing:border-box;width:min(92%,490px);margin:6px auto 0;
-      padding:9px 15px 11px;border:1px solid;border-radius:15px;
-      background:linear-gradient(125deg,#101d31f5,#102637ea);
+      box-sizing:border-box;width:fit-content;min-width:min(68%,305px);max-width:92%;margin:4px auto 0;
+      padding:6px 16px 7px;border:0;border-bottom:2px solid var(--element);border-radius:4px 4px 12px 12px;
+      background:linear-gradient(125deg,#101828df,#102335c9);
       box-shadow:0 5px 18px #0a0d242b;color:#fff8e9;
-      font:650 clamp(13px,1.25vw,18px)/1.23 system-ui;
+      font:650 clamp(13px,1.12vw,16px)/1.23 system-ui;
     }
     .voyage-title{display:flex;align-items:center;justify-content:space-between;gap:8px;
       color:var(--element);font:700 clamp(10px,1vw,14px)/1.2 system-ui;letter-spacing:.035em}
@@ -291,7 +291,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
     .voyage-title .done{background:var(--element)}
     .voyage-title .now{background:#fff6cc;box-shadow:0 0 5px var(--element);outline:1px solid var(--element);outline-offset:2px}
     .voyage-action{display:block;margin-top:5px}
-    .voyage-meter{display:block;position:relative;height:6px;background:#030e1d;border-radius:4px;margin:8px 2px 0}
+    .voyage-meter{display:block;position:relative;height:4px;background:#030e1d;border-radius:4px;margin:8px 2px 0}
     .voyage-meter i,.voyage-meter b{position:absolute;top:0;height:100%;border-radius:4px}
     .voyage-meter i{background:repeating-linear-gradient(115deg,#288b79 0 4px,#46ba91 4px 8px);outline:1px solid #85edcb}
     .voyage-meter b{background:var(--element)}
