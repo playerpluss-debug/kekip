@@ -1,3 +1,5 @@
+import { portrait } from "./performance.mjs";
+import { deadline } from "./keeper.mjs";
 import { activeGallery, escaping } from "./gallery.mjs";
 import { working, shore } from "./sluice.mjs";
 import { stations as liftStations } from "./dock.mjs";
@@ -53,6 +55,8 @@ function atmosphere(scene) {
     sea: { value: new T.Color() },
     time: { value: 0 },
     dock: { value: new T.Vector3() },
+    voyage: { value: new T.Vector4() },
+    danger: { value: new T.Vector2() },
   };
   const sky = shader(
     new T.SphereGeometry(90, 32, 18),
@@ -83,7 +87,7 @@ function atmosphere(scene) {
  void main(){vec3 p=position;p.z=.055*sin(p.x*1.9+time*2.)+.065*cos(p.y*1.3-time*1.6);
  vec4 w=modelMatrix*vec4(p,1.);pt=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     `
- varying vec3 pt;uniform float time;uniform vec3 sea,sun,dock;
+ varying vec3 pt;uniform float time;uniform vec3 sea,sun,dock;uniform vec4 voyage; uniform vec2 danger;
  ${shoreline}
  void main(){
  vec3 v=normalize(cameraPosition-pt);
@@ -93,6 +97,33 @@ function atmosphere(scene) {
  float glint=pow(max(0.,dot(reflect(-v,n),normalize(vec3(-.36,.22,-1.)))),64.);
  float caustic=sin(pt.z*11.+time*2.+sin(pt.x*3.))+cos(pt.x*4.+sin(pt.z*6.+time));
  vec3 c=mix(sea*(.88+pt.y*.1),sun,fade*.68)+glint*sun*1.4+smoothstep(1.83,2.,caustic)*vec3(.08,.19,.18);
+ if(voyage.w>0.||dock.x>0.){
+   vec2 q=pt.xz;
+   float flow=time*.63;q.y*=1.45;
+   float swell=sin(dot(q,vec2(.74,1.35))+flow)+.58*cos(dot(q,vec2(1.65,-.76))-flow*1.7);
+   float micro=sin(dot(q,vec2(3.17,5.13))+flow*2.2+swell)+.63*cos(dot(q,vec2(-5.1,3.7))-flow*2.5);
+   vec3 normalSea=normalize(vec3(.085*swell+.032*micro,1.,.1*cos(q.y*2.35+swell-flow)+.042*micro));
+   float horizon=pow(1.-max(0.,dot(v,normalSea)),3.);
+   float glimmer=pow(max(0.,dot(reflect(-v,normalSea),normalize(vec3(-.36,.25,-1.)))),49.);
+   c=mix(sea*vec3(.61,.78,.88)*(.92+.13*swell),sun,horizon*.63)+glimmer*sun*1.2;
+   c+=vec3(.009,.042,.062)*smoothstep(.72,1.87,micro);
+   if(voyage.w>0.){q.y/=1.45;float dx=abs(q.x-voyage.x+voyage.y*max(0.,q.y)*6.);
+   float wake=dx-1.72-.32*max(q.y,0.)+.14*micro;
+   float wash=(1.-smoothstep(.01,.63,abs(wake)))*smoothstep(-2.,.15,q.y)*(1.-smoothstep(1.,8.,q.y));
+   float froth=sin(q.y*9.-time*6.+micro*2.)*.19+.56;
+   float bow=length(vec2((q.x-voyage.x)*.68,q.y*.5));
+   c*=.42+.58*smoothstep(.62,1.74,bow+.06*micro);
+   c=mix(c,vec3(.58,.94,.92),wash*froth*(.38+.57*voyage.z));
+   if(abs(danger.x)>.1){
+     float lane=3.4-danger.x*q.x;
+     float mask=smoothstep(-.1,.1,lane)*(1.-smoothstep(3.4,4.,abs(q.y+1.9)));
+     float pulse=smoothstep(.28,.93,danger.y);
+     float stripes=smoothstep(.8,.99,sin(q.y*4.+danger.x*q.x*2.+time*3.));
+     c=mix(c,c*.22+vec3(.18,.012,.01)*(.5+pulse+stripes),mask*.86);
+   }
+   }float channel=exp(-.22*abs(q.x+4.+.7*micro));
+   c+=sun*channel*(.04+.36*smoothstep(1.21,1.97,swell+.56*micro));
+ }
  if(dock.x>0.)c=harborWater(c,pt,time,dock);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
@@ -123,7 +154,39 @@ export function coast(scene, s, local, rigs, low) {
   sun.shadow.normalBias = 0.035;
   scene.add(ambient, sun);
   scene.fog = new T.FogExp2(0xffdeb0, 0.025);
+  const turn = (profile) =>
+    new T.LatheGeometry(
+      profile.map(([r, h]) => new T.Vector2(r, h)),
+      low ? 18 : 36,
+    );
   const geo = {
+    lamp: new T.SphereGeometry(0.5, 12, 9),
+    housing: turn([
+      [0, -3.7],
+      [2.44, -3.7],
+      [2.52, -3.6],
+      [2.44, -3.47],
+      [2.2, -3.22],
+      [1.86, -2.78],
+      [1.67, -2.18],
+      [1.91, -1],
+      [2.1, -0.42],
+      [2, 0.86],
+      [1.7, 1.15],
+      [0, 1.15],
+    ]),
+    hood: turn([
+      [0, 0],
+      [2.08, 0],
+      [2.15, 0.24],
+      [2.06, 0.46],
+      [1.91, 0.79],
+      [1.62, 1.13],
+      [1.25, 1.42],
+      [0.88, 1.6],
+      [0.59, 1.74],
+      [0, 1.75],
+    ]),
     buoyBand: new T.TorusGeometry(0.71, 0.12, 9, 5, Math.PI / 10 + 0.005),
     glass: new T.BoxGeometry(),
     bell: new T.LatheGeometry(
@@ -159,23 +222,30 @@ export function coast(scene, s, local, rigs, low) {
   for (const [id, g] of Object.entries(geo)) {
     const m = new T.InstancedMesh(
       g,
-      id === "glass"
-        ? new T.MeshPhysicalMaterial({
-            transparent: true,
-            opacity: 0.31,
-            color: 0xffffff,
-            roughness: 0.18,
-            depthWrite: false,
-            side: T.DoubleSide,
-          })
-        : id === "board"
-          ? timber()
-          : id.startsWith("brass")
-            ? new T.MeshStandardMaterial({ roughness: 0.31, metalness: 0.48 })
-            : new T.MeshStandardMaterial({
-                roughness: 0.84,
-                flatShading: true,
-              }),
+      id === "lamp"
+        ? new T.MeshBasicMaterial()
+        : ["hood", "housing"].includes(id)
+          ? new T.MeshStandardMaterial({ roughness: 0.34, metalness: 0.26 })
+          : id === "glass"
+            ? new T.MeshPhysicalMaterial({
+                transparent: true,
+                opacity: 0.31,
+                color: 0xffffff,
+                roughness: 0.18,
+                depthWrite: false,
+                side: T.DoubleSide,
+              })
+            : id === "board"
+              ? timber()
+              : id.startsWith("brass")
+                ? new T.MeshStandardMaterial({
+                    roughness: 0.31,
+                    metalness: 0.48,
+                  })
+                : new T.MeshStandardMaterial({
+                    roughness: 0.84,
+                    flatShading: true,
+                  }),
       1024,
     );
     m.frustumCulled = false;
@@ -209,9 +279,11 @@ export function coast(scene, s, local, rigs, low) {
     rock = (...a) => put("stone", ...a);
   const paintRing = (x, y, z, r, c) =>
     put("ring", c, x, y, z, r, r, r, Math.PI / 2);
+  const rodStart = new T.Vector3(),
+    rodEnd = new T.Vector3();
   function rod(from, to, r, c) {
-    const a = new T.Vector3(...from),
-      b = new T.Vector3(...to);
+    const a = rodStart.fromArray(from),
+      b = rodEnd.fromArray(to);
     tmp.position.copy(a).lerp(b, 0.5);
     tmp.scale.set(r, r, a.distanceTo(b));
     tmp.lookAt(b);
@@ -638,14 +710,16 @@ export function coast(scene, s, local, rigs, low) {
           0.4,
           i,
         );
-        box(
-          0xafffff,
-          hull - b.v * j * 1.7 + side * (1.85 + j * 0.085),
-          -0.34,
-          1 + ((j * 0.39 + (b.index * 27 + 27 - b.d)) % 5),
+        const age = (t * 1.33 + j * 0.618) % 1;
+        put(
+          "ball",
+          j % 3 ? 0x9fdddd : 0xdeffff,
+          hull - b.v * age * 9 + side * (1.7 + age * 0.94),
+          -0.37 + age * (1 - age) * 0.74,
+          -0.84 + age * 4,
           0.12,
-          0.08,
-          0.7,
+          0.11,
+          0.33 * (1 - age),
         );
       }
     }
@@ -665,6 +739,18 @@ export function coast(scene, s, local, rigs, low) {
     // Record its instance range once. Each camera can then exclude just this range.
     cranePending = true;
     u.time.value = t;
+    const sk = a.skiff;
+    const attack = sk?.prism?.keeper;
+    u.danger.value.set(
+      attack?.phase === "hook" ? attack.side : 0,
+      attack?.phase === "hook" ? attack.time / deadline(attack) : 0,
+    );
+    u.voyage.value.set(
+      sk?.x || 0,
+      sk?.v || 0,
+      Math.min(1, (sk?.lastSpeed || 0) * 6),
+      sk ? 1 : 0,
+    );
     u.dock.value.set(
       n === 12 && !a.skiff ? 1 : 0,
       a.gate ? 1 : 0,
@@ -1140,6 +1226,8 @@ export function coast(scene, s, local, rigs, low) {
         return;
       }
     }
+    if (!document.querySelector("#still")?.checked && portrait(lens, a, p, i))
+      return;
     if (a.skiff) {
       const b = a.skiff;
       const still = document.querySelector("#still")?.checked;
@@ -1151,10 +1239,28 @@ export function coast(scene, s, local, rigs, low) {
       const exit = still
         ? 0
         : T.MathUtils.smoothstep(b.prism?.open || 0, 0, 100);
+      const keeper = b.prism?.keeper;
+      let track = 0.7;
+      if (keeper && !still) {
+        const opening = keeper.phase === "hook" && !keeper.miss;
+        const zoom = opening ? T.MathUtils.smoothstep(keeper.time, 0, 58) : 1;
+        const wide =
+          keeper.phase === "hook" || keeper.phase === "recoil"
+            ? 1
+            : keeper.phase === "brake"
+              ? 1 - T.MathUtils.smoothstep(keeper.time, 0, 40)
+              : 0;
+        const focus = zoom * (1 - exit);
+        const spread = wide * focus;
+        track -= 0.29 * spread;
+        lens.position.y -= focus * 0.78;
+        lens.position.z += spread * 1.88 - focus * 0.46;
+        lens.position.x += side * focus * 0.44;
+      }
       lens.position.y -= exit * 2.35;
       lens.position.x += side * exit * 0.93;
       lens.lookAt(
-        b.x * 0.7 + side * 0.45,
+        b.x * track + side * 0.45,
         1 + rise + nearFalls * 2.15 - exit * 1.65,
         -6.3 - exit * 5,
       );
@@ -1337,6 +1443,8 @@ function hud(s, local, rigs, hints, line) {
     n = a.chapter,
     P = n === 12 && s.confirmed?.length === 2 ? s.confirmed : s.players;
   const dialogue = lines[n - 12];
+  line.classList.toggle("aboard", !!a.skiff);
+  line.classList.toggle("prologue", n === 12 && !a.dock.freeLook && a.age < 90);
   line.hidden = a.age > 480 && n !== 17;
   const master = a.skiff?.prism?.keeper;
   const exchange =

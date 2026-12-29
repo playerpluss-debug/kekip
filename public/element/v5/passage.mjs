@@ -118,6 +118,7 @@ function refract(a, b, K, helm) {
     b.wheel *= 0.92;
     r.x *= 0.92;
     r.open++;
+    if (r.keeper?.phase === "free") r.keeper.time = r.open;
     b.lastSpeed = Math.min(0.24, Math.max(0, (r.open - 50) * 0.01));
     return r.open >= 114;
   }
