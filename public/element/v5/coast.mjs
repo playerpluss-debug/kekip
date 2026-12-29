@@ -1,3 +1,4 @@
+import { portrait } from "./performance.mjs";
 import { deadline } from "./keeper.mjs";
 import { activeGallery, escaping } from "./gallery.mjs";
 import { working, shore } from "./sluice.mjs";
@@ -1225,6 +1226,8 @@ export function coast(scene, s, local, rigs, low) {
         return;
       }
     }
+    if (!document.querySelector("#still")?.checked && portrait(lens, a, p, i))
+      return;
     if (a.skiff) {
       const b = a.skiff;
       const still = document.querySelector("#still")?.checked;
@@ -1441,6 +1444,7 @@ function hud(s, local, rigs, hints, line) {
     P = n === 12 && s.confirmed?.length === 2 ? s.confirmed : s.players;
   const dialogue = lines[n - 12];
   line.classList.toggle("aboard", !!a.skiff);
+  line.classList.toggle("prologue", n === 12 && !a.dock.freeLook && a.age < 90);
   line.hidden = a.age > 480 && n !== 17;
   const master = a.skiff?.prism?.keeper;
   const exchange =

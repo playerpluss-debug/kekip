@@ -335,6 +335,14 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
     }
     body:not(.touch):not(:has(#room:not([hidden]))) .tideLine.aboard {bottom:auto;top:clamp(92px,19%,135px);padding:.38em .85em;font-size:clamp(12px,1.14vw,17px)}
     @media(min-height:501px){body:not(.touch):not(:has(#room:not([hidden]))) .tideLine.aboard{top:clamp(114px,18%,152px)}}
+    @media(orientation:landscape){
+      body.touch .voice.tideLine.prologue{bottom:auto!important;top:clamp(60px,17%,94px)!important;font:600 11px system-ui;max-width:88%;padding:3px 8px}
+      body.touch:has(.prologue):not(:has(#room:not([hidden]))) #pads{bottom:4px}
+      body.touch:has(.prologue):not(:has(#room:not([hidden]))) :is(#sound,#home){bottom:105px}
+    }
+    @media(max-width:479px) and (orientation:landscape){
+      body.touch:has(.prologue):not(:has(#room:not([hidden]))) :is(#sound,#home){bottom:174px}
+    }
 </style>
   <script type="importmap">
     {
