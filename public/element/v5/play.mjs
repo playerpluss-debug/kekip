@@ -1,3 +1,4 @@
+import { beacon } from "./beacon.mjs";
 import { elements } from "./elements.mjs";
 import { cinema } from "./cinema.mjs";
 import { acting, performanceLayer } from "./performance.mjs";
@@ -179,6 +180,7 @@ export async function play(
     const elementFX = mode >= 7 ? elements(scene, actors, low) : null;
     const powerEffects = trails(scene, s, net?.seat);
     const tide = mode >= 7;
+    const guideView = tide ? beacon(scene, s, net?.seat, abort.signal) : null;
     const animate = tide ? () => {} : lake(scene, s, low);
     const sound = s.tale
       ? harbor(document.querySelector("#sound"), abort.signal, net?.seat)
@@ -503,6 +505,7 @@ export async function play(
         lens.position.set(...c.eye);
         lens.lookAt(...c.target);
         paint?.direct?.(lens, i);
+        guideView?.(lens, i, left, width, height);
         // Scripted cameras can face away from the free rig. Match movement
         // to the displayed view, while boat steering stays in world space.
         if (

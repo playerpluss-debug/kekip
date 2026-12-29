@@ -1,0 +1,232 @@
+import * as T from "three";
+import { dockHint, stations, cleats, unveiling, strain } from "./dock.mjs";
+import { at, station, bells } from "./winch.mjs";
+import { working, heights } from "./sluice.mjs";
+import { activeGallery, level, landing } from "./gallery.mjs";
+import { goal, onTile } from "./relay.mjs";
+import { pads, spot, fillTime } from "./wish.mjs";
+import { plate } from "./launch.mjs";
+
+// Only mark stationary objectives. The partner, boat and carried actors move.
+export function beaconState(a, P, i, local, touch = false) {
+  if (
+    a?.chapter !== 12 ||
+    a.skiff ||
+    a.dock.boarding ||
+    P.some((p) => ["save", "float"].includes(p.ride?.kind))
+  )
+    return null;
+  const d = a.dock,
+    p = P[i],
+    q = P[1 - i],
+    hot = i === a.fire;
+  const key = touch ? "Etkileşim" : local == null && i === 1 ? "L" : "F";
+  const [point, task] = dockHint(a, p, q, key);
+  let target = point,
+    r = 1.15,
+    y = 0.082,
+    charge = 0,
+    ready = false,
+    wrong = false,
+    name = "",
+    action = "";
+  if (!point && at(p, bells) && d.photo) return null;
+  if (point === bells) {
+    name = "Çan";
+    r = 1.25;
+    ready = at(p, bells);
+  } else if (!a.gate && p.floor === "pierWest") {
+    target = point ?? pads[spot(p)];
+    r = 0.92;
+    name = "Dilek";
+    ready = spot(p) >= 0 && !point;
+    charge = (d.wish?.fill || 0) / fillTime;
+  } else if (activeGallery(d)) {
+    if (!point) return null;
+    name = "Galeri";
+    if (Math.abs(point[0]) === landing) {
+      y += level * (point[0] < 0 ? 1 : d.gallery.rotation / 100);
+      r = 1.04;
+    }
+  } else if (d.lit) {
+    if (unveiling(a)) return null;
+    target = cleats[i];
+    name = "Halat";
+    r = 1.65;
+    charge = strain(d);
+  } else if (a.gate) {
+    if (p.z > -3) name = "Köprü";
+    else if (d.relay) {
+      target = goal(d.relay, p);
+      r = 0.93;
+      y = 0.19;
+      ready = onTile(d.relay, p);
+      name = "Işık taşı";
+    } else {
+      name = "Mercek";
+      r = 1.65;
+    }
+  } else if (p.ride?.kind === "throw" || (a.carry >= 0 && !hot)) {
+    target = plate;
+    name = "İniş";
+    r = 1.15;
+  } else if (a.carry >= 0 || q.ride?.kind === "throw") {
+    name = "Fırlatma";
+  } else if (working(d) || p.floor === "far" || q.floor === "far") {
+    if (!point) return null;
+    const bank = stations.indexOf(point);
+    if (working(d) && bank >= 0) y += heights(d.sluice)[bank];
+    r = working(d) ? 1.24 : 1.65;
+    name = bank < 0 ? "Geçiş" : "Çark";
+  } else if (!d.winch?.open) {
+    target = station(hot);
+    r = 1.25;
+    ready = at(p, target);
+    wrong = at(p, station(!hot));
+    name = hot ? "Fren" : "Su oluğu";
+    charge = Math.min(1, (d.winch?.[hot ? "heat" : "water"] || 0) / 36);
+    action =
+      charge >= 1 && d.winch.active & (1 << i) ? "Tutmaya devam" : key + " tut";
+  } else return null;
+  if (!target) return null;
+  const [x, z] = target,
+    dist = Math.hypot(x - p.x, z - p.z);
+  if (
+    !ready &&
+    !wrong &&
+    name !== "Fren" &&
+    name !== "Su oluğu" &&
+    name !== "Işık taşı"
+  )
+    ready = !!p.floor && dist < r && Math.abs(p.y - y) < 0.36;
+  if (!action && ready && task.includes(key + " "))
+    action =
+      key +
+      (/ bırak ve tekrar/.test(task)
+        ? " tekrar bas"
+        : / bas-bırak/.test(task)
+          ? " bas-bırak"
+          : task.includes(key + " tut")
+            ? " tut"
+            : task.includes(key + " bırak")
+              ? " bırak"
+              : " bas");
+  return { x, z, y, r, hot, charge, ready, wrong, name, action, dist };
+}
+
+const fragmentShader = `
+ varying vec2 uv0;
+ uniform float clock,ready,charge,hot;
+ void main(){
+ vec2 q=(uv0-.5)*2.5;
+ float d=length(q),a=atan(q.x,q.y);
+ float aa=max(.006,fwidth(d));
+ float pulse=.5+.5*sin(clock*3.);
+ float rim=1.-smoothstep(.012,.026+aa,abs(d-1.));
+ float glow=exp(-abs(d-1.)*13.);
+ float sweep=pow(max(0.,cos(a*2.-clock*2.3)),8.);
+ float cut=smoothstep(-.9,-.65,cos(a*8.));
+ float wave=.77+.13*fract(clock*.69);
+ float ripple=(1.-smoothstep(.0,.025+aa,abs(d-wave)))*sin(fract(clock*.69)*3.14159);
+ float lit=step(fract(a/6.283185+1.),charge)*step(.001,charge);
+ float tick=step(.948,cos(a*32.))*(1.-smoothstep(.01,.04+aa,abs(d-.91)));
+ vec3 tint=mix(vec3(.012,.72,1.),vec3(1.,.27,.018),hot);
+ float shine=rim*cut*(.62+.38*sweep)+.45*tick;
+ float alpha=shine+glow*(.37+.29*pulse)+.23*ripple+.105*(1.-smoothstep(.2,1.,d));
+ vec3 col=mix(tint,vec3(1.,.97,.75),clamp(.48*sweep+ready*.23+lit*.9,0.,1.)*shine);
+ gl_FragColor=vec4(col*(1.+.38*ready+.35*sweep),min(1.,alpha));
+ #include <colorspace_fragment>
+ }`;
+
+export function beacon(scene, s, local, signal) {
+  const uniforms = {
+    clock: { value: 0 },
+    hot: { value: 0 },
+    charge: { value: 0 },
+    ready: { value: 0 },
+  };
+  const mesh = new T.Mesh(
+    new T.PlaneGeometry(2.5, 2.5),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms,
+      fragmentShader,
+      vertexShader:
+        "varying vec2 uv0; void main(){uv0=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+    }),
+  );
+  mesh.rotation.x = -Math.PI / 2;
+  mesh.visible = false;
+  scene.add(mesh);
+  const tags = s.players.map(() => {
+    const el = document.createElement("div");
+    el.hidden = true;
+    el.style.cssText =
+      "position:fixed;top:0;left:0;pointer-events:none;z-index:2;background:#10192ceb;border:1px solid currentColor;border-radius:14px;padding:4px 9px;white-space:nowrap;font:700 clamp(11px,1vw,14px) system-ui;box-shadow:0 3px 10px #09132b60";
+    document.body.append(el);
+    return el;
+  });
+  signal.addEventListener("abort", () => tags.forEach((el) => el.remove()), {
+    once: true,
+  });
+  const pos = new T.Vector3();
+  const still = document.querySelector("#still"),
+    reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  return (lens, i, left, w, h) => {
+    const el = tags[i],
+      a = s.tale,
+      touch = document.body.classList.contains("touch");
+    const b = beaconState(a, s.players, i, local, touch);
+    if (!b || (!still?.checked && !a.dock.freeLook && a.age < 53)) {
+      el.hidden = true;
+      mesh.visible = false;
+      return;
+    }
+    const t = reduced.matches ? 0 : s.t / 60;
+    mesh.visible = true;
+    mesh.position.set(b.x, b.y, b.z);
+    mesh.scale.setScalar(b.r);
+    uniforms.clock.value = t;
+    uniforms.hot.value = +b.hot;
+    uniforms.ready.value = +b.ready;
+    uniforms.charge.value = b.charge;
+    lens.updateMatrixWorld();
+    pos
+      .set(b.x, b.y + (b.ready ? 1.82 : 1.06) + 0.064 * Math.sin(t * 3), b.z)
+      .applyMatrix4(lens.matrixWorldInverse);
+    const behind = pos.z > -0.05;
+    if (behind) pos.z = -Math.max(0.1, pos.z);
+    pos.applyMatrix4(lens.projectionMatrix);
+    const edge = behind || Math.abs(pos.x) > 0.82 || Math.abs(pos.y) > 0.77;
+    const arrow =
+      Math.abs(pos.x) < 0.82
+        ? behind || pos.y < 0
+          ? "↓"
+          : "↑"
+        : pos.x > 0
+          ? "→"
+          : "←";
+    const label = b.ready
+      ? b.action || b.name
+      : b.wrong
+        ? b.name + " burada"
+        : b.name;
+    const text =
+      (edge ? arrow + " " : "") +
+      (w < 345 ? "" : (b.hot ? "Ateş" : "Su") + " · ") +
+      label;
+    if (el.textContent !== text) el.textContent = text;
+    el.style.color = b.ready ? "#fff9d9" : b.hot ? "#ffb56a" : "#82edff";
+    const pad = Math.min(w * 0.49, w < 345 ? 66 : 88);
+    const x = T.MathUtils.clamp(((pos.x + 1) * w) / 2, pad, w - pad);
+    const y = T.MathUtils.clamp(
+      ((1 - pos.y) * h) / 2,
+      Math.min(123, h * 0.29),
+      h * (touch ? 0.64 : 0.81),
+    );
+    el.style.transform =
+      "translate(" + (left + x) + "px," + y + "px) translate(-50%,-50%)";
+    el.hidden = w < 155 || h < 270;
+  };
+}
