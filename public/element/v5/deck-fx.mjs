@@ -9,6 +9,7 @@ export function deckFX(scene, low) {
     }),
     192,
   );
+  const pulls = [0, 0];
   const tmp = new T.Object3D(),
     color = new T.Color(),
     events = [];
@@ -22,7 +23,15 @@ export function deckFX(scene, low) {
       mesh.visible = false;
       return;
     }
-    const step = gait.deck;
+    const k = s.tale?.skiff?.prism?.keeper;
+    const step = k
+      ? {
+          contact: 0,
+          launch: false,
+          landing: k.pulls > pulls[i] && k.time < 24,
+        }
+      : gait.deck;
+    pulls[i] = k?.pulls || 0;
     if (step.landing || step.launch || step.contact) {
       const offset = step.contact * 0.16;
       events.push({

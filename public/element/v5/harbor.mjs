@@ -179,6 +179,8 @@ export function harbor(button, signal, seat) {
         spray(105, 0.64, 0.68);
         spray(1840, 0.17, 0.43);
       }
+      if (cue === "steam") spray(1890, 0.45, 0.6);
+      if (cue === "tug") note(425, 0.34, 0.1);
       if (cue === "wish") note(1360, 0.86, 0.065);
       if (cue === "lock" && ctx.currentTime > nextLock) {
         spray(2400, 0.095, 0.5);

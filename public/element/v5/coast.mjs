@@ -715,6 +715,11 @@ export function coast(scene, s, local, rigs, low) {
       }
     }
     if (n === 13) {
+      // A keepsake on the landing carries the waterfall beacon into the cave.
+      put("pole", 0x683d32, -3.25, 0.69, 11, 0.24, 1.38, 0.24);
+      put("pole", 0xffce63, -3.25, 1.66, 11, 0.53, 0.63, 0.53);
+      put("gem", 0xb64d35, -3.25, 2.06, 11, 1, 0.54, 1, 0, t * 0.2);
+      put("ring", 0xe6a44b, -3.25, 1.71, 11, 0.54, 0.54, 0.54, 0, t);
       for (let j = 0; j < 48; j++) {
         const y = 8 - ((j * 0.77 + t * 6) % 8);
         box(
@@ -1333,16 +1338,24 @@ function hud(s, local, rigs, hints, line) {
     P = n === 12 && s.confirmed?.length === 2 ? s.confirmed : s.players;
   const dialogue = lines[n - 12];
   line.hidden = a.age > 480 && n !== 17;
+  const master = a.skiff?.prism?.keeper;
   const exchange =
-    a.skiff &&
-    !a.skiff.prism &&
     {
-      0: "Gece · Dümen bende. Yelkeni sana bırakıyorum.",
-      5: "Gece · Yan rüzgâr! Geçidi aşınca dümen sende.",
-      2: "Sağdaki altın geçit · Yelkeni indirip fener alabiliriz.",
-      6: "Gölge · Dümen bende. Soldaki fener için yelkeni aç!",
-      11: "Gece · Mağara göründü, az kaldı.",
-    }[a.skiff.index];
+      hook: "Gölge · Şamandıra Ustası halata dolanmış!",
+      brake: "Gece · Benimle kal sevgilim. Onu birlikte kurtaralım.",
+      wave: "Gölge · Kolunu kurtardı, dalga geliyor!",
+      pull: "Gece · İki kısa çekiş. İlk günkü gibi.",
+      free: "Gölge · Buradayım. Fenerimiz hâlâ yanıyor.",
+    }[master?.phase] ||
+    (a.skiff &&
+      !a.skiff.prism &&
+      {
+        0: "Gece · Dümen bende. Yelkeni sana bırakıyorum.",
+        5: "Gece · Yan rüzgâr! Geçidi aşınca dümen sende.",
+        2: "Sağdaki altın geçit · Yelkeni indirip fener alabiliriz.",
+        6: "Gölge · Dümen bende. Soldaki fener için yelkeni aç!",
+        11: "Gece · Mağara göründü, az kaldı.",
+      }[a.skiff.index]);
   if (exchange) line.hidden = false;
   const cue =
     n === 12 &&
@@ -1433,7 +1446,7 @@ function hud(s, local, rigs, hints, line) {
       : null;
   if (finish && a.skiff.medals === 7) line.hidden = false;
   const text =
-    (a.skiff?.medals === 7 && finish) ||
+    (!master && a.skiff?.medals === 7 && finish) ||
     cue ||
     exchange ||
     (n === 12 &&
@@ -1536,7 +1549,13 @@ function hud(s, local, rigs, hints, line) {
       task = sailingHint(
         a.skiff,
         i,
-        document.body.classList.contains("touch") ? "Yelken" : key,
+        document.body.classList.contains("touch")
+          ? master?.phase === "pull"
+            ? "Çek"
+            : master?.phase === "brake"
+              ? "Isıt"
+              : "Yelken"
+          : key,
         document.querySelector("#touch")?.checked
           ? "Tutun"
           : second

@@ -1,3 +1,4 @@
+import { pullWeight } from "./keeper.mjs";
 import { castTime } from "./lifeline.mjs";
 import { strain } from "./dock.mjs";
 import { spot, fillTime } from "./wish.mjs";
@@ -249,7 +250,7 @@ export async function play(
           gait.deck = steps[i](p, elapsed);
           if (gait.air?.kind === "fall") gait.air.kind = "jump";
         }
-        dust(s, p, i, gait, docked);
+        dust(s, p, i, gait, docked || !!s.tale?.skiff?.prism?.keeper);
         a.root.position.set(p.x, p.y, p.z);
         a.update({
           dt: elapsed,
@@ -330,14 +331,21 @@ export async function play(
           if (boat) {
             gesture = "sail";
             gait.balance = boat.wheel;
-            gait.helm = channel(boat).helm === i;
-            gait.crouch = boat.stun
-              ? 0.92
-              : boat.surge
-                ? Math.sin((Math.PI * boat.surge) / 48) * 0.73
-                : waveAhead(boat) && boat.braced[i]
-                  ? 0.66
-                  : 0.16;
+            const keeper = boat.prism?.keeper;
+            gait.helm =
+              (keeper?.phase === "brake"
+                ? 1 - keeper.fire
+                : channel(boat).helm) === i;
+            gait.crouch =
+              keeper?.phase === "pull" || keeper?.phase === "free"
+                ? pullWeight(keeper, i) * 0.75
+                : boat.stun
+                  ? 0.92
+                  : boat.surge
+                    ? Math.sin((Math.PI * boat.surge) / 48) * 0.73
+                    : waveAhead(boat) && boat.braced[i]
+                      ? 0.66
+                      : 0.16;
           }
           if (
             relay &&

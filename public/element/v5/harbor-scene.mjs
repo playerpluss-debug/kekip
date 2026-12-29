@@ -1,3 +1,4 @@
+import { pullWeight } from "./keeper.mjs";
 import { grip } from "./grip.mjs";
 import * as T from "three";
 import { channel } from "./passage.mjs";
@@ -351,9 +352,14 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
     if (a.skiff) {
       const b = a.skiff,
         p = s.players[i],
-        helm = i === channel(b).helm;
+        k = b.prism?.keeper,
+        helm = i === (k?.phase === "brake" ? 1 - k.fire : channel(b).helm);
       if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
-      if (helm) {
+      if (k?.phase === "pull" || (k?.phase === "free" && k.time < 26)) {
+        center.set(p.x, p.y + 0.96, -0.58 + 0.34 * pullWeight(k, i));
+        rigs.get(actor)?.reach(center);
+        rod(center.toArray(), [i ? 4.3 : -4.3, 3.1, -9.3], 0.064, rope);
+      } else if (helm) {
         center.set(p.x, p.y + 0.96, -0.49);
         const theta = -0.83 * b.wheel;
         const axis = new T.Vector3(

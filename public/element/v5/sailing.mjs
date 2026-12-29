@@ -1,3 +1,5 @@
+import { automaton } from "./keeper-art.mjs";
+import { command, deadline } from "./keeper.mjs";
 import { clearance } from "./passage.mjs";
 import * as T from "three";
 import {
@@ -35,7 +37,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
  void main(){
  cloth=uv; float a=uv.x*2.-1.;
  belly=sin(uv.y*3.14159)*(1.-a*a);
- float fold=sin(uv.y*37.+.5*sin(clock*3.+a))*(1.-lift)*.09;
+ float fold=sin(uv.y*37.+.5*sin(clock*3.+a))*(1.-lift)*.17;
  vec3 p=vec3(a*(.86+.45*uv.y),.28+uv.y*(1.03+3.28*lift),fold-belly*(.4+.48*lift)+a*wind*.19);
  p.y+=.09*a*wind+.04*sin(clock*5.+a*6.)*belly;
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
@@ -46,6 +48,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
  float edge=max(abs(p.x),abs(p.y));
  float emblem=abs(p.x)*1.1+abs(p.y);
  vec3 c=vec3(1.,.79,.42);
+ if(abs(abs(p.x)-.34)<.006)c*=.47;
  if(edge>.45||abs(p.y)>.33&&abs(p.y)<.36)c=vec3(.73,.115,.055);
  if(emblem<.28)c=vec3(.04,.23,.28);
  if(emblem<.18)c=vec3(1.,.49,.13);
@@ -113,6 +116,24 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     const spread = T.MathUtils.smoothstep(age, 0, 58);
     const fade = 1 - T.MathUtils.smoothstep(age, 80, 112);
     const pulse = spread * fade;
+    // The red and ivory lighthouse emerges between the two ribbons of water.
+    const h = 3.4,
+      px = -3.5,
+      pz = z - 12;
+    put("pole", 0xffdfaa, px, h, pz, 2.3, 7, 2.3);
+    for (let j = 0; j < 3; j++)
+      put("pole", red, px, 1 + j * 2, pz, 2.4 - j * 0.08, 0.68, 2.4 - j * 0.08);
+    put("pole", iron, px, 7, pz, 3, 0.42, 3);
+    put("pole", age > 24 ? gold : iron, px, 7.86, pz, 1.75, 1.42, 1.75);
+    put("gem", red, px, 8.75, pz, 3.15, 1.28, 3.15);
+    if (age > 24)
+      rod(
+        [px, 7.84, pz],
+        [px + Math.sin(t * 2) * 6, 6, pz + 6],
+        0.12,
+        0xfff1a9,
+      );
+
     // Each successful wave leaves a distinct illuminated arch in the tunnel.
     for (let j = 0; j < 3; j++) {
       const depth = z - 1.7 - 4 * j;
@@ -162,6 +183,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       }
     }
   }
+  const drawMaster = automaton({ box, rod, put, low });
   function waterfall(b, t, z) {
     const r = b.prism,
       part = Math.min(1, (r?.open || 0) / 60);
@@ -186,7 +208,8 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       );
     }
     for (const [j, [x, h]] of lenses.entries()) {
-      const active = r?.step === j,
+      const front = r?.keeper ? (j === 2 ? 4.6 : 3.6) : 0,
+        active = r?.step === j,
         lit = r?.step > j,
         y = 2.15 + h * 4.55 + part * 10;
       put(
@@ -194,7 +217,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
         lit ? jade : active ? gold : iron,
         x,
         y,
-        z + 0.46,
+        z + front + 0.46,
         1.1,
         1.75,
         1.1,
@@ -208,17 +231,18 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
           lit || (active && k * 54 < r.fill * 24) ? jade : active ? gold : wood,
           x + 1.12 * Math.sin(angle),
           y + 1.12 * Math.cos(angle),
-          z + 0.58,
+          z + front + 0.58,
           0.19,
           0.19,
           0.22,
         );
       }
     }
+    drawMaster(b, t, z);
     if (r?.open) reveal(b, t, z);
-    if (!r || r.open) return;
+    if (!r || r.open || !aim(b)) return;
     const y = 2.15 + b.sail * 4.55,
-      tip = [r.x, y, z + 1.1],
+      tip = [r.x, y, z + (r.keeper ? 5.7 : 1.1)],
       target = aim(b);
     const color = target.horizontal && target.vertical ? jade : foam;
     rod([b.x, 1.65 + 3.3 * b.sail, -1.72], tip, 0.055, color);
@@ -439,7 +463,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     u.lift.value = b.sail;
     const side = windSide(b),
       gust = crosswind(b);
-    u.wind.value = b.wheel * 0.85 + gust * 0.88;
+    u.wind.value = b.wheel * 0.85 + gust * 0.88 + side * 0.34;
     if (side) {
       const lift = Math.min(1, (27 - b.d) / 2, (b.d - 10) / 2);
       // Wind streamers follow the same signed field as the helm.
@@ -493,7 +517,11 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
         0.035,
         gold,
       );
-    const wheel = x + (helm ? 1 : -1);
+    const wheel =
+      x +
+      ((b.prism?.keeper?.phase === "brake" ? 1 - b.prism.keeper.fire : helm)
+        ? 1
+        : -1);
     put("pole", wood, wheel, y + 0.43, -0.49, 0.17, 0.91, 0.17);
     put("ring", gold, wheel, y + 0.96, -0.49, 0.39, 0.39, 0.39);
     for (let k = 0; k < 8; k++) {
@@ -566,8 +594,10 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
         );
       }
     }
-    if (breakers.includes(b.index) && b.d > crest - 4) {
-      const z = (crest - b.d) * 1.5;
+    const k = b.prism?.keeper;
+    const giant = k?.phase === "wave";
+    if (giant || (breakers.includes(b.index) && b.d > crest - 4)) {
+      const z = giant ? -9 * (1 - k.time / deadline(k)) : (crest - b.d) * 1.5;
       wave.visible = true;
       wave.position.z = z;
       wave.material.uniforms.clock.value = t;
@@ -613,6 +643,8 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
 }
 export function sailingHint(b, i, key, jump) {
   const { helm, x, low } = route(b);
+  const task = command(b, i, key, jump);
+  if (task) return task;
   if (b.prism) {
     const target = aim(b);
     if (!target) return "Şelale açıldı · Geçiyoruz";
