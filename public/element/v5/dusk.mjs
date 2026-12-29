@@ -40,6 +40,7 @@ export function dusk(scene, { put, rod, low }) {
     sea = new T.Color(0x09516c);
   return function (a, t, u, sun, ambient) {
     const active = a.chapter === 12 && !a.skiff;
+    const close = !document.querySelector("#still")?.checked;
     halo.visible = active;
     fill.intensity = active ? 1.22 : 0;
     ambient.color.setHex(active ? 0xb6c3ff : 0xfff3ec);
@@ -59,6 +60,16 @@ export function dusk(scene, { put, rod, low }) {
         fill.color.setHex(0x95e9ff);
         fill.position.set(4, 7, -14);
         fill.intensity = 1.43 * weight;
+        if (
+          close &&
+          b.prism?.keeper?.phase === "free" &&
+          b.prism.open >= 44 &&
+          b.prism.open < 91
+        ) {
+          fill.position.set(-2, 4, -6);
+          fill.color.setHex(0xffe4c4);
+          fill.intensity = 1.54;
+        }
         for (const [i, l] of lamps.entries()) {
           l.position.set(i ? 3.3 : -3.3, 4.1, -6.1);
           l.color.setHex(i ? 0x64dfff : 0xff983b);
@@ -69,6 +80,10 @@ export function dusk(scene, { put, rod, low }) {
     }
     fill.color.setHex(0xffe0c4);
     fill.position.set(7, 6, 16);
+    if (close && a.age < 53 && !a.dock.freeLook) {
+      fill.position.set(2, 5, -8);
+      fill.intensity = 1.72;
+    }
     for (const [i, l] of lamps.entries()) {
       l.position.set(i ? 5.55 : -5.55, 2.7, 10);
       l.color.setHex(0xff9b40);
