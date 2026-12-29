@@ -1,3 +1,4 @@
+import { activeGallery, escaping } from "./gallery.mjs";
 import { working, shore } from "./sluice.mjs";
 import { stations as liftStations } from "./dock.mjs";
 import { rigging } from "./rigging.mjs";
@@ -334,6 +335,7 @@ export function coast(scene, s, local, rigs, low) {
     }
     for (const b of s.solids) {
       if (
+        b.id.startsWith("tower") ||
         b.id.startsWith("sluice") ||
         ["pool", "seal", "planks"].includes(b.id)
       )
@@ -1003,6 +1005,70 @@ export function coast(scene, s, local, rigs, low) {
   paint.pose = (actor, i) => port.pose(actor, i, s);
   paint.direct = (lens, i) => {
     showCrane(s.tale, s.players[i], lens.position);
+    const g = s.tale.dock?.gallery,
+      player = s.players[i];
+    if (
+      activeGallery(s.tale.dock) &&
+      !s.tale.skiff &&
+      !document.querySelector("#still")?.checked
+    ) {
+      if (escaping(g)) {
+        const x = player.x,
+          y = player.y,
+          zoom = Math.max(0, 1 - lens.aspect) * 10;
+        const fire = i === g.fire;
+        const spread =
+          g.phase === "swing"
+            ? T.MathUtils.smoothstep(g.age, 0, 22)
+            : g.phase === "net"
+              ? 1 - T.MathUtils.smoothstep(g.age, 0, 55)
+              : g.phase === "air"
+                ? 1
+                : 0;
+        const focus = T.MathUtils.lerp(
+          x * 0.69,
+          fire ? x * 0.56 + 0.32 : -0.6,
+          spread,
+        );
+        lens.position.set(
+          focus + (fire ? 1.2 : -1.2),
+          6.35 + Math.min(1, y * 0.28),
+          -3.6 + zoom + (fire ? 0.48 : 4.5) * spread,
+        );
+        lens.lookAt(
+          focus,
+          T.MathUtils.lerp(
+            Math.max(1.55, y * 0.88),
+            fire ? 1.37 + y * 0.59 : 2.55,
+            spread,
+          ),
+          -13,
+        );
+        return;
+      }
+      if (!s.players.some((q) => q.ride)) {
+        const weight = T.MathUtils.smoothstep(-player.z, 2.4, 6.5);
+        const cross =
+          g.phase === "cross" ? T.MathUtils.smoothstep(g.age, 0, 24) : 0;
+        const x = player.x,
+          y = player.y;
+        const focus = new T.Vector3(
+          x * 0.95,
+          1.05 + y,
+          player.z - 0.9 + 0.75 * cross,
+        );
+        lens.position.lerp(
+          new T.Vector3(
+            x * 0.86,
+            y + 3.95 + 1.55 * cross,
+            player.z + 5.6 + 1.3 * cross + Math.max(0, 1 - lens.aspect) * 5,
+          ),
+          weight,
+        );
+        lens.lookAt(new T.Vector3(...rigs[i].target).lerp(focus, weight));
+        return;
+      }
+    }
     const a = s.tale,
       p = s.players[i];
     if (
@@ -1293,6 +1359,19 @@ function hud(s, local, rigs, hints, line) {
       stepLock: "Gece · Elimi bırakabilirsin. Seni tuttum.",
       lostLift: "Yük boşaldı · İki çarka geri dönün.",
       sluiceReady: "İki çark bağlı · Şimdi kazanı dengeleyin.",
+      stairLock: "Gece · Dış merdiven yerine oturdu. Yukarı gel!",
+      cleanLens: "Gölge · Camın arkasında bir işaret var. Sen ne görüyorsun?",
+      wrongLens: "İşaretler farklı · Ateş merceği çevirsin.",
+      focused: "İki ışık birleşti · Islak çerçeveyi kurut.",
+      walkOpen: "Gece · İlk buluşmamızdaki gibi, köprünün ortasında buluşalım.",
+      swapWalk: "Gölge · Bu defa senin tarafından bakacağım.",
+      woodCrack: "Gölge · Tahtalar çatlıyor! Brandayı aç!",
+      canvas: "Gece · Atla sevgilim, seni tutacağım.",
+      brokenFloor: "Emniyet ağı tuttu · Çatlaklar büyümeden brandayı aç.",
+      braceRope: "Gölge · Sıra bende. Halatı gereceğim.",
+      safetyNet: "Salınımı tekrarla · En alt noktayı geçince bırak.",
+      safeQuay:
+        "Gece · İki kez çektim. Duydun mu?   Gölge · Bir de cevap geldi.",
       netLift:
         a.carry >= 0
           ? null

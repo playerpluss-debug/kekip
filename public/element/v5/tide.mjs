@@ -1,4 +1,14 @@
 import {
+  activeGallery,
+  escaping,
+  newGallery,
+  gallerySolids,
+  galleryTick,
+  startEscape,
+  escapeTick,
+  galleryMove,
+} from "./gallery.mjs";
+import {
   working,
   heights,
   newGate,
@@ -62,14 +72,15 @@ export function terrain(a) {
   if (a.skiff) return [];
   const out = [],
     n = a.chapter;
-  function add(id, x, z, w, d, y = 0, h = 0.65) {
-    out.push({ id, x, y, z, w, d, h, slope: 0 });
+  function add(id, x, z, w, d, y = 0, h = 0.65, slope = 0) {
+    out.push({ id, x, y, z, w, d, h, slope });
   }
   if (n === 12) {
     add("jetty", 0, 11, 14, 14);
     add("pierWest", -10, 11, 6, 5);
     add("far", 0, -9, 15, 14);
     platforms(a, stations, add);
+    gallerySolids(a, add);
     if (a.gate) add("planks", 0, 1, 4, 6);
   } else if (n === 13) {
     add("inlet", 0, 14, 14, 8);
@@ -252,6 +263,7 @@ export function tideTick(s, input) {
   }
   if (
     !a.swap &&
+    !activeGallery(a.dock) &&
     (!working(a.dock) || a.dock.sluice.stage === "prime") &&
     K.some((k) => k.swap) &&
     a.carry < 0 &&
@@ -266,7 +278,7 @@ export function tideTick(s, input) {
     enterTide(s, n + 1);
     return [{}, {}];
   };
-  if (n === 12) overboard(s, K);
+  if (n === 12 && !escaping(a.dock.gallery)) overboard(s, K);
   charge(a, P, K);
   const star = relic(n);
   if (star && P.some((p) => p.floor && distance(p, ...star) < 1.45))
@@ -368,8 +380,21 @@ export function tideTick(s, input) {
         }
         s.solids = terrain(a);
       }
-    } else if (dockTick(a, P, K)) s.solids = terrain(a);
-    if (d.lit && !unveiling(a) && haul(d, P, K)) {
+    } else if (activeGallery(d)) {
+      if (escaping(d.gallery)) escapeTick(a, P, K, signal, ride);
+      else if (galleryTick(a, P, K, signal, ride)) s.solids = terrain(a);
+    } else {
+      const lit = d.lit;
+      if (dockTick(a, P, K)) {
+        if (a.gate) d.gallery = newGallery(a.fire);
+        s.solids = terrain(a);
+      }
+      if (!lit && d.lit && d.gallery) {
+        d.gallery.fire = a.fire;
+        startEscape(a, P, ride);
+      }
+    }
+    if (d.lit && !activeGallery(d) && !unveiling(a) && haul(d, P, K)) {
       d.boarding = 1;
       signal(a, "depart");
       for (const p of P)
@@ -512,6 +537,16 @@ export function tideTick(s, input) {
   return K.map((k, i) => {
     const p = P[i];
     if (p.ride) return {};
+    const g = a.dock?.gallery;
+    if (
+      n === 12 &&
+      escaping(g) &&
+      p.seat !== g.fire &&
+      ["swing", "air", "net"].includes(g.phase)
+    ) {
+      p.vx = p.vz = 0;
+      return {};
+    }
     if (n === 12 && P[1 - i].ride?.long) {
       const swimmer = P[1 - i];
       p.heading = Math.atan2(swimmer.x - p.x, swimmer.z - p.z);
@@ -537,6 +572,10 @@ export function tideTick(s, input) {
 }
 export function moveSpecial(s, p) {
   if (!p.ride) return false;
+  if (p.ride.kind === "gallery") {
+    galleryMove(s.tale, p);
+    return true;
+  }
   if (floating(p)) {
     p.ride.age++;
     return true;

@@ -16,7 +16,7 @@ for (const seat of [0, 1])
         seen = new Set(),
         events = new Set(),
         audio = transitions();
-      for (let t = 0; t < 5300 && s.tale.chapter === 12; t++) {
+      for (let t = 0; t < 7200 && s.tale.chapter === 12; t++) {
         const a = s.tale;
         for (const i of [0, 1]) {
           const g = guide(a, s.players, i);

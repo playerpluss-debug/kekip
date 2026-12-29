@@ -28,7 +28,7 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
   function quay() {
     for (const side of [-1, 1]) {
       for (let j = 0; j < 4; j++) {
-        const x = side * (10.8 + j * 1.3),
+        const x = side * (13.4 + j * 1.3),
           z = -8 - j * 4.5,
           h = 3 + (j % 3) * 1.3;
         box(j % 2 ? 0xa8644e : 0x416477, x, h * 0.5, z, 3.5, h, 4);
@@ -209,6 +209,7 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
     const drift = d.sway || 0,
       stage = strokeOf(d);
     hull(drift, y, z, 0, d.pennant, t);
+    if (d.gallery?.escape && d.gallery.phase !== "clear") return;
     if (!d.boarding) {
       for (let k = 0; k < 3; k++) {
         const tint = k < stage ? blue : k === stage ? brass : wood;
@@ -313,6 +314,40 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
   function pose(actor, i, s) {
     const a = s.tale,
       d = a.dock;
+    const gallery = d?.gallery;
+    if (gallery && gallery.held & (1 << i) && !gallery.escape) {
+      const p = s.players[i],
+        x = gallery.fire === i ? -9 : 9;
+      if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
+      const angle = (gallery.rotation + gallery.wash + gallery.dry) * 0.064;
+      center.set(p.x, p.y + 0.99, p.z - 0.43);
+      const hands = rigs
+        .get(actor)
+        ?.reach(
+          center,
+          new T.Vector3(0.21 * Math.cos(angle), 0.16 * Math.sin(angle), 0),
+        );
+      if (hands) {
+        middle.lerpVectors(...hands, 0.5);
+        rod(hands[0].toArray(), hands[1].toArray(), 0.076, brass);
+        rod(middle.toArray(), [x, 3.91, -7.74], 0.077, wood);
+      }
+      return;
+    }
+    if (gallery?.phase === "swing" && i === gallery.fire) {
+      if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
+      const p = s.players[i];
+      center.set(p.x, p.y + 1.54, p.z);
+      const wrists = rigs
+        .get(actor)
+        ?.reach(center, new T.Vector3(0, 0.067, 0.075));
+      if (wrists) {
+        middle.lerpVectors(wrists[0], wrists[1], 0.5);
+        rod(middle.toArray(), [1, 6.4, -13], 0.075, rope);
+        rod(wrists[0].toArray(), wrists[1].toArray(), 0.08, brass);
+      } else rod(center.toArray(), [1, 6.4, -13], 0.075, rope);
+      return;
+    }
     if (a.skiff) {
       const b = a.skiff,
         p = s.players[i],

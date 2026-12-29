@@ -350,7 +350,7 @@ for (const mode of [7, 8])
     assert.equal(back.state.tale.fire, mode - 7);
   });
 
-test("Sluice resumes on the moving deck and both devices unlock the bridge", async (t) => {
+test("Rejoin on the piston and in the gallery, then clear the pendulum together", async (t) => {
   const { pair, connect } = await setup(t);
   const { a, b } = await pair(7);
   const { pilot } = await import("./tide-pilot.mjs");
@@ -390,6 +390,23 @@ test("Sluice resumes on the moving deck and both devices unlock the bridge", asy
     await reach(() => a.state.tale.gate && back.state.tale.gate);
     assert.equal(a.state.tale.dock.sluice.stage, "done");
     assert.equal(back.state.tale.dock.pins, 2);
+    await reach(() => a.state.tale.dock.gallery?.phase === "cross");
+    guest = null;
+    back.disconnect();
+    await until(() => !a.room.active);
+    const again = await connect("B");
+    assert.equal((await again.enter()).seat, 1);
+    again.load();
+    await until(() => again.state?.tale?.dock?.gallery?.phase === "cross");
+    guest = again;
+    await reach(() => a.state.tale.dock.gallery.phase === "raise");
+    assert.equal(again.state.tale.dock.haul, 0);
+    await reach(
+      () =>
+        a.state.tale.dock.gallery.phase === "clear" &&
+        again.state.tale.dock.gallery.phase === "clear",
+    );
+    assert.equal(again.state.tale.dock.relay.round, 3);
   } finally {
     clearInterval(loop);
   }

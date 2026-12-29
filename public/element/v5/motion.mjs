@@ -245,6 +245,31 @@ export function overlay(actor) {
       }
       return;
     }
+    if (["pendulum", "freeFall", "balanceDeck", "descent"].includes(action)) {
+      const hanging = action === "pendulum",
+        air = action === "freeFall" || action === "descent";
+      pose(
+        "spine",
+        hanging ? -0.31 * balance : air ? 0.16 : 0.18 + 0.05 * stroke,
+      );
+      pose("neck", hanging ? 0.18 * balance : -0.13);
+      for (const sign of [-1, 1]) {
+        const s = sign === 1 ? "_R" : "_L";
+        pose(
+          "shoulder" + s,
+          hanging ? -2.84 : air ? -0.72 : -0.86,
+          0,
+          sign * (hanging ? 0.11 : air ? 1.22 : 0.4),
+        );
+        pose("elbow" + s, hanging ? -0.25 : -0.58);
+        pose(
+          "hip" + s,
+          hanging ? -0.36 + 0.28 * balance : air ? -0.46 + sign * 0.26 : -0.23,
+        );
+        pose("knee" + s, hanging ? 0.57 + 0.19 * sign : air ? 0.85 : 0.36);
+      }
+      return;
+    }
     if (action === "bell") {
       const arc = Math.sin(Math.PI * Math.sqrt(progress));
       pose("shoulder_R", -1.76 * arc, 0, 0.27 * arc);

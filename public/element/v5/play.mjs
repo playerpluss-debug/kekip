@@ -381,6 +381,24 @@ export async function play(
                   : p.strike
                     ? "strike"
                     : "");
+          if (docked && dock.gallery) {
+            const g = dock.gallery;
+            if (gait.action === "gallery") {
+              gait.action =
+                {
+                  swing: "pendulum",
+                  air: "freeFall",
+                  net: "freeFall",
+                  catchNet: "freeFall",
+                  drop: "freeFall",
+                }[g.phase] || "balanceDeck";
+              gait.balance = p.ride.angle || 0;
+              gait.progress = g.canvas / 45;
+            } else if (g.phase === "tension" && g.tension && i !== g.fire) {
+              gait.action = "reel";
+              gait.progress = g.tension / 48;
+            }
+          }
           gait.stroke =
             gait.action === "haul"
               ? strain(dock) * 2 - 1
