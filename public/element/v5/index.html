@@ -343,6 +343,13 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
     @media(max-width:479px) and (orientation:landscape){
       body.touch:has(.prologue):not(:has(#room:not([hidden]))) :is(#sound,#home){bottom:174px}
     }
+#departure{max-width:320px;display:flex;align-items:center;gap:12px;color:#ffdfa9;font:700 13px system-ui}
+#departure[hidden]{display:none}
+#departure progress{width:75%;height:7px;accent-color:#ffc572}
+#departure progress::-webkit-progress-bar{background:#182039;border-radius:9px}
+#departure progress::-webkit-progress-value{background:linear-gradient(100deg,#ff9355,#ffebae,#68ece6,#ffebae,#ff9355);background-size:200% 100%;border-radius:9px;animation:flow7 2s linear infinite}
+@keyframes flow7{to{background-position:200% 0}}
+@media(prefers-reduced-motion:reduce){#departure progress::-webkit-progress-value{animation:none}}
 </style>
   <script type="importmap">
     {
@@ -390,7 +397,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
 </svg>
 <header><small>ELEMENT TAPINAĞI　 /　 07</small>
       <h1>Kayıp İskele</h1>
-      <p id="status">Gece ve Gölge · İki kişilik macera</p></header><div class="setup">
+      <p id="status" aria-live="polite">Gece ve Gölge · İki kişilik macera</p><div id="departure" hidden><progress aria-label="Tamamlanan hazırlık adımları" value="0" max="5"></progress><span>0 / 5</span></div></header><div class="setup">
       <p>
         <select id="link" aria-label="Bağlantı">
           <option>Tek klavye</option>
@@ -449,7 +456,14 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
       const $ = (s) => document.querySelector(s),
         button = $("#start");
       import {menu} from "./journey.mjs"
+      import {prepareActors,departure} from "./departure.mjs";
       const choose=menu()
+      const warm=()=>{
+        if(navigator.connection?.saveData)return;
+        const link=document.createElement("link");
+        link.rel="modulepreload";link.href="./play.mjs";document.head.append(link);
+      };
+      button.addEventListener("pointerenter",warm,{once:true});
       const touch=$("#touch")
       touch.checked=matchMedia("(pointer: coarse)").matches
       touch.onchange=()=>$("#tip").hidden=!touch.checked
@@ -463,6 +477,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
       };
 
       function error(msg) {
+        $("#departure").hidden=true;
         net?.close();
         $("#room").hidden = true;
         $("main").hidden = false;
@@ -484,6 +499,9 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
           $("#status").textContent = "Davet kodunu kontrol et.";
           return;
         }
+        const step=departure($("#departure"),$("#status"));
+        const engine=import("./play.mjs");
+        engine.catch(()=>{}); // awaited below after account and room checks
         button.hidden = true;
         $("#chapter").disabled = $("#link").disabled =
           $("#mode").disabled =
@@ -507,6 +525,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
               antialias: !$("label select").selectedIndex,
             });
           if (!gl) throw Error(msg);
+          step("context","Sahne hazırlanıyor…");
           if (type) {
             msg = "Oda bağlantısı kurulamadı.";
             $("#status").textContent = "Odaya bağlanılıyor…";
@@ -525,20 +544,24 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
               throw e;
             }
           }
+          prepareActors();
           $("#status").textContent = "Gece ve Gölge hazırlanıyor…";
           msg =
             "Sahne veya karakter modelleri yüklenemedi. Bağlantını kontrol et.";
           const startup = new AbortController();
-          const ready = import("./play.mjs").then((m) =>
-            m.play(
+          const ready = engine.then((m) => {
+            step("engine","Karakter modelleri yükleniyor…");
+            let count=0;
+            return m.play(
               canvas,
               gl,
               $("label select").selectedIndex,
               startup.signal,
               net?.mode ?? mode,
               net,book,start,
-            ),
-          );
+              name=>step(name,++count===2?"İskele aydınlatılıyor…":name+" hazır · Diğer karakter yükleniyor…")
+            );
+          });
           let timer;
           try {
             await Promise.race([
@@ -554,6 +577,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
             clearTimeout(timer);
           }
           if (gl.isContextLost()) return;
+          step("frame","İskele hazır");
           $("main").hidden = true;
           $("aside").hidden = false;
         } catch (e) {

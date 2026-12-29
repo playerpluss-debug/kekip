@@ -5,7 +5,7 @@ export function timber() {
   const mat = new T.MeshStandardMaterial({ roughness: 0.64 });
   mat.onBeforeCompile = (shader) => {
     const vary =
-      "varying vec3 grainPoint; varying vec3 plankSize; varying float seed;\n";
+      "varying vec3 dockPoint; varying vec3 grainPoint; varying vec3 plankSize; varying float seed;\n";
     shader.vertexShader =
       vary +
       shader.vertexShader.replace(
@@ -13,6 +13,7 @@ export function timber() {
         `
  #include <begin_vertex>
  plankSize=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+ dockPoint=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
  grainPoint=position*plankSize;
  seed=fract(dot(instanceMatrix[3].xz,vec2(.137,.327)));
  `,
@@ -41,6 +42,38 @@ export function timber() {
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.061,.052),1.-smoothstep(.019,.02+aa,pin));
  diffuseColor.rgb+=vec3(.27,.18,.08)*(1.-smoothstep(.006,.007+aa,pin));
  `,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        "#include <roughnessmap_fragment>",
+        `
+      #include <roughnessmap_fragment>
+      // Damp seams and wind streaks catch the low sun.
+      float wet=smoothstep(-.4,.8,sin(row*1.6+seed*9.)+.48*sin(lines*.11));
+      roughnessFactor=mix(.69,.32,wet*bevel);
+      diffuseColor.rgb*=1.-.23*wet;
+    `,
+      )
+      .replace(
+        "#include <normal_fragment_maps>",
+        `
+      #include <normal_fragment_maps>
+      float height=.0025*bevel+.00065*sin(lines)/(1.+fwidth(lines));
+      vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
+      vec3 rx=cross(sy,normal),ry=cross(normal,sx);
+      float det=dot(sx,rx);
+      normal=normalize(normal-sign(det)*(dFdx(height)*rx+dFdy(height)*ry)/max(abs(det),.00001));
+    `,
+      )
+      .replace(
+        "#include <emissivemap_fragment>",
+        `
+      #include <emissivemap_fragment>
+      float dx=abs(dockPoint.x)-6.48;
+      float dz=mod(dockPoint.z-5.3+1.6,3.2)-1.6;
+      float lightPool=exp(-.48*dx*dx-.93*dz*dz)*smoothstep(4.,5.,dockPoint.z)*(1.-smoothstep(16.8,18.,dockPoint.z));
+      totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.65,.84,.28)*lightPool;
+    `,
       );
   };
   return mat;

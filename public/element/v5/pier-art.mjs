@@ -42,8 +42,33 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       for (let i = 0; i < 4; i++) {
         const x = side * (5.85 - 0.34 * (i % 2)),
           z = 15 - i * 1.1;
-        put("pole", copper, x, 0.57, z, 1, 1.14, 1);
-        for (const y of [0.15, 0.9, 1.15]) paintRing(x, y, z, 0.49, iron);
+        put("pole", 0x492737, x, 0.57, z, 0.94, 1.14, 0.94);
+        put("pole", 0x996043, x, 1.15, z, 0.87, 0.038, 0.87);
+        for (let j = 0; j < 14; j++) {
+          const v = (j * Math.PI) / 7,
+            dx = Math.cos(v),
+            dz = Math.sin(v);
+          const middle = [x + dx * 0.52, 0.58, z + dz * 0.52];
+          const stain = [0x884227, 0xa25c32, 0x77402a, 0x99542d][(j + i) % 4];
+          for (const sign of [-1, 1]) {
+            box(
+              stain,
+              x + dx * 0.49,
+              0.58 + sign * 0.27,
+              z + dz * 0.49,
+              0.209,
+              0.55,
+              0.065,
+              0,
+              Math.PI / 2 - v,
+              sign * 0.105,
+            );
+          }
+          if (j % 2 === 0)
+            put("ball", brass, middle[0], 0.88, middle[2], 0.065, 0.065, 0.065);
+        }
+        for (const y of [0.15, 0.9, 1.15])
+          paintRing(x, y, z, y === 1.15 ? 0.48 : 0.525, iron);
       }
     }
   }

@@ -1,3 +1,4 @@
+import { breeze } from "./wind.mjs";
 import * as T from "three";
 // A silk knot with two forked tails. Integrate independent damped strands
 // in chest space. The collar itself never follows a delayed head transform.
@@ -118,7 +119,8 @@ export function keepsake(root, i, low) {
         Math.min(
           1,
           (boat ? boat.wheel * 0.66 : p.vx * 0.085) +
-            Math.sin(age * 0.053 + i) * 0.21,
+            Math.sin(age * 0.053 + i) * 0.16 +
+            (boat ? 0 : 0.46 * breeze(age / 60, p.x ?? 0, p.z ?? 0)),
         ),
       );
       if (last < 0 || age < last || age - last > 15) {

@@ -35,6 +35,7 @@ export async function play(
   net,
   book,
   start,
+  loaded = () => {},
 ) {
   signal.throwIfAborted();
   const renderer = new T.WebGLRenderer({ canvas, context });
@@ -88,6 +89,18 @@ export async function play(
     signal: abort.signal,
   });
   try {
+    const pixels = new Uint8Array(64 * 64 * 4);
+    for (let i = 0; i < 4096; i++) {
+      const x = ((i % 64) - 31.5) / 32,
+        y = ((i >> 6) - 31.5) / 32;
+      pixels.set(
+        [255, 255, 255, Math.round(255 * Math.max(0, 1 - x * x - y * y) ** 3)],
+        4 * i,
+      );
+    }
+    const contact = new T.DataTexture(pixels, 64, 64);
+    contact.magFilter = T.LinearFilter;
+    contact.needsUpdate = true;
     await Promise.all(
       ["gece", "golge"].map(async (character, i) => {
         const a = await loadBoardActor({
@@ -117,12 +130,19 @@ export async function play(
           faces[i] = performanceLayer(a.root);
           ties[i] = keepsake(a.root, i, low);
         }
+        if (mode >= 7 && !low)
+          a.root.traverse((m) => {
+            if (m.isMesh && !m.material?.transparent) m.castShadow = true;
+          });
         scene.add(a.root);
+        loaded(i ? "Gölge" : "Gece");
         const shadow = new T.Mesh(
-          new T.CircleGeometry(0.42, 20),
+          new T.PlaneGeometry(1.38, 1.06),
           new T.MeshBasicMaterial({
             transparent: true,
-            color: 0x1e1510,
+            color: 0x100b22,
+            depthWrite: false,
+            map: contact,
             opacity: low ? 0.22 : 0.34,
           }),
         );
@@ -442,8 +462,8 @@ export async function play(
         const h = surface ? Math.min(1, (p.y - surface.y) / 3) : 0;
         shadow.visible = !!p.floor || !!surface;
         shadow.scale.setScalar(1 - 0.36 * h);
-        shadow.material.opacity = (low ? 0.22 : 0.34) * (1 - 0.68 * h);
-        shadow.position.set(p.x, (surface?.y ?? p.y) + 0.025, p.z);
+        shadow.material.opacity = (low ? 0.62 : 0.72) * (1 - 0.68 * h);
+        shadow.position.set(p.x, (surface?.y ?? p.y) + 0.039, p.z);
         shadow.rotation.y = p.floor === "ramp" ? -Math.atan(0.45) : 0;
       });
       if (w !== innerWidth || h !== innerHeight) {
@@ -454,6 +474,11 @@ export async function play(
       }
       if (paint?.photo) paint.photo(renderer, actors);
       renderer.info.reset();
+      // Both cameras see the same world transforms. Render the depth pass once.
+      if (mode >= 7 && !low) {
+        renderer.shadowMap.autoUpdate = false;
+        renderer.shadowMap.needsUpdate = true;
+      }
       for (const [i, left, width, height] of views(w, h, net?.seat)) {
         const c = rigs[i],
           lens = lenses[i];

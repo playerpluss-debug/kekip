@@ -11,7 +11,15 @@ export function acting(a, i) {
   const end = k?.phase === "free";
   const rescue = d.rescueAt ? pulse(t - d.rescueAt - 30 - i * 9, 122) : 0;
   const wish = d.wish?.lit ? pulse(t - d.wish.lit - 6, 100) : 0;
-  const relief = Math.max(rescue, wish, end ? pulse(k.time - 12, 98) : 0);
+  // Answer one another after alignment; shield eyes on the first lighthouse sweep.
+  const aligned = d.alignedAt == null ? 0 : pulse(t - d.alignedAt - i * 11, 47);
+  const flash = d.litAt == null ? 0 : pulse(t - d.litAt - 6 - i * 3, 13);
+  const relief = Math.max(
+    aligned,
+    rescue,
+    wish,
+    end ? pulse(k.time - 12, 98) : 0,
+  );
   const close = start ? 1 - ease((t - 44) / 29) : 0;
   const response = start ? pulse(t - i * 12, 60) : 0;
   const shock = Math.max(
@@ -39,10 +47,17 @@ export function acting(a, i) {
     promise,
     smile,
     shock,
-    blink,
+    blink: Math.max(blink, flash),
     tilt: (i ? 1 : -1) * (0.092 * response + 0.105 * relief),
-    nod: 0.105 * nod - 0.071 * shock - 0.084 * wish,
-    look: (i ? 1 : -1) * (0.17 * close + 0.33 * rescue + 0.04 * relief),
+    nod:
+      0.116 * aligned -
+      0.08 * flash +
+      0.105 * nod -
+      0.071 * shock -
+      0.084 * wish,
+    look:
+      (i ? 1 : -1) *
+      (0.17 * close + 0.19 * aligned + 0.33 * rescue + 0.04 * relief),
     close,
   };
 }

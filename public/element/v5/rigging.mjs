@@ -1,3 +1,4 @@
+import { breeze } from "./wind.mjs";
 import * as T from "three";
 
 // One indexed canvas per side. The seams and patch are woven into the mesh;
@@ -69,10 +70,18 @@ function canvas(side, low) {
   mesh.receiveShadow = true;
   return {
     mesh,
-    update(t) {
+    update(t, seconds) {
       for (let i = 0; i < pos.count; i++) {
         const u = (i % (columns + 1)) / columns,
           v = Math.floor(i / (columns + 1)) / rows;
+        const gust = breeze(seconds - v * 0.22, side * (3.15 + 2.72 * u), 8.82);
+        pos.setX(i, side * (3.15 + 2.72 * u) + 0.24 * v * v * gust);
+        pos.setY(
+          i,
+          3.95 -
+            v * (1.32 + 0.21 * Math.sin(3.14 * u) + 0.05 * Math.sin(31 * u)) +
+            0.17 * v * v * gust * gust,
+        );
         pos.setZ(
           i,
           8.82 +
@@ -131,7 +140,7 @@ export function rigging(scene, low) {
     group.visible = !concealed && a.chapter === 12 && !a.skiff;
     if (group.visible && lastTime !== t) {
       lastTime = t;
-      for (const cloth of cloths) cloth.update(t);
+      for (const cloth of cloths) cloth.update(t, a.age / 60);
     }
   };
 }

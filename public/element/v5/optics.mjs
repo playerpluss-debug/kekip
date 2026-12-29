@@ -138,9 +138,63 @@ export function optics({ put, box, rod, paintRing, low }) {
             );
         else bead([px, py, pz + 0.03], 0.19, brass);
       }
+      // A counter-rotating escapement behind the pointer. Five arch braces
+      // frame the sockets without changing the puzzle's actual target.
+      for (let q = 0; q < 5; q++) {
+        const a0 = point(q - 0.47, 2.28),
+          a1 = point(q, 1.27),
+          a2 = point(q + 0.47, 2.28);
+        rod(a0, a1, 0.052, 0x996046);
+        rod(a1, a2, 0.052, 0x996046);
+        put(
+          "gem",
+          brass,
+          ...a0,
+          0.14,
+          0.25,
+          0.14,
+          0,
+          0,
+          angle(q - 0.47) - Math.PI / 2,
+        );
+      }
+      const spin = -angle(k) * 0.5 + (j ? 1 : -1) * t * 0.15;
+      dial(x, y, -15.76, 0.82, 0xb8733b);
+      for (let tooth = 0; tooth < 16; tooth++) {
+        const theta = spin + (tooth * Math.PI) / 8;
+        box(
+          tooth % 4 === 0 ? white : brass,
+          x + 0.9 * Math.cos(theta),
+          y + 0.9 * Math.sin(theta),
+          -15.74,
+          0.18,
+          0.105,
+          0.092,
+          0,
+          0,
+          theta,
+        );
+      }
+      for (const side of [-1, 1]) {
+        const foot = [x + side * 1.96, y - 3.54, -16.23],
+          hinge = [x + side * 2.46, y, -16.23];
+        rod(foot, hinge, 0.32, 0x4b3040);
+        rod(foot, [x + side * 0.66, y - 2.44, -16.23], 0.19, brass);
+        bead(hinge, 0.46, brass);
+      }
       const hub = [x, y, -15.34];
       dial(x, y, -15.47, 0.53, c);
       put("gem", hit ? white : c, ...hub, 0.66, 1.15, 0.66, 0, t);
+      const tail = point(k + 2.5, 0.86);
+      tail[2] = -15.5;
+      rod(tail, hub, 0.09, brass);
+      bead(tail, 0.22, white);
+      for (const sign of [-1, 1]) {
+        const shoulder = point(k + sign * 0.16, 0.76);
+        shoulder[2] = -15.51;
+        rod(hub, shoulder, 0.052, brass);
+        rod(shoulder, end, 0.045, brass);
+      }
       rod(hub, end, 0.14, c);
       bead(end, 0.54, c);
       if (hit) dial(x, y, -15.66, 2.24, c);

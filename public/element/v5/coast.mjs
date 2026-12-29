@@ -107,6 +107,15 @@ function atmosphere(scene) {
    float glimmer=pow(max(0.,dot(reflect(-v,normalSea),normalize(vec3(-.36,.25,-1.)))),49.);
    c=mix(sea*vec3(.61,.78,.88)*(.92+.13*swell),sun,horizon*.63)+glimmer*sun*1.2;
    c+=vec3(.009,.042,.062)*smoothstep(.72,1.87,micro);
+   if(dock.x>0.&&dock.y>0.&&dock.z>=0.){
+     // Intersect a perturbed reflected ray with the vertical plane of the dials.
+     vec3 ray=reflect(-v,normalSea);
+     float span=(pt.z+15.8)/max(.01,-ray.z);
+     vec2 mirror=pt.xy+ray.xy*span;
+     float dist=length(vec2(abs(mirror.x)-4.,mirror.y-3.38));
+     float broken=1.-smoothstep(.05,.65,abs(dist-2.41));
+     c+=mix(vec3(1.,.22,.04),vec3(.03,.69,1.),step(0.,mirror.x))*broken*.46*step(.0,span)*smoothstep(.04,.4,-ray.z);
+   }
    if(voyage.w>0.){q.y/=1.45;float dx=abs(q.x-voyage.x+voyage.y*max(0.,q.y)*6.);
    float wake=dx-1.72-.32*max(q.y,0.)+.14*micro;
    float wash=(1.-smoothstep(.01,.63,abs(wake)))*smoothstep(-2.,.15,q.y)*(1.-smoothstep(1.,8.,q.y));
@@ -150,8 +159,8 @@ export function coast(scene, s, local, rigs, low) {
     far: 75,
   });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.set(1024, 1024);
-  sun.shadow.normalBias = 0.035;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.normalBias = 0.018;
   scene.add(ambient, sun);
   scene.fog = new T.FogExp2(0xffdeb0, 0.025);
   const turn = (profile) =>
@@ -438,7 +447,7 @@ export function coast(scene, s, local, rigs, low) {
             ]) {
               put(
                 "board",
-                [0xb67547, 0xc88e55, 0xad6842, 0xc27f52][
+                [0x935339, 0xb07649, 0x874939, 0xa06346][
                   (k + Math.floor(left)) % 4
                 ],
                 start + (left + right) * 0.5,
@@ -511,6 +520,60 @@ export function coast(scene, s, local, rigs, low) {
         put("pole", 0x994036, x, h, z, 4.17, 1.45, 4.17);
       put("pole", n === 12 ? 0x493540 : 0xffdd76, x, 13, z, 3, 2, 3);
       put("cone", 0x383550, x, 15, z, 5, 2, 5);
+      if (n === 12) {
+        // Service gallery, radial corbels and staggered portholes.
+        for (const h of [11.5, 12.48, 14.04])
+          paintRing(x, h, z, 2.36, 0xf6b850);
+        for (let j = 0; j < 16; j++) {
+          const angle = (j * Math.PI) / 8,
+            dx = Math.sin(angle),
+            dz = Math.cos(angle);
+          const edge = [x + dx * 2.36, 11.53, z + dz * 2.36];
+          rod(edge, [edge[0], 12.48, edge[2]], 0.05, 0x273044);
+          if (j % 2 === 0)
+            rod(edge, [x + dx * 1.85, 10.52, z + dz * 1.85], 0.14, 0x493540);
+        }
+        for (let j = 0; j < 6; j++) {
+          const h = 1.45 + j * 1.6,
+            theta = j * 0.88 - 0.55;
+          const dx = Math.sin(theta),
+            dz = Math.cos(theta);
+          put(
+            "ring",
+            0xf6b850,
+            x + dx * 2,
+            h,
+            z + dz * 2,
+            0.34,
+            0.43,
+            0.34,
+            0,
+            theta,
+          );
+          put(
+            "ball",
+            0x27243b,
+            x + dx * 1.96,
+            h,
+            z + dz * 1.96,
+            0.68,
+            0.86,
+            0.68,
+          );
+          put(
+            "lamp",
+            0xffcc80,
+            x + dx * 2.09,
+            h,
+            z + dz * 2.09,
+            0.49,
+            0.67,
+            0.49,
+          );
+        }
+        put("pole", 0xf6b850, x, 16.25, z, 0.09, 1.34, 0.09);
+        put("gem", 0xffda84, x, 16.96, z, 0.28, 0.5, 0.28);
+      }
       for (const side of [-1, 1]) {
         for (let j = 0; j < 11; j++)
           box(

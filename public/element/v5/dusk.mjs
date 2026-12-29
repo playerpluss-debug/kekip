@@ -1,3 +1,4 @@
+import { breeze } from "./wind.mjs";
 import { fillTime } from "./wish.mjs";
 import * as T from "three";
 
@@ -35,17 +36,18 @@ export function dusk(scene, { put, rod, low }) {
   const fill = new T.DirectionalLight(0xffe0c4, 0);
   fill.position.set(7, 6, 16);
   scene.add(fill);
-  const duskSky = new T.Color(0x242358),
-    horizon = new T.Color(0xff9074),
-    sea = new T.Color(0x09516c);
+  const duskSky = new T.Color(0x141947),
+    horizon = new T.Color(0xff8762),
+    sea = new T.Color(0x063654);
   return function (a, t, u, sun, ambient) {
     const active = a.chapter === 12 && !a.skiff;
     const close = !document.querySelector("#still")?.checked;
     halo.visible = active;
-    fill.intensity = active ? 1.22 : 0;
-    ambient.color.setHex(active ? 0xb6c3ff : 0xfff3ec);
-    ambient.intensity = active ? 1.36 : 1.6;
-    sun.position.set(-12, active ? 13 : 24, active ? -18 : 14);
+    fill.intensity = active ? 0.84 : 0;
+    ambient.color.setHex(active ? 0x94b6ff : 0xfff3ec);
+    ambient.intensity = active ? 1.06 : 1.6;
+    sun.intensity = active ? 3.35 : 2.15;
+    sun.position.set(-12, active ? 16 : 24, active ? -18 : 14);
     for (const l of lamps)
       l.intensity =
         active && !low ? 23 + Math.sin(t * 3 + l.position.x) * 1.3 : 0;
@@ -78,7 +80,7 @@ export function dusk(scene, { put, rod, low }) {
       }
       return;
     }
-    fill.color.setHex(0xffe0c4);
+    fill.color.setHex(0xffe8d9);
     fill.position.set(7, 6, 16);
     if (close && a.age < 53 && !a.dock.freeLook) {
       fill.position.set(2, 5, -8);
@@ -88,6 +90,17 @@ export function dusk(scene, { put, rod, low }) {
       l.position.set(i ? 5.55 : -5.55, 2.7, 10);
       l.color.setHex(0xff9b40);
     }
+    // The lens pair wakes with the bridge. Reuse the quay lights.
+    const transfer = a.gate
+      ? T.MathUtils.smoothstep(a.age - (a.dock.openedAt ?? 0), 0, 90)
+      : 0;
+    for (const [i, l] of lamps.entries()) {
+      l.position.z -= transfer * 22.6;
+      l.position.x *= 1 - 0.27 * transfer;
+      l.color.lerp(new T.Color(i ? 0x42dfff : 0xff6122), transfer);
+      l.intensity *= 1 + transfer * 0.68;
+    }
+    scene.fog.density = 0.016;
     const dawn = a.dock.lit
       ? T.MathUtils.smoothstep(a.age - a.dock.litAt, 0, 118)
       : 0;
@@ -95,7 +108,7 @@ export function dusk(scene, { put, rod, low }) {
     u.sun.value.setHex(0xffc487).lerp(horizon, 1 - dawn);
     u.sea.value.setHex(0x137985).lerp(sea, 1 - dawn);
     scene.fog.color.copy(u.sun.value);
-    sun.color.setHex(0xffa472).lerp(u.sun.value, dawn * 0.5);
+    sun.color.setHex(0xffb575).lerp(u.sun.value, dawn * 0.5);
     let count = 0;
     function glow(x, y, z, r) {
       bulbs.setXYZW(count++, x, y, z, r);
@@ -111,7 +124,9 @@ export function dusk(scene, { put, rod, low }) {
         if (prev) rod(prev, [x, y, z], 0.036, 0x352342);
         prev = [x, y, z];
         if (j % 2 === 0) continue;
-        const swing = 0.12 * Math.sin(t * 2.4 + j * 0.8 + side);
+        const swing =
+          0.065 * Math.sin(t * 2.4 + j * 0.8 + side) +
+          0.18 * breeze(a.age / 60 - 0.17, x, z);
         rod(prev, [x + swing, y - 0.33, z], 0.025, 0x492639);
         put(
           "pole",
@@ -137,10 +152,30 @@ export function dusk(scene, { put, rod, low }) {
             0.065,
             0.36,
           );
+        // Brass ribs and a small pendulum below the lantern.
+        for (const dx of [-0.13, 0.13])
+          rod(
+            [x + swing + dx, y - 0.27, z + 0.08],
+            [x + swing * 1.22 + dx, y - 0.7, z + 0.08],
+            0.018,
+            0x703e2b,
+          );
+        put(
+          "gem",
+          0xf6b850,
+          x + swing * 1.48,
+          y - 0.81,
+          z,
+          0.086,
+          0.18,
+          0.086,
+          0,
+          t + swing,
+        );
         glow(x + swing, y - 0.48, z, 2.6 + 0.12 * Math.sin(t * 3 + j));
       }
       for (let j = 0; j < 4; j++) {
-        const x = side * (10.8 + j * 1.3 - 1.97),
+        const x = side * (13.4 + j * 1.3 - 1.97),
           z = -8 - j * 4.5,
           h = 3 + (j % 3) * 1.3;
         for (const k of [-1, 1])
