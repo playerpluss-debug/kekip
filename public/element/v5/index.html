@@ -333,6 +333,8 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
       body.touch:has(.voyage) .pad:not(:only-child) [data-index="10"]{left:4px;bottom:66px}
       body.touch:has(.voyage):not(:has(#room:not([hidden]))) :is(#home,#sound){bottom:115px}
     }
+    body:not(.touch):not(:has(#room:not([hidden]))) .tideLine.aboard {bottom:auto;top:clamp(92px,19%,135px);padding:.38em .85em;font-size:clamp(12px,1.14vw,17px)}
+    @media(min-height:501px){body:not(.touch):not(:has(#room:not([hidden]))) .tideLine.aboard{top:clamp(114px,18%,152px)}}
 </style>
   <script type="importmap">
     {

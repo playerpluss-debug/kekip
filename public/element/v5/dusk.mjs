@@ -48,7 +48,31 @@ export function dusk(scene, { put, rod, low }) {
     for (const l of lamps)
       l.intensity =
         active && !low ? 23 + Math.sin(t * 3 + l.position.x) * 1.3 : 0;
-    if (!active) return;
+    // Reuse the two lanterns at the waterfall. Fade in over the final
+    // approach so the cast changes continuously without adding shadow maps.
+    if (!active) {
+      const b = a.skiff;
+      if (b?.index === 11) {
+        const weight =
+          (1 - T.MathUtils.smoothstep(b.d, 0, 20)) *
+          (1 - T.MathUtils.smoothstep(b.prism?.open || 0, 12, 73));
+        fill.color.setHex(0x95e9ff);
+        fill.position.set(4, 7, -14);
+        fill.intensity = 1.43 * weight;
+        for (const [i, l] of lamps.entries()) {
+          l.position.set(i ? 3.3 : -3.3, 4.1, -6.1);
+          l.color.setHex(i ? 0x64dfff : 0xff983b);
+          l.intensity = low ? 0 : weight * (14 + 3 * Math.sin(t * 3 + i));
+        }
+      }
+      return;
+    }
+    fill.color.setHex(0xffe0c4);
+    fill.position.set(7, 6, 16);
+    for (const [i, l] of lamps.entries()) {
+      l.position.set(i ? 5.55 : -5.55, 2.7, 10);
+      l.color.setHex(0xff9b40);
+    }
     const dawn = a.dock.lit
       ? T.MathUtils.smoothstep(a.age - a.dock.litAt, 0, 118)
       : 0;

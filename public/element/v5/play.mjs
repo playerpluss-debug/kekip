@@ -1,3 +1,4 @@
+import { crew } from "./sea-motion.mjs";
 import { pullWeight } from "./keeper.mjs";
 import { castTime } from "./lifeline.mjs";
 import { strain } from "./dock.mjs";
@@ -330,6 +331,7 @@ export async function play(
           }
           if (boat) {
             gesture = "sail";
+            gait.crew = crew(boat, i, s.tale.age);
             gait.balance = boat.wheel;
             const keeper = boat.prism?.keeper;
             gait.helm =
@@ -401,6 +403,7 @@ export async function play(
                   drop: "freeFall",
                 }[g.phase] || "balanceDeck";
               gait.balance = p.ride.angle || 0;
+              gait.omega = p.ride.omega || 0;
               gait.progress = g.canvas / 45;
             } else if (g.phase === "tension" && g.tension && i !== g.fire) {
               gait.action = "reel";
