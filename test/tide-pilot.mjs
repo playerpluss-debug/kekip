@@ -41,6 +41,15 @@ export function pilot(s, i) {
   if (a.skiff) {
     const { helm, x, low } = channel(a.skiff);
     if (a.skiff.prism) {
+      const r = a.skiff.prism.keeper;
+      if (r?.phase === "hook") return { z: 0, x: i ? r.side : 0, use: !i };
+      if (r?.phase === "brake")
+        return i === r.fire
+          ? { x: 0, z: 0, use: r.heat < 52 }
+          : { z: 0, x: r.turn < 42 ? -1 : 1 };
+      if (r?.phase === "wave") return { x: 0, z: 0, jump: !a.skiff.braced[i] };
+      if (r?.phase === "pull")
+        return { x: 0, z: 0, press: r.ready[i] && !r.taps[i] };
       const target = aim(a.skiff);
       k.x =
         i === helm && target && Math.abs(target.dx) > 0.27

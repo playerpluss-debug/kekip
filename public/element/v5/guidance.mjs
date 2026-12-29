@@ -1,3 +1,4 @@
+import { meter } from "./keeper.mjs";
 import { activeGallery, galleryCard } from "./gallery.mjs";
 import { working, shore } from "./sluice.mjs";
 import { at, bells } from "./winch.mjs";
@@ -43,6 +44,8 @@ export function guide(a, P, i) {
     const { helm, x, low, lantern } = route(b),
       steer = i === helm;
     if (b.prism) {
+      const info = b.prism.keeper && meter(b, i);
+      if (info) return card(5, ...info);
       const r = b.prism,
         t = aim(b);
       if (!t)
