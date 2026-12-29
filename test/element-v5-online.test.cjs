@@ -349,3 +349,48 @@ for (const mode of [7, 8])
     assert.equal(back.state.tale.dock.winch.turn, 30);
     assert.equal(back.state.tale.fire, mode - 7);
   });
+
+test("Sluice resumes on the moving deck and both devices unlock the bridge", async (t) => {
+  const { pair, connect } = await setup(t);
+  const { a, b } = await pair(7);
+  const { pilot } = await import("./tide-pilot.mjs");
+  let seq = 0,
+    guest = b;
+  const loop = setInterval(() => {
+    if (!guest?.state || !a.room.active) return;
+    for (const [seat, c] of [a, guest].entries())
+      c.emit("input", { ...pilot(c.state, seat), seq: ++seq });
+  }, 34);
+  async function reach(fn) {
+    for (let j = 0; j < 400; j++) {
+      if (fn()) return;
+      await wait(45);
+    }
+    assert.fail(
+      JSON.stringify([
+        a.state.tale.dock,
+        a.state.players.map((p) => [p.x, p.y, p.z, p.floor]),
+      ]),
+    );
+  }
+  try {
+    await reach(() => a.state.tale.dock.sluice?.rise > 25);
+    guest = null;
+    b.disconnect();
+    await until(() => !a.room.active);
+    const stopped = a.state.t;
+    await wait(100);
+    assert.equal(a.state.t, stopped);
+    const back = await connect("B");
+    assert.equal((await back.enter()).seat, 1);
+    back.load();
+    await until(() => back.state?.tale?.dock?.sluice?.rise > 0);
+    assert.equal(back.state.players[0].floor, "sluice0");
+    guest = back;
+    await reach(() => a.state.tale.gate && back.state.tale.gate);
+    assert.equal(a.state.tale.dock.sluice.stage, "done");
+    assert.equal(back.state.tale.dock.pins, 2);
+  } finally {
+    clearInterval(loop);
+  }
+});

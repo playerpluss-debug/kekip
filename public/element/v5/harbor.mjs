@@ -209,6 +209,15 @@ export function harbor(button, signal, seat) {
       if (effect === "chime" || ["portrait", "echoSwap"].includes(effect)) {
         note(880, 0.75, 0.09);
         note(1764, 0.31, 0.035);
+      } else if (["spill", "coldValve", "fuse", "lostLift"].includes(effect)) {
+        spray(185, 0.55, 0.62);
+        note(127, 0.27, 0.08);
+      } else if (["condense", "relief", "stepLock"].includes(effect)) {
+        spray(1100, 0.41, 0.85);
+        note(460, 0.4, 0.09);
+      } else if (["topLatch", "stepUp", "sluiceReady"].includes(effect)) {
+        note(370, 0.17, 0.09);
+        note(740, 0.45, 0.065);
       } else if (effect === "netLift") {
         spray(145, 0.62, 0.49);
         note(392, 0.5, 0.12);

@@ -9,6 +9,7 @@ async function init(role = 0) {
   const { story, world, stations } = await ready;
   const s = story(world(), 4 + role);
   s.tale.age = 110;
+  s.tale.dock.sluice = { stage: "done" }; // Isolate the downstream boiler tests.
   s.players.forEach((p, i) => {
     [p.x, p.z] = stations[i];
     p.floor = i ? "far" : "jetty";

@@ -318,6 +318,15 @@ export async function play(
             gesture = "reel";
             gait.progress = partnerRide.age / partnerRide.len;
           }
+          if (
+            docked &&
+            i === s.tale.fire &&
+            dock.sluice?.stage === "push" &&
+            dock.sluice.held & (1 << i)
+          ) {
+            gesture = "slideWeight";
+            gait.progress = dock.sluice.slide / 100;
+          }
           if (boat) {
             gesture = "sail";
             gait.balance = boat.wheel;

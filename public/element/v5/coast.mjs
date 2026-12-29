@@ -1,3 +1,5 @@
+import { working, shore } from "./sluice.mjs";
+import { stations as liftStations } from "./dock.mjs";
 import { rigging } from "./rigging.mjs";
 import { guide, guidance } from "./guidance.mjs";
 import { crosswind } from "./passage.mjs";
@@ -122,6 +124,7 @@ export function coast(scene, s, local, rigs, low) {
   scene.fog = new T.FogExp2(0xffdeb0, 0.025);
   const geo = {
     buoyBand: new T.TorusGeometry(0.71, 0.12, 9, 5, Math.PI / 10 + 0.005),
+    glass: new T.BoxGeometry(),
     bell: new T.LatheGeometry(
       [
         [0, 0.44],
@@ -155,16 +158,28 @@ export function coast(scene, s, local, rigs, low) {
   for (const [id, g] of Object.entries(geo)) {
     const m = new T.InstancedMesh(
       g,
-      id === "board"
-        ? timber()
-        : id.startsWith("brass")
-          ? new T.MeshStandardMaterial({ roughness: 0.31, metalness: 0.48 })
-          : new T.MeshStandardMaterial({ roughness: 0.84, flatShading: true }),
+      id === "glass"
+        ? new T.MeshPhysicalMaterial({
+            transparent: true,
+            opacity: 0.31,
+            color: 0xffffff,
+            roughness: 0.18,
+            depthWrite: false,
+            side: T.DoubleSide,
+          })
+        : id === "board"
+          ? timber()
+          : id.startsWith("brass")
+            ? new T.MeshStandardMaterial({ roughness: 0.31, metalness: 0.48 })
+            : new T.MeshStandardMaterial({
+                roughness: 0.84,
+                flatShading: true,
+              }),
       1024,
     );
     m.frustumCulled = false;
     m.receiveShadow = true;
-    m.castShadow = !low && id !== "ring";
+    m.castShadow = !low && id !== "ring" && id !== "glass";
     m.count = 0;
     scene.add(m);
     batches[id] = m;
@@ -318,7 +333,11 @@ export function coast(scene, s, local, rigs, low) {
         pine(x, h * 0.6, z, n === 14 ? 10 + (i % 5) : 4 + (i % 3), i);
     }
     for (const b of s.solids) {
-      if (["pool", "seal", "planks"].includes(b.id)) continue;
+      if (
+        b.id.startsWith("sluice") ||
+        ["pool", "seal", "planks"].includes(b.id)
+      )
+        continue;
       const { x, y, z, w, d } = b;
       const wood = n === 12 || b.id === "inlet" || b.id === "launch";
       box(wood ? 0x59352a : 0x343544, x, y - 0.49, z, w, 0.9, d);
@@ -973,6 +992,7 @@ export function coast(scene, s, local, rigs, low) {
     }
     const conceal =
       rescue ||
+      (onPier && working(a.dock) && p.z < 9) ||
       (onPier &&
         eye.z > 5.9 &&
         (p.z < 7.4 || (p.z < 8.9 && Math.abs(p.x) > 2)));
@@ -990,6 +1010,24 @@ export function coast(scene, s, local, rigs, low) {
       !a.skiff &&
       !document.querySelector("#still")?.checked
     ) {
+      if (
+        working(a.dock) &&
+        !s.players.some((q) => q.ride) &&
+        shore(p) !== shore(s.players[1 - i])
+      ) {
+        const bank = shore(p),
+          [x, z] = liftStations[bank],
+          side = bank ? 1 : -1;
+        const weight =
+          1 - T.MathUtils.smoothstep(Math.hypot(p.x - x, p.z - z), 1.4, 4.7);
+        const target = new T.Vector3(x - side * 0.45, 1.08 + p.y, z - 0.34);
+        lens.position.lerp(
+          new T.Vector3(x + side * 1.65, 3.14 + p.y, z + 3.42),
+          weight,
+        );
+        lens.lookAt(new T.Vector3(...rigs[i].target).lerp(target, weight));
+        return;
+      }
       // Keep the near boiler visible past the left gantry upright.
       if (
         p.floor === "jetty" &&
@@ -1245,6 +1283,16 @@ function hud(s, local, rigs, hints, line) {
     !a.skiff &&
     a.age - a.dock.stamp < 126 &&
     {
+      relief: "Yan tahliye açık · Daha geniş aralıkta çalışabilirsiniz.",
+      fuse: "Sigorta attı · Pim üst çentiğe gelmeden ısıyı kes.",
+      coldValve: "Su erken geldi · Önce bakır pimi alt çentiğe yükselt.",
+      condense: "Gölge · Camdaki damlalar çarkı gösteriyor!",
+      spill: "Kanal taştı · Suyu aralıklarla ver.",
+      topLatch: "Üst ray açık · Ateş ağırlığı merkeze itsin.",
+      stepUp: "Su · Önce bırak, sonra basamağı kilitle.",
+      stepLock: "Gece · Elimi bırakabilirsin. Seni tuttum.",
+      lostLift: "Yük boşaldı · İki çarka geri dönün.",
+      sluiceReady: "İki çark bağlı · Şimdi kazanı dengeleyin.",
       netLift:
         a.carry >= 0
           ? null

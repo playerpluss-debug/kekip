@@ -343,6 +343,63 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
       }
       return;
     }
+    if (
+      a.chapter === 12 &&
+      i === a.fire &&
+      d?.sluice?.stage === "push" &&
+      d.sluice.held & (1 << i)
+    ) {
+      if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
+      const p = s.players[i],
+        g = d.sluice,
+        sign = g.bank ? -1 : 1;
+      center.set(p.x + sign * 0.48, p.y + 0.94, p.z);
+      const hands = rigs
+        .get(actor)
+        ?.reach(center, new T.Vector3(0, 0.13, 0.13));
+      if (hands) {
+        middle.lerpVectors(hands[0], hands[1], 0.5);
+        rod(hands[0].toArray(), hands[1].toArray(), 0.1, brass);
+        rod(
+          middle.toArray(),
+          [
+            sign * (-4.6 + 0.71 + g.slide * 0.021),
+            3.43,
+            (g.bank ? -6 : 7) - 1.49,
+          ],
+          0.09,
+          0x273044,
+        );
+      }
+      return;
+    }
+    if (a.chapter === 12 && d?.sluice?.held & (1 << i)) {
+      const p = s.players[i],
+        g = d.sluice;
+      if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
+      const bank = p.z < 1,
+        angle = (i === a.fire ? g.heat : g.flow) * 0.038;
+      center.set(p.x, p.y + 1.03 + 0.075 * Math.sin(angle), p.z - 0.48);
+      const hands = rigs
+        .get(actor)
+        ?.reach(
+          center,
+          new T.Vector3(0.18 * Math.cos(angle), 0.18 * Math.sin(angle), 0),
+        );
+      if (hands) {
+        middle.lerpVectors(hands[0], hands[1], 0.5);
+        rod(hands[0].toArray(), hands[1].toArray(), 0.085, brass);
+        rod(
+          middle.toArray(),
+          [bank ? 4.6 : -4.6, p.y + 1.12, (bank ? -6 : 7) - 1.06],
+          0.09,
+          0x273044,
+        );
+        for (const h of hands)
+          put("ball", wood, h.x, h.y, h.z, 0.13, 0.13, 0.13);
+      }
+      return;
+    }
     if (a.chapter === 12 && d?.winch?.active & (1 << i)) {
       const p = s.players[i],
         hot = a.fire === i,

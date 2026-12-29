@@ -1,3 +1,4 @@
+import { working, shore, sluiceHint } from "./sluice.mjs";
 import { at, station, bells } from "./winch.mjs";
 import { wishHint } from "./wish.mjs";
 import { alignment, relayTick, relayHint } from "./relay.mjs";
@@ -35,7 +36,14 @@ export const controls = [
 ];
 export const targets = [3, 2];
 export const dwell = 36;
-export const band = (d) => (d.pins ? [25, 48] : [32, 60]);
+export const band = (d) =>
+  d.sluice?.wide
+    ? d.pins
+      ? [18, 58]
+      : [25, 72]
+    : d.pins
+      ? [25, 48]
+      : [32, 60];
 export const near = (p, [x, z]) =>
   !!p.floor && Math.hypot(x - p.x, z - p.z) < 1.65;
 export function signal(a, event) {
@@ -307,6 +315,8 @@ export function dockHint(a, p, other, key) {
           ? "Hedef hazır · İnerken " + key + " bas"
           : "Sağa yönel · İnişi hedefle",
     ];
+  if (working(d) && shore(p) !== shore(other))
+    return sluiceHint(a, p, key, stations);
   if (p.floor === "far" && other.floor === "far")
     return [[0, -5], key + " · Geri sıçra"];
   if (

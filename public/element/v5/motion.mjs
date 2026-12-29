@@ -231,6 +231,20 @@ export function overlay(actor) {
       }
       return;
     }
+    if (action === "slideWeight") {
+      const drive = Math.sin(progress * Math.PI),
+        strain = 0.5 + 0.5 * Math.sin(progress * 8 * Math.PI);
+      pose("spine", 0.26 + 0.22 * drive, 0.04 * stroke);
+      pose("neck", -0.23);
+      for (const sign of [-1, 1]) {
+        const side = sign === 1 ? "_R" : "_L";
+        pose("hip" + side, -0.32 + sign * 0.18 * drive);
+        pose("knee" + side, 0.41 + 0.19 * strain);
+        pose("shoulder" + side, -1.35 - 0.15 * drive, 0, sign * 0.12);
+        pose("elbow" + side, -0.31 - 0.32 * strain);
+      }
+      return;
+    }
     if (action === "bell") {
       const arc = Math.sin(Math.PI * Math.sqrt(progress));
       pose("shoulder_R", -1.76 * arc, 0, 0.27 * arc);

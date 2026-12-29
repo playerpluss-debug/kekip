@@ -1,3 +1,11 @@
+import {
+  working,
+  heights,
+  newGate,
+  platforms,
+  sluiceTick,
+  shore,
+} from "./sluice.mjs";
 import { winchTick, at, bells } from "./winch.mjs";
 import { floating, overboard, tether } from "./lifeline.mjs";
 import { wishTick } from "./wish.mjs";
@@ -7,6 +15,7 @@ import {
   haul,
   boatZ,
   dockState,
+  stations,
   dockTick,
   signal,
   near,
@@ -60,6 +69,7 @@ export function terrain(a) {
     add("jetty", 0, 11, 14, 14);
     add("pierWest", -10, 11, 6, 5);
     add("far", 0, -9, 15, 14);
+    platforms(a, stations, add);
     if (a.gate) add("planks", 0, 1, 4, 6);
   } else if (n === 13) {
     add("inlet", 0, 14, 14, 8);
@@ -242,6 +252,7 @@ export function tideTick(s, input) {
   }
   if (
     !a.swap &&
+    (!working(a.dock) || a.dock.sluice.stage === "prime") &&
     K.some((k) => k.swap) &&
     a.carry < 0 &&
     !P.some((p) => p.ride)
@@ -323,7 +334,41 @@ export function tideTick(s, input) {
       if (back) ride(back, "return", 0, 0, 6, 48, 3);
     }
     if (w.ride?.kind === "throw") flight(a, w, f, K, signal);
-    if (dockTick(a, P, K)) s.solids = terrain(a);
+    if (
+      !d.sluice &&
+      !a.gate &&
+      !d.pins &&
+      P.some((p) => p.floor === "far") &&
+      P.some((p) => p.floor === "jetty")
+    )
+      d.sluice = newGate(shore(f));
+    if (working(d)) {
+      const g = d.sluice,
+        prev = heights(g);
+      for (const p of P) {
+        p.crank = 0;
+        if (p.pitch) p.pitch--;
+      }
+      sluiceTick(a, P, K, stations, signal);
+      const now = heights(g);
+      if (prev.some((h, i) => h !== now[i])) {
+        for (const p of P) {
+          const i = shore(p),
+            [x, z] = stations[i];
+          if (
+            p.floor === "sluice" + i ||
+            (!prev[i] &&
+              p.floor &&
+              Math.abs(x - p.x) < 1.62 &&
+              Math.abs(z - p.z) < 1.21)
+          ) {
+            p.y += now[i] - prev[i];
+            p.floor = now[i] ? "sluice" + i : i ? "far" : "jetty";
+          }
+        }
+        s.solids = terrain(a);
+      }
+    } else if (dockTick(a, P, K)) s.solids = terrain(a);
     if (d.lit && !unveiling(a) && haul(d, P, K)) {
       d.boarding = 1;
       signal(a, "depart");
@@ -470,6 +515,17 @@ export function tideTick(s, input) {
     if (n === 12 && P[1 - i].ride?.long) {
       const swimmer = P[1 - i];
       p.heading = Math.atan2(swimmer.x - p.x, swimmer.z - p.z);
+      p.vx = p.vz = 0;
+      return {};
+    }
+    if (
+      n === 12 &&
+      working(a.dock) &&
+      a.dock.sluice.stage === "push" &&
+      i === a.fire &&
+      k.use &&
+      p.floor === "sluice" + a.dock.sluice.bank
+    ) {
       p.vx = p.vz = 0;
       return {};
     }

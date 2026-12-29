@@ -1,3 +1,5 @@
+import { drawSluice } from "./sluice-art.mjs";
+import { working } from "./sluice.mjs";
 import { gantry } from "./gantry.mjs";
 import { optics } from "./optics.mjs";
 import { band, stations, dwell } from "./dock.mjs";
@@ -68,6 +70,10 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
     }
   }
   function animate(a, P, t) {
+    if (working(a.dock)) {
+      drawSluice(a.dock.sluice, t, { put, rod, paintRing, low });
+      return;
+    }
     const d = a.dock;
     for (const side of [-1, 1]) {
       for (let j = 0; j < 8; j++) {

@@ -72,6 +72,25 @@ export function pilot(s, i) {
       k.press = partner.age >= 52 && !partner.pulse;
       return k;
     }
+    if (
+      d.sluice &&
+      d.sluice.stage !== "done" &&
+      s.players.some((v) => v.z < 1)
+    ) {
+      const g = d.sluice,
+        hot = a.fire === i;
+      go(...stations[p.z < 1 ? 1 : 0]);
+      k.use = false;
+      if (g.stage === "prime") {
+        k.use = hot ? g.heat < 73 : (k.press = g.heat >= 60);
+      } else if (g.stage === "pump") k.use = !hot && g.flow < 51;
+      else if (g.stage === "push") {
+        k.use = true;
+        if (hot) k.x = g.bank ? -1 : 1;
+      } else if (g.stage === "catch" && g.released && !hot)
+        k.use = k.press = true;
+      return k;
+    }
     if (a.gate) {
       if (p.z > -3) go(0, p.z > 6 ? 5.85 : -4);
       else if (d.lit) {
