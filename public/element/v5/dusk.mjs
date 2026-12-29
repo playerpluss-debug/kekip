@@ -164,10 +164,15 @@ export function dusk(scene, { put, rod, low }) {
   };
 }
 export function opening(lens, rig, i, age) {
-  const v = T.MathUtils.smoothstep(age, 0, 90),
+  const v = T.MathUtils.smoothstep(age, 15, 90),
     side = i ? 1 : -1;
   const eye = new T.Vector3(side * (3.95 - v), 1.48 + v * 1.8, 15.35 + v * 3.6);
   const target = new T.Vector3(0, 1.18, 13.85);
+  const reveal = 1 - T.MathUtils.smoothstep(age, 0, 54);
+  eye.lerp(new T.Vector3(side * 0.64, 3.36, 11.35), reveal);
+  target.lerp(new T.Vector3(0, 3.22, 8.85), reveal);
+  eye.y += 1.35 * Math.sin(Math.PI * reveal);
+  eye.z += 1.75 * Math.sin(Math.PI * reveal);
   lens.position.lerp(eye, 1 - v);
   lens.lookAt(target.lerp(new T.Vector3(...rig.target), v));
 }

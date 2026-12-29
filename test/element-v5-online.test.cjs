@@ -322,3 +322,30 @@ test("online swap selects the power on the server", async (t) => {
   assert.ok(b.state.players[1].power <= 14);
   assert.ok(a.state.tale.fire === 1);
 });
+
+for (const mode of [7, 8])
+  test("Net lift survives a reconnect, mode " + mode, async (t) => {
+    const { pair, connect } = await setup(t);
+    const { a, b } = await pair(mode);
+    const { pilot } = await import("./tide-pilot.mjs");
+    let seq = 0;
+    const loop = setInterval(() => {
+      for (const [i, c] of [a, b].entries())
+        c.emit("input", { ...pilot(c.state, i), seq: ++seq });
+    }, 33);
+    try {
+      await until(
+        () => a.state.tale.dock.winch?.open && b.state.tale.dock.winch?.open,
+      );
+    } finally {
+      clearInterval(loop);
+    }
+    b.disconnect();
+    await until(() => !a.room.active);
+    const back = await connect("B");
+    assert.equal((await back.enter()).seat, 1);
+    back.load();
+    await until(() => back.state?.tale?.dock?.winch?.open);
+    assert.equal(back.state.tale.dock.winch.turn, 30);
+    assert.equal(back.state.tale.fire, mode - 7);
+  });

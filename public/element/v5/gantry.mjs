@@ -3,13 +3,29 @@ export function gantry({ put, rod, paintRing, low }) {
   const brass = 0xf6b850,
     iron = 0x273044,
     hemp = 0xdeaa68;
-  return (d, t) => {
+  return (d, t, step = 0) => {
     const w = d.winch,
       u = (w?.turn || 0) / 30,
       lift = u * u * (3 - 2 * u);
     const level = (w?.water || 0) / 48,
       hot = (w?.heat || 0) / 48;
     const y = 2.6 - 1.35 * level;
+    const boomY = 3.42 + 0.66 * lift,
+      boomZ = 6 + 0.25 * lift;
+    for (const sign of [-1, 1]) {
+      const x = sign * 5.92;
+      put("board", 0x623735, x, 1.98, 8.8, 0.21, 3.96, 0.23);
+      put("board", 0x885038, sign * 4.5, 4.02, 8.8, 3.2, 0.16, 0.22);
+      rod([x, 2.12, 8.8], [sign * 4.39, 3.99, 8.8], 0.15, iron);
+      for (let i = 0; i < 6; i++) {
+        paintRing(x, 0.42 + i * 0.078, 8.8, 0.2, hemp);
+        put("ball", brass, sign * (3.22 + i * 0.5), 3.96, 8.94, 0.1, 0.1, 0.1);
+      }
+      for (let i = 0; i < 4; i++)
+        paintRing(sign * 5.32, 0.08 + i * 0.082, 9.48, 0.42 + 0.018 * i, hemp);
+      put("pole", iron, sign * 5.32, 0.31, 9.48, 0.25, 0.61, 0.25);
+      put("pole", brass, sign * 5.32, 0.63, 9.48, 0.38, 0.1, 0.38);
+    }
     for (const sign of [-1, 1]) {
       const x = sign * 3,
         color = sign > 0 ? 0xff9142 : 0x5df6f8;
@@ -33,12 +49,12 @@ export function gantry({ put, rod, paintRing, low }) {
           angle + (j * Math.PI) / 3,
         );
       if (!w?.open) paintRing(x, 0.06, 10, 1.2, color);
-      rod([x, 3.8, 9], [x, 3.42, 6], 0.065, hemp);
-      rod([x, 3.42, 6], [sign * 1.65, 0.95 + lift * 2.2, 6], 0.05, hemp);
-      if (!low && !w?.open)
+      rod([x, 3.8, 9], [x, boomY, boomZ], 0.065, hemp);
+      rod([x, boomY, boomZ], [sign * 1.65, 1.43 + lift * 2.13, 6], 0.05, hemp);
+      if (!low && !w?.open && w?.active)
         for (let j = 0; j < 9; j++) {
           const v = (j / 9 + t * 0.8) % 1;
-          if (sign > 0 ? hot : level)
+          if (sign > 0 ? hot : w.flow && level)
             put(
               "ball",
               color,
@@ -52,9 +68,63 @@ export function gantry({ put, rod, paintRing, low }) {
         }
     }
     put("board", 0x75402a, 0, 4.05, 8.8, 6.7, 0.24, 0.38);
-    put("pole", 0x87523d, -3, y, 9.15, 0.85, 0.83, 0.85);
+    // Open staves expose the actual water surface and a narrow sight glass.
+    put("pole", 0x573429, -3, y - 0.39, 9.15, 0.79, 0.08, 0.79);
+    for (let j = 1; j < 16; j++) {
+      const a = (j * Math.PI) / 8;
+      put(
+        "board",
+        j % 2 ? 0x995936 : 0x754124,
+        -3 + 0.402 * Math.sin(a),
+        y,
+        9.15 + 0.402 * Math.cos(a),
+        0.153,
+        0.82,
+        0.054,
+        0,
+        a,
+        0,
+      );
+    }
+    if (level > 0)
+      put(
+        "pole",
+        0x28b9eb,
+        -3,
+        y - 0.35 + level * 0.35,
+        9.15,
+        0.72,
+        level * 0.7,
+        0.72,
+      );
+    const source = [-3.18, 3.28, 9.21];
+    for (const dz of [-0.1, 0.1])
+      rod([-4.54, 3.58, 9.21 + dz], [-3.18, 3.28, 9.21 + dz], 0.11, brass);
+    rod([-4.54, 3.5, 9.21], [-3.18, 3.2, 9.21], 0.14, iron);
+    if (!w?.open && w?.flow && level > 0 && level < 1) {
+      rod(source, [-3.12, y - 0.32 + level * 0.71, 9.21], 0.082, 0x6bdafa);
+    }
+    // Toothed wheel and pawl track the thermal brake.
+    for (let j = 0; j < 12; j++) {
+      const angle = (j * Math.PI) / 6 + hot * 1.3;
+      put(
+        "board",
+        j % 3 ? iron : brass,
+        3 + 0.5 * Math.sin(angle),
+        1.15 + 0.5 * Math.cos(angle),
+        9.14,
+        0.09,
+        0.14,
+        0.12,
+        0,
+        0,
+        -angle,
+      );
+    }
+    rod([3.44, 0.34, 9.17], [3.42 + 0.21 * hot, 1.01, 9.17], 0.1, brass);
+    put("pole", brass, 3, 1.15, 9.12, 0.165, 0.34, 0.165, Math.PI / 2);
     for (const h of [-0.35, 0.34]) paintRing(-3, y + h, 9.15, 0.435, brass);
-    put("pole", 0x46cfea, -3, y + 0.42, 9.15, 0.79, 0.03, 0.79);
+    put("pole", 0x46cfea, -3, y - 0.32 + level * 0.71, 9.15, 0.79, 0.03, 0.79);
     rod([-3, 3.8, 9], [-3, y + 0.45, 9.15], 0.055, hemp);
     put(
       "ring",
@@ -68,27 +138,47 @@ export function gantry({ put, rod, paintRing, low }) {
     );
     put("board", iron, 3, 1.15, 9.15, 0.14, 1, 0.15, 0, 0, hot * 1.3);
     for (const side of [-1, 1]) {
-      const end = [side * 3, 3.42, 6];
+      const end = [side * 3, boomY, boomZ];
       rod([side * 3, 4, 8.8], end, 0.16, iron);
       rod([side * 3, 2, 8.8], end, 0.12, brass);
     }
-    const top = 0.95 + lift * 2.2;
+    const top = 1.43 + lift * 2.13;
     rod([-1.65, top, 6], [1.65, top, 6], 0.11, hemp);
-    for (let j = 0; j < 12; j++) {
-      const x = -1.65 + j * 0.275;
-      for (const sign of [-1, 1])
-        rod(
-          [x, top, 6],
-          [x + 0.275, top - 0.65 * (1 - lift), 6 + sign * 0.04],
-          0.027,
-          hemp,
-        );
+    const fall = 1.18 * (1 - lift) + 0.09;
+    for (let row = 0; row < 3; row++) {
+      for (let j = 0; j < 12; j++) {
+        const x = -1.65 + j * 0.275;
+        for (const sign of [-1, 1]) {
+          const z = 6 + 0.05 * Math.sin(j * 0.4 + t);
+          rod(
+            [x, top - (fall * (row + (sign > 0 ? 1 : 0))) / 3, z],
+            [x + 0.275, top - (fall * (row + (sign < 0 ? 1 : 0))) / 3, z],
+            0.021,
+            hemp,
+          );
+        }
+        if (!row && !(j % 2))
+          put(
+            "pole",
+            j % 4 ? brass : 0xb3382b,
+            x,
+            top - fall,
+            6,
+            0.13,
+            0.19,
+            0.13,
+            0,
+            0,
+            Math.PI / 2,
+          );
+      }
     }
+    rod([-1.65, top - fall, 6], [1.65, top - fall, 6], 0.057, iron);
     put("board", 0x884f33, 5.9, 1.12, 14.5, 0.19, 2.24, 0.19);
     rod([5.9, 2.2, 14.5], [4.85, 2.2, 14.5], 0.14, iron);
-    const swing = d.echo?.notes.length
-      ? Math.sin(t * 9) * 0.24
-      : Math.sin(t) * 0.04;
+    const age = d.bellAt ? Math.max(0, step - d.bellAt) : 120;
+    const swing =
+      Math.sin(t) * 0.04 + Math.sin(age * 0.36) * 0.42 * Math.exp(-age * 0.055);
     put("bell", brass, 4.95, 1.76, 14.5, 1, 1, 1, 0, 0, swing);
     put("ball", iron, 4.95 + swing, 1.5, 14.5, 0.16, 0.2, 0.16);
     if (!d.photo) paintRing(4.9, 0.06, 15, 1.21, brass);

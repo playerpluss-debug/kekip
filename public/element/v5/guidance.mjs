@@ -1,3 +1,4 @@
+import { at, bells } from "./winch.mjs";
 import { clearance } from "./passage.mjs";
 import { aim, route, reef, waveAhead, safeSail, crest } from "./passage.mjs";
 import { targets, band, near, stations, strokeOf, dwell } from "./dock.mjs";
@@ -185,6 +186,20 @@ export function guide(a, P, i) {
             : Math.floor(d.pressure) + " / 100",
       d.pressure / 100,
       [lo / 100, hi / 100],
+    );
+  }
+  if (at(p, bells) && !a.gate) {
+    const e = d.echo;
+    return card(
+      0,
+      d.photo ? "İlk fotoğraf" : "Çan düeti",
+      d.photo ? "Hatıra" : e?.index ? "Tekrar" : "Üç vuruş",
+      d.photo
+        ? 1
+        : ((e?.round || 0) * 6 +
+            (e?.notes.length || 0) +
+            Math.max(0, (e?.index || 1) - 1)) /
+            12,
     );
   }
   if (spot(p) >= 0 || spot(q) >= 0)

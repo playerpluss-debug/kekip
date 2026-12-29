@@ -214,7 +214,13 @@ export function tideTick(s, input) {
     P = s.players,
     K = P.map((_, i) => input[i] || {});
   a.age++;
-  if (n === 17 || a.age < 90) return [{}, {}];
+  if (
+    n === 12 &&
+    a.age < 90 &&
+    K.some((k) => k.jump || k.press || Math.hypot(k.x || 0, k.z || 0) > 0.2)
+  )
+    a.dock.freeLook = true;
+  if (n === 17 || (a.age < 90 && !a.dock?.freeLook)) return [{}, {}];
   for (const key of ["flash", "beam", "swap"]) if (a[key]) a[key]--;
   for (const p of P) {
     if (p.safe) p.safe--;

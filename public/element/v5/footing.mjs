@@ -61,3 +61,35 @@ export function below(p, solids) {
       Math.abs(p.z - b.z) <= b.d / 2,
   );
 }
+
+// Sample the locomotion mixer before a loaded pose. Keep the supporting
+// ankle at its base height without moving the simulation or its hitbox.
+export function supportFoot(root) {
+  const ankles = ["ankle_L", "ankle_R"]
+    .map((name) => root.getObjectByName(name))
+    .filter((b) => b?.isBone);
+  const point = root.position.clone();
+  let height = null;
+  function sole() {
+    let lowest = Infinity;
+    for (const bone of ankles)
+      lowest = Math.min(lowest, bone.getWorldPosition(point).y);
+    return lowest;
+  }
+  return {
+    sample(p, gait) {
+      height =
+        ankles.length === 2 &&
+        p.floor &&
+        !p.ride &&
+        ["winch", "lift", "reel", "haul"].includes(gait.action)
+          ? sole()
+          : null;
+    },
+    plant() {
+      if (height === null) return;
+      root.position.y += Math.max(-0.115, Math.min(0.115, height - sole()));
+      height = null;
+    },
+  };
+}

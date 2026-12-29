@@ -343,6 +343,47 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
       }
       return;
     }
+    if (a.chapter === 12 && d?.winch?.active & (1 << i)) {
+      const p = s.players[i],
+        hot = a.fire === i,
+        level = d.winch[hot ? "heat" : "water"] / 48;
+      if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
+      const force = Math.sin(level * Math.PI) * 0.13;
+      center.set(p.x, p.y + 1.02 - force, p.z - 0.46 + force * 0.6);
+      const hands = rigs
+        .get(actor)
+        ?.reach(center, null, T.MathUtils.smoothstep(level, 0, 0.28));
+      if (hands) {
+        middle.lerpVectors(hands[0], hands[1], 0.5);
+        rod(hands[0].toArray(), hands[1].toArray(), 0.078, wood);
+        rod(
+          middle.toArray(),
+          [hot ? 3 : -3, hot ? 1.15 : 2.6 - level * 1.35, 9.15],
+          0.055,
+          hot ? brass : rope,
+        );
+        for (const h of hands)
+          put("ball", brass, h.x, h.y, h.z, 0.096, 0.096, 0.096);
+      }
+      return;
+    }
+    if (a.chapter === 12 && a.carry >= 0 && i !== a.carry) {
+      const passenger = s.players[a.carry],
+        r = passenger.ride;
+      if (r?.kind === "carry" && r.age >= 12) {
+        if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
+        const yaw = s.players[i].heading;
+        center.set(passenger.x, passenger.y + 0.08, passenger.z);
+        rigs
+          .get(actor)
+          ?.reach(
+            center,
+            new T.Vector3(0.17 * Math.cos(yaw), 0, -0.17 * Math.sin(yaw)),
+            T.MathUtils.smoothstep(r.age, 12, 20),
+          );
+      }
+      return;
+    }
     if (!d?.pulling?.[i] || d.boarding) return;
     const p = s.players[i],
       phase = strain(d);

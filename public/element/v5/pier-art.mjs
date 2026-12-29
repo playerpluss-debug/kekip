@@ -68,7 +68,6 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
     }
   }
   function animate(a, P, t) {
-    crane(a.dock, t);
     const d = a.dock;
     for (const side of [-1, 1]) {
       for (let j = 0; j < 8; j++) {
@@ -376,5 +375,5 @@ export function pierArt({ put, box, rod, rock, paintRing, low }) {
       }
     }
   }
-  return { scenery, animate };
+  return { scenery, animate, crane };
 }

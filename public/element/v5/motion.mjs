@@ -231,6 +231,14 @@ export function overlay(actor) {
       }
       return;
     }
+    if (action === "bell") {
+      const arc = Math.sin(Math.PI * Math.sqrt(progress));
+      pose("shoulder_R", -1.76 * arc, 0, 0.27 * arc);
+      pose("elbow_R", -0.62 * arc);
+      pose("neck", -0.24 * arc);
+      pose("spine", 0.16 * arc, -0.23 * arc);
+      return;
+    }
     if (action === "winch") {
       const u = Math.min(1, progress * 4),
         bend = u * (0.32 + 0.06 * stroke);
@@ -343,7 +351,7 @@ export function overlay(actor) {
     if (["haul", "lift", "carry"].includes(action)) {
       const pulling = action === "haul",
         seated = action === "carry";
-      const u = pulling ? 1 : progress,
+      const u = pulling ? 1 : progress * progress * (3 - 2 * progress),
         load = Math.sin(Math.PI * u),
         reach = (stroke + 1) / 2;
       pose(

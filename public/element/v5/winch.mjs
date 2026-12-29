@@ -5,7 +5,10 @@ export function at(p, [x, z]) {
 export const bells = [4.9, 15];
 export function winchTick(a, P, K, signal) {
   const d = a.dock;
-  if (a.gate || a.carry >= 0) return;
+  if (a.gate || a.carry >= 0) {
+    delete d.echo;
+    return;
+  }
   const w = (d.winch ??= {
     heat: 0,
     water: 0,
@@ -14,6 +17,7 @@ export function winchTick(a, P, K, signal) {
     open: false,
   });
   w.active = 0;
+  w.flow = false;
   const visitors = P.map((p) => at(p, bells));
   if (!visitors.some(Boolean) || d.photo) delete d.echo;
   else if (!d.photo && !P.some((p) => p.ride)) {
@@ -26,6 +30,9 @@ export function winchTick(a, P, K, signal) {
     });
     const player = e.index ? 1 - e.leader : e.leader;
     if (visitors[player] && K[player].press) {
+      d.bellAt = a.age;
+      P[player].heading = Math.atan2(4.95 - P[player].x, 14.5 - P[player].z);
+      d.bellSeat = player;
       if (!e.index) {
         if (!e.notes.length) e.start = a.age;
         const gap = a.age - e.start;
@@ -48,7 +55,7 @@ export function winchTick(a, P, K, signal) {
           if (++e.round === 2) {
             d.photo = true;
             signal(a, "portrait");
-          } else signal(a, "aligned");
+          } else signal(a, "echoSwap");
         } else signal(a, "chime");
       }
     }
@@ -57,7 +64,15 @@ export function winchTick(a, P, K, signal) {
   for (const p of P) {
     if (K[p.seat].use && at(p, station(p.seat === a.fire))) {
       w.active |= 1 << p.seat;
+      if (p.seat !== a.fire) w.flow = true;
       p.heading = Math.PI;
+      // Ease into the handhold while stationary. Movement always releases the player.
+      if (!K[p.seat].x && !K[p.seat].z && !p.dash) {
+        const [x, z] = station(p.seat === a.fire);
+        p.x += (x - p.x) * 0.15;
+        p.z += (z - p.z) * 0.15;
+        p.vx = p.vz = 0;
+      }
     }
   }
   for (const [name, i] of [
@@ -72,7 +87,8 @@ export function winchTick(a, P, K, signal) {
   else w.turn = Math.max(0, w.turn - 1);
   if (w.turn === 30) {
     w.open = true;
+    w.flow = false;
     w.active = 0;
-    signal(a, "aligned");
+    signal(a, "netLift");
   }
 }

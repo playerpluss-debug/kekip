@@ -1,3 +1,4 @@
+import { rigging } from "./rigging.mjs";
 import { guide, guidance } from "./guidance.mjs";
 import { crosswind } from "./passage.mjs";
 import { lineHint, castTime, canGrab } from "./lifeline.mjs";
@@ -101,6 +102,7 @@ function atmosphere(scene) {
   return uniforms;
 }
 export function coast(scene, s, local, rigs, low) {
+  const dress = rigging(scene, low);
   const u = atmosphere(scene);
   const ambient = new T.HemisphereLight(0xfff3ec, 0x70648b, 1.6),
     sun = new T.DirectionalLight(0xffdeb0, 2.15);
@@ -119,6 +121,7 @@ export function coast(scene, s, local, rigs, low) {
   scene.add(ambient, sun);
   scene.fog = new T.FogExp2(0xffdeb0, 0.025);
   const geo = {
+    buoyBand: new T.TorusGeometry(0.71, 0.12, 9, 5, Math.PI / 10 + 0.005),
     bell: new T.LatheGeometry(
       [
         [0, 0.44],
@@ -637,6 +640,9 @@ export function coast(scene, s, local, rigs, low) {
     }
     for (const [k, m] of Object.entries(batches)) m.count = staticCounts[k];
     sunset(a, t, u, sun, ambient);
+    // The gantry is drawn last, after both actors' hand-contact props.
+    // Record its instance range once. Each camera can then exclude just this range.
+    cranePending = true;
     u.time.value = t;
     u.dock.value.set(
       n === 12 && !a.skiff ? 1 : 0,
@@ -877,14 +883,14 @@ export function coast(scene, s, local, rigs, low) {
           }
           for (let j = 0; j < 20; j++) {
             const theta = (Math.PI * j) / 10;
-            box(
+            put(
+              "buoyBand",
               j % 5 < 2 ? 0xfff8ea : 0xff5118,
-              pos[0] + 0.71 * Math.sin(theta),
-              pos[1] + 0.11 * Math.cos(theta) * (1 - v),
-              pos[2] + 0.71 * Math.cos(theta),
-              0.26,
-              0.23,
-              0.24,
+              ...pos,
+              1,
+              1,
+              1,
+              Math.PI / 2 + 0.16 * (1 - v),
               0,
               theta,
             );
@@ -946,9 +952,37 @@ export function coast(scene, s, local, rigs, low) {
     }
     hud(s, local, rigs, hints, line);
   }
+  let cranePending = true;
+  const craneRanges = Object.values(batches).map((mesh) => ({
+    mesh,
+    start: 0,
+    end: 0,
+  }));
+  function showCrane(a, p, eye) {
+    const onPier = a.chapter === 12 && !a.skiff;
+    const rescue =
+      onPier &&
+      s.players.some(
+        (q) => q.ride?.kind === "float" || q.ride?.kind === "save",
+      );
+    if (cranePending) {
+      cranePending = false;
+      for (const r of craneRanges) r.start = r.mesh.count;
+      if (onPier && !rescue) pier.crane(a.dock, s.t / 60, a.age);
+      for (const r of craneRanges) r.end = r.mesh.count;
+    }
+    const conceal =
+      rescue ||
+      (onPier &&
+        eye.z > 5.9 &&
+        (p.z < 7.4 || (p.z < 8.9 && Math.abs(p.x) > 2)));
+    for (const r of craneRanges) r.mesh.count = conceal ? r.start : r.end;
+    dress(a, s.t / 60, conceal);
+  }
   paint.restore = port.restore;
   paint.pose = (actor, i) => port.pose(actor, i, s);
   paint.direct = (lens, i) => {
+    showCrane(s.tale, s.players[i], lens.position);
     const a = s.tale,
       p = s.players[i];
     if (
@@ -956,6 +990,25 @@ export function coast(scene, s, local, rigs, low) {
       !a.skiff &&
       !document.querySelector("#still")?.checked
     ) {
+      // Keep the near boiler visible past the left gantry upright.
+      if (
+        p.floor === "jetty" &&
+        a.dock.winch?.open &&
+        a.carry < 0 &&
+        s.players[1 - i].floor === "far" &&
+        !a.gate
+      ) {
+        const weight =
+          1 - T.MathUtils.smoothstep(Math.hypot(p.x + 4.6, p.z - 7), 1.6, 4);
+        lens.position.lerp(new T.Vector3(-5.65, 4.15, 8.53), weight);
+        lens.lookAt(
+          new T.Vector3(...rigs[i].target).lerp(
+            new T.Vector3(p.x, 1, 6.35),
+            weight,
+          ),
+        );
+        return;
+      }
       const swimmer = s.players.find((v) => v.ride?.buoy || v.ride?.long);
       if (swimmer) {
         const r = swimmer.ride,
@@ -1143,6 +1196,7 @@ export function coast(scene, s, local, rigs, low) {
       (a.age >= 90 && a.chapter !== 17)
     )
       return;
+    if (a.chapter === 12 && a.dock.freeLook) return;
     if (a.chapter === 12) return opening(lens, rigs[i], i, a.age);
     const v = Math.min(1, a.age / 90),
       k = 1 - v * v * (3 - 2 * v);
@@ -1191,6 +1245,11 @@ function hud(s, local, rigs, hints, line) {
     !a.skiff &&
     a.age - a.dock.stamp < 126 &&
     {
+      netLift:
+        a.carry >= 0
+          ? null
+          : "Ağ kalktı · Birbirinize yaklaşın, sonra birlikte tutun.",
+      echoSwap: "Gölge · Şimdi sıra bende. Dinle!",
       echoRetry: "Vuruş aralarını dinle · Üç vuruşu tekrar et",
       portrait: "Gece · İlk fotoğrafımız! Gölge · Hâlâ aynı ritimdeyiz.",
       wish: "Gölge · Dileğini söyleme. Teknede bize yol göstersin.",
@@ -1231,7 +1290,15 @@ function hud(s, local, rigs, hints, line) {
             ? "Aynı anda yakaladınız · Fener yandı"
             : "Gece · İlk buluşmamızdaki gibi. Bu kez biz yaktık.",
     }[a.dock.event];
-  if (n === 12 && !a.skiff && a.age > 210) line.hidden = true;
+  if (n === 12 && !a.skiff) {
+    line.hidden = a.age > 350;
+    if (
+      a.dock.rescueAt &&
+      a.age - a.dock.rescueAt >= 65 &&
+      a.age - a.dock.rescueAt < 172
+    )
+      line.hidden = false;
+  }
   if (cue) line.hidden = false;
   const finish =
     a.skiff?.prism?.step === 3
@@ -1242,7 +1309,13 @@ function hud(s, local, rigs, hints, line) {
     (a.skiff?.medals === 7 && finish) ||
     cue ||
     exchange ||
-    dialogue[a.age < 218 ? 0 : 1];
+    (n === 12 &&
+    !a.skiff &&
+    a.dock.rescueAt &&
+    a.age - a.dock.rescueAt >= 65 &&
+    a.age - a.dock.rescueAt < 172
+      ? "Gece · Bırakmadın.     Gölge · Söz vermiştim."
+      : dialogue[a.age < (n === 12 ? 134 : 218) ? 0 : 1]);
   if (n === 12 && P.some((p) => ["float", "save"].includes(p.ride?.kind)))
     line.hidden = true;
   if (line.textContent !== text) line.textContent = text;
@@ -1379,7 +1452,7 @@ function hud(s, local, rigs, hints, line) {
           ] + "  "
         : "";
     const label =
-      n === 12 && a.age < 90
+      n === 12 && !a.dock.freeLook && a.age < 90
         ? "I   ·   Kopuk Halat"
         : (a.skiff
             ? a.skiff.prism
@@ -1395,7 +1468,7 @@ function hud(s, local, rigs, hints, line) {
           "   /   " +
           dir +
           task;
-    if (n === 12 && a.age >= 90) {
+    if (n === 12 && (a.age >= 90 || a.dock.freeLook)) {
       const model = guide(a, P, i);
       if (a.dock.relay && !a.dock.lit) task = task.replace(/^\d\/3 · /, "");
       if (a.skiff && document.body.classList.contains("touch"))

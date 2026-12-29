@@ -206,9 +206,13 @@ export function harbor(button, signal, seat) {
         a.chapter === 12 && !a.skiff && a.dock && a.age - a.dock.stamp < 10
           ? a.dock.event
           : null;
-      if (effect === "chime" || effect === "portrait") {
+      if (effect === "chime" || ["portrait", "echoSwap"].includes(effect)) {
         note(880, 0.75, 0.09);
         note(1764, 0.31, 0.035);
+      } else if (effect === "netLift") {
+        spray(145, 0.62, 0.49);
+        note(392, 0.5, 0.12);
+        note(588, 0.68, 0.08);
       } else if (effect === "send") spray(1200, 0.24, 0.67);
       else if (effect === "catch" || effect === "aligned") {
         note(784, 0.51, 0.13);

@@ -1,7 +1,7 @@
 import { castTime } from "./lifeline.mjs";
 import { strain } from "./dock.mjs";
 import { spot, fillTime } from "./wish.mjs";
-import { footing, below } from "./footing.mjs";
+import { footing, below, supportFoot } from "./footing.mjs";
 import { deckFX } from "./deck-fx.mjs";
 import { channel, waveAhead } from "./passage.mjs";
 import { onTile, sideOf, sender, receiver, duration } from "./relay.mjs";
@@ -137,6 +137,7 @@ export async function play(
     });
     const movement = actors.map(() => motion()),
       poses = actors.map(overlay);
+    const soles = actors.map((a) => supportFoot(a.root));
     const steps = actors.map(() => footing()),
       dust = deckFX(scene, low);
     const powerEffects = trails(scene, s, net?.seat);
@@ -282,12 +283,16 @@ export async function play(
           gait.braced = p.ride?.braced;
           const relay = dock?.relay;
           let gesture = "";
+          if (docked && dock.bellSeat === i && s.tale.age - dock.bellAt < 26) {
+            gesture = "bell";
+            gait.progress = (s.tale.age - dock.bellAt) / 26;
+          }
           if (dock?.winch?.active & (1 << i)) {
             gesture = "winch";
             gait.progress =
               dock.winch[i === s.tale.fire ? "heat" : "water"] / 48;
           }
-          if (s.tale.chapter === 12 && s.tale.age < 90) {
+          if (s.tale.chapter === 12 && !dock.freeLook && s.tale.age < 90) {
             gesture = i ? "point" : "glance";
             gait.progress = s.tale.age / 90;
           }
@@ -373,7 +378,9 @@ export async function play(
               : Math.sin(s.t * 0.16);
           gait.punch = Math.sin(((p.strike || 0) * Math.PI) / 26);
         }
+        if (docked) soles[i].sample(p, gait);
         if (![7, 11].includes(s.tale?.chapter)) poses[i].apply(gait);
+        if (docked) soles[i].plant();
         paint?.pose?.(a, i);
         const shadow = shadows[i];
         const surface = docked ? below(p, s.solids) : null;
