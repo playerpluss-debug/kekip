@@ -1,3 +1,4 @@
+import { cedar, gulls } from "./craft.mjs";
 import { portrait } from "./performance.mjs";
 import { deadline } from "./keeper.mjs";
 import { activeGallery, escaping } from "./gallery.mjs";
@@ -145,6 +146,7 @@ function atmosphere(scene) {
   return uniforms;
 }
 export function coast(scene, s, local, rigs, low) {
+  const birds = gulls(scene, low);
   const dress = rigging(scene, low);
   const u = atmosphere(scene);
   const ambient = new T.HemisphereLight(0xfff3ec, 0x70648b, 1.6),
@@ -169,6 +171,7 @@ export function coast(scene, s, local, rigs, low) {
       low ? 18 : 36,
     );
   const geo = {
+    cedar: cedar(low),
     lamp: new T.SphereGeometry(0.5, 12, 9),
     housing: turn([
       [0, -3.7],
@@ -257,6 +260,48 @@ export function coast(scene, s, local, rigs, low) {
                   }),
       1024,
     );
+    if (id === "stone") {
+      m.material.onBeforeCompile = (shader) => {
+        shader.vertexShader =
+          "varying vec3 cliff;\n" +
+          shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            `
+        #include <begin_vertex>
+        cliff=(instanceMatrix*vec4(position,1.)).xyz;`,
+          );
+        shader.fragmentShader =
+          "varying vec3 cliff;\n" +
+          shader.fragmentShader.replace(
+            "#include <color_fragment>",
+            `
+        #include <color_fragment>
+        float strata=cliff.y+.18*cliff.x+.22*sin(cliff.z*1.8)+.11*sin(cliff.x*3.7);
+        float fleck=sin(cliff.x*11.+cliff.y*7.)*cos(cliff.z*13.);
+        float crack=smoothstep(.78,.99,sin(strata*5.+fleck*.19));
+        diffuseColor.rgb*=.91+.1*sin(2.6*strata)+.08*fleck-.22*crack;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.032,.098,.085),.45*smoothstep(.52,.94,dot(normalize(cross(dFdx(cliff),dFdy(cliff))),vec3(0.,1.,0.))));
+        `,
+          );
+      };
+    }
+    if (id === "cedar") {
+      m.material.vertexColors = true;
+      m.material.side = T.DoubleSide;
+      const clock = u.time;
+      m.material.onBeforeCompile = (shader) => {
+        shader.uniforms.windTime = clock;
+        shader.vertexShader =
+          "uniform float windTime;\n" +
+          shader.vertexShader.replace(
+            "#include <begin_vertex>",
+            `
+        #include <begin_vertex>
+        transformed.x+=.019*position.y*position.y*sin(windTime*1.75+instanceMatrix[3].x*.31+position.y*3.);
+        `,
+          );
+      };
+    }
     m.frustumCulled = false;
     m.receiveShadow = true;
     m.castShadow = !low && id !== "ring" && id !== "glass";
@@ -303,23 +348,37 @@ export function coast(scene, s, local, rigs, low) {
   }
   function pine(x, y, z, h, i) {
     put("pole", 0x563b32, x, y + h * 0.32, z, 0.1 * h, h * 0.7, 0.1 * h);
-    for (let k = 0; k < 3; k++)
-      put(
-        "cone",
-        [0x16454a, 0x207566, 0x4d9372][k],
-        x,
-        y + h * (0.45 + k * 0.22),
-        z,
-        h * (0.56 - k * 0.1),
-        h * 0.55,
-        h * (0.56 - k * 0.1),
-        0.04,
-        i * 0.6,
-      );
+    put(
+      "cedar",
+      [0x16474d, 0x1b6256, 0x315968][i % 3],
+      x,
+      y,
+      z,
+      h,
+      h,
+      h,
+      0,
+      i * 0.78,
+    );
   }
   function light(x, y, z) {
     put("pole", 0x452a28, x, y + 1, z, 0.16, 2, 0.16);
-    box(0xffc453, x, y + 2, z, 0.47, 0.66, 0.47);
+    put("lamp", 0xffda86, x, y + 2, z, 0.46, 0.72, 0.46);
+    for (const h of [1.69, 2.28]) paintRing(x, y + h, z, 0.24, 0xf6b850);
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + 0.785;
+      put(
+        "pole",
+        0x493344,
+        x + 0.22 * Math.cos(a),
+        y + 1.99,
+        z + 0.22 * Math.sin(a),
+        0.035,
+        0.63,
+        0.035,
+      );
+    }
+    put("gem", 0xffcf77, x, y + 2.71, z, 0.12, 0.22, 0.12);
     put("cone", 0x3e2a41, x, y + 2.48, z, 0.75, 0.38, 0.75);
   }
   const spray = new T.Points(
@@ -798,6 +857,7 @@ export function coast(scene, s, local, rigs, low) {
     }
     for (const [k, m] of Object.entries(batches)) m.count = staticCounts[k];
     sunset(a, t, u, sun, ambient);
+    birds(n === 12 && !a.skiff, t);
     // The gantry is drawn last, after both actors' hand-contact props.
     // Record its instance range once. Each camera can then exclude just this range.
     cranePending = true;

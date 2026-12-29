@@ -1,3 +1,4 @@
+import { mantle } from "./craft.mjs";
 import { breeze } from "./wind.mjs";
 import * as T from "three";
 // A silk knot with two forked tails. Integrate independent damped strands
@@ -29,6 +30,7 @@ export function keepsake(root, i, low) {
   );
   knot.position.set(0.026, -0.024, 0.133);
   group.add(knot);
+  const cape = mantle(group, i, silk, thread);
   const strands = [-1, 1].map((side) => {
     const n = low ? 7 : 12;
     const geo = new T.PlaneGeometry(1, 1, 2, n);
@@ -77,6 +79,13 @@ export function keepsake(root, i, low) {
       mat.onBeforeCompile = function (shader, renderer) {
         prev.call(this, shader, renderer);
         shader.uniforms.fiber = movement;
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <opaque_fragment>",
+          `
+         float silkEdge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
+         outgoingLight+=silkEdge*vec3(.36,.17,.085)*(.55+.45*normal.y);
+         #include <opaque_fragment>`,
+        );
         shader.vertexShader =
           "uniform vec3 fiber;\n" +
           shader.vertexShader.replace(
@@ -132,6 +141,23 @@ export function keepsake(root, i, low) {
           sway += v;
         }
       last = age;
+      const hem = cape.attributes.position;
+      for (let j = 0; j < hem.count; j++) {
+        const u = Math.floor(j / 33) / 6,
+          phase = j % 33;
+        const k = (phase * Math.PI) / 16;
+        hem.setY(
+          j,
+          -0.006 -
+            u * (0.062 + 0.092 * Math.abs(Math.cos(k)) ** 4) +
+            u *
+              u *
+              (0.009 * Math.sin(age * 0.115 + k * 3) +
+                sway * 0.018 * Math.sin(k)),
+        );
+      }
+      hem.needsUpdate = true;
+      cape.computeVertexNormals();
       const speed = Math.min(1, boat?.sail || Math.hypot(p.vx, p.vz) / 7);
       for (const { movement, height } of hair)
         movement.value.set(

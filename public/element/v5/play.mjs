@@ -1,3 +1,4 @@
+import { cinema } from "./cinema.mjs";
 import { acting, performanceLayer } from "./performance.mjs";
 import { keepsake } from "./keepsake.mjs";
 import { crew } from "./sea-motion.mjs";
@@ -39,6 +40,7 @@ export async function play(
 ) {
   signal.throwIfAborted();
   const renderer = new T.WebGLRenderer({ canvas, context });
+  const film = mode >= 7 && !low ? cinema(renderer) : null;
   const scene = new T.Scene(),
     s =
       mode >= 3
@@ -75,6 +77,7 @@ export async function play(
       if (o.isInstancedMesh) o.dispose();
     });
     scene.clear();
+    film?.dispose();
     renderer.dispose();
   }
   signal.addEventListener("abort", dispose, { once: true });
@@ -500,7 +503,19 @@ export async function play(
         } else c.screenYaw = undefined;
         renderer.setViewport(left, 0, width, height);
         renderer.setScissor(left, 0, width, height);
-        renderer.render(scene, lens);
+        if (film && s.tale?.chapter === 12)
+          film.draw(
+            scene,
+            lens,
+            Math.ceil(w / (net ? 1 : 2)),
+            height,
+            !s.tale.skiff &&
+              !s.tale.dock.freeLook &&
+              !document.querySelector("#still")?.checked
+              ? 1 - T.MathUtils.smoothstep(s.tale.age, 36, 53)
+              : 0,
+          );
+        else renderer.render(scene, lens);
       }
       frame = requestAnimationFrame(draw);
     }
