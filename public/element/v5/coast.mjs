@@ -86,7 +86,7 @@ function atmosphere(scene) {
     uniforms,
   );
   const water = shader(
-    new T.PlaneGeometry(145, 145, 100, 100),
+    new T.PlaneGeometry(145, 145, 76, 76),
     `
  varying vec3 pt; uniform float time;
  void main(){vec3 p=position;p.z=.055*sin(p.x*1.9+time*2.)+.065*cos(p.y*1.3-time*1.6);
@@ -110,7 +110,7 @@ function atmosphere(scene) {
    vec3 normalSea=normalize(vec3(.085*swell+.032*micro,1.,.1*cos(q.y*2.35+swell-flow)+.042*micro));
    float horizon=pow(1.-max(0.,dot(v,normalSea)),3.);
    float glimmer=pow(max(0.,dot(reflect(-v,normalSea),normalize(vec3(-.36,.25,-1.)))),49.);
-   c=mix(sea*vec3(.61,.78,.88)*(.92+.13*swell),sun,horizon*.63)+glimmer*sun*1.2;
+   c=mix(sea*vec3(.61,.78,.88)*(.92+.13*swell),mix(vec3(.18,.38,.45),sun,.22),horizon*.58)+glimmer*sun*.62;
    c+=vec3(.009,.042,.062)*smoothstep(.72,1.87,micro);
    if(dock.x>0.&&dock.y>0.&&dock.z>=0.){
      // Intersect a perturbed reflected ray with the vertical plane of the dials.
@@ -168,7 +168,7 @@ export function coast(scene, s, local, rigs, low) {
     far: 75,
   });
   sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1536, 1536);
   sun.shadow.normalBias = 0.018;
   sun.shadow.radius = 2.25;
   sun.shadow.intensity = 0.88;
@@ -228,15 +228,15 @@ export function coast(scene, s, local, rigs, low) {
     ),
     box: new T.BoxGeometry(),
     board: new T.BoxGeometry(),
-    brassRing: new T.TorusGeometry(1, 0.075, 9, 40),
+    brassRing: new T.TorusGeometry(1, 0.075, 6, 32),
     brassCog: casting(low),
     brassPole: new T.CylinderGeometry(0.47, 0.53, 1, 16),
     stone: new T.DodecahedronGeometry(0.62, low ? 0 : 1),
     cone: new T.ConeGeometry(0.64, 1, 7),
     gem: new T.OctahedronGeometry(0.66),
     pole: new T.CylinderGeometry(0.47, 0.53, 1, 10),
-    ring: new T.TorusGeometry(1, 0.062, 7, 40),
-    ball: new T.SphereGeometry(0.5, 12, 8),
+    ring: new T.TorusGeometry(1, 0.062, 5, 28),
+    ball: new T.SphereGeometry(0.5, 9, 6),
   };
   // View-space focus is shared by scenery batches, never by the actors or shadow pass.
   const focusPoint = { value: new T.Vector4() };
@@ -1299,7 +1299,7 @@ export function coast(scene, s, local, rigs, low) {
     }
     const conceal =
       rescue ||
-      (onPier && working(a.dock) && p.z < 9) ||
+      (onPier && working(a.dock)) ||
       (onPier &&
         eye.z > 5.9 &&
         (p.z < 7.4 || (p.z < 8.9 && Math.abs(p.x) > 2)));
@@ -1433,7 +1433,7 @@ export function coast(scene, s, local, rigs, low) {
           1 - T.MathUtils.smoothstep(Math.hypot(p.x - x, p.z - z), 1.4, 4.7);
         const target = new T.Vector3(x - side * 0.45, 1.08 + p.y, z - 0.34);
         lens.position.lerp(
-          new T.Vector3(x + side * 1.65, 3.14 + p.y, z + 3.42),
+          new T.Vector3(x + (bank ? 2.55 : -1.65), 3.14 + p.y, z + 3.42),
           weight,
         );
         lens.lookAt(new T.Vector3(...rigs[i].target).lerp(target, weight));

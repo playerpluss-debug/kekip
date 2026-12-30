@@ -12,8 +12,33 @@ export function frameSize(w, h, ratio) {
     Math.max(1, Math.round(h * scale)),
   ];
 }
+// Sample once per presented frame, never once per camera. Ignore tab stalls.
+// Only change the offscreen buffers, leaving HUD and canvas at native size.
+export function renderBudget() {
+  let level = 0, frames = 0, elapsed = 0, fast = 0;
+  const scales = [1, .9, .8, .72];
+  return dt => {
+    if (dt > 0 && dt < .15) {
+      elapsed += dt;
+      frames++;
+      if (elapsed >= 1.5) {
+        const ms = elapsed * 1000 / frames;
+        fast = ms < 17.7 ? fast + 1 : 0;
+        if (ms > 21) level = Math.min(level + 1, scales.length - 1);
+        else if (fast >= 4) {
+          level = Math.max(0, level - 1);
+          fast = 0;
+        }
+        elapsed = frames = 0;
+      }
+    }
+    return scales[level];
+  };
+}
 export function cinema(renderer) {
   const gl = renderer.getContext();
+  const budget = renderBudget();
+  let scale = 1;
   if (
     !gl.getExtension("EXT_color_buffer_float") ||
     !gl.getExtension("EXT_float_blend")
@@ -75,8 +100,8 @@ export function cinema(renderer) {
  float z=depthAt(st);
  float ao=0.;
  vec3 haze=vec3(0.); vec3 blur=c*2.;
- for(int i=0;i<8;i++){
- float theta=float(i)*.78539816;
+ for(int i=0;i<4;i++){
+ float theta=float(i)*1.57079633+.392699;
  vec2 axis=vec2(cos(theta),sin(theta));
  if(portrait>0.)blur+=sampleRGB(st+axis*pixel*(2.+mod(float(i),3.)));
  vec2 offset=axis*pixel*clamp(.105/(pixel.y*z),2.,18.);
@@ -85,15 +110,15 @@ export function cinema(renderer) {
  haze+=texture2D(glowMap,st+axis*pixel*5.).rgb+
  .58*texture2D(glowMap,st+axis*pixel*13.).rgb;
  }
- c=mix(c,blur*.1,portrait*smoothstep(2.2,6.,z)*.84);
- c*=1.-ao*.082*(1.-smoothstep(8.,21.,z));
+ c=mix(c,blur/6.,portrait*smoothstep(2.2,6.,z)*.84);
+ c*=1.-ao*.155*(1.-smoothstep(8.,21.,z));
  float y=luma(c);
  c*=mix(vec3(.72,.91,1.14),vec3(1.025,1.02,1.015),smoothstep(.012,.36,y));
- c+=.015*haze;
+ c+=.019*haze;
  c=max(c,vec3(0.));
  // Soft highlight rolloff, cool toe and subtle per-lens falloff.
  c=c*(1.52*c+.51)/(c*(1.42*c+.65)+.395);
- c+=vec3(.004,.007,.017);
+ c+=vec3(.002,.004,.008);
  c*=1.-.36*dot(st-.5,st-.5);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
@@ -102,8 +127,9 @@ export function cinema(renderer) {
   quad.frustumCulled = false;
   scene.add(quad);
   return {
+    beginFrame(dt) { scale = budget(dt); },
     draw(world, lens, w, h, focus) {
-      const [x, y] = frameSize(w, h, renderer.getPixelRatio());
+      const [x, y] = frameSize(w, h, renderer.getPixelRatio() * scale);
       uniforms.portrait.value = focus;
       film.setSize(x, y);
       bloom.setSize(Math.ceil(x / 4), Math.ceil(y / 4));

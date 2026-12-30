@@ -33,7 +33,11 @@ export function timber() {
  float warp=exp(-dot(knot,knot)*16.);
  float lines=110.*crossGrain+6.*warp+seed*27.;
  float fine=sin(lines)*.09+sin(lines*2.8)*.035;
- float shade=.82+.13*sin(lines*.29)+fine/(1.+fwidth(lines))-.29*warp;
+ float grainAA=1./(1.+fwidth(lines));
+ float shade=.84+.085*sin(lines*.29)+fine*grainAA-.24*warp;
+ // Fine longitudinal scars and warm exposed fibres along worn seams.
+ float scar=sin(2.1*lines+.6*sin(row*7.1)+warp*12.);
+ shade-=.17*grainAA*smoothstep(.79,.99,scar)*smoothstep(.1,.85,sin(row*3.+seed*61.));
  vec2 edge=.5*sizeBoard-abs(uvBoard);
  float abrasion=sin(row*27.+crossGrain*6.)*.006+.006*sin(row*8.3);
  float bevel=smoothstep(0.,.039,min(edge.x,edge.y)+abrasion);
@@ -44,7 +48,8 @@ export function timber() {
  diffuseColor.rgb*=1.-splitMask*.72;
  float pin=length(edge-vec2(.115,.096));
  float aa=max(.003,fwidth(pin));
- diffuseColor.rgb*=shade*(.63+.37*bevel);
+ diffuseColor.rgb*=shade*(.48+.52*bevel);
+ diffuseColor.rgb+=vec3(.092,.048,.019)*bevel*(1.-smoothstep(.02,.058,min(edge.x,edge.y)));
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.09,.061,.052),1.-smoothstep(.019,.02+aa,pin));
  diffuseColor.rgb+=vec3(.27,.18,.08)*(1.-smoothstep(.006,.007+aa,pin));
  `,
@@ -57,7 +62,7 @@ export function timber() {
       // Damp seams and wind streaks catch the low sun.
       float wet=.5*smoothstep(-.4,.8,sin(row*1.6+seed*9.)+.48*sin(lines*.11));
       vec2 q=dockPoint.xz;float pool=smoothstep(1.24,1.44,sin(q.x*1.45+sin(q.y*2.))+.56*cos(q.y*3.6)+.21*sin(q.x*3.6+q.y*5.)+.05*sin(lines*.25))*bevel;
-      wet=max(pool,wet);roughnessFactor=mix(.72,.17,wet*bevel);
+      wet=max(pool,wet);roughnessFactor=mix(.79,.26,wet*bevel);
       diffuseColor.rgb*=1.-.23*wet;
     `,
       )

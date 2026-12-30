@@ -529,10 +529,11 @@ export async function play(
       if (w !== innerWidth || h !== innerHeight) {
         w = innerWidth;
         h = innerHeight;
-        renderer.setPixelRatio(low ? 0.7 : Math.min(1.35, devicePixelRatio));
+        renderer.setPixelRatio(low ? 0.7 : Math.min(1.15, devicePixelRatio));
         renderer.setSize(w, h);
       }
       if (paint?.photo) paint.photo(renderer, actors);
+      film?.beginFrame(elapsed);
       renderer.info.reset();
       // Both cameras see the same world transforms. Render the depth pass once.
       if (mode >= 7 && !low) {

@@ -530,7 +530,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
           msg = "WebGL 2 açılamadı. Donanım hızlandırmasını kontrol et.";
           const canvas = $("canvas"),
             gl = canvas.getContext("webgl2", {
-              antialias: !$("label select").selectedIndex,
+              antialias: false, // cinema.mjs smooths edges after the linear-light pass
             });
           if (!gl) throw Error(msg);
           step("context","Sahne hazırlanıyor…");

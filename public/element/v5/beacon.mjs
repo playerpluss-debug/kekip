@@ -168,33 +168,18 @@ const fragmentShader = `
  uniform float clock,ready,charge,hot,winch;
  void main(){
  vec2 q=(uv0-.5)*2.5;
- float d=length(q),a=atan(q.x,q.y);
- float aa=max(.006,fwidth(d));
+ float aa=max(.006,fwidth(q.y));
  float pulse=.5+.5*sin(clock*3.);
- float rim=1.-smoothstep(.012,.026+aa,abs(d-1.));
- float glow=exp(-abs(d-1.)*13.);
- float sweep=pow(max(0.,cos(a*2.-clock*2.3)),8.);
- float cut=smoothstep(-.9,-.65,cos(a*8.));
- float wave=.77+.13*fract(clock*.69);
- float ripple=(1.-smoothstep(.0,.025+aa,abs(d-wave)))*sin(fract(clock*.69)*3.14159);
- float lit=step(fract(a/6.283185+1.),charge)*step(.001,charge);
- float tick=step(.948,cos(a*32.))*(1.-smoothstep(.01,.04+aa,abs(d-.91)));
- vec3 tint=mix(vec3(.012,.72,1.),vec3(1.,.27,.018),hot);
- float shine=rim*cut*(.62+.38*sweep)+.45*tick;
- float alpha=shine+glow*(.37+.29*pulse)+.23*ripple+.105*(1.-smoothstep(.2,1.,d));
- vec3 col=mix(tint,vec3(1.,.97,.75),clamp(.48*sweep+ready*.23+lit*.9,0.,1.)*shine);
- // In the opening lane, guide toward the machine with two inlaid chevrons.
- if(winch>.5){
+ vec3 tint=mix(vec3(.012,.62,.87),vec3(1.,.32,.046),hot);
+ // Paired brass inlays leave both the mechanism and the player's feet clear.
  float u=abs(q.x);
  float line=abs(abs(q.y-.66+u*.44)-.096);
  float edge=1.-smoothstep(.024,.042+aa,line);
  float metal=1.-smoothstep(.064,.081+aa,line);
  float mask=smoothstep(.03,.11,u)*(1.-smoothstep(.56,.67,u));
  float fill=1.-smoothstep(charge*.61,charge*.61+.06,u);
- col=mix(vec3(.48,.23,.082),tint,edge)*(.85+.32*pulse+fill);
- alpha=mask*metal;
- }
- gl_FragColor=vec4(col*(1.+.38*ready+.35*sweep),min(1.,alpha));
+ vec3 col=mix(vec3(.38,.19,.062),tint,edge)*(.82+.21*pulse+fill);
+ gl_FragColor=vec4(col*(1.+.26*ready),mask*metal);
  #include <colorspace_fragment>
  }`;
 
@@ -371,7 +356,7 @@ export function beacon(scene, s, local, signal) {
         )
           y = Math.max(Math.min(123, h * 0.29), py - radius - 43 * pixels);
       }
-    if (uniforms.winch.value && b.ready) y = Math.min(y, h * 0.285);
+    if ((uniforms.winch.value || working(a.dock)) && b.ready) y = Math.min(y, h * 0.285);
     const depth = 1.5;
     const unit = (2 * depth) / (lens.projectionMatrix.elements[5] * h);
     sprite.position

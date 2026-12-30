@@ -1,15 +1,21 @@
 import * as T from "three";
-import { breeze } from "./wind.mjs";
+
 import shapes from "./roots-mesh.mjs";
 
 // Folded blades use a shared midrib and lateral vein texture. The hinge
 // sits at the stalk end so wind never detaches the leaf from its stem.
 function blade() {
-  const [pos, index] = shapes.leaf,
-    g = new T.BufferGeometry(),
-    uv = [];
-  for (let i = 0; i < pos.length / 3; i++)
-    uv.push((i % 7) / 6, Math.floor(i / 7) / 16);
+  const [source] = shapes.leaf;
+  const pos = [], index = [], uv = [], g = new T.BufferGeometry();
+  // Preserve the central fold and silhouette at background distance.
+  for (let row = 0; row <= 16; row += 2) {
+    for (const col of [0, 2, 3, 4, 6]) {
+      const k = 3 * (row * 7 + col), n = pos.length / 3;
+      pos.push(source[k], source[k+1], source[k+2]);
+      uv.push(col / 6, row / 16);
+      if (row && col) index.push(n-6,n-1,n-5,n-5,n-1,n);
+    }
+  }
   g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
   g.setAttribute("uv", new T.Float32BufferAttribute(uv, 2));
   g.setIndex(index);
@@ -62,15 +68,24 @@ export function banks(scene, low) {
       roughness: 0.63,
       side: T.DoubleSide,
     }),
-    1300,
+    256,
   );
+  const clock = { value: 0 };
   leaves.material.onBeforeCompile = (shader) => {
+    shader.uniforms.bankTime = clock;
+    shader.vertexShader = "uniform float bankTime;\n" + shader.vertexShader.replace(
+      "#include <begin_vertex>", `
+      #include <begin_vertex>
+      float phase=bankTime-instanceMatrix[3].x*.051-instanceMatrix[3].z*.037;
+      float wind=.32*sin(phase*2.24)+.68*pow(max(0.,sin(phase*1.37)),3.);
+      transformed.y+=.038*wind*position.z*position.z;`);
+
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <clipping_planes_fragment>",
       "#include <clipping_planes_fragment>\n if(vViewPosition.z < 2.1) discard;",
     );
   };
-  leaves.castShadow = !low;
+  leaves.castShadow = false;
   leaves.receiveShadow = true;
   group.add(leaves);
   const bark = new T.MeshStandardMaterial({
@@ -100,18 +115,14 @@ export function banks(scene, low) {
     mesh.castShadow = !low;
     group.add(mesh);
   }
-  function spray(x, y, z, size, count, flower = false) {
+  function spray(x, y, z, size, count) {
     for (let i = 0; i < count; i++) {
       const theta = i * 2.4 + random() * 0.24,
         length = size * (0.56 + random() * 0.48);
       leaves.setColorAt(
         clusters.length,
         new T.Color(
-          flower
-            ? i % 2
-              ? 0xffad43
-              : 0xffdf7b
-            : [0x86bb44, 0x49873f, 0x339566, 0xb0ce50, 0x619842][
+            [0x86bb44, 0x49873f, 0x339566, 0xb0ce50, 0x619842][
                 Math.floor(random() * 5)
               ],
         ),
@@ -122,62 +133,35 @@ export function banks(scene, low) {
         z,
         theta,
         length,
-        width: length * (flower ? 0.24 : 0.25 + random() * 0.43),
-        tilt: flower ? -0.36 : -0.12 - random() * 1.25,
+        width: length * (0.25 + random() * 0.43),
+        tilt: -0.12 - random() * 1.25,
         roll: random() * 0.6 - 0.3,
       });
     }
   }
+  // Keep the full swept length of every leaf outside both decks,
+  // the western spur, the gallery and the two wheel approaches.
   for (const d of [-1, 1]) {
-    for (const z of [4, -13, -23]) {
-      const x = d * (z === 4 ? 11 : 15);
-      root(
-        [
-          [x * 1.7, 11, z - 4],
-          [x * 1.3, 5, z - 1],
-          [x, 1, z],
-          [x * 0.92, -1, z + 6],
-        ],
-        1.8,
-      );
-      spray(x * 1.35, 5, z - 1, 4.3, 13);
-      spray(x, 0, z, 2.6, 12);
-      spray(x * 0.93, 0, z + 3, 1.8, 10);
+    for (const z of [3, -14, -25]) {
+      const x = d * (z === 3 ? 20 : 22);
+      root([[x*1.4,12,z-4],[x*1.2,6,z-1],[x,1,z],[x*.94,-1,z+6]],1.8);
+      spray(x*1.2,6,z-1,3.6,low ? 6 : 10);
+      spray(x,0,z,2.15,low ? 6 : 10);
     }
-    for (const z of [4.2, -2.4, -15.6]) {
-      for (let j = 0; j < 9; j++) {
-        const x = d * (2.85 + j * 0.46);
-        spray(x, -0.1, z, 0.46 + random() * 0.52, low ? 3 : 6);
-        if (j % 3 === 1) spray(x, 0.38, z, 0.24, 7, true);
-      }
-    }
-    for (let i = 0; i < 7; i++) spray(d * 6.88, -0.04, 5 + i * 0.52, 0.56, 5);
-    for (let i = 0; i < 6; i++) spray(d * (2.6 + i * 2), -0.4, -19, 2.4, 8);
-    for (const z of [6.8, 7.45, 8.1]) {
-      spray(d * 4.6, 0, z, 1.2, 9);
-      spray(d * 4.6, 0.65, z, 0.4, 8, true);
-    }
-    for (let j = 0; j < 8; j++) spray(d * 3.75, 0.18 + j * 0.42, 9.25, 0.31, 4);
+    for (let j=0;j<5;j++) spray(d*(3+j*2.3),-.4,-24,1.75,low ? 4 : 7);
   }
   leaves.count = clusters.length;
-  leaves.instanceMatrix.setUsage(T.DynamicDrawUsage);
-  return (a, t) => {
+  clusters.forEach(({x,y,z,theta,length,width,tilt,roll},i)=>{
+    o.position.set(x,y,z);
+    o.rotation.set(tilt,theta,roll,"YXZ");
+    o.scale.set(width,length,length);
+    o.updateMatrix();
+    leaves.setMatrixAt(i,o.matrix);
+  });
+  leaves.computeBoundingSphere();
+  leaves.boundingSphere.radius += 1;
+  return (a,t) => {
     group.visible = a.chapter === 12 && !a.skiff;
-    if (!group.visible) return;
-    const lift = (a.dock.winch?.turn || 0) / 30;
-    clusters.forEach(({ x, y, z, theta, length, width, tilt, roll }, i) => {
-      const gust = breeze(t, x, z);
-      o.position.set(x, y, z);
-      o.rotation.set(
-        tilt + 0.07 * gust - (z === 4.2 ? 0.32 * lift : 0),
-        theta,
-        roll + 0.05 * gust,
-        "YXZ",
-      );
-      o.scale.set(width, length, length);
-      o.updateMatrix();
-      leaves.setMatrixAt(i, o.matrix);
-    });
-    leaves.instanceMatrix.needsUpdate = true;
+    clock.value = t;
   };
 }
