@@ -230,6 +230,7 @@ export function enter(mode, code, chapter) {
             seat: 0,
             yaw:
               s.tale?.skiff ||
+              s.tale?.dock?.sluice?.stage === "push" ||
               s.tale?.chapter === 4 ||
               ["throw", "carry"].includes(s.players[state.seat].ride?.kind)
                 ? 0

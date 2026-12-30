@@ -240,8 +240,14 @@ test("Rejoin on the piston and in the gallery, then reconnect through the waterf
     guest = b;
   const loop = setInterval(() => {
     if (!guest?.state || !a.room.active) return;
-    for (const [seat, c] of [a, guest].entries())
-      c.emit("input", { ...pilot(c.state, seat), seq: ++seq });
+    for (const [seat, c] of [a, guest].entries()) {
+      const input = pilot(c.state, seat);
+      // Both clients hold forward. Only fire also holds the interaction key.
+      if (c.state.tale.dock.sluice?.stage === "push") {
+        Object.assign(input, {x:0, z:-1, use:seat === c.state.tale.fire});
+      }
+      c.emit("input", { ...input, seq: ++seq });
+    }
   }, 34);
   async function reach(fn, limit = 400) {
     for (let j = 0; j < limit; j++) {

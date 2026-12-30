@@ -252,6 +252,7 @@ export async function play(
           const input = rigs.map((c) =>
             keys.read(
               s.tale?.skiff ||
+                s.tale?.dock?.sluice?.stage === "push" ||
                 s.tale?.chapter === 4 ||
                 ["throw", "carry"].includes(s.players[c.seat].ride?.kind)
                 ? { seat: c.seat, yaw: 0 }

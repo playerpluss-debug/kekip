@@ -7,6 +7,7 @@ import {
   startEscape,
   escapeTick,
   galleryMove,
+  atGalleryControl,
 } from "./gallery.mjs";
 import {
   working,
@@ -23,6 +24,7 @@ import { flight, flightTime, plate } from "./launch.mjs";
 import {
   unveiling,
   haul,
+  cleats,
   boatZ,
   dockState,
   stations,
@@ -556,15 +558,10 @@ export function tideTick(s, input) {
       p.vx = p.vz = 0;
       return {};
     }
-    if (
-      n === 12 &&
-      working(a.dock) &&
-      a.dock.sluice.stage === "push" &&
-      i === a.fire &&
-      k.use &&
-      p.floor === "sluice" + a.dock.sluice.bank
-    ) {
-      p.vx = p.vz = 0;
+    if (n === 12 && p.floor && braced(a, p, k)) {
+      // Controls have already reached the mechanism. Consume only locomotion,
+      // including residual dash velocity and buffered jumps, on both runtimes.
+      p.vx = p.vz = p.dash = p.buffer = 0;
       return {};
     }
     if (a.carry >= 0 || p.swim)
@@ -573,6 +570,35 @@ export function tideTick(s, input) {
     return k;
   });
 }
+function braced(a, p, k) {
+  const d = a.dock, bit = 1 << p.seat;
+  if (a.carry >= 0) return false;
+  if (working(d)) {
+    const g = d.sluice;
+    const [x,z] = stations[shore(p)];
+    // Both feet stay planted during pressure modulation, braking and the
+    // release/re-press latch. An actual lost platform still triggers reset.
+    if (Math.hypot(p.x-x,p.z-z) < 1.24 || p.floor.startsWith("sluice")) {
+      if (g.stage !== "prime" || (g.held & bit)) return true;
+    }
+  }
+  if (d.winch?.active & bit) return true;
+  if (activeGallery(d)) {
+    const g = d.gallery;
+    if (escaping(g)) return g.phase === "tension" && p.seat !== g.fire && !!p.crank;
+    return !!(g.held & bit) || (k.use && atGalleryControl(g, p));
+  }
+  if (!a.gate && d.sluice?.stage === "done" && d.pins < 2) {
+    // A direction carried through descent is consumed until released. New
+    // movement after the player lets go is free, including forward.
+    const g = d.sluice;
+    if (!(k.z < -0.25) || k.jump) g.forwardMask &= ~bit;
+    return near(p, stations[shore(p)]) && !k.jump &&
+      (k.use || (g.forwardMask & bit));
+  }
+  return d.lit && d.pulling?.[p.seat] && near(p,cleats[p.seat]);
+}
+
 export function moveSpecial(s, p) {
   if (!p.ride) return false;
   if (p.ride.kind === "gallery") {

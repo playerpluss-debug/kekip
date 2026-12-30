@@ -49,8 +49,10 @@ export function sluiceTick(a, P, K, points, signal) {
     water = K[W.seat];
   const up = on(F, points[b]),
     down = on(W, points[1 - b]);
+  // During the push, forward is a lever command on either bank.
+  // It never creates a press edge for the final latch.
   const warm = up && fire.use,
-    wet = down && water.use;
+    wet = down && (water.use || (g.stage === "push" && water.z < -0.25));
   const both = up && down;
   g.held = 0;
   if (g.steam) g.steam--;
@@ -75,6 +77,7 @@ export function sluiceTick(a, P, K, points, signal) {
   if (g.stage === "return") {
     lower();
     if (!g.rise && !g.slide) {
+      g.forwardMask = (K[0].z < -0.25 ? 1 : 0) | (K[1].z < -0.25 ? 2 : 0);
       g.stage = "done";
       sound("sluiceReady");
     }
@@ -158,7 +161,7 @@ export function sluiceTick(a, P, K, points, signal) {
   if (g.stage === "push") {
     if (wet) work(W);
     if (!wet) g.slide = clamp(g.slide - 0.32);
-    if (wet && warm && fire.x * (b ? -1 : 1) > 0.25) {
+    if (wet && warm && (fire.z < -0.25 || fire.x * (b ? -1 : 1) > 0.25)) {
       work(F);
       F.heading = b ? -Math.PI / 2 : Math.PI / 2;
       g.slide = clamp(g.slide + 0.85);
@@ -219,14 +222,15 @@ export function sluiceHint(a, p, key, points) {
         ? "Platformda kal · Üst rayı izle"
         : key + (g.flow > 55 ? " bırak · Taşmayı önle" : " tut · Çarkı besle"),
     ];
+  const forward = key === "L" ? "↑" : key === "F" ? "W" : "ileri";
   if (g.stage === "push" && hot && !(g.held & (1 << (1 - a.fire))))
     return [point, "Su fren kolunu tutsun"];
   if (g.stage === "push")
     return [
       point,
       hot
-        ? key + " tut + merkeze yürü · Ağırlığı it"
-        : key + " tut · Freni sabitle",
+        ? key + " + " + forward + " tut · Ağırlığı it"
+        : forward + " veya " + key + " tut · Freni sabitle",
     ];
   return [
     point,
@@ -234,6 +238,6 @@ export function sluiceHint(a, p, key, points) {
       ? "Eşin mandalı kapatsın"
       : g.released
         ? key + " BAS · Basamağı kilitle"
-        : key + " bırak · Mandalı hazırla",
+        : "Freni bırak · Mandalı hazırla",
   ];
 }

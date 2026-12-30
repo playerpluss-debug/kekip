@@ -43,6 +43,9 @@ function high(p, k, z = -7) {
     Math.hypot(p.x - k * landing, p.z - z) < 1.17
   );
 }
+export function atGalleryControl(g, p) {
+  return g.phase !== "cross" && high(p, side(g, p.seat));
+}
 export function marker(g, p) {
   const k = side(g, p.seat);
   if (g.phase === "cross" && p.y > level - 0.26) {

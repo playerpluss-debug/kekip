@@ -113,8 +113,10 @@ export function beaconState(a, P, i, local, touch = false) {
     wrong = at(p, station(!hot));
     name = hot ? "Fren" : "Su oluğu";
     charge = Math.min(1, (d.winch?.[hot ? "heat" : "water"] || 0) / 36);
-    action =
-      charge >= 1 && d.winch.active & (1 << i) ? "Tutmaya devam" : key + " tut";
+    if (d.winch?.jammed)
+      action = hot ? key + " bırak · Soğutmayı bekle" : key + " tut · Soğut";
+    else
+      action = charge >= 1 && d.winch.active & (1 << i) ? "Tutmaya devam" : key + " tut";
   } else return null;
   if (!target) return null;
   const [x, z] = target,
@@ -146,7 +148,8 @@ export function beaconState(a, P, i, local, touch = false) {
       charge = g.rise / 100;
       if (hot) action = "Platformda kal";
     } else if (g.stage === "push" && hot)
-      action = g.held & (1 << (1 - i)) ? key + " tut + yürü" : "Freni bekle";
+      action = g.held & (1 << (1 - i)) ? key + " + ileri tut" : "Freni bekle";
+    else if (g.stage === "push") action = "İleri tut · Fren";
   }
   if (!action && ready && task.includes(key + " "))
     action =
