@@ -431,3 +431,17 @@ test("Rejoin on the piston and in the gallery, then reconnect through the waterf
     clearInterval(loop);
   }
 });
+test("Roots room keeps the assigned role on rejoin",async t=>{
+ const {connect,pair}=await setup(t);
+ const {a,b}=await pair(9);
+ assert.equal(b.state.tale.chapter,18);
+ a.emit("input",{seq:1,x:0,z:0,swap:true});
+ await until(()=>b.state.tale.fire===1);
+ b.disconnect();
+ await until(()=>!a.room.active);
+ const resumed=await connect("B");
+ assert.equal((await resumed.enter()).seat,1);
+ resumed.load();
+ await until(()=>resumed.state?.tale?.chapter===18);
+ assert.equal(resumed.state.tale.fire,1)
+})

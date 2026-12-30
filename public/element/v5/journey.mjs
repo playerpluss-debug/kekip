@@ -8,6 +8,7 @@ export const names = [
   "El değiştiren ışık",
   "Bahçe finali",
   ...chapters,
+  "Köklerin Kalbi",
 ];
 const sizes = [
   ...limit,
@@ -16,6 +17,7 @@ const sizes = [
   seeds.length,
   1,
   ...chapters.map(() => 1),
+  12,
 ];
 function valid(v) {
   return (
@@ -35,7 +37,7 @@ export function journal(user, online, storage = () => window.localStorage) {
     "." +
     (online ? "room" : "local") +
     "." +
-    (n >= 12 ? "tide" : n >= 8 ? "garden" : "pier");
+    (n === 18 ? "roots" : n >= 12 ? "tide" : n >= 8 ? "garden" : "pier");
   function read(n) {
     if (!user) return null;
     try {
@@ -80,8 +82,8 @@ export function menu() {
       online = link.selectedIndex !== 0;
     pick.parentElement.hidden = m < 3 || link.selectedIndex === 2;
     if (pick.parentElement.hidden) return;
-    const first = m >= 7 ? 12 : m >= 5 ? 8 : 0,
-      end = first === 12 ? 17 : first ? 11 : 7;
+    const first = m >= 9 ? 18 : m >= 7 ? 12 : m >= 5 ? 8 : 0,
+      end = first === 18 ? 19 : first === 12 ? 17 : first ? 11 : 7;
     const v = journal(name, online).read(first);
     pick.replaceChildren();
     if (v && v.chapter !== end)
@@ -122,7 +124,7 @@ export function menu() {
     const v =
       m >= 3 && type !== 2
         ? pick.value === "resume"
-          ? book.read(m >= 7 ? 12 : m >= 5 ? 8 : 0)
+          ? book.read(m >= 9 ? 18 : m >= 7 ? 12 : m >= 5 ? 8 : 0)
           : { chapter: Number(pick.value), step: 0 }
         : null;
     return { book, start: v, mode: m };

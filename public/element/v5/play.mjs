@@ -1,3 +1,4 @@
+import { grove } from "./grove.mjs";
 import { attention } from "./duo.mjs";
 import { beacon } from "./beacon.mjs";
 import { elements } from "./elements.mjs";
@@ -43,7 +44,8 @@ export async function play(
 ) {
   signal.throwIfAborted();
   const renderer = new T.WebGLRenderer({ canvas, context });
-  const film = mode >= 7 && !low ? cinema(renderer) : null;
+  const roots = mode === 9 || mode === 10;
+  const film = !roots && mode >= 7 && !low ? cinema(renderer) : null;
   const scene = new T.Scene(),
     s =
       mode >= 3
@@ -196,18 +198,22 @@ export async function play(
     const elementFX = mode >= 7 ? elements(scene, actors, low) : null;
     const powerEffects = trails(scene, s, net?.seat);
     const tide = mode >= 7;
-    const guideView = tide ? beacon(scene, s, net?.seat, abort.signal) : null;
+    const guideView =
+      tide && !roots ? beacon(scene, s, net?.seat, abort.signal) : null;
     const animate = tide ? () => {} : lake(scene, s, low);
-    const sound = s.tale
-      ? harbor(document.querySelector("#sound"), abort.signal, net?.seat)
-      : null;
-    const paint = tide
-      ? coast(scene, s, net?.seat, rigs, low)
-      : s.tale
-        ? stage(scene, s, net?.seat, rigs)
-        : s.duet
-          ? effects(scene, s, net?.seat)
-          : null;
+    const sound =
+      !roots && s.tale
+        ? harbor(document.querySelector("#sound"), abort.signal, net?.seat)
+        : null;
+    const paint = roots
+      ? grove(scene, s, low, abort.signal, net?.seat)
+      : tide
+        ? coast(scene, s, net?.seat, rigs, low)
+        : s.tale
+          ? stage(scene, s, net?.seat, rigs)
+          : s.duet
+            ? effects(scene, s, net?.seat)
+            : null;
     keys = controls(keyboard(window), net?.seat, abort.signal);
     const view = look(canvas, net?.seat, abort.signal);
     if (net) net.start(s, keys, rigs[net.seat]);
@@ -334,7 +340,7 @@ export async function play(
           mode: gait.mode,
           air: gait.air,
         });
-        if (s.tale?.chapter >= 12) {
+        if (!roots && s.tale?.chapter >= 12) {
           gait.progress = Math.min(1, p.ride?.age / p.ride?.len || 0);
           if (s.tale.carry >= 0)
             gait.progress = Math.min(

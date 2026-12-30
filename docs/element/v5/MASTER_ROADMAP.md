@@ -20,3 +20,6 @@ Temel sürüm 0884425. Her kabul için iki kamera, aynı kayıt ve sabit çözü
 - P17 • Koşu, sıçrama ve duruş tepkileri ayrıştı. Saç ve giyside hız sönümlemesi var. Tam vücut IK ve yeni hareket klipleri açık.
 - P18 • 16 ev, duman, çift dişli, gösterge ve tahliye ağızları üretildi. Fener ve ana kaya geometrisi P14 düzeyinde.
 - P19 • Rüzgâr yönü, zemin izleri, basınç, ışık ve buhar görselleştirildi. Yeni yanma, sıvı çarpışması ve fizik kuralları açık.
+
+## Köklerin Kalbi · 30 Aralık 2026
+Bağımsız bölüm 18, mod 9 ve 10. Altı bölge ve üç bekçi evresi tek simülasyonda seraya bağlandı. Yerel otomasyon ve oda testleri geçti. Kayıp İskele varsayılan kalıyor. Bir sonraki kalite kontrolü çevrede fiziksel temaslar, oyuncu yönlendirmesi, organik yüzeyler ve donanım performansını kapsıyor. Başka dünyaya geçilmedi.

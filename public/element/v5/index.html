@@ -423,6 +423,8 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
           <option>Göğe Asılı Bahçe · Gece Su</option>
           <option selected>Kayıp İskele · Gece Ateş</option>
           <option>Kayıp İskele · Gece Su</option>
+          <option>Köklerin Kalbi · Gece Ateş</option>
+          <option>Köklerin Kalbi · Gece Su</option>
         </select>
       </p>
       <p>
@@ -567,7 +569,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
               startup.signal,
               net?.mode ?? mode,
               net,book,start,
-              name=>step(name,++count===2?"İskele aydınlatılıyor…":name+" hazır · Diğer karakter yükleniyor…")
+              name=>step(name,++count===2?"Sahne aydınlatılıyor…":name+" hazır · Diğer karakter yükleniyor…")
             );
           });
           let timer;
@@ -585,7 +587,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
             clearTimeout(timer);
           }
           if (gl.isContextLost()) return;
-          step("frame","İskele hazır");
+          step("frame","Sahne hazır");
           $("main").hidden = true;
           $("aside").hidden = false;
         } catch (e) {

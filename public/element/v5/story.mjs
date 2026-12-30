@@ -1,3 +1,4 @@
+import { orchard, land, returnHome, advance as rootTick } from "./roots.mjs";
 import { enterTide, tideTick, terrain, place } from "./tide.mjs";
 import {
   gardenDeck,
@@ -56,6 +57,7 @@ export const lines = [
 const side = (i) => (i ? 1 : -1);
 const PI = Math.PI;
 export function selectable(mode, chapter) {
+  if (mode === 9 || mode === 10) return chapter === 18;
   return (
     Number.isInteger(chapter) &&
     (mode === 7 || mode === 8
@@ -67,6 +69,7 @@ export function selectable(mode, chapter) {
 }
 export function story(s, fire = 0, start = null) {
   s.tale = { chapter: 0, fire: fire % 2, joke: false, started: s.t };
+  if (fire === 6 || fire === 7) return orchard(s, start);
   const chapter = selectable(fire + 3, start?.chapter)
     ? start.chapter
     : fire >= 4
@@ -155,6 +158,7 @@ export function station(a, i) {
   return [side(i) * 0.85, 0, 1];
 }
 export function deck(a) {
+  if (a.chapter === 18) return land(a);
   if (a.chapter >= 12) return terrain(a);
   if (a.chapter >= 8) return gardenDeck(a);
   const out = [];
@@ -198,6 +202,7 @@ export function deck(a) {
   return out;
 }
 export function reset(s, p) {
+  if (s.tale.chapter === 18) return returnHome(s, p);
   if (s.tale.chapter >= 12) {
     s.tale.falls++;
     place(s.tale, p);
@@ -269,6 +274,7 @@ export function adventure(s, inputs) {
     n = a.chapter,
     P = s.players;
   const keys = P.map((_, i) => inputs[i] || {});
+  if (n === 18) return rootTick(s, keys);
   if (n >= 12) return tideTick(s, keys);
   if (n >= 8) return gardenTick(s, keys, begin);
   if (n === 7) {

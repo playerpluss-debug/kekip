@@ -188,7 +188,11 @@ export function tick(s, inputs = []) {
     }
     p.y = next;
     p.floor = ground;
-    if (p.y < -2.4 || Math.abs(p.x) > 30 || Math.abs(p.z) > 35) {
+    if (
+      p.y < -2.4 ||
+      Math.abs(p.x) > 30 ||
+      Math.abs(p.z) > (s.tale?.chapter === 18 ? 88 : 35)
+    ) {
       const deaths = p.deaths + 1;
       Object.assign(p, world().players[p.seat], { deaths });
       if (s.tale) reset(s, p);
