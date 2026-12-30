@@ -287,7 +287,17 @@ export function guidance(el, model, task, hot) {
   };
   write(name, model.name);
   write(detail, model.detail);
-  write(action, task);
+  // A drawn arrow also works in browsers with no diagonal arrow glyphs.
+  const angle = ["↑","↗","→","↘","↓","↙","←","↖"].indexOf(task[0]);
+  if(angle>=0){
+    action.style.setProperty("--bearing",angle*45+"deg");
+    action.dataset.direction=["İleri","Sağ ileri","Sağ","Sağ geri","Geri","Sol geri","Sol","Sol ileri"][angle];
+    action.setAttribute("aria-label",action.dataset.direction+" · "+task.slice(1).trim());
+  }else if(action.dataset.direction){
+    delete action.dataset.direction;
+    action.removeAttribute("aria-label");
+  }
+  write(action,angle<0?task:task.slice(1).trim());
   const stage = String(model.stage);
   if (steps.dataset.stage !== stage) {
     steps.dataset.stage = stage;

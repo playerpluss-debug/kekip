@@ -53,6 +53,7 @@ export function cinema(renderer) {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const uniforms = {
+    solar: { value: new T.Vector3() },
     portrait: { value: 0 },
     source: { value: film.texture },
     glowMap: { value: bloom.texture },
@@ -71,7 +72,7 @@ export function cinema(renderer) {
       depthWrite: false,
     });
   const extract = material(`
- varying vec2 st; uniform sampler2D source; uniform vec2 pixel;
+ varying vec2 st; uniform sampler2D source,depthMap; uniform vec2 pixel,range;uniform vec3 solar;
  void main(){
  vec3 light=vec3(0.);
  for(int i=0;i<4;i++){
@@ -79,7 +80,22 @@ export function cinema(renderer) {
  vec3 c=texture2D(source,st+d*pixel).rgb;
  light+=min(c,vec3(4.))*smoothstep(.65,1.7,max(max(c.r,c.g),c.b));
  }
- gl_FragColor=vec4(light*.25,1.);
+ // Store low-resolution light scattering in the unused bloom alpha.
+ float shaft=0.;
+ if(solar.z>0.){
+   vec2 path=solar.xy-st;
+   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+   for(int i=0;i<12;i++){
+     float u=(float(i)+jitter)/12.;
+     vec2 q=st+path*u*.83;
+     float depth=texture2D(depthMap,q).r;
+     float metres=range.x*range.y/(range.y-depth*(range.y-range.x));
+     float gate=smoothstep(18.,55.,metres);
+     shaft+=gate*(1.-u*.72);
+   }
+   shaft*=solar.z*exp(-dot(path,path)*2.3)/8.;
+ }
+ gl_FragColor=vec4(light*.25,shaft);
  }`);
   const finish = material(`
  varying vec2 st; uniform sampler2D source,glowMap,depthMap;uniform vec2 pixel,range;uniform float portrait;
@@ -99,7 +115,7 @@ export function cinema(renderer) {
  c=mix(c,(sampleRGB(st+dir)+sampleRGB(st-dir))*.5,.64*smoothstep(.05,.3,length(edge)));
  float z=depthAt(st);
  float ao=0.;
- vec3 haze=vec3(0.); vec3 blur=c*2.;
+ vec4 haze=vec4(0.); vec3 blur=c*2.;
  for(int i=0;i<4;i++){
  float theta=float(i)*1.57079633+.392699;
  vec2 axis=vec2(cos(theta),sin(theta));
@@ -107,14 +123,20 @@ export function cinema(renderer) {
  vec2 offset=axis*pixel*clamp(.105/(pixel.y*z),2.,18.);
  float delta=z-depthAt(st+offset);
  ao+=smoothstep(.015,.16,delta)*(1.-smoothstep(.18,.66,delta));
- haze+=texture2D(glowMap,st+axis*pixel*5.).rgb+
- .58*texture2D(glowMap,st+axis*pixel*13.).rgb;
+ haze+=texture2D(glowMap,st+axis*pixel*5.)+
+ .58*texture2D(glowMap,st+axis*pixel*13.);
  }
  c=mix(c,blur/6.,portrait*smoothstep(2.2,6.,z)*.84);
  c*=1.-ao*.155*(1.-smoothstep(8.,21.,z));
  float y=luma(c);
  c*=mix(vec3(.72,.91,1.14),vec3(1.025,1.02,1.015),smoothstep(.012,.36,y));
- c+=.019*haze;
+ c+=.017*haze.rgb;
+ float rays=(.58*texture2D(glowMap,st).a+.42*haze.a/6.32);
+ c+=vec3(.42,.225,.088)*rays*smoothstep(1.6,10.,z);
+ // Separate cool distant silhouettes from nearby warm machinery.
+ float farMist=smoothstep(9.,44.,z)*(1.-smoothstep(55.,80.,z));
+ c=mix(c,vec3(.165,.265,.315),farMist*.14);
+
  c=max(c,vec3(0.));
  // Soft highlight rolloff, cool toe and subtle per-lens falloff.
  c=c*(1.52*c+.51)/(c*(1.42*c+.65)+.395);
@@ -137,6 +159,16 @@ export function cinema(renderer) {
       uniforms.range.value.set(lens.near, lens.far);
       renderer.setRenderTarget(film);
       renderer.render(world, lens);
+      // Project the sky shader's sun at infinity independently for each lens.
+      const solar = uniforms.solar.value;
+      solar.set(-.36,.22,-1).transformDirection(lens.matrixWorldInverse);
+      if (solar.z < -.05) {
+        solar.applyMatrix4(lens.projectionMatrix).multiplyScalar(.5).addScalar(.5);
+        const margin = Math.max(Math.abs(solar.x-.5), Math.abs(solar.y-.5));
+        const warmth = world.fog ? world.fog.color.r / Math.max(.01,world.fog.color.b) : 1;
+        solar.z = (1-T.MathUtils.smoothstep(margin,.47,.84)) *
+          T.MathUtils.smoothstep(warmth,.55,1.04) * (1-focus);
+      } else solar.z = 0;
       quad.material = extract;
       renderer.setRenderTarget(bloom);
       renderer.render(scene, camera);

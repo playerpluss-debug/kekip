@@ -1,3 +1,4 @@
+import { garlands } from "./garland.mjs";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { breeze } from "./wind.mjs";
 import * as T from "three";
@@ -136,6 +137,7 @@ export function rigging(scene, low) {
     roughness: 0.93,
   });
   const gustTime = { value: 0 };
+  group.add(garlands(low,gustTime));
   ropeMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.gustTime = gustTime;
     shader.vertexShader =

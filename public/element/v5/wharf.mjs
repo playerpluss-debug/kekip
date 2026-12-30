@@ -2,9 +2,11 @@ import { stamp } from "./drydock.mjs";
 import * as T from "three";
 
 // Local coordinates keep the grain attached to rising bridge boards.
-export function timber() {
+export function timber(u) {
   const mat = new T.MeshStandardMaterial({ roughness: 0.64 });
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.brake = u.brake;
+    shader.uniforms.harborTime = u.time;
     const vary =
       "varying vec3 dockPoint; varying vec3 grainPoint; varying vec3 plankSize; varying float seed;\n";
     shader.vertexShader =
@@ -20,7 +22,7 @@ export function timber() {
  `,
       );
     shader.fragmentShader =
-      vary +
+      "uniform vec4 brake; uniform float harborTime;\n" + vary +
       shader.fragmentShader.replace(
         "#include <color_fragment>",
         `
@@ -102,6 +104,29 @@ export function timber() {
       vec3 ray=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
       float skyBand=smoothstep(.04,.34,ray.y);
       totalEmissiveRadiance+=.52*pool*skyBand*mix(vec3(.041,.082,.149),vec3(.56,.25,.087),pow(max(0.,dot(ray,normalize(vec3(-.42,.32,-1.)))),12.));
+      // Warm reflected windows break up on wet boards beneath the crane.
+      float quay=deck*(1.-smoothstep(.2,.55,abs(dockPoint.y)));
+      vec3 refl=ray;
+      refl.x+=.013*sin(lines*.46+harborTime*1.3);
+      float plane=(dockPoint.z+10.)/max(.06,-refl.z);
+      vec2 view=dockPoint.xy+refl.xy*plane;
+      vec2 lattice=abs(fract(view*vec2(.68,.51))-.5);
+      float windowPane=(1.-smoothstep(.12,.36,max(lattice.x,lattice.y)))/(1.+length(fwidth(view)));
+      float silhouette=smoothstep(3.,7.,abs(view.x))*(1.-smoothstep(6.,13.,view.y));
+      float puddle=.58*quay*pool*smoothstep(.2,.62,-refl.z)*skyBand;
+      totalEmissiveRadiance+=puddle*mix(vec3(.052,.131,.19),vec3(.69,.317,.049)*windowPane,silhouette);
+      // The two recessed rails carry power from the real winch stations.
+      float fireSide=step(0.,dockPoint.x);
+      float charge=mix(brake.x,brake.y,fireSide);
+      float run=10.2-dockPoint.z;
+      float feed=smoothstep(-.6,0.,run)*(1.-smoothstep(4.2,4.6,run));
+      float pulse=.64+.36*cos(run*6.-harborTime*8.);
+      float pressure=charge*(1.-smoothstep(4.4*charge,4.4*charge+.45,run));
+      vec3 element=mix(vec3(.02,.54,1.),vec3(1.,.215,.012),fireSide);
+      element=mix(element,vec3(1.,.018,.002),fireSide*brake.w);
+      float response=feed*pressure*pulse*(trench*1.65+exp(-track*5.)*.34);
+      response+=brake.z*exp(-abs(run-4.)*4.)*(1.-smoothstep(2.2,2.55,abs(dockPoint.x)));
+      totalEmissiveRadiance+=quay*element*response;
       float dx=abs(dockPoint.x)-6.48;
       float dz=mod(dockPoint.z-5.3+1.6,3.2)-1.6;
       float lightPool=exp(-.48*dx*dx-.93*dz*dz)*smoothstep(4.,5.,dockPoint.z)*(1.-smoothstep(16.8,18.,dockPoint.z));

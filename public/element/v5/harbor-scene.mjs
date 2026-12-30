@@ -1,3 +1,4 @@
+import { crankPose } from "./load-path.mjs";
 import { gunwale } from "./headlands.mjs";
 import { angleFor } from "./foundry.mjs";
 import { inlay } from "./inlay.mjs";
@@ -486,9 +487,8 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
         hot = a.fire === i,
         level = d.winch[hot ? "heat" : "water"] / 48;
       if (!rigs.has(actor)) rigs.set(actor, grip(actor.root));
-      const force = Math.sin(level * Math.PI) * 0.13;
-      const twist = (hot ? 1 : -1) * level * Math.PI * 0.34;
-      center.set(p.x, p.y + 1.02 - force, p.z - 0.46 + force * 0.6);
+      const {x,y,twist,reach,pin} = crankPose(hot,level);
+      center.set(p.x+x,p.y+y,p.z-reach);
       const hands = rigs
         .get(actor)
         ?.reach(
@@ -502,17 +502,23 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
         );
       if (hands) {
         middle.lerpVectors(hands[0], hands[1], 0.5);
-        rod(hands[0].toArray(), hands[1].toArray(), 0.078, wood);
+        const ends=hands.map(h=>h.toArray());
+        rod(ends[0],ends[1],.069,wood);
+        // Wrapped grips terminate at the measured wrist sockets.
+        for(const end of ends){
+          const cap=end.map((v,j)=>v*.65+middle.getComponent(j)*.35);
+          rod(end,cap,.082,hot?iron:rope);
+        }
         rod(
           middle.toArray(),
-          [hot ? 3 : -3, hot ? 1.15 : 2.6 - level * 1.35, 9.15],
+          pin,
           0.055,
           hot ? brass : rope,
         );
         flow.connect(
           i,
           middle,
-          [hot ? 3 : -3, hot ? 1.15 : 2.6 - level * 1.35, 9.15],
+          pin,
           hot,
           s.t / 60,
         );

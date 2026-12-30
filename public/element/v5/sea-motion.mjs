@@ -60,20 +60,29 @@ export function machine(b, t, z) {
   const wave = phase === "wave" ? k.time / deadline(k) : 0;
   const rise = r.step >= 2 ? (phase === "steam" ? ease(k.time / 48) : 1) : 0;
   const slam = wave ? ease(wave / 0.21) * (1 - ease((wave - 0.21) / 0.48)) : 0;
+  // Counterweight rises before the blow. A damped return starts at
+  // contact and tapers to zero before the next network phase.
+  const windup = ease(wave/.095)*(1-ease((wave-.095)/.115));
+  const settle = Math.max(0,wave-.21);
+  const bounce = Math.sin(settle*34)*Math.exp(-settle*8)*
+    (1-ease((settle-.32)/.27));
+  const recoil = recover ? Math.sin(k.time*.21)*back : 0;
+  const load = Math.sin(Math.PI*wind)*(1-drop);
   const lift = ease(r.open / 62);
   const y =
     4.82 +
     0.115 * Math.sin(2 * t) +
+    .33*windup + .21*bounce + .12*recoil - .18*load +
     lift * 11 -
     1.02 * slam -
     0.28 * (drop + back);
-  const depth = z + 1.85;
+  const depth = z + 1.85 - .36*windup + .23*slam - .17*recoil;
   const arms = [-1, 1].map((s) => {
     const a = s === -k.side ? strike : 0;
     const joint = [s * 1.94, y - 0.53, depth];
     const goal = [
-      s * (5.72 - 3.42 * a),
-      y - 0.61 + 2 * rise - 4.82 * slam + a * (2.97 - 2.26 * (drop + back)),
+      s * (5.72 - 3.42 * a + .25*windup),
+      y - 0.61 + 2 * rise + .47*windup + .3*bounce - 4.82 * slam + a * (2.97 - 2.26 * (drop + back)),
       depth + 1.46 + 3.12 * a,
     ];
     return { s, joint, ...linkage(joint, goal, s) };

@@ -1,3 +1,5 @@
+import { spillway } from "./spillway.mjs";
+import { spindrift } from "./spindrift.mjs";
 import {lockworks, gather} from "./lockworks.mjs";
 import { inlay } from "./inlay.mjs";
 import { wheelAngle } from "./sea-motion.mjs";
@@ -89,15 +91,23 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
  float x=position.x*27.;
  float bend=sin(x*.66+clock*4.)*.18+.12*cos(x*1.6-clock*2.);
  float u=uv.y*2.-1.;
+ float curl=smoothstep(-.46,.04,u)*(1.-smoothstep(.04,.31,u));
  level=exp(-u*u*(u<0.?4.:13.));
  vec3 point=vec3(x,-.57+level*(1.49+bend),u*2.8+level*.6+bend*1.8);
+ point.z+=curl*(.48+.13*sin(x*1.5-clock*3.));
+ point.y+=curl*.115*sin(x*3.7+clock*4.);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
  }`,
       fragmentShader: `varying float level;varying vec2 v;uniform float clock;
  void main(){
  float rip=sin(v.x*232.+sin(v.y*20.+clock*4.)*2.)*.07+cos(v.x*172.-clock*3.)*.04;
  vec3 c=mix(vec3(.015,.17,.24),vec3(.035,.61,.64),level);
- c=mix(c,vec3(.85,1.,1.),smoothstep(.78,.96,level+rip));
+ float striation=sin(v.x*88.+v.y*12.-clock*1.2+sin(v.x*63.))*sin(161.*v.y-clock*7.+rip*9.);
+ float flume=sin(v.x*172.+sin(v.y*16.-clock*3.)+rip*6.);
+ c*=.76+.24*flume+.16*striation;
+ c+=vec3(.08,.37,.29)*smoothstep(.24,.89,level)*smoothstep(.36,.83,flume);
+ c=mix(c,vec3(.85,1.,1.),smoothstep(.67,.93,level+rip+.11*striation));
+ c*=.84+.16*sin(v.y*22.+rip);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -203,7 +213,8 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       }
     }
   }
-  const drawMaster = automaton({ box, rod, put, low });
+  const mist = spindrift(scene,low);
+  const drawMaster = automaton({ box, rod, put, low, mist });
   function waterfall(b, t, z) {
     const r = b.prism,
       part = Math.min(1, (r?.open || 0) / 60);
@@ -218,26 +229,12 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       rod([x,8.7,z+1.5],[side*.12,9.73,z+1.5],.46,0x7e492d);
       put("brassRing",0xb47b40,x,6.6,z+2.17,.68,.68,.68);
     }
+    spillway({put,rod,box,low},z,part,r?.step || 0);
     veil.visible = true;
     veil.position.set(0, 4.4, z);
     veil.material.uniforms.clock.value = t;
     veil.material.uniforms.part.value = part;
-    for (let j = 0; j < (low ? 36 : 84); j++) {
-      const u = (j * 0.618 + t * 1.4) % 1,
-        x =
-          (j % 2 ? 1 : -1) *
-          (part * 7.4 + Math.abs(Math.sin(j * 7.23)) * (8 - part * 7.4));
-      put(
-        "ball",
-        j % 3 ? foam : jade,
-        x,
-        -0.2 + u * (1 - u) * 2,
-        z + 0.2 + u * 0.85,
-        0.45,
-        0.5 * (1 - u),
-        0.52,
-      );
-    }
+    mist.falls(t,z,part);
     for (const [j, [x, h]] of lenses.entries()) {
       if (r?.keeper && j === 2 && r.step < 2) continue;
       const front = r?.keeper ? (j === 2 ? 4.6 : 3.6) : 0,
@@ -419,6 +416,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
   }
   function draw(a, t) {
     const b = a.skiff;
+    mist.reset(b,t);
     veil.visible = false;
     wave.visible = false;
     canvas.visible = !!b;

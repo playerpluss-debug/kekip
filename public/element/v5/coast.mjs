@@ -1,3 +1,5 @@
+import { stack, headlands, wreck } from "./promontory.mjs";
+import { front, squall, whitewater } from "./weather.mjs";
 import { boatyard } from "./drydock.mjs";
 import { shale, landmarks } from "./headlands.mjs";
 import { weathered } from "./mill.mjs";
@@ -58,6 +60,8 @@ function shader(geometry, vertexShader, fragmentShader, uniforms) {
 }
 function atmosphere(scene) {
   const uniforms = {
+    frontWeight: { value: 0 },
+    brake: { value: new T.Vector4() },
     zen: { value: new T.Color() },
     sun: { value: new T.Color() },
     sea: { value: new T.Color() },
@@ -72,7 +76,8 @@ function atmosphere(scene) {
  varying vec3 dir;
  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     `
- uniform vec3 zen,sun,dock;uniform float time;varying vec3 dir;
+ uniform vec3 zen,sun,dock;uniform float time,frontWeight;varying vec3 dir;
+ ${squall}
  void main(){
  vec3 v=normalize(dir);float h=smoothstep(-.09,.6,v.y);
  float az=atan(v.x,-v.z);
@@ -97,6 +102,9 @@ function atmosphere(scene) {
    float cloud=sin(v.y*24.+sin(v.x*6.+time*.027)*1.2)+.43*sin(v.y*61.+v.x*12.+time*.08);
    c=mix(c,mix(zen,sun,.58),smoothstep(.26,1.43,cloud)*.32*(1.-h));
  }
+ c=cloudbank(c,v,d);
+ float cloudCover=frontWeight*smoothstep(.02,.23,v.y);
+ c=mix(c,vec3(.065,.118,.218)+min(c,vec3(.65))*.26,cloudCover*.86);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -109,7 +117,7 @@ function atmosphere(scene) {
  void main(){vec3 p=position;p.z=.055*sin(p.x*1.9+time*2.)+.065*cos(p.y*1.3-time*1.6);
  vec4 w=modelMatrix*vec4(p,1.);pt=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     `
- varying vec3 pt;uniform float time;uniform vec3 sea,sun,dock;uniform vec4 voyage; uniform vec2 danger;
+ varying vec3 pt;uniform float time;uniform vec3 sea,sun,dock;uniform vec4 voyage;uniform float frontWeight; uniform vec2 danger;
  ${shoreline}
  void main(){
  vec3 v=normalize(cameraPosition-pt);
@@ -157,6 +165,7 @@ function atmosphere(scene) {
    float bow=length(vec2((q.x-voyage.x)*.68,q.y*.5));
    c*=.42+.58*smoothstep(.62,1.74,bow+.06*micro);
    c=mix(c,vec3(.58,.94,.92),wash*froth*(.38+.57*voyage.z));
+   ${whitewater}
    if(abs(danger.x)>.1){
      float lane=3.4-danger.x*q.x;
      float mask=smoothstep(-.1,.1,lane)*(1.-smoothstep(3.4,4.,abs(q.y+1.9)));
@@ -210,6 +219,7 @@ export function coast(scene, s, local, rigs, low) {
     );
   const geo = {
     cedar: cedar(low),
+    shelf: stack(low),
     lamp: new T.SphereGeometry(0.5, 10, 7),
     housing: turn([
       [0, -3.7],
@@ -290,7 +300,7 @@ export function coast(scene, s, local, rigs, low) {
                 side: T.DoubleSide,
               })
             : id === "board"
-              ? timber()
+              ? timber(u)
               : id.startsWith("brass")
                 ? new T.MeshStandardMaterial({
                     roughness: 0.31,
@@ -317,7 +327,8 @@ export function coast(scene, s, local, rigs, low) {
       };
     }
     if (id === "brassCog") patina(m.material);
-    if (id === "stone") {
+    if (id === "shelf") m.material.vertexColors=true;
+    if (id === "stone" || id === "shelf") {
       m.material.onBeforeCompile = (shader) => {
         shader.vertexShader =
           "varying vec3 cliff;\n" +
@@ -912,11 +923,7 @@ export function coast(scene, s, local, rigs, low) {
     stormSea = new T.Color(0x113951),
     caveLight = palettes[1].map((c) => new T.Color(c));
   function crossing(b, t) {
-    const distance = b.index + 1 - b.d / 27;
-    const storm = Math.max(
-      0,
-      Math.min(1, (distance - 4) / 2, (12 - distance) / 1.6),
-    );
+    const storm = front(b);
     u.zen.value.setHex(palettes[0][0]).lerp(stormSky, storm);
     u.sun.value.setHex(palettes[0][1]).lerp(stormMist, storm);
     u.sea.value.setHex(palettes[0][2]).lerp(stormSea, storm);
@@ -968,22 +975,11 @@ export function coast(scene, s, local, rigs, low) {
       y = heave(b, s.tale.age);
 
     landmarks({put,rod,box,rock,low},b,t);
+    headlands({put,rod,pine,rock,low},b);
+    wreck({put,rod,low},b,t);
     port.hull(hull, y, 0, b.sail, s.tale.dock?.pennant, t, true);
     for (const side of [-1, 1]) {
       for (let j = 0; j < 14; j++) {
-        const i = j;
-        const dz = 12 - ((j * 3 + b.d + 42 - ((b.index * 27) % 42)) % 42);
-        rock(
-          j % 2 ? 0x455471 : 0x343b58,
-          side * (15 + 2.4*Math.sin(i*2.1)),
-          0,
-          dz,
-          6,
-          7 + 4.6 * Math.cos(i+side),
-          6,
-          0.14,
-          i,
-        );
         const age = (t * 1.33 + j * 0.618) % 1;
         put(
           "ball",
@@ -1018,6 +1014,11 @@ export function coast(scene, s, local, rigs, low) {
     cranePending = true;
     u.time.value = t;
     const sk = a.skiff;
+    u.frontWeight.value = sk ? front(sk) : 0;
+    const w = n === 12 && !sk && !a.gate && a.dock?.winch;
+    if (w && !w.open)
+      u.brake.value.set(w.water / 48, w.heat / 48, w.turn / 30, w.jammed ? 1 : 0);
+    else u.brake.value.set(0,0,0,0);
     const attack = sk?.prism?.keeper;
     u.danger.value.set(
       attack?.phase === "hook" ? attack.side : 0,
@@ -1483,6 +1484,25 @@ export function coast(scene, s, local, rigs, low) {
       !a.skiff &&
       !document.querySelector("#still")?.checked
     ) {
+      // Move to the outside shoulder while working. The view tracks
+      // the handhold, then eases back as the shared net comes up.
+      const brake = a.dock.winch;
+      if (brake && !brake.open && p.floor==="jetty" && !p.ride && (a.age>=90 || a.dock.freeLook)) {
+        const side=i===a.fire?1:-1;
+        const level=(side>0?brake.heat:brake.water)/48;
+        const range=Math.hypot(p.x-side*3,p.z-10);
+        const mix=T.MathUtils.smoothstep(level,0,.68)*
+          (1-T.MathUtils.smoothstep(1-Math.cos(rigs[i].yaw),.015,.36))*
+          (1-T.MathUtils.smoothstep(brake.turn,0,30))*
+          (1-T.MathUtils.smoothstep(range,.45,1.6));
+        if(mix>0){
+          const focus=lens.getWorldDirection(new T.Vector3()).multiplyScalar(5).add(lens.position);
+          const pad=Math.max(0,.88-lens.aspect)*4;
+          lens.position.lerp(new T.Vector3(side*4.94,2.26,12.39+pad),mix);
+          lens.lookAt(focus.lerp(new T.Vector3(side*2.9,1.41,9.51),mix));
+          return;
+        }
+      }
       if (
         working(a.dock) &&
         !s.players.some((q) => q.ride) &&
@@ -1572,6 +1592,18 @@ export function coast(scene, s, local, rigs, low) {
         lens.position.y -= focus * 0.78;
         lens.position.z += spread * 1.88 - focus * 0.46;
         lens.position.x += side * focus * 0.44;
+      }
+      if(!still){
+        // Keep both steering lanes visible. Pull back ahead of the wave,
+        // settle low at the impact and follow the prow into the opening.
+        const wave=keeper?.phase==="wave"?keeper.time/deadline(keeper):0;
+        const widen=T.MathUtils.smoothstep(wave,0,.23)*(1-T.MathUtils.smoothstep(wave,.43,.94));
+        const contact=Math.max(0,wave-.21);
+        const impact=Math.sin(contact*31)*Math.exp(-contact*11)*(1-T.MathUtils.smoothstep(contact,.28,.63));
+        const travel=(1-nearFalls)*Math.min(1,(b.lastSpeed||0)*5);
+        lens.position.z+=1.22*widen-.28*travel;
+        lens.position.y+=.54*widen-.19*impact-.5*travel;
+        lens.position.x+=side*.35*widen-.46*(b.wheel||0)*travel;
       }
       lens.position.y -= exit * 2.35;
       lens.position.x += side * exit * 0.93;
