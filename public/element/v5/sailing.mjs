@@ -49,14 +49,21 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
  vec2 p=cloth-.5;
  float edge=max(abs(p.x),abs(p.y));
  float emblem=abs(p.x)*1.1+abs(p.y);
- vec3 c=vec3(1.,.79,.42);
+ vec3 c=vec3(.87,.671,.397);
  if(abs(abs(p.x)-.34)<.006)c*=.47;
  if(edge>.45||abs(p.y)>.33&&abs(p.y)<.36)c=vec3(.73,.115,.055);
- if(emblem<.28)c=vec3(.04,.23,.28);
- if(emblem<.18)c=vec3(1.,.49,.13);
- if(emblem<.095)c=vec3(.85,1.,.87);
+ float rose=atan(p.y,p.x);
+ float compass=length(p)-.038*cos(8.*rose)-.019*cos(4.*rose);
+ if(compass<.239)c=vec3(.025,.151,.148);
+ if(abs(length(p)-.295)<.004)c=vec3(.41,.15,.042);
+ if(compass<.167)c=vec3(1.,.49,.13);
+ if(compass<.086)c=vec3(.85,1.,.87);
  float seam=abs(fract(cloth.y*6.+.035*sin(cloth.x*5.))-.5);
- c*=.82+.22*belly+.045*sin(cloth.x*62.);
+ float fold=sin(23.*p.x+2.2*sin(4.*p.y))+.37*sin(p.x*47.-p.y*5.);
+ c*=.79+.24*belly+.089*fold;
+ float yarn=sin(437.*cloth.x)*sin(347.*cloth.y);
+ c*=1.+.12*yarn/(1.+fwidth(cloth.x)*437.);
+ c*=1.-.23*smoothstep(.397,.5,edge);
  c*=1.-.23*(1.-smoothstep(.004,.028,seam));
  if(seam<.012&&fract(cloth.x*37.)<.52)c+=vec3(.22,.16,.09);
  gl_FragColor=vec4(c,1.);
@@ -107,7 +114,11 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       float edge=x-part*(.92-.28*v.y+.03*sin(y*12.));
       if(edge<0.) discard;
       float u=v.x+.003*sin(y*9.+x*12.)+.015*part*sin(7.*v.y);
-      float flow=sin(u*180.)*.28+sin(u*312.+sin(14.*y))*.15+sin(y*18.+u*79.)*.14;
+      float chute=sin(u*52.+.65*sin(y*6.));
+      float ribbons=sin(242.*u+.66*sin(9.*y+chute))+sin(u*467.+3.*chute);
+      float flow=.16*chute+.084*ribbons+.12*sin(y*17.+u*62.+chute);
+      float spray=smoothstep(.59,1.,1.-v.y+.044*ribbons);
+      flow+=.16*spray+.11*sin(u*97.-2.*y);
       vec3 col=mix(vec3(.006,.055,.145),vec3(.06,.5,.55),.48+flow);
       col=mix(col,vec3(.58,1.,1.),smoothstep(.74,1.,1.-v.y+flow*.27)+.4*part*(1.-smoothstep(0.,.06,edge)));
       gl_FragColor=vec4(col,1.);
@@ -356,7 +367,12 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       put("pole", iron, edge, 1.65, z, 0.8, 4.9, 0.8);
       for (let j = 0; j < 4; j++)
         put("pole", j % 2 ? gold : hue, edge, 0.32 + j * 0.9, z, 1, 0.26, 1);
-      put("gem", good ? foam : hue, edge, 4.55, z, 0.9, 1.75, 0.9, 0, t);
+      put("brassPole",iron,edge,3.97,z,1.46,.26,1.46);
+      put("lamp",good ? foam : hue,edge,4.61,z,.69,1.18,.69);
+      for(const k of [-1,1])
+        box(gold,edge+k*.46,4.6,z+.1,.08,1.11,.12);
+      put("cone",iron,edge,5.41,z,1.36,.78,1.36);
+      put("brassPole",gold,edge,5.84,z,.13,.58,.13);
       if (mill(index) === null || side === Math.sign(x))
         for (let j = 0; j < 6; j++)
           rock(

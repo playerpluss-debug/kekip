@@ -1,3 +1,4 @@
+import { vines } from "./orchard-bank.mjs";
 import { aqueduct, millworks, weathered } from "./mill.mjs";
 import * as T from "three";
 
@@ -7,11 +8,13 @@ export function inlet(scene, low) {
   scene.add(village);
   const solid = [],
     glass = [],
+    vinesAt = [],
     vents = [];
   const works = millworks(solid,low);
   let structure;
   for (const side of [-1, 1])
     for (let k = 0; k < 8; k++) {
+      if (side<0 && k===5) continue; // Reserved for the lighthouse foundation.
       const type = (k + (side>0 ? 1 : 0)) % 4;
       const rear = k >= 5,
         yaw = rear ? -side * 0.26 : -side * 1.34;
@@ -42,6 +45,8 @@ export function inlet(scene, low) {
         obj.updateMatrix();
         (lit ? glass : solid).push([obj.matrix, c]);
       };
+      if (k!==5 && type!==3)
+        vinesAt.push(local(side*w*.83,h-.16,1.82));
       works.build(put,local,yaw,h,w,type,side);
       put(wall, 0, h / 2 + 0.1, 0, 2 * w, h - 0.2, 3.1);
       put(beam, 0, 0.13, 0, 2 * w + 0.7, 0.3, 4.6);
@@ -86,6 +91,17 @@ export function inlet(scene, low) {
         }
         put(dark, sign * (w - 0.16), -0.45, 1.95, 0.21, 1.7, 0.21);
         put(beam, sign * w, h / 2, 1.56, 0.14, h, 0.16);
+        // Structural braces below the gable and a projecting drip edge.
+        const span=w+.35, slope=Math.atan2(peak,w);
+        put(beam,sign*span*.5,h+peak*(1-span/(2*w)),2.01,
+          span/Math.cos(slope),.17,.18,-sign*slope);
+        put(trim,sign*span*.5,h+peak*(1-span/(2*w))+.072,2.105,
+          span/Math.cos(slope),.035,.025,-sign*slope);
+        put(dark,sign*span,h-peak*.35/w,0,.18,.14,4.33);
+        if(type===2||type===3) {
+          put(beam,sign*w*.53,h+peak*.24,1.62,
+            Math.hypot(w*.78,peak*.48),.105,.11,-sign*Math.atan2(peak*.48,w*.78));
+        }
         const rows = low ? 4 : 8;
         for (let j = 0; j < rows; j++) {
           const u = j / rows;
@@ -120,6 +136,11 @@ export function inlet(scene, low) {
           put((k+floor+sign+1)%3===0?0x675446:floor?0xf39d58:0xffcf8d, U, y, 1.68, 0.74, 1.13, 0.06, 0, true);
           put(beam, U, y, 1.73, 0.064, 1.21, 0.08);
           put(beam, U, y + 0.1, 1.74, 0.83, 0.062, 0.08);
+          if(!low && (type===0 || type===2)){
+            put(roof,U+sign*.605,y,1.7,.239,1.34,.11);
+            for(const dy of [-.41,.41])
+              put(dark,U+sign*.605,y+dy,1.77,.25,.066,.05);
+          }
           put(trim, U, y - 0.72, 1.72, 1.13, 0.12, 0.36);
         }
       }
@@ -131,6 +152,7 @@ export function inlet(scene, low) {
         for (let j = -4; j <= 4; j++)
           put(dark, j * w * 0.24, h - 1.56, 2.37, 0.06, 0.66, 0.06);
       }
+      put(dark,0,h+peak+.05,0,.27,.2,4.24);
       const top = h + peak + 0.18;
       put(beam, -0.87, top - 1, -0.39, 0.54, 2, 0.59);
       put(trim, -0.87, top, -0.39, 0.69, 0.18, 0.72);
@@ -160,6 +182,7 @@ export function inlet(scene, low) {
     village.add(mesh);
   }
   vents.unshift([0, 0, 0], [0, 0, 0]);
+  const wind = vines(village,low,vinesAt);
   const n = low ? 4 : 10,
     geo = new T.BufferGeometry(),
     pos = new T.Float32BufferAttribute(
@@ -187,6 +210,7 @@ export function inlet(scene, low) {
     if (!active) return;
     structure.instanceMatrix.clearUpdateRanges();
     works.turn(structure,t);
+    wind(t);
     const pressure =
       winch && !winch.open ? Math.min(winch.heat, winch.water) / 48 : 0;
     for (let j = 0; j < pos.count; j++) {

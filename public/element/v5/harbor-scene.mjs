@@ -1,3 +1,4 @@
+import { gunwale } from "./headlands.mjs";
 import { angleFor } from "./foundry.mjs";
 import { inlay } from "./inlay.mjs";
 import { currents } from "./current-art.mjs";
@@ -9,7 +10,7 @@ import { channel } from "./passage.mjs";
 import { boatZ, cleats, strokeOf, strain } from "./dock.mjs";
 export function harborScene(scene, { put, rod, box, paintRing, low }) {
   const flow = currents(scene, low);
-  const brass = 0xffb54a,
+  const brass = 0xffb54a, iron = 0x273044,
     rope = 0xffda94,
     wood = 0x613933,
     blue = 0x6feaf5;
@@ -33,51 +34,25 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
     dir = new T.Vector3();
   function quay() {
     for (const side of [-1, 1]) {
-      for (let j = 0; j < 4; j++) {
-        const x = side * (13.4 + j * 1.3),
-          z = -8 - j * 4.5,
-          h = 3 + (j % 3) * 1.3;
-        box(j % 2 ? 0xa8644e : 0x416477, x, h * 0.5, z, 3.5, h, 4);
-        for (const k of [-1, 1]) {
-          box(
-            0x442d45,
-            x + k * 0.92,
-            h + 0.53,
-            z,
-            2.45,
-            0.24,
-            4.7,
-            0,
-            0,
-            -k * 0.56,
-          );
-          if (!low) {
-            box(wood, x - side * 1.8, h * 0.5, z + k * 1.91, 0.18, h, 0.18);
-            box(
-              wood,
-              x + k * 0.94,
-              h + 0.46,
-              z + 2.03,
-              2.33,
-              0.16,
-              0.18,
-              0,
-              0,
-              -k * 0.56,
-            );
-            box(0x372941, x + k * 0.91, h + 0.72, z, 0.13, 0.12, 4.65);
-          }
-          for (let y = 0.85; y < h; y += 1.55) {
-            if (!low) {
-              box(wood, x - side * 1.94, y - 0.46, z + k, 0.39, 0.12, 1.16);
-              box(wood, x - side * 1.95, y + 0.08, z + k, 0.065, 0.055, 0.73);
-            }
-            box(0x342e42, x - side * 1.79, y, z + k, 0.14, 1, 0.97);
-            box(0xffce75, x - side * 1.87, y, z + k, 0.08, 0.66, 0.61);
-            box(wood, x - side * 1.94, y, z + k, 0.07, 0.8, 0.06);
+      // Dockside cableway. The rear supports sit behind the gallery,
+      // leaving the suspended bridge and the optical dials unobstructed.
+      for (let i=0;i<2;i++) {
+        const x=side*(16.8+i*1.5), z=-11-i*8;
+        for(const k of [-1,1]){
+          rod([x+k*1.51,-.8,z],[x+k*.61,8.4,z],.31,wood);
+          rod([x+k*1.34,1.8,z],[x-k*.81,6.51,z],.16,iron);
+        }
+        box(wood,x,8.4,z,3.28,.34,.74);
+        put("ring",brass,x,8.5,z,.74,.74,.74,0,Math.PI/2);
+        if(i){
+          let last=[x,9.14,z];
+          for(let j=1;j<=8;j++){
+            const u=j/8;
+            const pt=[x-side*1.5*u,9.14-2.8*u*(1-u),z+8*u];
+            rod(last,pt,.083,0xdfa564);
+            last=pt;
           }
         }
-        put("pole", wood, x, 0, z, 1.1, 6, 1.1);
       }
       for (let i = 0; i < 9; i++) {
         const x = side * (7.7 + 0.65 * i),
@@ -105,10 +80,11 @@ export function harborScene(scene, { put, rod, box, paintRing, low }) {
     }
   }
   function hull(x, y, z, sail, won, t, underway = false) {
+    gunwale(put,rod,x,y,z);
     for (let k = -3; k <= 3; k++) {
       put(
         "board",
-        k % 2 ? 0xb96942 : 0xe79f5a,
+        k % 2 ? 0x90563d : 0xb88056,
         x + k * 0.51,
         y - 0.16,
         z,

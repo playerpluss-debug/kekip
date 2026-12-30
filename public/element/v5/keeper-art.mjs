@@ -130,6 +130,22 @@ export function automaton({ box, rod, put, low }) {
         0,
         -s * (hook ? 0.25 : -0.12),
       );
+      // Split copper cheek guards close before contact and unlock
+      // in succession as the two players free the pressure core.
+      const guard = hook ? ease((f-.22)/.46)*(1-drop) : slam;
+      const recoil = .22*back + .14*drop;
+      for (let j=0;j<4;j++) {
+        const a=.24+j*.24+.18*guard;
+        const cx=s*(1.36+.36*Math.cos(a)+.23*lift);
+        const cy=y+.32-.385*j+.36*guard-recoil;
+        const cz=depth+1.38+.24*Math.sin(a);
+        box(j%2?enamel:iron,cx,cy,cz,.61,.43,.48,0,s*.54,s*(a-.71));
+        box(brass,cx,cy+.16,cz+.22,.56,.057,.082,0,s*.54,s*(a-.71));
+      }
+      const brow=[s*1.38,y+1.31+lift*.22,depth+1.52];
+      const tip=[s*(2.18+.56*guard),y+1.8+.66*guard,depth+.56];
+      rod(brow,tip,.18,brass);
+      rod(tip,[tip[0],tip[1]-.51,tip[2]],.13,iron);
       // Piston rods slide inside thicker sleeves. Caps rotate with the elbow.
       put("ball", iron, ...joint, 1.91, 1.91, 1.91);
       const mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);

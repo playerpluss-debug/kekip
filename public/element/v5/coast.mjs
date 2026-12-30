@@ -1,3 +1,4 @@
+import { shale, landmarks } from "./headlands.mjs";
 import { weathered } from "./mill.mjs";
 import { banks } from "./banks.mjs";
 import { inlet } from "./inlet.mjs";
@@ -73,10 +74,11 @@ function atmosphere(scene) {
  uniform vec3 zen,sun,dock;uniform float time;varying vec3 dir;
  void main(){
  vec3 v=normalize(dir);float h=smoothstep(-.09,.6,v.y);
+ float az=atan(v.x,-v.z);
  float d=length(v-normalize(vec3(-.36,.22,-1.)));
  vec3 c=mix(sun,zen,h)+sun*(.46*exp(-d*5.)+1.7*(1.-smoothstep(.08,.083,d)));
  if(dock.x>0.){
- float w=atan(v.x,-v.z)+time*.008;
+ float w=az+time*.008;
  float ridge=.075+.042*sin(w*6.)+.028*sin(w*13.+1.3)+.011*sin(w*35.)+.004*sin(w*88.);
  float farBank=1.-smoothstep(ridge+.061,ridge+.066,v.y);
  float nearBank=1.-smoothstep(.106-ridge*.4,.111-ridge*.4,v.y);
@@ -86,6 +88,11 @@ function atmosphere(scene) {
  c=mix(c,mix(vec3(.28,.41,.48),sun,.34),farBank*.76);
  c=mix(c,vec3(.14,.26,.31),nearBank*.71);
  }else {
+   float land=.047+.041*sin(5.*az)+.017*sin(11.*az+2.)+.009*sin(27.*az)+.003*sin(76.*az);
+   float bank=1.-smoothstep(land,land+.004,v.y);
+   float distant=1.-smoothstep(.13-land*.51,.134-land*.51,v.y);
+   c=mix(c,mix(zen,sun,.65),distant*.74);
+   c=mix(c,mix(zen,vec3(.095,.187,.216),.63),bank*.79);
    float cloud=sin(v.y*24.+sin(v.x*6.+time*.027)*1.2)+.43*sin(v.y*61.+v.x*12.+time*.08);
    c=mix(c,mix(zen,sun,.58),smoothstep(.26,1.43,cloud)*.32*(1.-h));
  }
@@ -126,7 +133,7 @@ function atmosphere(scene) {
      float bank=smoothstep(6.,13.,edge);
      float pane=sin(pt.z*3.2+micro*.69+pt.x*.24);
      c*=1.-bank*.38;
-     c+=bank*vec3(.26,.112,.041)*smoothstep(.76,.98,pane)*smoothstep(.12,1.42,swell);
+     c+=bank*vec3(.34,.171,.055)*smoothstep(.76,.98,pane)*smoothstep(.12,1.42,swell);
      c=mix(c,vec3(.42,.67,.59),bank*.38*smoothstep(1.21,1.57,micro));
    }
    if(dock.x>0.&&dock.y>0.&&dock.z>=0.){
@@ -139,6 +146,10 @@ function atmosphere(scene) {
      c+=mix(vec3(1.,.22,.04),vec3(.03,.69,1.),step(0.,mirror.x))*broken*.46*step(.0,span)*smoothstep(.04,.4,-ray.z);
    }
    if(voyage.w>0.){q.y/=1.45;float dx=abs(q.x-voyage.x+voyage.y*max(0.,q.y)*6.);
+   float shore=abs(q.x)+.23*micro;
+   c=mix(c,sea*.45,smoothstep(8.,15.,shore)*.68);
+   float scud=smoothstep(1.03,1.67,micro+.3*swell)*smoothstep(6.,13.,shore);
+   c=mix(c,vec3(.51,.78,.73),scud*.66);
    float wake=dx-1.72-.32*max(q.y,0.)+.14*micro;
    float wash=(1.-smoothstep(.01,.63,abs(wake)))*smoothstep(-2.,.15,q.y)*(1.-smoothstep(1.,8.,q.y));
    float froth=sin(q.y*9.-time*6.+micro*2.)*.19+.56;
@@ -246,14 +257,14 @@ export function coast(scene, s, local, rigs, low) {
     hawser: new T.CylinderGeometry(.5,.5,1,7,1,true).rotateX(Math.PI/2),
     box: new T.BoxGeometry(),
     board: new T.BoxGeometry(),
-    brassRing: new T.TorusGeometry(1, 0.075, 5, 28),
+    brassRing: new T.TorusGeometry(1, 0.075, 5, low ? 18 : 26),
     brassCog: casting(low),
-    brassPole: new T.CylinderGeometry(0.47, 0.53, 1, 16),
-    stone: new T.DodecahedronGeometry(0.62, low ? 0 : 1),
+    brassPole: new T.CylinderGeometry(0.47, 0.53, 1, low ? 10 : 14),
+    stone: shale(low),
     cone: new T.ConeGeometry(0.64, 1, 7),
     gem: new T.OctahedronGeometry(0.66),
-    pole: new T.CylinderGeometry(0.47, 0.53, 1, 10),
-    ring: new T.TorusGeometry(1, 0.062, 5, 24),
+    pole: new T.CylinderGeometry(0.47, 0.53, 1, low ? 8 : 10),
+    ring: new T.TorusGeometry(1, 0.062, 5, low ? 16 : 22),
     ball: new T.SphereGeometry(0.5, 8, 5),
   };
   // View-space focus is shared by scenery batches, never by the actors or shadow pass.
@@ -325,7 +336,13 @@ export function coast(scene, s, local, rigs, low) {
         #include <color_fragment>
         float strata=cliff.y+.18*cliff.x+.22*sin(cliff.z*1.8)+.11*sin(cliff.x*3.7);
         float fleck=sin(cliff.x*11.+cliff.y*7.)*cos(cliff.z*13.);
-        float crack=smoothstep(.78,.99,sin(strata*5.+fleck*.19));
+        float bedding=strata*5.+fleck*.19;
+        float crack=smoothstep(.74,.99,sin(bedding))/(1.+fwidth(bedding));
+        float wet=1.-smoothstep(-.42,.61,cliff.y+.095*fleck);
+        float layer=.5+.5*sin(strata*1.5+.7*fleck);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.21,.158,.101),.39*layer);
+        diffuseColor.rgb*=1.-.45*wet;
+        diffuseColor.rgb+=vec3(.067,.091,.083)*smoothstep(.72,.96,wet)*smoothstep(-.53,-.39,cliff.y);
         diffuseColor.rgb*=.91+.1*sin(2.6*strata)+.08*fleck-.22*crack;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.032,.098,.085),.45*smoothstep(.52,.94,dot(normalize(cross(dFdx(cliff),dFdy(cliff))),vec3(0.,1.,0.))));
         `,
@@ -426,7 +443,7 @@ export function coast(scene, s, local, rigs, low) {
     put("pole", 0x563b32, x, y + h * 0.32, z, 0.1 * h, h * 0.7, 0.1 * h);
     put(
       "cedar",
-      [0x16474d, 0x1b6256, 0x315968][i % 3],
+      [0x1b483d, 0x2a583b, 0x365648][i % 3],
       x,
       y,
       z,
@@ -948,6 +965,7 @@ export function coast(scene, s, local, rigs, low) {
     const hull = b.x,
       y = heave(b, s.tale.age);
 
+    landmarks({put,rod,box,rock,low},b,t);
     port.hull(hull, y, 0, b.sail, s.tale.dock?.pennant, t, true);
     for (const side of [-1, 1]) {
       for (let j = 0; j < 14; j++) {
@@ -955,13 +973,13 @@ export function coast(scene, s, local, rigs, low) {
         const dz = 12 - ((j * 3 + b.d + 42 - ((b.index * 27) % 42)) % 42);
         rock(
           j % 2 ? 0x455471 : 0x343b58,
-          side * (14 + Math.sin(i)),
+          side * (15 + 2.4*Math.sin(i*2.1)),
           0,
           dz,
           6,
-          10 + 5 * Math.cos(i),
+          7 + 4.6 * Math.cos(i+side),
           6,
-          0.4,
+          0.14,
           i,
         );
         const age = (t * 1.33 + j * 0.618) % 1;
