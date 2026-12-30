@@ -56,7 +56,11 @@ export const lines = [
 ];
 const side = (i) => (i ? 1 : -1);
 const PI = Math.PI;
-export function selectable(mode, chapter) {
+export function selectable(mode, chapter = 12) {
+  return (mode === 7 || mode === 8) && chapter === 12;
+}
+// Retain the historical simulation and save format separately from public entry.
+function validScene(mode, chapter) {
   if (mode === 9 || mode === 10) return chapter === 18;
   return (
     Number.isInteger(chapter) &&
@@ -70,7 +74,7 @@ export function selectable(mode, chapter) {
 export function story(s, fire = 0, start = null) {
   s.tale = { chapter: 0, fire: fire % 2, joke: false, started: s.t };
   if (fire === 6 || fire === 7) return orchard(s, start);
-  const chapter = selectable(fire + 3, start?.chapter)
+  const chapter = validScene(fire + 3, start?.chapter)
     ? start.chapter
     : fire >= 4
       ? 12

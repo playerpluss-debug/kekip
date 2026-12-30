@@ -2,7 +2,6 @@ const { randomBytes } = require("node:crypto");
 const simulation = Promise.all([
   import("./public/element/v5/story.mjs"),
   import("./public/element/v5/world.mjs"),
-  import("./public/element/v5/duet.mjs"),
 ]);
 const neutral = () => ({
   x: 0,
@@ -37,6 +36,10 @@ module.exports = function attach(
       const user = await accounts.socketAccount(s);
       if (user?.id == null || user.onboarded === false) throw Error();
       s.data.owner = String(user.id);
+      s.data.name = String(user.username || user.displayName || "Oyuncu").slice(
+        0,
+        32,
+      );
       await simulation;
       next();
     } catch {
@@ -52,6 +55,7 @@ module.exports = function attach(
   }
   function sync(r) {
     r.active =
+      r.launched &&
       r.seats.length === 2 &&
       r.seats.every((p) => p.socket && p.loaded && p.ready);
     if (r.active) r.started = true;
@@ -62,7 +66,16 @@ module.exports = function attach(
       p.socket?.emit("room", {
         code: r.code,
         mode: r.mode,
-        seat: r.seats.indexOf(p),
+        seat: p.role,
+        offer: r.offer ? (r.offer === p.id ? "sent" : "received") : null,
+        host: p === r.seats[0],
+        launched: !!r.launched,
+        crew: r.seats.map((v) => ({
+          name: v.name,
+          role: v.role,
+          online: !!v.socket,
+          ready: v.ready,
+        })),
         active: r.active,
         online: r.seats.filter((v) => v.socket).length,
         ready: p.ready,
@@ -73,7 +86,7 @@ module.exports = function attach(
     }
   }
   ns.on("connection", async (s) => {
-    const [{ story, selectable }, { world }, { course }] = await simulation;
+    const [{ story, selectable }, { world }] = await simulation;
     if (!s.connected) return;
     const id = s.data.owner;
     let room,
@@ -96,7 +109,8 @@ module.exports = function attach(
       if (!valid()) return;
       seat.socket = null;
       seat.until = Date.now() + grace;
-      seat.loaded = seat.ready = false;
+      seat.loaded = false;
+      if (!room.launched) seat.ready = false;
       sync(room);
     });
     s.use((_, next) => {
@@ -113,26 +127,20 @@ module.exports = function attach(
         mode = request?.mode;
       if (typeof code !== "string" || (code && !/^[A-F0-9]{10}$/.test(code)))
         return reply({ error: "Davet kodunu kontrol et." });
+      if (!selectable(mode, request?.chapter))
+        return reply({ error: "Yalnız Kopuk Halat açık." });
       let r = owners.get(id);
       if (r && code && r.code !== code)
         return reply({ error: "Önce mevcut odana dönüp odadan çık." });
       if (!r && code) {
         r = rooms.get(code);
-        if (!r || r.seats.length >= 2)
-          return reply({ error: "Oda bulunamadı veya dolu." });
+        if (!r) return reply({ error: "Lobi kapalı veya kod hatalı." });
+        if (r.seats.length >= 2) return reply({ error: "Lobi dolu." });
       }
       if (!r) {
-        if (rooms.size >= 100 || ![0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].includes(mode))
-          return reply({ error: "Oda açılamadı." });
-        const chapter = request?.chapter;
-        if (chapter != null && !selectable(mode, chapter))
-          return reply({ error: "Bu bölüm seçilemez." });
-        const state =
-          mode >= 3
-            ? story(world(), mode - 3, { chapter })
-            : mode === 2
-              ? world()
-              : course(world(), mode);
+        if (rooms.size >= 100) return reply({ error: "Lobi kapasitesi dolu." });
+        const state = story(world(), mode - 3);
+        state.singleChapter = true;
         let key;
         do {
           key = randomBytes(5).toString("hex").toUpperCase();
@@ -151,30 +159,79 @@ module.exports = function attach(
       if (p?.socket)
         return reply({ error: "Hesabın başka bir pencerede oyunda." });
       if (!p) {
-        p = { id };
+        p = {
+          id,
+          name: s.data.name,
+          role: r.seats.length ? 1 - r.seats[0].role : 0,
+          ready: false,
+        };
         r.seats.push(p);
         owners.set(id, r);
       }
       room = r;
       seat = p;
-      Object.assign(p, { socket: s, loaded: false, ready: false, seq: -1 });
-      reply({ code: r.code, mode: r.mode, seat: r.seats.indexOf(p) });
+      Object.assign(p, { socket: s, loaded: false, seq: -1 });
+      reply({ code: r.code, mode: r.mode, seat: p.role });
       sync(r);
     });
     s.on("leave", (reply) => {
       if (typeof reply === "function") reply(true);
       if (valid()) remove(room);
     });
+    s.on("role", (role) => {
+      if (
+        !valid() ||
+        room.launched ||
+        ![0, 1].includes(role) ||
+        role === seat.role
+      )
+        return;
+      // Selecting an occupied role requires the partner to accept the exchange.
+      const other = room.seats.find((v) => v !== seat);
+      if (other && room.offer !== other.id) {
+        room.offer = seat.id;
+        room.seats.forEach((v) => (v.ready = false));
+      } else {
+        seat.role = role;
+        if (other) other.role = 1 - role;
+        room.offer = null;
+        room.seats.forEach((v) => (v.ready = false));
+      }
+      sync(room);
+    });
+    s.on("ready", () => {
+      if (!valid() || room.launched) return;
+      room.offer = null;
+      seat.ready = !seat.ready;
+      sync(room);
+    });
+    s.on("launch", () => {
+      if (
+        !valid() ||
+        room.launched ||
+        room.seats[0] !== seat ||
+        room.seats.length !== 2 ||
+        !room.seats.every((v) => v.socket && v.ready)
+      )
+        return;
+      room.launched = true;
+      sync(room);
+    });
     s.on("loaded", () => {
-      if (valid() && !seat.loaded) {
+      if (valid() && room.launched && !seat.loaded) {
         seat.loaded = true;
         sync(room);
       }
     });
-    s.on("ready", () => {
-      if (valid() && seat.loaded && !seat.ready) {
-        seat.ready = true;
-        sync(room);
+    s.on("lobby", () => {
+      if (!valid() || !room.launched) return;
+      room.state = story(world(), room.mode - 3);
+      room.state.singleChapter = true;
+      room.started = room.launched = room.active = false;
+      room.created = Date.now();
+      for (const v of room.seats) {
+        v.ready = v.loaded = false;
+        v.socket?.emit("lobby", room.code);
       }
     });
     s.on("input", (v) => {
@@ -214,19 +271,25 @@ module.exports = function attach(
         remove(r);
         continue;
       }
-      if (!r.active) continue;
+      if (!r.active || r.state.tale.finished) continue;
       r.debt += Math.min(150, now - r.last);
       r.last = now;
       while (r.debt >= 1000 / 60) {
         r.debt -= 1000 / 60;
-        const inputs = r.seats.map((p) =>
-          now - p.seen > 350 ? (p.input = neutral()) : p.input,
-        );
+        const inputs = [];
+        for (const p of r.seats)
+          inputs[p.role] = now - p.seen > 350 ? (p.input = neutral()) : p.input;
         tick(r.state, inputs);
         for (const k of inputs) k.jump = k.dash = k.swap = k.press = false;
-        if (r.state.t % 3 === 0) {
+        if (r.state.t % 3 === 0 || r.state.tale.finished) {
           const data = frame(r);
-          for (const p of r.seats) p.socket.volatile.emit("state", data);
+          for (const p of r.seats) {
+            const transport = r.state.tale.finished
+              ? p.socket
+              : p.socket.volatile;
+            transport.emit("state", data);
+          }
+          if (r.state.tale.finished) break;
         }
       }
     }

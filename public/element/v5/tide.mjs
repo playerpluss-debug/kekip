@@ -258,7 +258,10 @@ export function tideTick(s, input) {
     return [{}, {}];
   }
   if (a.skiff) {
-    if (sail(s, K)) enterTide(s, 13);
+    if (!a.finished && sail(s, K)) {
+      if (s.singleChapter) a.finished = true;
+      else enterTide(s, 13);
+    }
     return [{}, {}];
   }
   if (

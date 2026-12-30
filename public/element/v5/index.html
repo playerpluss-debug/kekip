@@ -4,7 +4,7 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   />
-  <title>Kayıp İskele · Element Tapınağı</title>
+  <title>Kopuk Halat · Element Tapınağı</title>
   <style>
     body {
       margin: 0;
@@ -351,6 +351,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
 @keyframes flow7{to{background-position:200% 0}}
 @media(prefers-reduced-motion:reduce){#departure progress::-webkit-progress-value{animation:none}}
 </style>
+  <link rel="stylesheet" href="./quay.css">
   <script type="importmap">
     {
       "imports": {
@@ -380,61 +381,23 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
     <button id="home" hidden>Menü</button>
     <span id="saveError" hidden role="status">Kayıt yapılamadı</span>
     <main>
-      <svg class="horizon" viewBox="0 0 1400 800" preserveAspectRatio="none" aria-hidden="true">
-<defs><radialGradient id="halo"><stop stop-color="#fffbd2"/><stop offset="1" stop-color="#ffb27a" stop-opacity="0"/></radialGradient>
-<path id="pine" d="M0 0l-28 68h13l-28 52h35v26H8v-26h35L15 68h13Z"/>
-</defs>
-<circle cx="430" cy="487" r="300" fill="url(#halo)"/><circle cx="430" cy="487" r="81" fill="#fff0b4"/>
-<path fill="#503355" d="M0 322L67 345 273 506 341 496 409 545H0M1400 240L1080 425 842 353 754 454 637 487 530 545H1400"/>
-<path fill="#201f39" d="M0 403L287 548H0M446 546L519 517 581 510 652 533 834 445 1400 413V546"/>
-<path fill="#192338" d="M513 524L532 389H562L578 525M521 390L547 362 572 390Z"/>
-<path fill="#ffe7a3" d="M534 391H560V413H534ZM532 393L30 313V421L532 410Z" opacity=".62"/>
-<path stroke="#151f30" stroke-width="7" d="M518 416H575M547 364V345"/>
-<path fill="none" stroke="#ffda98" stroke-width="4" opacity=".7" d="M322 558h198m-158 10h110m-126 15h176m-228 21h130m-33 15h126m-195 23h137m-86 37h126m-210 57h154"/>
-<g fill="#0b182a"><use href="#pine" transform="translate(42 200) scale(3)"/><use href="#pine" transform="translate(144 375) scale(1.6)"/><use href="#pine" x="202" y="464"/>
-<path d="M0 504L301 614 112 677 0 670ZM0 800V744L326 710 584 800Z"/></g>
-<path stroke="#161729" stroke-width="4" fill="none" d="M274 393q16 -4 26 9q6 -17 22 -18m-8 -22q10 -3 18 6q5 -13 18 -12"/>
-</svg>
-<header><small>ELEMENT TAPINAĞI　 /　 07</small>
-      <h1>Kayıp İskele</h1>
+      <header><small>KEKIP CITY　 /　 ELEMENT TAPINAĞI</small>
+      <button id="card" aria-pressed="true">
+        <span>01　 /　 İKİ KİŞİLİK MACERA</span>
+        <strong>Kopuk Halat</strong>
+        <span>Vinci birlikte çalıştırın, şelaleye ulaşın.</span>
+        <span id="bookmark">✓ Seçildi</span>
+      </button>
       <p id="status" aria-live="polite">Gece ve Gölge · İki kişilik macera</p><div id="departure" hidden><progress aria-label="Tamamlanan hazırlık adımları" value="0" max="5"></progress><span>0 / 5</span></div></header><div class="setup">
-      <p>
-        <select id="link" aria-label="Bağlantı">
-          <option>Tek klavye</option>
-          <option>Çevrim içi · Oda aç / geri dön</option>
-          <option>Çevrim içi · Davetle katıl</option>
-        </select>
-      </p>
-      <input
-        hidden
-        id="invite"
-        aria-label="Davet kodu"
-        maxlength="10"
-        placeholder="10 karakterli davet kodu"
-      />
-      <p>
-        <select id="mode" aria-label="Parkur">
-          <option>İş birliği · Gece Ateş</option>
-          <option>İş birliği · Gece Su</option>
-          <option>Serbest keşif</option>
-          <option>İlk rota · Gece Ateş</option>
-          <option>İlk rota · Gece Su</option>
-          <option>Göğe Asılı Bahçe · Gece Ateş</option>
-          <option>Göğe Asılı Bahçe · Gece Su</option>
-          <option selected>Kayıp İskele · Gece Ateş</option>
-          <option>Kayıp İskele · Gece Su</option>
-          <option>Köklerin Kalbi · Gece Ateş</option>
-          <option>Köklerin Kalbi · Gece Su</option>
-        </select>
-      </p>
-      <p>
-        <select id="chapter" aria-label="Başlangıç bölümü"></select>
-        <span id="bookmark"></span>
-      </p>
-      <p>
-        <button id="start">Oyuna başla</button>
-        <a href="/party-lab/city.html">Şehre dön</a>
-      </p>
+      <div id="choices">
+      <small>ÇEVRİM İÇİ OYNA</small>
+      <button id="create">Lobi oluştur</button>
+      <div class="join"><input id="invite" maxlength="10" aria-label="Lobi kodu" placeholder="Lobi kodu"><button id="join">Lobiye katıl</button></div>
+      <hr>
+      <button id="start">Aynı klavyeden oyna</button>
+      <p>Gece · WASD / Boşluk / F<br>Gölge · Oklar / Sağ Shift / L</p>
+      <button id="roleMode">Gece · Ateş　 ⇄　 Gölge · Su</button>
+      <details><summary>Ayarlar</summary>
       <label
         >Görüntü
         <select>
@@ -448,18 +411,48 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
       <label><input id="score" type="checkbox" checked> Müzik</label>
 <label><input id="still" type="checkbox"> Sabit açılış</label>
 <details><summary>Kontroller</summary><div id="moves">Etkileşim · Gece F / Gölge L · Çevrim içi F<br>Kamera · Ekranını sürükle · Tekerlekle yakınlaş · R / Enter ile ortala<br>Havada ikinci zıplama veya element gücü seç.<br>Atıl tuşu havada Ateş için alev atılışı, Su için süzülme sağlar.<br>Yerde atıl · Gece C / Gölge K · Çevrim içi C</div>
-    </details></div></main>
+    </details></details>
+      <a href="/party-lab/city.html">← KEKIP City’ye dön</a></div>
+      <div id="lobby" hidden>
+        <small>ARKADAŞINI DAVET ET</small>
+        <button id="copy"></button><div id="crew"></div>
+        <p id="message" role="status"></p>
+        <button id="exchange"></button>
+        <button id="ready">Hazırım</button>
+        <button id="launch">Oyunu başlat</button>
+        <button class="exit">Lobiden çık</button>
+      </div></div></main>
+      <div id="finish" hidden><small>BÖLÜM 01 TAMAMLANDI</small><h1>Kopuk Halat</h1>Gece ve Gölge şelaleyi birlikte aştı.<p><button>Menüye dön</button></p></div>
     <div id="partner" hidden><b>↑</b> <span></span></div>
     <div id="room" hidden>
-      <span></span><button hidden>Hazırım</button
-      ><button class="exit">Odadan çık</button>
+      <span></span><button id="back">Lobiye dön</button><button class="exit">Odadan çık</button>
     </div>
     <script type="module">
       const $ = (s) => document.querySelector(s),
         button = $("#start");
-      import {menu} from "./journey.mjs"
+      import {journal} from "./journey.mjs"
       import {prepareActors,departure} from "./departure.mjs";
-      const choose=menu()
+      let mode=7;
+      $("#roleMode").onclick=()=>{
+        mode=15-mode;
+        $("#roleMode").textContent=mode===7?"Gece · Ateş　 ⇄　 Gölge · Su":"Gece · Su　 ⇄　 Gölge · Ateş";
+      };
+      const click=new Audio("/party-lab/kekipoly-audio/audio/r2-ui-click_1-fx-b5efd18.mp3");
+      click.volume=.22;
+      $("main").addEventListener("click", e=>{
+        if(e.target.closest("button,summary")){click.currentTime=0;click.play().catch(()=>{});}
+      });
+      $("#card").onclick=()=>{
+        $("#card").animate([{transform:"scale(.97)"},{transform:"scale(1)"}],{duration:350});
+        if(!$("#choices").hidden) $("#create").focus();
+      };
+      fetch("/api/account/me",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})
+        .then(r=>r.json()).then(({user})=>{
+          if(!user)return;
+          const key="kekip.halat.done."+user.username;
+          if(localStorage.getItem(key)) $("#bookmark").textContent="✓ Tamamlandı";
+          else if(journal(user.username,false).read(12)) $("#bookmark").textContent="✓ Daha önce oynandı";
+        }).catch(()=>{});
       let warmed=false;
       const warm=()=>{
         if(warmed || navigator.connection?.saveData || button.hidden)return;
@@ -473,22 +466,17 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
       };
       for(const event of ["pointerenter","focus","touchstart"])
         button.addEventListener(event,warm,{once:true,passive:true});
-      $("#chapter").addEventListener("change",warm,{once:true});
+      $("#create").addEventListener("pointerenter",warm,{once:true});
       const touch=$("#touch")
       touch.checked=matchMedia("(pointer: coarse)").matches
       touch.onchange=()=>$("#tip").hidden=!touch.checked
       touch.onchange()
       $("#contrast").onchange=e=>document.body.classList.toggle("contrast",e.target.checked)
       let net;
-      $("#link").onchange = () => {
-        const joining = $("#link").selectedIndex === 2;
-        $("#invite").hidden = !joining;
-        $("#mode").hidden = joining;
-      };
-
       function error(msg) {
         $("#departure").hidden=true;
         net?.close();
+        $("#choices").hidden=false; $("#lobby").hidden=true;
         $("#room").hidden = true;
         $("main").hidden = false;
         $("aside").hidden = true;
@@ -501,10 +489,18 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
         e.preventDefault();
         error("Grafik bağlantısı kesildi.");
       });
-      button.onclick = async () => {
-        const type = $("#link").selectedIndex,
-          code = $("#invite").value.trim().toUpperCase(),
-          selected = $("#mode").selectedIndex;
+      button.onclick=()=>begin(0);
+      $("#create").onclick=()=>begin(1);
+      $("#join").onclick=()=>begin(2);
+      $("#invite").onkeydown=e=>{if(e.key==="Enter")begin(2)};
+      if(/^#lobi-[A-F0-9]{10}$/.test(location.hash)){
+        $("#invite").value=location.hash.slice(6);
+        history.replaceState(null,"",location.pathname);
+        begin(2);
+      }
+      async function begin(type){
+        if($("#choices").hidden)return;
+        const code=$("#invite").value.trim().toUpperCase();
         if (type === 2 && !/^[A-F0-9]{10}$/.test(code)) {
           $("#status").textContent = "Davet kodunu kontrol et.";
           return;
@@ -512,11 +508,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
         const step=departure($("#departure"),$("#status"));
         const engine=import("./play.mjs");
         engine.catch(()=>{}); // awaited below after account and room checks
-        button.hidden = true;
-        $("#chapter").disabled = $("#link").disabled =
-          $("#mode").disabled =
-          $("#invite").disabled =
-            true;
+        $("#choices").hidden=true;
         let msg = "City oturumu doğrulanamadı. Şehre dönüp giriş yap.";
         try {
           $("#status").textContent = "City oturumu kontrol ediliyor…";
@@ -528,7 +520,13 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
           });
           const { user } = await res.json();
           if (!user || user.onboarded === false) throw Error(msg);
-          const {book,start,mode}=choose(user.username,selected,type)
+          const book=journal(user.username,!!type), start={chapter:12};
+          $("#finish button").onclick=()=>net?$("#back").click():location.reload();
+          book.complete=()=>{
+            $("#finish").hidden=false;
+            if(net) $("#finish button").textContent="Lobiye dön";
+            try{localStorage.setItem("kekip.halat.done."+user.username,"1")}catch{}
+          };
           msg = "WebGL 2 açılamadı. Donanım hızlandırmasını kontrol et.";
           const canvas = $("canvas"),
             gl = canvas.getContext("webgl2", {
@@ -550,8 +548,10 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
             try {
               net = await enter(mode, type === 2 ? code : "",start?.chapter);
             } catch (e) {
-              msg = e.message;
-              throw e;
+              $("#status").textContent=e.message;
+              $("#departure").hidden=$("#lobby").hidden=true;
+              $("#choices").hidden=false;
+              return;
             }
           }
           prepareActors();

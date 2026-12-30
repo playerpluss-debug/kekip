@@ -1,3 +1,4 @@
+import { banks } from "./banks.mjs";
 import { inlet } from "./inlet.mjs";
 import { quayside, gear } from "./quayside.mjs";
 import { casting, patina } from "./foundry.mjs";
@@ -149,6 +150,7 @@ function atmosphere(scene) {
   return uniforms;
 }
 export function coast(scene, s, local, rigs, low) {
+  const foliage = banks(scene,low);
   const village = inlet(scene, low);
   const reeds = quayside(scene, low);
   const birds = gulls(scene, low);
@@ -945,6 +947,7 @@ export function coast(scene, s, local, rigs, low) {
     }
     for (const [k, m] of Object.entries(batches)) m.count = staticCounts[k];
     sunset(a, t, u, sun, ambient);
+    foliage(a,t);
     birds(n === 12 && !a.skiff, t);
     reeds(n === 12 && !a.skiff, t);
     village(n === 12 && !a.skiff, t, a.dock?.winch);

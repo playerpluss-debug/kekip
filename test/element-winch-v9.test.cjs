@@ -18,7 +18,11 @@ test("Winch drains, requires overlap and latches across snapshot restore", async
   }
   run(90, [hold, {}]);
   assert.equal(a.dock.winch.turn, 0);
+  assert.equal(a.dock.winch.jammed,true);
   run(60, [{}, {}]);
+  assert.equal(a.dock.winch.jammed,true);
+  run(24, [{}, hold]);
+  assert.equal(a.dock.winch.jammed,false);
   assert.equal(a.dock.winch.heat, 0);
   run(64, [hold, hold]);
   assert.equal(a.dock.winch.open, false);

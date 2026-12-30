@@ -27,7 +27,7 @@ export function stateFor(s, i) {
       ? 1
       : Math.max(
           load,
-          contact,
+          winch?.jammed && contact ? (hot ? .08 : 1) : contact,
           0.35 * running,
           Math.min(1, (p.pulse || 0) / 15),
         ),

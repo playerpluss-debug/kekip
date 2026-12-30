@@ -5,7 +5,7 @@ async function voyage(index = 3) {
   const { board, cuts } = await api;
   const s = {
     players: [{ seat: 0 }, { seat: 1 }],
-    tale: { age: 100, falls: 0, beat: 0 },
+    tale: { fire: 0, age: 100, falls: 0, beat: 0 },
   };
   board(s);
   Object.assign(s.tale.skiff, { index, x: cuts[index], d: 20 });
@@ -115,13 +115,15 @@ test("Neither helm nor halyard alone can light the first lens", async () => {
     for (let i = 0; i < 300; i++) sail(s, inputs);
     assert.equal(b.prism.fill, 0);
     assert.equal(b.prism.step, 0);
-    assert.equal(s.tale.falls, 0);
+    assert.equal(b.prism.keeper.phase,"hook");
   }
 });
 test("Losing alignment drains one tick and preserves locked lenses", async () => {
   const { sail } = await api,
     s = await moor(),
     b = s.tale.skiff;
+  // Isolate lens alignment from the subsequent two-person rope rescue.
+  delete b.prism.keeper;
   b.prism.x = -4;
   b.sail = 1;
   for (let i = 0; i < 54; i++) sail(s, [{ use: true }, {}]);
@@ -141,7 +143,7 @@ test("The waterfall opens only after all three lenses and the exit animation", a
     { pilot } = await import("./tide-pilot.mjs"),
     s = await moor(),
     b = s.tale.skiff;
-  for (let i = 0; i < 600 && b.prism.step < 3; i++)
+  for (let i = 0; i < 2600 && b.prism.step < 3; i++)
     assert.equal(sail(s, [pilot(s, 0), pilot(s, 1)]), false);
   assert.equal(b.prism.step, 3);
   for (let i = 0; i < 113; i++) assert.equal(sail(s, [{}, {}]), false);

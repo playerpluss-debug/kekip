@@ -32,13 +32,72 @@ export function enter(mode, code, chapter) {
     const socket = window.io("/element-v5", { forceNew: true });
     const panel = document.querySelector("#room"),
       note = panel.querySelector("span"),
-      ready = panel.querySelector("button");
+      $ = (q) => document.querySelector(q),
+      ready = $("#ready"),
+      message = $("#message");
+    function lobby(r) {
+      $("#departure").hidden = true;
+      $("#lobby").hidden = false;
+      $("#status").textContent = "Kopuk Halat · Çevrim içi";
+      $("#copy").textContent = r.code + " · Kopyala";
+      $("#copy").onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(r.code);
+          message.textContent = "Kod kopyalandı.";
+        } catch {
+          message.textContent = "Davet kodun " + r.code;
+        }
+      };
+      const crew = $("#crew");
+      crew.replaceChildren();
+      for (const [i, v] of r.crew.entries()) {
+        const row = document.createElement("p"),
+          hot = v.role === r.mode - 7;
+        row.classList.toggle("hot", hot);
+        row.textContent =
+          v.name +
+          (v.role === r.seat ? " (sen)" : "") +
+          (i ? "" : " · Lobi sahibi") +
+          "\n" +
+          (v.role ? "Gölge" : "Gece") +
+          (hot ? " · Ateş" : " · Su") +
+          "　" +
+          (!v.online ? "Bağlantı kesildi" : v.ready ? "Hazır" : "Bekliyor");
+        crew.append(row);
+      }
+      const both = r.online === 2 && r.crew.every((v) => v.ready);
+      message.textContent =
+        r.offer === "received"
+          ? "Arkadaşın karakter değiştirmek istiyor."
+          : r.offer
+            ? "Takas yanıtı bekleniyor"
+            : r.online < 2
+              ? "Arkadaşını davet et"
+              : both
+                ? r.host
+                  ? "Yola çıkabilirsiniz"
+                  : "Lobi sahibi bekleniyor"
+                : "İkiniz de hazır olun";
+      $("#exchange").textContent =
+        (r.seat ? "Gece" : "Gölge") +
+        (r.offer === "received"
+          ? " · Takası kabul et"
+          : r.crew.length === 2
+            ? " · Takas iste"
+            : " · Seç");
+      $("#exchange").disabled = !!r.offer && r.offer === "sent";
+      $("#exchange").onclick = () => socket.emit("role", 1 - r.seat);
+      ready.textContent = r.ready ? "Hazır değilim" : "Hazırım";
+      $("#launch").hidden = !r.host;
+      $("#launch").disabled = !both;
+      $("#launch").onclick = () => socket.emit("launch");
+    }
     let rigView,
       lastPacket = 0,
       state,
       latest,
       loaded = false,
-      willing = false,
+      launched = false,
       seq = 0,
       timer,
       keys,
@@ -57,9 +116,11 @@ export function enter(mode, code, chapter) {
     function fail(message) {
       if (closed) return;
       close();
-      if (!state) return reject(Error(message));
-      ready.hidden = true;
-      note.textContent = message + " · Sayfayı yenile.";
+      if (!launched) return reject(Error(message));
+      note.textContent = message;
+      $("#back").textContent = "Menü";
+      $("#back").onclick = $("#finish button").onclick = () =>
+        location.reload();
     }
     function pause(message) {
       if (closed) return;
@@ -67,7 +128,7 @@ export function enter(mode, code, chapter) {
       keys?.clear();
       turn = 0;
       center = false;
-      ready.hidden = true;
+      if (!launched) $("#message").textContent = message;
       note.textContent = message;
     }
     socket.on("disconnect", (why) => {
@@ -86,47 +147,48 @@ export function enter(mode, code, chapter) {
           if (err || res?.error) return fail(res?.error || "Oda yanıt vermedi");
           clearTimeout(deadline);
           code = res.code;
-          if (state && (state.seat !== res.seat || state.mode !== res.mode))
+          if (launched && (state.seat !== res.seat || state.mode !== res.mode))
             return fail("Oda değişti");
           state = res;
           if (loaded) {
             socket.emit("loaded");
-            if (willing) socket.emit("ready");
           }
-          resolve(net);
         });
     });
     socket.on("room", (r) => {
       if (!state || closed) return;
       if (!r.active) pause("");
       state = r;
-      note.textContent =
-        "Davet " +
-        r.code +
-        " · " +
-        (r.active
-          ? "Bağlı"
-          : r.online === 1
-            ? r.started
-              ? "Bağlantı bekleniyor"
-              : "Arkadaşını davet et"
-            : !r.loaded
-              ? "Yükleniyor"
-              : !r.ready
-                ? "Başlamaya hazır mısın?"
-                : "Diğer oyuncu bekleniyor");
-      ready.hidden = !r.loaded || r.ready;
+      if (!r.launched && launched) return reopen(r.code);
+      if (!r.launched) return lobby(r);
+      if (!launched) {
+        launched = true;
+        $("#lobby").hidden = true;
+        $("#departure").hidden = false;
+        resolve(net);
+      }
+      note.textContent = r.active
+        ? "Bağlı"
+        : r.online < 2
+          ? "Bağlantı bekleniyor"
+          : "Sahne yükleniyor…";
     });
+    socket.on("lobby", reopen);
+    function reopen(code) {
+      close();
+      location.hash = "lobi-" + code;
+      location.reload();
+    }
+    $("#back").onclick = () => socket.emit("lobby");
     socket.on("state", (v) => {
       latest = v;
       lastPacket = performance.now();
     });
     ready.onclick = () => {
-      willing = true;
       ready.blur();
       socket.emit("ready");
     };
-    panel.querySelector(".exit").onclick = () => {
+    $(".setup .exit").onclick = panel.querySelector(".exit").onclick = () => {
       if (!socket.connected) return location.reload();
       socket.timeout(2200).emit("leave", () => location.reload());
     };

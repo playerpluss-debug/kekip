@@ -385,6 +385,7 @@ export function dockHint(a, p, other, key) {
   }
   if (!d.winch?.open) {
     const target = station(hot);
+    if (d.winch?.jammed) return [target, hot ? "Fren sıkıştı · Isıyı kes" : "Kovayı doldur · Freni soğut"];
     return [
       target,
       at(p, target)

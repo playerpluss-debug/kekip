@@ -83,7 +83,19 @@ export function winchTick(a, P, K, signal) {
       0,
       Math.min(48, w[name] + (w.active & (1 << i) ? 1 : -1)),
     );
-  if (w.heat >= 36 && w.water >= 36) w.turn++;
+  // A dry brake seizes. The bucket must cool it before the next pull.
+  if (w.heat === 48 && w.water < 12 && !w.jammed) {
+    w.jammed = true;
+    signal(a, "seize");
+  }
+  if (w.jammed) {
+    if (w.flow) w.heat = Math.max(0, w.heat - 4);
+    if (w.water >= 12 && w.heat <= 16) {
+      w.jammed = false;
+      signal(a, "cooled");
+    }
+  }
+  if (!w.jammed && w.heat >= 36 && w.water >= 36) w.turn++;
   else w.turn = Math.max(0, w.turn - 1);
   if (w.turn === 30) {
     w.open = true;

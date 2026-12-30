@@ -44,8 +44,23 @@ export function harbor(button, signal, seat) {
     previous,
     enabled = false;
   const options = { signal };
+  const birds = new Audio(
+    "/party-lab/kekipoly-audio/audio/field-forest3-c1e502d.mp3",
+  );
+  const steps = [0, 1].map(() => {
+    const sound = new Audio(
+      "/party-lab/kekipoly-audio/audio/oga-footsteps_wood01-1128dc4.mp3",
+    );
+    sound.volume = 0.17;
+    return { sound, next: 0 };
+  });
+  birds.loop = true;
+  birds.volume = 0.14;
+  signal.addEventListener("abort", () => birds.pause(), { once: true });
   button.hidden = false;
   const sync = () => {
+    if (enabled && !document.hidden) birds.play().catch(() => {});
+    else birds.pause();
     if (bus)
       bus.gain.setTargetAtTime(
         enabled && !document.hidden ? 0.38 : 0,
@@ -304,9 +319,29 @@ export function harbor(button, signal, seat) {
     if (step % 8 === 0) spray(a.chapter === 13 ? 760 : 280, 0.11, 2.6);
     step++;
   }
-  return (a) => {
+  return (a, players = []) => {
     if (a.chapter >= 12) {
-      if (enabled && !document.hidden) tideAudio(a);
+      if (enabled && !document.hidden) {
+        birds.volume = a.skiff ? 0.02 : 0.14;
+        if (!a.skiff)
+          players.forEach((p, i) => {
+            const v = Math.hypot(p.vx, p.vz),
+              foot = steps[i];
+            if (
+              !["jetty", "far", "planks", "pierWest"].includes(p.floor) ||
+              p.ride ||
+              v < 0.8 ||
+              a.age < foot.next
+            )
+              return;
+            foot.next = a.age + Math.round(Math.max(12, 32 - 3 * v));
+            foot.sound.playbackRate =
+              (i ? 0.94 : 1.04) + Math.min(0.09, v * 0.01);
+            foot.sound.currentTime = 0;
+            foot.sound.play().catch(() => {});
+          });
+        tideAudio(a);
+      }
       return;
     }
     const next = snapshot(a),

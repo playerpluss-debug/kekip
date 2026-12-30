@@ -269,7 +269,7 @@ export function guide(a, P, i) {
     return card(
       0,
       "Ağ vinci",
-      d.winch.turn ? "Bom dönüyor" : hot ? "Fren" : "Kova",
+      d.winch.jammed ? "Fren sıkıştı" : d.winch.turn ? "Bom dönüyor" : hot ? "Fren" : "Kova",
       d.winch[hot ? "heat" : "water"] / 48,
     );
   return card(0, "Kopuk Halat", hot ? "Taşıyıcı" : "Atlayıcı");

@@ -43,20 +43,27 @@ async function setup(t, options = {}) {
     sockets.push(c);
     c.on("room", (v) => (c.room = v));
     c.on("state", (v) => (c.state = v));
-    c.enter = (code = "", mode = 0) =>
+    c.enter = (code = "", mode = 7) =>
       c.timeout(2000).emitWithAck("enter", { code, mode });
-    c.load = () => c.emit("loaded").emit("ready");
+    c.load = () => c.emit("loaded");
     await Promise.race([
       once(c, "connect"),
       once(c, "connect_error").then(() => (c.denied = true)),
     ]);
     return c;
   }
-  async function pair(mode = 0) {
+  async function pair(mode = 7) {
     const a = await connect("A"),
       b = await connect("B");
     const { code } = await a.enter("", mode);
     await b.enter(code);
+    a.emit("ready");
+    b.emit("ready");
+    await until(
+      () => a.room?.crew.every((v) => v.ready) && a.room.crew.length === 2,
+    );
+    a.emit("launch");
+    await until(() => b.room?.launched);
     a.load();
     b.load();
     await until(() => a.state?.t > 0 && b.state?.t > 0);
@@ -75,51 +82,49 @@ test("readiness requires both models and two distinct owners", async (t) => {
   assert.ok((await (await connect("A")).enter(code)).error);
   const b = await connect("B");
   await b.enter(code);
-  a.load();
+  a.emit("ready");
   b.emit("ready");
+  await until(
+    () => a.room?.crew.length === 2 && a.room.crew.every((v) => v.ready),
+  );
+  b.emit("launch");
+  await wait(80);
+  assert.ok(!a.room.launched);
+  b.emit("role", 0);
+  await until(() => a.room.offer === "received");
+  a.emit("role", 1);
+  await until(() => a.room.seat === 1 && b.room.seat === 0);
+  a.emit("ready");
+  b.emit("ready");
+  await until(() => a.room.crew.every((v) => v.ready));
+  a.emit("launch");
+  await until(() => b.room.launched);
+  a.load();
   await wait(90);
   assert.equal(a.state.t, 0);
-  assert.equal(a.room.active, false);
   b.load();
   await until(() => a.state.t > 0);
   assert.ok((await (await connect("C")).enter(code)).error);
+  b.emit("input", { seq: 1, x: 1, z: 0, jump: true });
+  await until(() => a.state.players[0].aerial);
+  assert.ok(!a.state.players[1].aerial);
+  const returned = once(a, "lobby");
+  b.emit("lobby");
+  assert.equal((await returned)[0], code);
 });
-test("sequence, invalid axes, forged seat, power and result fields", async (t) => {
-  const { pair } = await setup(t),
-    { a, b } = await pair();
-  a.emit("input", { seq: 9, x: 1, z: 0, seat: 1, stage: 4, fire: 1, y: 90 });
-  a.emit("input", { seq: 9, x: -1, z: 0, swap: true });
-  a.emit("input", { seq: 10, x: 200, z: 0, swap: true });
-  await until(() => b.state.players[0].x > -0.6);
-  assert.equal(b.state.players[1].x, 1);
-  assert.equal(b.state.duet.fire, 0);
-  assert.equal(b.state.duet.stage, 0);
-  await until(() => a.state.players[0].vx === 0);
-});
-for (const fire of [0, 1])
-  test("shared steam, checkpoint and swap, fire " + fire, async (t) => {
-    const { pair } = await setup(t),
-      { a, b } = await pair(fire),
-      F = [a, b][fire],
-      W = [b, a][fire];
-    let seq = 0;
-    const hold = setInterval(
-      () => W.emit("input", { x: 0, z: 0, use: true, seq: ++seq }),
-      45,
+test("all retired room modes and chapter overrides rejected", async (t) => {
+  const { connect } = await setup(t),
+    c = await connect("A");
+  for (const mode of [0, 1, 2, 3, 4, 5, 6, 9, 10])
+    assert.ok((await c.enter("", mode)).error);
+  for (const chapter of [0, 11, 13, 14, 15, 16, 17, 18])
+    assert.ok(
+      (await c.emitWithAck("enter", { code: "", mode: 7, chapter })).error,
     );
-    t.after(() => clearInterval(hold));
-    await until(() => F.state.duet.charge >= 24);
-    F.emit("input", { x: 0, z: 0, press: true, seq: 1 });
-    await until(() => a.state.duet.stage === 1 && b.state.duet.stage === 1);
-    clearInterval(hold);
-    F.emit("input", { x: 0, z: 0, swap: true, seq: 2 });
-    await until(() => b.state.duet.fire !== fire && a.state.duet.fire !== fire);
-    assert.deepEqual(a.state.duet.checkpoint, [1, 1]);
-    assert.equal(b.room.seat, 1);
-  });
+});
 test("rejoin after disconnect freezes both seats and rejects outsiders", async (t) => {
   const { pair, connect } = await setup(t),
-    { a, b, code } = await pair(2);
+    { a, b, code } = await pair(7);
   b.disconnect();
   await until(() => !a.room.active);
   const old = a.state.t;
@@ -129,7 +134,7 @@ test("rejoin after disconnect freezes both seats and rejects outsiders", async (
   const back = await connect("B"),
     r = await back.enter();
   assert.equal(r.seat, 1);
-  assert.equal(r.mode, 2);
+  assert.equal(r.mode, 7);
   back.load();
   await until(() => back.state.t > old && a.state.t > old);
   assert.ok(Math.abs(a.state.z - back.state.z) < 0.2);
@@ -172,132 +177,9 @@ test("late snapshots ignored, small errors converge, respawn snaps", async () =>
   reconcile(s, data, base, 0.02);
   assert.equal(s.players[0].x, 0);
 });
-for (const fire of [0, 1])
-  test("two devices finish the shared course, fire " + fire, async (t) => {
-    const { pair } = await setup(t),
-      { a, b } = await pair(fire);
-    const clients = [a, b],
-      seq = [0, 0],
-      held = [{}, {}];
-    function send(i, fields = {}) {
-      clients[i].emit("input", {
-        seq: ++seq[i],
-        x: 0,
-        z: 0,
-        ...held[i],
-        ...fields,
-      });
-    }
-    const heartbeat = setInterval(() => {
-      send(0);
-      send(1);
-    }, 90);
-    t.after(() => clearInterval(heartbeat));
-    const both = (fn) => until(() => clients.every((c) => fn(c.state.duet)));
-    async function charge(i) {
-      held[i] = { use: true };
-      send(i);
-      await both((d) => d.charge >= 32);
-      send(1 - i, { press: true });
-      await both((d) => d.charge === 0);
-      held[i] = {};
-      send(i);
-    }
-    async function cast(n) {
-      held[fire] = { use: true };
-      send(fire);
-      await both((d) => d.clock >= 37);
-      send(1 - fire, { press: true });
-      await both((d) => d.count === n);
-      held[fire] = {};
-      send(fire);
-    }
-    async function go(i, x, z) {
-      const c = clients[i];
-      await until(() => {
-        const p = c.state.players[i],
-          dx = x - p.x,
-          dz = z - p.z;
-        const dist = Math.hypot(dx, dz);
-        held[i] = { x: dx / Math.max(1, dist), z: dz / Math.max(1, dist) };
-        if (dist < 0.28) {
-          held[i] = {};
-          send(i);
-          return true;
-        }
-        return false;
-      });
-    }
-    await charge(1 - fire);
-    await both((d) => d.stage === 1);
-    for (const n of [1, 2, 3]) await cast(n);
-    await Promise.all(
-      clients.map(async (_, i) => {
-        await go(i, 2, 6);
-        await go(i, 0.6, 3);
-        await go(i, -0.8, 1);
-        await go(i, -3 + i * 2, -2);
-      }),
-    );
-    await both((d) => d.stage === 2 && d.ready.every(Boolean));
-    await charge(fire);
-    await until(() => a.state.players[1 - fire].floor === "catch");
-    send(1 - fire, { press: true });
-    await both((d) => d.rope);
-    await go(fire, -1, -3);
-    await go(fire, -1, -8.6);
-    await go(fire, -1 + fire * 2, -11);
-    await both((d) => d.stage === 3 && d.ready.every(Boolean));
-    await cast(1);
-    await charge(1 - fire);
-    await both((d) => d.stage === 4);
-    assert.deepEqual(a.state.extra, b.state.extra);
-    assert.equal(a.state.extra.length, 4);
-  });
-
-for (const mode of [5, 6]) {
-  test("garden room shares chapter, roles and deck " + mode, async (t) => {
-    const { pair } = await setup(t);
-    const { a, b } = await pair(mode);
-    for (const peer of [a, b]) {
-      assert.equal(peer.state.tale.chapter, 8);
-      assert.equal(peer.state.tale.fire, mode - 5);
-      assert.ok(peer.state.players.every((p) => p.floor === "root"));
-    }
-  });
-}
-
-test("host can select a chapter, never a result, step or guest override", async (t) => {
-  const { connect } = await setup(t);
-  const host = await connect("host"),
-    guest = await connect("guest");
-  for (const chapter of [7, 11, -1, 8, 2.5, "4"]) {
-    const reply = await host.emitWithAck("enter", {
-      mode: 3,
-      code: "",
-      chapter,
-    });
-    assert.ok(reply.error);
-  }
-  const { code } = await host.emitWithAck("enter", {
-    mode: 3,
-    code: "",
-    chapter: 4,
-    step: 15,
-  });
-  await guest.emitWithAck("enter", { code, chapter: 5 });
-  host.load();
-  guest.load();
-  await until(() => host.state?.t > 0 && guest.state?.t > 0);
-  for (const p of [host, guest]) {
-    assert.equal(p.state.tale.chapter, 4);
-    assert.equal(p.state.tale.step, 0);
-  }
-});
-
 test("online burst is one shot and stays on its seat", async (t) => {
   const { pair } = await setup(t);
-  const { a, b } = await pair(3);
+  const { a, b } = await pair(7);
   a.emit("input", { seq: 1, x: 1, z: 0, dash: true });
   await until(() => b.state?.players[0].cooldown > 0);
   assert.equal(b.state.players[1].cooldown, 0);
@@ -307,11 +189,11 @@ test("online burst is one shot and stays on its seat", async (t) => {
 
 test("online swap selects the power on the server", async (t) => {
   const { pair } = await setup(t);
-  const { a, b } = await pair(3);
+  const { a, b } = await pair(7);
   const send = (seq, v) => {
     for (const peer of [a, b]) peer.emit("input", { seq, x: 0, z: 0, ...v });
   };
-  a.emit("input", { seq: 1, x: 0, z: 0, swap: true });
+  a.emit("input", { seq: 1, x: 0, press: true, z: 0, swap: true });
   await until(() => b.state.tale.fire === 1);
   send(2, { jump: true });
   await until(() => a.state.players.every((p) => p.aerial));
@@ -425,23 +307,34 @@ test("Rejoin on the piston and in the gallery, then reconnect through the waterf
       guest = resumed;
     }
     await reach(
-      () => a.state.tale.chapter === 13 && guest.state.tale.chapter === 13,
+      () =>
+        a.state.tale.finished &&
+        guest.state.tale.finished &&
+        a.state.tale.chapter === 12,
     );
   } finally {
     clearInterval(loop);
   }
 });
-test("Roots room keeps the assigned role on rejoin",async t=>{
- const {connect,pair}=await setup(t);
- const {a,b}=await pair(9);
- assert.equal(b.state.tale.chapter,18);
- a.emit("input",{seq:1,x:0,z:0,swap:true});
- await until(()=>b.state.tale.fire===1);
- b.disconnect();
- await until(()=>!a.room.active);
- const resumed=await connect("B");
- assert.equal((await resumed.enter()).seat,1);
- resumed.load();
- await until(()=>resumed.state?.tale?.chapter===18);
- assert.equal(resumed.state.tale.fire,1)
-})
+test("forged seat and replay cannot steer the partner or choose progress", async (t) => {
+  const { pair } = await setup(t);
+  const { a, b } = await pair();
+  const spawn = b.state.players[1].x;
+  a.emit("input", {
+    seq: 12,
+    seat: 1,
+    x: 1,
+    z: 0,
+    chapter: 18,
+    finished: true,
+    fire: 1,
+    jump: true,
+  });
+  a.emit("input", { seq: 12, x: 0, z: 0, swap: true });
+  a.emit("input", { seq: 13, x: 90, z: 0, swap: true });
+  await until(() => b.state.players[0].aerial);
+  assert.equal(b.state.players[1].x, spawn);
+  assert.equal(b.state.tale.fire, 0);
+  assert.equal(b.state.tale.chapter, 12);
+  assert.ok(!b.state.tale.finished);
+});

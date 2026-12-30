@@ -11,8 +11,8 @@ test("City accepts only the current Element entry", async () => {
   assert.equal(gameSceneHref(card), "/element/v5/index.html");
   assert.equal(gameSceneHref({ ...card, scene: "/element/index.html" }), null);
   const html = fs.readFileSync("public" + card.scene, "utf8");
-  assert.match(html, /Kayıp İskele/);
-  assert.match(html, /Göğe Asılı Bahçe/);
+  assert.match(html, /Kopuk Halat/);
+  assert.doesNotMatch(html, /Köklerin Kalbi|Göğe Asılı Bahçe|İlk rota/);
   assert.match(html, /play\.mjs/);
   assert.ok(fs.existsSync("public" + card.cover));
 });

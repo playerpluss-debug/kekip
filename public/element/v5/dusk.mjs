@@ -42,18 +42,18 @@ export function dusk(scene, { put, rod, low, focusPoint }) {
   const fill = new T.DirectionalLight(0xffe0c4, 0);
   fill.position.set(7, 6, 16);
   scene.add(fill);
-  const duskSky = new T.Color(0x141947),
-    horizon = new T.Color(0xff8762),
-    sea = new T.Color(0x063654);
+  const duskSky = new T.Color(0x578eaf),
+    horizon = new T.Color(0xffdda1),
+    sea = new T.Color(0x126665);
   return function (a, t, u, sun, ambient) {
     const active = a.chapter === 12 && !a.skiff;
     const close = !document.querySelector("#still")?.checked;
     halo.visible = active;
     fill.intensity = active ? 0.84 : 0;
-    ambient.color.setHex(active ? 0x95cdff : 0xfff3ec);
-    ambient.intensity = active ? 1.06 : 1.6;
+    ambient.color.setHex(active ? 0xc5e9ff : 0xfff3ec);
+    ambient.intensity = active ? 1.34 : 1.6;
     sun.intensity = active ? 2.88 : 2.15;
-    sun.position.set(-12, active ? 16 : 24, active ? -18 : 14);
+    sun.position.set(-12, active ? 22 : 24, active ? -18 : 14);
     for (const l of lamps)
       l.intensity =
         active && !low ? 23 + Math.sin(t * 3 + l.position.x) * 1.3 : 0;
@@ -118,10 +118,10 @@ export function dusk(scene, { put, rod, low, focusPoint }) {
     const dawn = a.dock.lit
       ? T.MathUtils.smoothstep(a.age - a.dock.litAt, 0, 118)
       : 0;
-    u.zen.value.setHex(0x38476c).lerp(duskSky, 1 - dawn);
+    u.zen.value.setHex(0x77add0).lerp(duskSky, 1 - dawn);
     u.sun.value.setHex(0xffc487).lerp(horizon, 1 - dawn);
     u.sea.value.setHex(0x137985).lerp(sea, 1 - dawn);
-    scene.fog.color.setHex(0x9799bd).lerp(u.sun.value, 0.26 + dawn * 0.26);
+    scene.fog.color.setHex(0xa3beb2).lerp(u.sun.value, 0.26 + dawn * 0.26);
     sun.color.setHex(0xffd09c).lerp(u.sun.value, dawn * 0.5);
     let count = 0;
     const g = a.dock.gallery;

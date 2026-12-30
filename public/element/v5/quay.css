@@ -1,0 +1,151 @@
+main,
+#finish {
+  background:
+    linear-gradient(115deg, #061e21e8, #17322b91),
+    url(./halat.jpg) center/cover;
+  overflow: auto;
+  align-content: safe center;
+}
+main header {
+  margin: auto 0;
+  align-self: center;
+}
+main small,
+#finish small {
+  color: #f3d398;
+  font: 700 11px system-ui;
+  letter-spacing: 0.18em;
+}
+main button {
+  transition:
+    transform 0.24s,
+    background-color 0.24s;
+}
+main button:hover:not(:disabled) {
+  transform: translateY(-3px);
+}
+main button:focus-visible {
+  outline: 3px solid #ffe9a2;
+}
+#card {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  justify-content: end;
+  text-align: left;
+  width: 100%;
+  height: clamp(260px, 55vh, 550px);
+  margin: 16px 0;
+  background:
+    linear-gradient(transparent 30%, #071f22f7),
+    url(./halat.jpg) center/cover;
+  color: #fff8de;
+  border: 1px solid #ffe0a69c;
+  box-shadow: 0 18px 45px #04171277;
+  padding: 6%;
+  gap: 6px;
+  animation: arrive 0.55s ease-out;
+}
+#card strong {
+  font: italic bold clamp(38px, 5vw, 88px)/1 Georgia;
+  letter-spacing: -0.055em;
+}
+#card span:first-child {
+  letter-spacing: 0.14em;
+  font-size: 11px;
+  color: #ffdc94;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.4;
+    translate: 0 12px;
+  }
+}
+main .setup {
+  background: #092522ed;
+  box-shadow: 0 18px 60px #04131177;
+  border: 1px solid #d0e5bb44;
+}
+.setup button,
+.setup #start,
+.setup #invite {
+  box-sizing: border-box;
+  margin: 6px 0;
+  width: 100%;
+  padding: 13px 12px;
+  background: #22443e;
+  color: #f8f2dd;
+  border-radius: 14px;
+}
+.setup #create,
+.setup #ready,
+.setup #launch:not(:disabled) {
+  background: linear-gradient(110deg, #ffe3a3, #f6ae69);
+  color: #29271a;
+}
+.setup #start {
+  background: #9ee2c5;
+  color: #102923;
+}
+.join {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.setup #invite {
+  min-width: 0;
+  background: #031a19;
+  text-transform: uppercase;
+}
+#invite::placeholder {
+  color: #acc6ba;
+}
+.setup hr {
+  border: 0;
+  border-top: 1px solid #d0e5bb33;
+  margin: 14px 0;
+}
+.setup summary {
+  padding: 7px;
+}
+.setup #roleMode,
+.setup .exit {
+  background: none;
+  color: #f7cf91;
+}
+#crew p {
+  background: #102f31;
+  border-left: 3px solid #8bd7f3;
+  border-radius: 6px;
+  text-align: left;
+  padding: 10px;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+#crew .hot {
+  border-color: #ffbe75;
+}
+#copy {
+  letter-spacing: 0.14em;
+}
+.setup button:disabled {
+  opacity: 0.55;
+}
+#finish {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  text-align: center;
+}
+@media (max-width: 690px) {
+  #card {
+    height: 220px;
+    margin: 6px 0;
+  }
+  main {
+    align-content: start;
+  }
+  #status {
+    font-size: 13px;
+  }
+}

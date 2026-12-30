@@ -20,7 +20,7 @@ import { motion, overlay } from "./motion.mjs";
 import { look } from "./look.mjs";
 import { controls } from "./touch.mjs";
 import { harbor } from "./harbor.mjs";
-import { story } from "./story.mjs";
+import { story, selectable } from "./story.mjs";
 import { stage } from "./stage.mjs";
 import { course } from "./duet.mjs";
 import { effects } from "./effects.mjs";
@@ -42,6 +42,7 @@ export async function play(
   start,
   loaded = () => {},
 ) {
+  if (!selectable(mode, start?.chapter)) throw Error("Bölüm kapalı");
   signal.throwIfAborted();
   const renderer = new T.WebGLRenderer({ canvas, context });
   const roots = mode === 9 || mode === 10;
@@ -224,6 +225,7 @@ export async function play(
       w = 0,
       h = 0;
     rigs.forEach((c, i) => follow(c, s.players[i], s.solids));
+    s.singleChapter = true;
     function draw(now) {
       const elapsed = Math.min(0.25, (now - last) / 1000);
       last = now;
@@ -278,10 +280,14 @@ export async function play(
         !book?.save(s.tale)
       )
         document.querySelector("#saveError").hidden = false;
+      if (s.tale?.finished) {
+        book?.complete?.();
+        return;
+      }
       animate(s.t / 60);
       keys.layout?.(s.tale?.skiff);
       paint?.();
-      sound?.(s.tale);
+      sound?.(s.tale, s.players);
       actors.forEach((a, i) => {
         const p = s.players[i];
         powerEffects(p, i);

@@ -35,11 +35,11 @@ for (const role of [0, 1])
       ["carry", "throw", "descent", "gallery", "board", "climb", "rope"],
     );
   });
-test("Only tide chapters can be requested, no finale", async () => {
+test("Only Kopuk Halat is publicly selectable", async () => {
   const { selectable } = await ready;
-  for (let m = 0; m <= 9; m++)
-    for (let n = 12; n <= 18; n++)
-      assert.equal(selectable(m, n), [7, 8].includes(m) && n <= 16);
+  for (let m = 0; m <= 10; m++)
+    for (let n = 0; n <= 18; n++)
+      assert.equal(selectable(m, n), [7, 8].includes(m) && n === 12);
 });
 test("Carry needs consent and a separate throw edge", async () => {
   const s = await setup(12),
