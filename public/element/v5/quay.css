@@ -149,3 +149,92 @@ main .setup {
     font-size: 13px;
   }
 }
+
+/* Leave the centre of each lens clear for the actors and the clock.
+   The mirrored layout only applies when both local seats share a display. */
+body:not(.contrast) .hint.voyage {
+
+  border:0;
+  border-inline-start:3px solid var(--element);
+  border-radius:2px 14px 3px 2px;
+  padding:8px 14px 9px;
+  background:linear-gradient(107deg,#061b21f5,#102c34de 74%,#0b2228b9);
+  box-shadow:0 4px 14px #07172333;
+  text-align:left;
+  text-shadow:0 1px 3px #001015;
+  letter-spacing:normal;
+}
+body:not(.contrast) .hint.voyage.urgent {
+  background:linear-gradient(112deg,#461720fa,#642b23e8);
+  color:#ffebaf;
+}
+.voyage-title b {text-transform:uppercase;letter-spacing:.09em}
+.voyage-title em {opacity:.95;font-weight:550}
+.voyage-title i span {border-radius:1px}
+.voyage-title .now {box-shadow:none}
+.voyage-action {line-height:1.3;overflow-wrap:anywhere}
+.voyage-meter:not([hidden]) {height:5px;box-shadow:inset 0 0 0 1px #ffffff20}
+.voyage-meter i[hidden]+b {
+  background:linear-gradient(90deg,var(--element),#fff1c1);
+  box-shadow:0 0 6px color-mix(in srgb,var(--element) 45%,transparent);
+}
+body:not(.contrast) .voice.tideLine {
+  color:#fff4d8;
+  background:linear-gradient(90deg,transparent,#07191fef 8% 92%,transparent);
+  border-radius:0;
+  text-shadow:0 1px 2px #000;
+  padding:.52em 2.5em;
+  line-height:1.35;
+}
+@media(min-width:850px) and (min-height:510px){
+  body:not(.touch):not(:has(#room:not([hidden]))) aside section:has(.voyage) {
+    position:relative;
+    box-sizing:border-box;
+    padding:12px clamp(12px,1.6vw,30px) 0;
+    text-align:left;
+    font-size:11px;
+    color:#fff4d7;
+    letter-spacing:.19em;
+    background:linear-gradient(#06182082,transparent 19%,transparent 82%,#071820c9);
+  }
+  body:not(.touch):not(:has(#room:not([hidden]))) section:has(.voyage)+section {
+    text-align:right;
+    border-left:2px solid #171e21;
+    box-shadow:inset 1px 0 #ffe3ad73;
+  }
+  body:not(.touch):not(:has(#room:not([hidden]))) section .hint.voyage {
+    min-width:min(61%,270px);
+    max-width:82%;
+    width:fit-content;
+    margin:5px auto 0 0;
+  }
+  body:not(.touch):not(:has(#room:not([hidden]))) section+section .hint.voyage {
+    margin:5px 0 0 auto;
+    border-inline-start:0;
+    border-inline-end:3px solid var(--element);
+    border-radius:14px 2px 2px 3px;
+  }
+  body:not(.touch):not(:has(#room:not([hidden]))) section:has(.voyage) footer {
+    left:0;
+    width:100%;
+    text-align:center;
+    font:600 clamp(11px,.94vw,15px) system-ui;
+    letter-spacing:.035em;
+  }
+}
+@media(max-width:720px),(max-height:500px){
+  body:not(.contrast) .hint.voyage {padding:4px 8px 6px}
+  .voyage-title b {letter-spacing:.025em}
+  body:not(.contrast) .voice.tideLine {padding:.34em 1.55em}
+}
+.voyage-action[data-direction]::before {
+  content:"";
+  display:inline-block;
+  width:.96em;
+  height:.96em;
+  margin-right:.55em;
+  vertical-align:-.1em;
+  background:var(--element);
+  clip-path:polygon(50% 0,100% 49%,85% 64%,61% 39%,61% 100%,39% 100%,39% 39%,15% 64%,0 49%);
+  transform:rotate(var(--bearing));
+}

@@ -1,3 +1,4 @@
+import { spillway } from "./spillway.mjs";
 import { spindrift } from "./spindrift.mjs";
 import {lockworks, gather} from "./lockworks.mjs";
 import { inlay } from "./inlay.mjs";
@@ -228,6 +229,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       rod([x,8.7,z+1.5],[side*.12,9.73,z+1.5],.46,0x7e492d);
       put("brassRing",0xb47b40,x,6.6,z+2.17,.68,.68,.68);
     }
+    spillway({put,rod,box,low},z,part,r?.step || 0);
     veil.visible = true;
     veil.position.set(0, 4.4, z);
     veil.material.uniforms.clock.value = t;

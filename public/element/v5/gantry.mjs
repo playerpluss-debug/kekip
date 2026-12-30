@@ -1,3 +1,4 @@
+import { crankPose } from "./load-path.mjs";
 import { tideClock } from "./tide-clock.mjs";
 // The suspended net lifts clear of the throw lane. No separate render clock for progress.
 export function gantry({ put, rod, paintRing, low }) {
@@ -144,7 +145,10 @@ export function gantry({ put, rod, paintRing, low }) {
     }
     // Toothed wheel and pawl track the thermal brake.
     // Equal pitch radii. The second casting sits half a tooth out of phase.
-    const spin = hot * 1.3;
+    const crank = crankPose(true,hot);
+    const spin = -crank.angle;
+    rod([3,1.15,9.29],crank.pin,.092,iron);
+    put("brassPole",brass,...crank.pin,.148,.18,.148,Math.PI/2);
     for (const j of [0, 1]) {
       const x = 3 + j * 0.98,
         rotation = j ? spin + Math.PI / 16 : -spin;

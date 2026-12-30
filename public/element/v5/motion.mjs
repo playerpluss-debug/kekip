@@ -1,3 +1,4 @@
+import { crankPose } from "./load-path.mjs";
 // Presentation only. All times are seconds except the fixed-step events on p.
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const ease = (x, y, rate, dt) => x + (y - x) * (1 - Math.exp(-rate * dt));
@@ -296,14 +297,16 @@ export function overlay(actor) {
       return;
     }
     if (action === "winch") {
-      const u = Math.min(1, progress * 4),
-        bend = u * (0.32 + 0.06 * stroke);
-      pose("spine", bend, 0, 0.06 * u * stroke);
-      pose("neck", -bend / 2);
+      const u = Math.min(1, progress * 4);
+      const {force,twist}=crankPose(hot,progress);
+      const bend=u*(hot ? .24+.16*force:.18+.31*progress);
+      pose("spine",bend,twist*.31,hot?-.105*force:.039*force);
+      pose("neck",-bend*.56,-twist*.19);
       for (const sign of [-1, 1]) {
         const side = sign > 0 ? "_R" : "_L";
-        pose("hip" + side, -bend);
-        pose("knee" + side, 1.6 * bend);
+        const load = bend*(1+sign*(hot?-.29:.24)*force);
+        pose("hip" + side, -load, 0, sign*.046*u);
+        pose("knee" + side, 1.6 * load);
         pose("shoulder" + side, -1.46 * u + bend, 0, sign * 0.17 * u);
         pose("elbow" + side, -0.38 * u - sign * 0.13 * u * stroke);
       }

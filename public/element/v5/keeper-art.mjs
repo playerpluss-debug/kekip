@@ -40,7 +40,11 @@ export function automaton({ box, rod, put, low, mist }) {
       }
       mist?.exhaust(top,side,t,vent);
     }
-    const blink = 1 - 0.94 * Math.pow(Math.max(0, Math.cos(t * 1.8)), 72);
+    // Follow the hook during the wind-up, brace just before the splash
+    // and soften the face when the last coil falls away.
+    const follow=hook?ease(f/.39)*(1-drop):0;
+    const squint=slam*.59+.32*drop;
+    const blink=(1-squint)*(1-.94*Math.pow(Math.max(0,Math.cos(t*1.8)),72));
     // Spun enamel hull, copper diving hood, fluted shoulder armour.
     put("housing", enamel, 0, y, depth, 1, 1, 0.93);
     put("hood", copper, 0, y + 0.81, depth, 1, 1, 1);
@@ -89,8 +93,8 @@ export function automaton({ box, rod, put, low, mist }) {
     for (const { s, joint, elbow, end } of arms) {
       mist?.impact(end,slam,t);
       const eye = s * 0.72,
-        ex = eye + b.x * 0.028,
-        ey = y + 0.44 - 0.1 * drop;
+        ex = eye + b.x*.028*(1-follow)-k.side*.18*follow,
+        ey = y + .44 - .1*drop + .12*follow - .11*slam;
       put(
         "brassPole",
         iron,
@@ -118,14 +122,14 @@ export function automaton({ box, rod, put, low, mist }) {
       box(
         copper,
         eye,
-        y + 0.94 + 0.16 * lift,
+        y + .94 + .16*lift - .1*slam + .13*follow,
         depth + 2.34,
         1.44,
         0.22,
         0.4,
         0,
         0,
-        -s * (hook ? 0.25 : -0.12),
+        -s * (.37*follow - .12 + .22*slam),
       );
       // Split copper cheek guards close before contact and unlock
       // in succession as the two players free the pressure core.
@@ -204,7 +208,8 @@ export function automaton({ box, rod, put, low, mist }) {
           const u = m / 8,
             p = mix(end, at, u);
           p[1] -=
-            4 * u * (1 - u) * (0.28 + 0.12 * j + 0.08 * Math.sin(t * 3 + j));
+            4*u*(1-u)*(.28+.12*j+.08*Math.sin(t*3+j))
+              *(1-.78*slam-.52*follow);
           p[2] += 0.46 * Math.sin(u * Math.PI);
           rod(last, p, 0.079, rope);
           last = p;
