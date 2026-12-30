@@ -1,3 +1,4 @@
+import {lockworks, gather} from "./lockworks.mjs";
 import { inlay } from "./inlay.mjs";
 import { wheelAngle } from "./sea-motion.mjs";
 import { automaton } from "./keeper-art.mjs";
@@ -33,15 +34,18 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     grid,
     new T.ShaderMaterial({
       side: T.DoubleSide,
-      uniforms: { lift: { value: 0 }, wind: { value: 0 }, clock: { value: 0 } },
+      uniforms: { reefed:{value:0}, lift: { value: 0 }, wind: { value: 0 }, clock: { value: 0 } },
       vertexShader: `varying vec2 cloth; varying float belly;
- uniform float lift,wind,clock;
+ uniform float lift,wind,clock,reefed;
  void main(){
  cloth=uv; float a=uv.x*2.-1.;
  belly=sin(uv.y*3.14159)*(1.-a*a);
  float fold=sin(uv.y*37.+.5*sin(clock*3.+a))*(1.-lift)*.17;
  vec3 p=vec3(a*(.86+.45*uv.y),.28+uv.y*(1.03+3.28*lift),fold-belly*(.4+.48*lift)+a*wind*.19);
  p.y+=.09*a*wind+.04*sin(clock*5.+a*6.)*belly;
+ float yard=1.31+3.28*lift;
+ vec3 folded=vec3(a*1.28,yard-.22*(1.-uv.y)+.032*sin(a*15.),.071*cos(uv.y*18.));
+ p=mix(p,folded,reefed);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,
       fragmentShader: `varying vec2 cloth;varying float belly;
@@ -411,37 +415,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
           );
         }
     }
-    if (arch) {
-      box(wood, x, 3.1, z, 9.6, 0.81, 1.22);
-      for (let j = -4; j <= 4; j++)
-        box(
-          j % 2 ? gold : bonus ? foam : red,
-          x + j,
-          3.1,
-          z + 0.62,
-          0.45,
-          0.78,
-          0.1,
-          0,
-          0,
-          0.39,
-        );
-    } else {
-      put("ring", hue, x, 2.3, z, 2.65, 2.65, 2.65);
-      for (let j = 0; j < 12; j++) {
-        const angle = (j * Math.PI) / 6 + t;
-        put(
-          "gem",
-          foam,
-          x + 2.65 * Math.cos(angle),
-          2.3 + 2.65 * Math.sin(angle),
-          z,
-          0.22,
-          0.35,
-          0.22,
-        );
-      }
-    }
+    lockworks({put,box,rod,low},{x,z,index,arch,hue,good,t,active});
   }
   function draw(a, t) {
     const b = a.skiff;
@@ -494,6 +468,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     canvas.position.set(x, y, -1.72);
     const u = canvas.material.uniforms;
     u.lift.value = b.sail;
+    u.reefed.value=gather(b);
     const side = windSide(b),
       gust = crosswind(b);
     u.wind.value = b.wheel * 0.85 + gust * 0.88 + side * 0.34;
@@ -550,6 +525,11 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
         0.035,
         gold,
       );
+    if(b.prism){
+      // The targeting lantern now sits at the origin of the sight line.
+      put("brassRing",gold,x,y+h+.2,-1.72,.23,.23,.23);
+      put("lamp",aim(b)?.vertical?jade:0xffad54,x,y+h+.2,-1.72,.29,.29,.22);
+    }
     const wheel =
       x +
       ((b.prism?.keeper?.phase === "brake" ? 1 - b.prism.keeper.fire : helm)

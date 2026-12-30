@@ -1,3 +1,4 @@
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { breeze } from "./wind.mjs";
 import * as T from "three";
 
@@ -149,7 +150,8 @@ export function rigging(scene, low) {
     `,
       );
   };
-  for (const geometry of strands) group.add(new T.Mesh(geometry, ropeMaterial));
+  group.add(new T.Mesh(mergeGeometries(strands),ropeMaterial));
+  for(const strand of strands) strand.dispose();
   let lastTime;
   return (a, t, concealed = false) => {
     group.visible = !concealed && a.chapter === 12 && !a.skiff;

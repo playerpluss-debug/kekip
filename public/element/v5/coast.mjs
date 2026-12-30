@@ -1,3 +1,4 @@
+import { boatyard } from "./drydock.mjs";
 import { shale, landmarks } from "./headlands.mjs";
 import { weathered } from "./mill.mjs";
 import { banks } from "./banks.mjs";
@@ -694,6 +695,7 @@ export function coast(scene, s, local, rigs, low) {
     if (n === 12) {
       gear({ put, rod }, low);
       pier.scenery();
+      boatyard({put,rod,box,low});
       port.quay();
     }
     if (n === 12 || n === 17) {

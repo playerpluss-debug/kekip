@@ -1,3 +1,4 @@
+import { stamp } from "./drydock.mjs";
 import * as T from "three";
 
 // Local coordinates keep the grain attached to rising bridge boards.
@@ -61,6 +62,7 @@ export function timber() {
  float flake=smoothstep(.44,.76,patina+.12*scar);
  float chalk=abs(track-.23);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.58,.33),deck*flake*(1.-smoothstep(.017,.029+blur,chalk))*.71);
+ ${stamp}
  float pin=length(edge-vec2(.115,.096));
  float aa=max(.003,fwidth(pin));
  diffuseColor.rgb*=shade*(.48+.52*bevel);
@@ -78,6 +80,7 @@ export function timber() {
       float wet=.5*smoothstep(-.4,.8,sin(row*1.6+seed*9.)+.48*sin(lines*.11));
       vec2 q=dockPoint.xz;float pool=smoothstep(1.24,1.44,sin(q.x*1.45+sin(q.y*2.))+.56*cos(q.y*3.6)+.21*sin(q.x*3.6+q.y*5.)+.05*sin(lines*.25))*bevel;
       wet=max(pool,wet);roughnessFactor=mix(.79,.26,wet*bevel);
+      roughnessFactor=mix(roughnessFactor,.39,brassMark);
       diffuseColor.rgb*=1.-.23*wet;
     `,
       )
@@ -85,7 +88,7 @@ export function timber() {
         "#include <normal_fragment_maps>",
         `
       #include <normal_fragment_maps>
-      float height=.002*rail-.007*trench+.0025*bevel-.002*splitMask+.00065*sin(lines)/(1.+fwidth(lines));
+      float height=.003*brassMark-.001*bedMark+.002*rail-.007*trench+.0025*bevel-.002*splitMask+.00065*sin(lines)/(1.+fwidth(lines));
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
       vec3 rx=cross(sy,normal),ry=cross(normal,sx);
       float det=dot(sx,rx);
