@@ -44,7 +44,7 @@ export function acting(a, i) {
   const blink = end
     ? pulse(k.time - 22 - i * 8, 10)
     : start
-      ? pulse(t - 12 - i * 18, 9)
+      ? pulse(t - 29 - i * 12, 8)
       : 0;
   const promise = end
     ? ease((k.time - 48 - i * 6) / 15) * (1 - ease((k.time - 85 - i * 5) / 19))

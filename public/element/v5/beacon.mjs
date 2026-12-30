@@ -165,7 +165,7 @@ export function beaconState(a, P, i, local, touch = false) {
 
 const fragmentShader = `
  varying vec2 uv0;
- uniform float clock,ready,charge,hot;
+ uniform float clock,ready,charge,hot,winch;
  void main(){
  vec2 q=(uv0-.5)*2.5;
  float d=length(q),a=atan(q.x,q.y);
@@ -183,6 +183,17 @@ const fragmentShader = `
  float shine=rim*cut*(.62+.38*sweep)+.45*tick;
  float alpha=shine+glow*(.37+.29*pulse)+.23*ripple+.105*(1.-smoothstep(.2,1.,d));
  vec3 col=mix(tint,vec3(1.,.97,.75),clamp(.48*sweep+ready*.23+lit*.9,0.,1.)*shine);
+ // In the opening lane, guide toward the machine with two inlaid chevrons.
+ if(winch>.5){
+ float u=abs(q.x);
+ float line=abs(abs(q.y-.66+u*.44)-.096);
+ float edge=1.-smoothstep(.024,.042+aa,line);
+ float metal=1.-smoothstep(.064,.081+aa,line);
+ float mask=smoothstep(.03,.11,u)*(1.-smoothstep(.56,.67,u));
+ float fill=1.-smoothstep(charge*.61,charge*.61+.06,u);
+ col=mix(vec3(.48,.23,.082),tint,edge)*(.85+.32*pulse+fill);
+ alpha=mask*metal;
+ }
  gl_FragColor=vec4(col*(1.+.38*ready+.35*sweep),min(1.,alpha));
  #include <colorspace_fragment>
  }`;
@@ -190,6 +201,7 @@ const fragmentShader = `
 export function beacon(scene, s, local, signal) {
   const uniforms = {
     clock: { value: 0 },
+    winch: { value: 0 },
     hot: { value: 0 },
     charge: { value: 0 },
     ready: { value: 0 },
@@ -261,6 +273,12 @@ export function beacon(scene, s, local, signal) {
     mesh.visible = !b.partner;
     mesh.position.set(b.x, b.y, b.z);
     mesh.scale.setScalar(b.r);
+    uniforms.winch.value = +(
+      a.chapter === 12 &&
+      !a.dock.winch?.open &&
+      b.z === 10 &&
+      Math.abs(b.x) === 3
+    );
     uniforms.clock.value = t;
     uniforms.hot.value = +b.hot;
     uniforms.ready.value = +b.ready;
@@ -328,11 +346,32 @@ export function beacon(scene, s, local, signal) {
     const pixels = Math.min(w < 345 ? 0.36 : 0.43, (w - 8) / el.size);
     const pad = el.size * pixels * 0.5 + 3;
     const x = T.MathUtils.clamp(((pos.x + 1) * w) / 2, pad, w - pad);
-    const y = T.MathUtils.clamp(
+    let y = T.MathUtils.clamp(
       ((1 - pos.y) * h) / 2,
       Math.min(123, h * 0.29),
       h * (touch ? 0.64 : 0.81),
     );
+    // Reuse the projection scratch vector. Protect both faces per viewport.
+    for (let pass = 0; pass < 2; pass++)
+      for (const player of s.players) {
+        pos
+          .set(player.x, player.y + 1.31, player.z)
+          .applyMatrix4(lens.matrixWorldInverse);
+        if (pos.z >= -0.1) continue;
+        const radius = Math.min(
+          h * 0.155,
+          (0.17 * h * lens.projectionMatrix.elements[5]) / -pos.z,
+        );
+        pos.applyMatrix4(lens.projectionMatrix);
+        const px = (1 + pos.x) * w * 0.5,
+          py = (1 - pos.y) * h * 0.5;
+        if (
+          Math.abs(px - x) < pad + radius &&
+          Math.abs(py - y) < radius + 42 * pixels
+        )
+          y = Math.max(Math.min(123, h * 0.29), py - radius - 43 * pixels);
+      }
+    if (uniforms.winch.value && b.ready) y = Math.min(y, h * 0.285);
     const depth = 1.5;
     const unit = (2 * depth) / (lens.projectionMatrix.elements[5] * h);
     sprite.position

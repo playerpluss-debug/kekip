@@ -623,8 +623,10 @@ export function overlay(actor) {
         ? Math.sin(air.progress * Math.PI)
         : 0;
     const reach = flight * (1 - (air?.progress || 0));
+    const spring = seat === 0 ? 1.18 : 0.79,
+      roll = seat == null ? 0 : stride * (seat ? 0.077 : 0.127);
     const tilt =
-      0.09 * drive -
+      0.09 * drive * (deck ? spring : 1) -
       0.15 * stop +
       0.13 * flight +
       lean +
@@ -636,7 +638,7 @@ export function overlay(actor) {
       "chest",
       tilt * 0.34,
       bank * 0.42 + 0.152 * stride + side * (burst * 0.16 - tuck * 0.24),
-      -bank * 0.35,
+      -bank * 0.35 + roll * 0.44,
     );
     pose("neck", -tilt * 0.58, -bank * 0.3 - 0.055 * stride, bank * 0.38);
     for (const sign of [-1, 1]) {
@@ -646,11 +648,12 @@ export function overlay(actor) {
         "shoulder" + suffix,
         burst * (leading ? -0.48 : 0.72) -
           tuck * 0.32 +
-          stop * 0.28 +
+          stop * (seat === 1 ? 0.41 : 0.28) +
+          sign * roll +
           reach * (sign === deck?.foot ? -0.72 : 0.36),
         0,
         sign *
-          (0.31 * flight +
+          (0.31 * flight * (deck ? spring : 1) +
             0.22 * stop +
             0.85 * glide +
             0.18 * burst +
@@ -661,7 +664,7 @@ export function overlay(actor) {
         "elbow" + suffix,
         -burst * (leading ? 0.5 : 0.15) -
           0.26 * tuck -
-          0.22 * drive -
+          0.22 * drive * (deck ? spring : 1) -
           0.28 * reach,
       );
       // Extra knee drive only in flight. Grounded leg contacts belong to the gait.

@@ -35,11 +35,12 @@ export function stateFor(s, i) {
 }
 const vertexShader = `
 varying vec2 v;
-uniform float strength,scaleFX;
+uniform vec3 drift; uniform float strength,scaleFX;
 void main(){
  v=uv;
  vec4 eye=modelViewMatrix*vec4(0.,0.,0.,1.);
  eye.xy+=position.xy*vec2(.46,.69)*scaleFX*(1.+strength*.55);
+ eye.x-=(mat3(viewMatrix)*drift).x*uv.y*uv.y*scaleFX*.027;
  gl_Position=projectionMatrix*eye;
 }`;
 const fragmentShader = `
@@ -82,7 +83,7 @@ void main(){
   }
   field+=.39*optical;
   float base=smoothstep(.085,.29,h)*(1.-smoothstep(.83,1.,h));
-  alpha=base*(.9*smoothstep(-.16,.12,field)+.45*optical+.10*exp(-4.*x*x));
+  alpha=base*(.9*smoothstep(-.16,.12,field)+.45*optical+.032*exp(-4.*x*x));
   col=mix(vec3(1.22,.03,.001),vec3(2.1,.46,.012),smoothstep(-.1,.38,field));
   col+=vec3(.7,1.22,.54)*smoothstep(.35,.82,field+.35-h);
  }else{
@@ -92,7 +93,7 @@ void main(){
   q+=.12*vec2(sin(q.y*4.+time*4.),cos(q.x*3.+time*4.))+.21*(n-.5);
   float phase=atan(q.y,q.x);
   float r=length(q)+.075*sin(phase*3.-time*5.);
-  float gap=smoothstep(.18,.51,r+.12*sin(phase*2.+time*3.));
+  float gap=smoothstep(.33,.68,r+.12*sin(phase*2.+time*3.));
   float curl=smoothstep(-.91,-.17,cos(phase-time*3.7));
   vec3 normal=normalize(vec3(q,sqrt(max(.001,1.-r*r))));
   float facing=pow(1.-normal.z,1.6);
@@ -101,7 +102,7 @@ void main(){
   float glint=pow(max(dot(normal,normalize(vec3(-.43,.64,.72))),0.),35.);
   col=mix(vec3(.004,.078,.22),vec3(.018,.54,.81),.45+.35*band+.2*n);
   col+=vec3(.44,.85,1.)*facing+vec3(.96,1.1,1.18)*(glint+foam);
-  alpha=(.09+.91*gap*curl)*(1.-smoothstep(.9,1.,r))*(.47+.46*facing+.3*glint+.22*n);
+  alpha=(.024+(.36+.5*strength)*gap*curl)*(1.-smoothstep(.9,1.,r))*(.47+.46*facing+.3*glint+.22*n);
  }
  gl_FragColor=vec4(col,min(1.,alpha)*(.87+.13*strength));
  #include <colorspace_fragment>
@@ -114,6 +115,7 @@ export function elements(scene, actors, low) {
       const bone = root.getObjectByName("wrist_" + side);
       const uniforms = {
         scaleFX: { value: 1 },
+        drift: { value: new T.Vector3() },
         time: { value: 0 },
         strength: { value: 0 },
         heat: { value: 0 },
@@ -179,6 +181,7 @@ export function elements(scene, actors, low) {
       mesh.position.y += scale * (hot ? 0.103 : 0.075);
       flow?.(active && !hot, mesh.position, s.t, scale);
       uniforms.scaleFX.value = scale;
+      uniforms.drift.value.set(p.vx || 0, 0, p.vz || 0).clampLength(0, 7);
       uniforms.time.value = t + i * 3.17 + j * 0.67;
       uniforms.strength.value = strength;
       uniforms.heat.value = hot ? 1 : 0;

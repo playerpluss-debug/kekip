@@ -1,3 +1,5 @@
+import { locks } from "./locks.mjs";
+import { atelier } from "./atelier.mjs";
 import { doublet } from "./duo.mjs";
 import { coat } from "./regalia.mjs";
 import { mantle } from "./craft.mjs";
@@ -8,6 +10,8 @@ import * as T from "three";
 export function keepsake(root, i, low) {
   const chest = root.getObjectByName("chest");
   if (!chest) return null;
+  const outfit = atelier(root, i, low);
+  const curls = locks(root, i, low);
   const group = new T.Group();
   group.name = "Kopuk Halat • Hatıra bağı";
   group.position.set(0, 0.103, 0);
@@ -83,22 +87,26 @@ export function keepsake(root, i, low) {
       mat.onBeforeCompile = function (shader, renderer) {
         prev.call(this, shader, renderer);
         shader.uniforms.fiber = movement;
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <opaque_fragment>",
-          `
+        curls?.match(m, shader.uniforms.hairDyeEnabled);
+        shader.fragmentShader =
+          "varying vec3 weave;\n" +
+          shader.fragmentShader.replace(
+            "#include <opaque_fragment>",
+            `
          float silkEdge=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),3.);
          vec3 eyeDir=normalize(vViewPosition);
          float sheen=pow(max(0.,dot(reflect(-eyeDir,normal),normalize(vec3(-.4,.64,.61)))),7.);
-         float fiberDetail=sin(vViewPosition.x*260.+vViewPosition.y*71.);
+         float fiberDetail=sin(weave.x*847.+weave.y*127.+sin(weave.z*63.)*3.);
          outgoingLight+=vec3(.14,.10,.085)*sheen*(.86+.14*fiberDetail);
-         outgoingLight+=silkEdge*vec3(.36,.17,.085)*(.55+.45*normal.y);
+         outgoingLight+=silkEdge*vec3(.24,.13,.086)*(.55+.45*normal.y);
          #include <opaque_fragment>`,
-        );
+          );
         shader.vertexShader =
-          "uniform vec3 fiber;\n" +
+          "varying vec3 weave; uniform vec3 fiber;\n" +
           shader.vertexShader.replace(
             "#include <begin_vertex>",
             `#include <begin_vertex>
+ weave=position;
  float strand=clamp((position.y-(${min.y.toFixed(6)}))/${height.toFixed(6)},0.,1.);
  float flex=${i ? "pow(1.-strand,2.)" : "smoothstep(.59,1.,strand)"};
  transformed.x+=fiber.x*flex;
@@ -110,6 +118,8 @@ export function keepsake(root, i, low) {
     }
   });
   function hide() {
+    outfit.hide();
+    curls?.hide();
     group.visible = false;
     last = -1;
     sway = v = 0;
@@ -128,7 +138,8 @@ export function keepsake(root, i, low) {
     },
     update(a, p) {
       group.visible = true;
-      tailor(a, p);
+      const lift = outfit.update(a, p);
+      tailor(a, p, lift);
       const age = a.age,
         boat = a.skiff,
         dt = last < 0 ? 0 : Math.min(12, Math.max(0, age - last));
@@ -150,6 +161,7 @@ export function keepsake(root, i, low) {
           sway += v;
         }
       last = age;
+      curls?.update(age, sway, lift);
       const hem = cape.attributes.position;
       for (let j = 0; j < hem.count; j++) {
         const u = Math.floor(j / 33) / 6,
@@ -171,7 +183,7 @@ export function keepsake(root, i, low) {
       for (const { movement, height } of hair)
         movement.value.set(
           height * sway * 0.032,
-          height * (speed * 0.032 + Math.sin(age * 0.13) * 0.009),
+          height * (speed * 0.032 + lift * 0.03 + Math.sin(age * 0.13) * 0.009),
           age * 0.093,
         );
       for (const { side, n, geo } of strands) {
@@ -188,7 +200,7 @@ export function keepsake(root, i, low) {
               0.015 * u * flutter;
             const y =
               -u * (side === 1 ? 0.365 : 0.296) +
-              u * u * (speed * 0.12 + 0.027 * flutter) +
+              u * u * (speed * 0.12 + lift * 0.064 + 0.027 * flutter) +
               (j === n && l === 1 ? 0.038 : 0);
             const z =
               -0.122 -
@@ -202,6 +214,8 @@ export function keepsake(root, i, low) {
       }
     },
     dispose() {
+      outfit.dispose();
+      curls?.dispose();
       hide();
       group.removeFromParent();
       group.traverse((m) => {

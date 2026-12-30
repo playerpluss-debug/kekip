@@ -50,9 +50,9 @@ export function dusk(scene, { put, rod, low, focusPoint }) {
     const close = !document.querySelector("#still")?.checked;
     halo.visible = active;
     fill.intensity = active ? 0.84 : 0;
-    ambient.color.setHex(active ? 0x94b6ff : 0xfff3ec);
+    ambient.color.setHex(active ? 0x95cdff : 0xfff3ec);
     ambient.intensity = active ? 1.06 : 1.6;
-    sun.intensity = active ? 3.35 : 2.15;
+    sun.intensity = active ? 2.88 : 2.15;
     sun.position.set(-12, active ? 16 : 24, active ? -18 : 14);
     for (const l of lamps)
       l.intensity =
@@ -105,6 +105,14 @@ export function dusk(scene, { put, rod, low, focusPoint }) {
       l.position.x *= 1 - 0.27 * transfer;
       l.color.lerp(new T.Color(i ? 0x42dfff : 0xff6122), transfer);
       l.intensity *= 1 + transfer * 0.68;
+      const brake = a.dock.winch;
+      if (brake && !brake.open) {
+        const strength = (i ? brake.heat : brake.water) / 48;
+        l.position.x += (i ? -1 : 1) * 2.26 * strength;
+        l.position.y -= 1.18 * strength;
+        l.color.lerp(new T.Color(i ? 0xff5017 : 0x48cfff), strength);
+        l.intensity *= 1 - 0.42 * strength;
+      }
     }
     scene.fog.density = 0.016;
     const dawn = a.dock.lit
@@ -113,8 +121,8 @@ export function dusk(scene, { put, rod, low, focusPoint }) {
     u.zen.value.setHex(0x38476c).lerp(duskSky, 1 - dawn);
     u.sun.value.setHex(0xffc487).lerp(horizon, 1 - dawn);
     u.sea.value.setHex(0x137985).lerp(sea, 1 - dawn);
-    scene.fog.color.copy(u.sun.value);
-    sun.color.setHex(0xffb575).lerp(u.sun.value, dawn * 0.5);
+    scene.fog.color.setHex(0x9799bd).lerp(u.sun.value, 0.26 + dawn * 0.26);
+    sun.color.setHex(0xffd09c).lerp(u.sun.value, dawn * 0.5);
     let count = 0;
     const g = a.dock.gallery;
     if (g?.phase === "dry" && g.held && !low) {

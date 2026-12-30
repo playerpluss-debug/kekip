@@ -119,20 +119,64 @@ export function gantry({ put, rod, paintRing, low }) {
       rod(source, [-3.12, y - 0.32 + level * 0.71, 9.21], 0.082, 0x6bdafa);
     }
     // Toothed wheel and pawl track the thermal brake.
-    for (let j = 0; j < 12; j++) {
-      const angle = (j * Math.PI) / 6 + hot * 1.3;
+    // Equal pitch radii. The second casting sits half a tooth out of phase.
+    const spin = hot * 1.3;
+    for (const j of [0, 1]) {
+      const x = 3 + j * 0.98,
+        rotation = j ? spin + Math.PI / 16 : -spin;
       put(
-        "board",
-        j % 3 ? iron : brass,
-        3 + 0.5 * Math.sin(angle),
-        1.15 + 0.5 * Math.cos(angle),
+        "brassCog",
+        j ? 0x48848b : hot > 0.75 ? 0xff7430 : 0xbb6737,
+        x,
+        1.15,
         9.14,
-        0.09,
-        0.14,
-        0.12,
+        0.525,
+        0.525,
+        1,
         0,
         0,
-        -angle,
+        rotation,
+      );
+      put("brassRing", brass, x, 1.15, 9.226, 0.388, 0.388, 0.388);
+      put("brassPole", iron, x, 1.15, 9.13, 0.215, 0.41, 0.215, Math.PI / 2);
+      put("brassPole", brass, x, 1.15, 9.35, 0.143, 0.055, 0.143, Math.PI / 2);
+      rod([x, 0.09, 8.89], [x, 1.15, 8.89], 0.17, iron);
+      for (let k = 0; k < 6; k++) {
+        const a = rotation + (k * Math.PI) / 3;
+        put(
+          "ball",
+          brass,
+          x + 0.39 * Math.sin(a),
+          1.15 - 0.39 * Math.cos(a),
+          9.251,
+          0.052,
+          0.052,
+          0.044,
+        );
+      }
+    }
+    const pressure = Math.min(level, hot);
+    for (const side of [-1, 1]) {
+      const x = side * 3.68;
+      put("brassPole", iron, x, 1.98, 8.98, 0.67, 0.12, 0.67, Math.PI / 2);
+      put("brassRing", brass, x, 1.98, 9.06, 0.31, 0.31, 0.31);
+      const angle = (side < 0 ? level : hot) * 4.2 - 2.1;
+      rod(
+        [x, 1.98, 9.09],
+        [x + 0.23 * Math.sin(angle), 1.98 + 0.23 * Math.cos(angle), 9.09],
+        0.033,
+        side < 0 ? 0x75eeff : 0xff7635,
+      );
+      rod([x, 1.68, 8.98], [3 * side, 1.52, 8.98], 0.07, brass);
+      put(
+        "brassPole",
+        brass,
+        x,
+        2.39 + pressure * 0.09,
+        8.98,
+        0.15,
+        0.28,
+        0.15,
       );
     }
     rod([3.44, 0.34, 9.17], [3.42 + 0.21 * hot, 1.01, 9.17], 0.1, brass);
@@ -150,7 +194,7 @@ export function gantry({ put, rod, paintRing, low }) {
       0.46,
       0.46,
     );
-    put("board", iron, 3, 1.15, 9.15, 0.14, 1, 0.15, 0, 0, hot * 1.3);
+    put("board", iron, 3, 1.15, 9.15, 0.14, 1, 0.15, 0, 0, -hot * 1.3);
     for (const side of [-1, 1]) {
       const end = [side * 3, boomY, boomZ];
       rod([side * 3, 4, 8.8], end, 0.16, iron);

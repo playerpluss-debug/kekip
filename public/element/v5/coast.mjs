@@ -1,3 +1,4 @@
+import { inlet } from "./inlet.mjs";
 import { quayside, gear } from "./quayside.mjs";
 import { casting, patina } from "./foundry.mjs";
 import { cedar, gulls } from "./craft.mjs";
@@ -148,6 +149,7 @@ function atmosphere(scene) {
   return uniforms;
 }
 export function coast(scene, s, local, rigs, low) {
+  const village = inlet(scene, low);
   const reeds = quayside(scene, low);
   const birds = gulls(scene, low);
   const dress = rigging(scene, low);
@@ -945,6 +947,7 @@ export function coast(scene, s, local, rigs, low) {
     sunset(a, t, u, sun, ambient);
     birds(n === 12 && !a.skiff, t);
     reeds(n === 12 && !a.skiff, t);
+    village(n === 12 && !a.skiff, t, a.dock?.winch);
     // The gantry is drawn last, after both actors' hand-contact props.
     // Record its instance range once. Each camera can then exclude just this range.
     cranePending = true;

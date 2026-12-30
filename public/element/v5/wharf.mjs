@@ -55,8 +55,9 @@ export function timber() {
         `
       #include <roughnessmap_fragment>
       // Damp seams and wind streaks catch the low sun.
-      float wet=smoothstep(-.4,.8,sin(row*1.6+seed*9.)+.48*sin(lines*.11));
-      roughnessFactor=mix(.69,.32,wet*bevel);
+      float wet=.5*smoothstep(-.4,.8,sin(row*1.6+seed*9.)+.48*sin(lines*.11));
+      vec2 q=dockPoint.xz;float pool=smoothstep(1.24,1.44,sin(q.x*1.45+sin(q.y*2.))+.56*cos(q.y*3.6)+.21*sin(q.x*3.6+q.y*5.)+.05*sin(lines*.25))*bevel;
+      wet=max(pool,wet);roughnessFactor=mix(.72,.17,wet*bevel);
       diffuseColor.rgb*=1.-.23*wet;
     `,
       )
@@ -75,6 +76,9 @@ export function timber() {
         "#include <emissivemap_fragment>",
         `
       #include <emissivemap_fragment>
+      vec3 ray=reflect(-normalize(vViewPosition),normal)*mat3(viewMatrix);
+      float skyBand=smoothstep(.04,.34,ray.y);
+      totalEmissiveRadiance+=.52*pool*skyBand*mix(vec3(.041,.082,.149),vec3(.56,.25,.087),pow(max(0.,dot(ray,normalize(vec3(-.42,.32,-1.)))),12.));
       float dx=abs(dockPoint.x)-6.48;
       float dz=mod(dockPoint.z-5.3+1.6,3.2)-1.6;
       float lightPool=exp(-.48*dx*dx-.93*dz*dz)*smoothstep(4.,5.,dockPoint.z)*(1.-smoothstep(16.8,18.,dockPoint.z));

@@ -24,8 +24,8 @@ export function coat(group, seat, low) {
         v = j / m,
         d = Math.abs(u);
       const hem = seat
-        ? 0.34 + 0.14 * d + 0.04 * Math.sin(3 * Math.PI * u)
-        : 0.46 - 0.15 * d + 0.035 * Math.cos(4 * Math.PI * u);
+        ? 0.46 + 0.15 * d + 0.04 * Math.sin(3 * Math.PI * u)
+        : 0.59 - 0.16 * d + 0.035 * Math.cos(4 * Math.PI * u);
       const pleat = Math.cos(u * Math.PI * (seat ? 3 : 4));
       const braid =
         j === m - 1 ||
@@ -51,7 +51,7 @@ export function coat(group, seat, low) {
   geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
   let lag = 0,
     last = -1;
-  return (a, player) => {
+  return (a, player, lift = 0) => {
     const t = a.age / 60,
       speed = Math.min(1, Math.hypot(player.vx || 0, player.vz || 0) / 5);
     const yaw = player.heading || 0,
@@ -68,13 +68,19 @@ export function coat(group, seat, low) {
       const wave = Math.sin(t * (3.6 + speed * 4) - v * 4 + u * 2 + seat);
       p.setXYZ(
         k,
-        u * (0.154 + 0.057 * v) - loose * lag * 0.08,
-        -0.046 - v * hem + loose * (speed * 0.083 + 0.016 * wave),
+        u * (0.165 + 0.083 * v) - loose * lag * 0.08,
+        -0.046 -
+          v * hem +
+          loose * (speed * 0.083 + lift * 0.063 + 0.016 * wave),
         -0.149 +
           0.079 * u * u -
           0.02 * v -
           0.014 * pleat * v -
-          loose * (0.047 + speed * 0.21 + wave * (0.024 + 0.027 * speed)),
+          loose *
+            (0.065 +
+              lift * 0.054 +
+              speed * 0.21 +
+              wave * (0.024 + 0.027 * speed)),
       );
     }
     p.needsUpdate = true;
