@@ -46,6 +46,21 @@ export function timber() {
  float salt=smoothstep(.72,1.,sin(row*4.+sin(lines*.12))*.38+sin(row*1.17+seed*21.)*.64);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.41,.271,.16),salt*.37);
  diffuseColor.rgb*=1.-splitMask*.72;
+ // Salvaged boards with old chalk paint and recessed iron rail beds.
+ float oldPaint=smoothstep(.61,1.06,sin(seed*52.)+.23*sin(lines*.14)+.14*scar);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.091,.165,.155),oldPaint*.43);
+ float deck=step(3.8,dockPoint.z)*step(dockPoint.z,18.)*step(.4,sizeBoard.y);
+ float track=abs(abs(dockPoint.x)-2.36);
+ float lip=abs(track-.074);
+ float blur=min(.06,fwidth(track));
+ float rail=(1.-smoothstep(.005,.013+blur,lip))*deck;
+ float trench=(1.-smoothstep(.067,.097+blur,track))*deck;
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.028,.033),trench*.86);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.295,.092),rail);
+ float patina=sin(dockPoint.z*3.8+sin(lines*.13))*.26+.72;
+ float flake=smoothstep(.44,.76,patina+.12*scar);
+ float chalk=abs(track-.23);
+ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.77,.58,.33),deck*flake*(1.-smoothstep(.017,.029+blur,chalk))*.71);
  float pin=length(edge-vec2(.115,.096));
  float aa=max(.003,fwidth(pin));
  diffuseColor.rgb*=shade*(.48+.52*bevel);
@@ -70,7 +85,7 @@ export function timber() {
         "#include <normal_fragment_maps>",
         `
       #include <normal_fragment_maps>
-      float height=.0025*bevel-.002*splitMask+.00065*sin(lines)/(1.+fwidth(lines));
+      float height=.002*rail-.007*trench+.0025*bevel-.002*splitMask+.00065*sin(lines)/(1.+fwidth(lines));
       vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
       vec3 rx=cross(sy,normal),ry=cross(normal,sx);
       float det=dot(sx,rx);

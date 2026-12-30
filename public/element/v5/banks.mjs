@@ -1,3 +1,4 @@
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import * as T from "three";
 
 import shapes from "./roots-mesh.mjs";
@@ -93,6 +94,7 @@ export function banks(scene, low) {
     roughness: 0.92,
     vertexColors: true,
   });
+  const roots = [];
   function root(points, radius) {
     const line = new T.CatmullRomCurve3(points.map((p) => new T.Vector3(...p)));
     const g = new T.TubeGeometry(line, 26, radius, 12, false),
@@ -110,10 +112,7 @@ export function banks(scene, low) {
     }
     g.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
     g.computeVertexNormals();
-    const mesh = new T.Mesh(g, bark);
-    mesh.receiveShadow = true;
-    mesh.castShadow = !low;
-    group.add(mesh);
+    roots.push(g);
   }
   function spray(x, y, z, size, count) {
     for (let i = 0; i < count; i++) {
@@ -122,7 +121,7 @@ export function banks(scene, low) {
       leaves.setColorAt(
         clusters.length,
         new T.Color(
-            [0x86bb44, 0x49873f, 0x339566, 0xb0ce50, 0x619842][
+            [0x91a555, 0x426541, 0x327063, 0xabb860, 0x557f48][
                 Math.floor(random() * 5)
               ],
         ),
@@ -133,7 +132,7 @@ export function banks(scene, low) {
         z,
         theta,
         length,
-        width: length * (0.25 + random() * 0.43),
+        width: length * (0.14 + random() * 0.24),
         tilt: -0.12 - random() * 1.25,
         roll: random() * 0.6 - 0.3,
       });
@@ -145,11 +144,16 @@ export function banks(scene, low) {
     for (const z of [3, -14, -25]) {
       const x = d * (z === 3 ? 20 : 22);
       root([[x*1.4,12,z-4],[x*1.2,6,z-1],[x,1,z],[x*.94,-1,z+6]],1.8);
-      spray(x*1.2,6,z-1,3.6,low ? 6 : 10);
-      spray(x,0,z,2.15,low ? 6 : 10);
+      spray(x*1.2,6,z-1,2.18,low ? 6 : 10);
+      spray(x,0,z,1.31,low ? 6 : 10);
     }
-    for (let j=0;j<5;j++) spray(d*(3+j*2.3),-.4,-24,1.75,low ? 4 : 7);
+    for (let j=0;j<5;j++) spray(d*(3+j*2.3),-.4,-24,1.18,low ? 4 : 7);
   }
+  const embankment = new T.Mesh(mergeGeometries(roots), bark);
+  embankment.receiveShadow = true;
+  embankment.castShadow = !low;
+  group.add(embankment);
+  for (const g of roots) g.dispose();
   leaves.count = clusters.length;
   clusters.forEach(({x,y,z,theta,length,width,tilt,roll},i)=>{
     o.position.set(x,y,z);

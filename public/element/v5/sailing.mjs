@@ -192,6 +192,17 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
   function waterfall(b, t, z) {
     const r = b.prism,
       part = Math.min(1, (r?.open || 0) / 60);
+    // Remains of the floodgate behind the curtain, outside the steering lanes.
+    for(const side of [-1,1]){
+      const x=side*6.78;
+      put("brassPole",0x29464c,x,4.17,z+1.5,1.27,9.3,1.27);
+      for(const y of [.5,2.9,6.6,8.68])
+        put("brassPole",0xbd8043,x,y,z+1.5,1.52,.25,1.52);
+      const hinge=[x,6.6,z+1.5];
+      rod(hinge,[side*4.92,9.21,z+1.5],.41,0x263c43);
+      rod([x,8.7,z+1.5],[side*.12,9.73,z+1.5],.46,0x7e492d);
+      put("brassRing",0xb47b40,x,6.6,z+2.17,.68,.68,.68);
+    }
     veil.visible = true;
     veil.position.set(0, 4.4, z);
     veil.material.uniforms.clock.value = t;

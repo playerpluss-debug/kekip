@@ -129,9 +129,21 @@ export function drawSluice(g, t, { put, rod, paintRing, low }) {
           brass,
         );
       const cart = x + inward * (0.71 + g.slide * 0.021);
+      // Wheel spokes roll with the carriage. The spring compresses at the stop.
+      for (const side of [-1,1]) {
+        const angle=-inward*g.slide*.021/.126;
+        const hub=cart+.24*side;
+        rod([hub-.115*Math.cos(angle),railY+.06-.115*Math.sin(angle),front+.27],
+            [hub+.115*Math.cos(angle),railY+.06+.115*Math.sin(angle),front+.27],.035,iron);
+      }
+      for(let j=0;j<7;j++){
+        const u=(j+.5)/7;
+        put("brassPole",j%2?copper:iron,cart+(x+inward*3.3-cart)*u,
+          railY+.48+.22*u,front,.138,.043,.138,0,0,Math.PI/2);
+      }
       for (let j = 0; j < 4; j++)
         put(
-          "board",
+          "box",
           j % 2 ? iron : copper,
           cart,
           railY + 0.14 + j * 0.15,

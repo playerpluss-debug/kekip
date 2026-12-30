@@ -1,3 +1,4 @@
+import { weathered } from "./mill.mjs";
 import { banks } from "./banks.mjs";
 import { inlet } from "./inlet.mjs";
 import { quayside, gear } from "./quayside.mjs";
@@ -75,11 +76,19 @@ function atmosphere(scene) {
  float d=length(v-normalize(vec3(-.36,.22,-1.)));
  vec3 c=mix(sun,zen,h)+sun*(.46*exp(-d*5.)+1.7*(1.-smoothstep(.08,.083,d)));
  if(dock.x>0.){
- float w=v.x+time*.008;
+ float w=atan(v.x,-v.z)+time*.008;
+ float ridge=.075+.042*sin(w*6.)+.028*sin(w*13.+1.3)+.011*sin(w*35.)+.004*sin(w*88.);
+ float farBank=1.-smoothstep(ridge+.061,ridge+.066,v.y);
+ float nearBank=1.-smoothstep(.106-ridge*.4,.111-ridge*.4,v.y);
  float strata=sin(v.y*52.+sin(w*8.)+sin(w*18.)*.65)+.45*sin(v.y*116.+w*33.);
  c=mix(c,mix(vec3(.85,.29,.22),zen,h),smoothstep(.3,1.45,strata)*.52*smoothstep(.02,.18,v.y));
  c+=vec3(1.,.54,.24)*(.38*exp(-d*8.)+1.-smoothstep(.068,.071,d));
- }else c+=.08*pow(max(0.,sin(180.*v.y+3.*sin(v.x*11.))),5.)*(1.-h);
+ c=mix(c,mix(vec3(.28,.41,.48),sun,.34),farBank*.76);
+ c=mix(c,vec3(.14,.26,.31),nearBank*.71);
+ }else {
+   float cloud=sin(v.y*24.+sin(v.x*6.+time*.027)*1.2)+.43*sin(v.y*61.+v.x*12.+time*.08);
+   c=mix(c,mix(zen,sun,.58),smoothstep(.26,1.43,cloud)*.32*(1.-h));
+ }
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -112,6 +121,14 @@ function atmosphere(scene) {
    float glimmer=pow(max(0.,dot(reflect(-v,normalSea),normalize(vec3(-.36,.25,-1.)))),49.);
    c=mix(sea*vec3(.61,.78,.88)*(.92+.13*swell),mix(vec3(.18,.38,.45),sun,.22),horizon*.58)+glimmer*sun*.62;
    c+=vec3(.009,.042,.062)*smoothstep(.72,1.87,micro);
+   if(dock.x>0.){
+     float edge=abs(pt.x)+micro*.23;
+     float bank=smoothstep(6.,13.,edge);
+     float pane=sin(pt.z*3.2+micro*.69+pt.x*.24);
+     c*=1.-bank*.38;
+     c+=bank*vec3(.26,.112,.041)*smoothstep(.76,.98,pane)*smoothstep(.12,1.42,swell);
+     c=mix(c,vec3(.42,.67,.59),bank*.38*smoothstep(1.21,1.57,micro));
+   }
    if(dock.x>0.&&dock.y>0.&&dock.z>=0.){
      // Intersect a perturbed reflected ray with the vertical plane of the dials.
      vec3 ray=reflect(-v,normalSea);
@@ -181,7 +198,7 @@ export function coast(scene, s, local, rigs, low) {
     );
   const geo = {
     cedar: cedar(low),
-    lamp: new T.SphereGeometry(0.5, 12, 9),
+    lamp: new T.SphereGeometry(0.5, 10, 7),
     housing: turn([
       [0, -3.7],
       [2.44, -3.7],
@@ -226,17 +243,18 @@ export function coast(scene, s, local, rigs, low) {
       ].map(([r, y]) => new T.Vector2(r, y)),
       24,
     ),
+    hawser: new T.CylinderGeometry(.5,.5,1,7,1,true).rotateX(Math.PI/2),
     box: new T.BoxGeometry(),
     board: new T.BoxGeometry(),
-    brassRing: new T.TorusGeometry(1, 0.075, 6, 32),
+    brassRing: new T.TorusGeometry(1, 0.075, 5, 28),
     brassCog: casting(low),
     brassPole: new T.CylinderGeometry(0.47, 0.53, 1, 16),
     stone: new T.DodecahedronGeometry(0.62, low ? 0 : 1),
     cone: new T.ConeGeometry(0.64, 1, 7),
     gem: new T.OctahedronGeometry(0.66),
     pole: new T.CylinderGeometry(0.47, 0.53, 1, 10),
-    ring: new T.TorusGeometry(1, 0.062, 5, 28),
-    ball: new T.SphereGeometry(0.5, 9, 6),
+    ring: new T.TorusGeometry(1, 0.062, 5, 24),
+    ball: new T.SphereGeometry(0.5, 8, 5),
   };
   // View-space focus is shared by scenery batches, never by the actors or shadow pass.
   const focusPoint = { value: new T.Vector4() };
@@ -272,6 +290,20 @@ export function coast(scene, s, local, rigs, low) {
                   }),
       id === "brassCog" ? 8 : id === "box" ? 1280 : 1024,
     );
+    if (["hood","housing","brassPole","brassRing"].includes(id)) weathered(m.material,true);
+    if (id === "hawser") {
+      m.material.onBeforeCompile = shader => {
+        const decl="varying vec2 strand;\n";
+        shader.vertexShader=decl+shader.vertexShader.replace("#include <begin_vertex>",`
+          #include <begin_vertex>
+          strand=vec2(uv.x,uv.y*length(instanceMatrix[2].xyz)/max(.01,length(instanceMatrix[0].xyz)));`);
+        shader.fragmentShader=decl+shader.fragmentShader.replace("#include <color_fragment>",`
+          #include <color_fragment>
+          float twist=18.84956*strand.x+5.6*strand.y;
+          float braid=sin(twist);
+          diffuseColor.rgb*=.77+(.23*braid+.052*sin(twist*6.)-.17*smoothstep(.55,.99,-braid))/(1.+fwidth(twist));`);
+      };
+    }
     if (id === "brassCog") patina(m.material);
     if (id === "stone") {
       m.material.onBeforeCompile = (shader) => {
@@ -347,7 +379,7 @@ export function coast(scene, s, local, rigs, low) {
     };
     m.frustumCulled = false;
     m.receiveShadow = true;
-    m.castShadow = !low && id !== "ring" && id !== "glass";
+    m.castShadow = !low && !["ring","glass","lamp","hawser","ball","brassRing"].includes(id);
     m.count = 0;
     scene.add(m);
     batches[id] = m;
@@ -385,7 +417,8 @@ export function coast(scene, s, local, rigs, low) {
     tmp.scale.set(r, r, a.distanceTo(b));
     tmp.lookAt(b);
     tmp.updateMatrix();
-    const m = batches.box;
+    const twine = c===0xdfa564 || c===0xffda94 || c===0xd39c67 || c===0xffbe57;
+    const m = twine && r<.19 ? batches.hawser : batches.box;
     m.setMatrixAt(m.count, tmp.matrix);
     m.setColorAt(m.count++, color.setHex(c));
   }
@@ -490,18 +523,18 @@ export function coast(scene, s, local, rigs, low) {
       const x = Math.sin(angle) * r,
         z = Math.cos(angle) * r;
       rock(
-        j % 2 ? 0x555477 : 0x344667,
+        j % 2 ? 0x53626a : 0x394f5b,
         x,
         -3,
         z,
         11,
-        h * 2.1,
+        h * 1.68,
         10,
         0.14,
         angle,
         0.17,
       );
-      if (n !== 13 && n < 16) pine(x, h * 0.72 - 1, z, 5 + (j % 6), j);
+      if (n !== 13 && n < 16) pine(x, h * 0.56 - 1, z, 5 + (j % 6), j);
     }
     for (let i = 0; i < 26; i++) {
       const x = (i % 2 ? -1 : 1) * (n === 13 ? 14 : n === 14 ? 10 : 17),
@@ -570,7 +603,7 @@ export function coast(scene, s, local, rigs, low) {
         const rows = Math.floor(d * 1.8);
         if (n === 12) {
           for (let k = 0; k < rows; k++) {
-            const cut = w * (0.24 + 0.13 * (k % 4)),
+            const cut = w * (0.22 + 0.38 * ((k * 0.618 + 0.32) % 1)),
               start = x - w / 2;
             let left = 0;
             for (const right of [
@@ -580,7 +613,7 @@ export function coast(scene, s, local, rigs, low) {
             ]) {
               put(
                 "board",
-                [0x935339, 0xb07649, 0x874939, 0xa06346][
+                [0x876348, 0xa67e56, 0x74523e, 0x946949][
                   (k + Math.floor(left)) % 4
                 ],
                 start + (left + right) * 0.5,
@@ -877,6 +910,15 @@ export function coast(scene, s, local, rigs, low) {
       u.sea.value.lerp(caveLight[2], mix);
       sun.color.lerp(caveLight[3], mix);
       scene.fog.color.copy(u.sun.value);
+    }
+    if (b.index===11) {
+      const approach=1-T.MathUtils.smoothstep(b.d,0,24);
+      const release=T.MathUtils.smoothstep(b.prism?.open||0,0,62);
+      const shade=approach*(1-release);
+      scene.fog.color.lerp(stormSky,.84*shade);
+      u.sun.value.lerp(stormMist,.82*shade);
+      u.sea.value.lerp(stormSea,.77*shade);
+      sun.color.lerp(stormMist,.65*shade);
     }
     const slant = 0.18 - 0.64 * crosswind(b);
     if (storm > 0)

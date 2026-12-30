@@ -42,24 +42,31 @@ export function dusk(scene, { put, rod, low, focusPoint }) {
   const fill = new T.DirectionalLight(0xffe0c4, 0);
   fill.position.set(7, 6, 16);
   scene.add(fill);
-  const duskSky = new T.Color(0x578eaf),
-    horizon = new T.Color(0xffdda1),
-    sea = new T.Color(0x126665);
+  const duskSky = new T.Color(0x436d87),
+    horizon = new T.Color(0xffce9c),
+    sea = new T.Color(0x115761);
   return function (a, t, u, sun, ambient) {
     const active = a.chapter === 12 && !a.skiff;
     const close = !document.querySelector("#still")?.checked;
     halo.visible = active;
     fill.intensity = active ? 0.57 : 0;
     ambient.color.setHex(active ? 0xc5e9ff : 0xfff3ec);
-    ambient.intensity = active ? 1.16 : 1.6;
-    sun.intensity = active ? 2.88 : 2.15;
-    sun.position.set(-12, active ? 19 : 24, active ? -18 : 14);
+    ambient.intensity = active ? 1.03 : 1.32;
+    sun.intensity = active ? 3.05 : 2.34;
+    sun.position.set(-12, active ? 15 : 24, active ? -18 : 14);
     for (const l of lamps)
       l.intensity =
         active && !low ? 23 + Math.sin(t * 3 + l.position.x) * 1.3 : 0;
     // Reuse the two lanterns at the waterfall. Fade in over the final
     // approach so the cast changes continuously without adding shadow maps.
     if (!active) {
+      if(a.chapter===12 && a.skiff) {
+        const reach=T.MathUtils.smoothstep(a.skiff.index,5,11);
+        const release=T.MathUtils.smoothstep(a.skiff.prism?.open||0,0,62);
+        const storm=reach*(1-release);
+        scene.fog.density=.016+.003*storm;
+        ambient.color.setHex(0xfff3ec).lerp(u.zen.value,.47*storm);
+      }
       const b = a.skiff;
       if (b?.index === 11) {
         const weight =
