@@ -33,7 +33,18 @@ export function gantry({ put, rod, paintRing, low }) {
       rod([x + sign * 1.1, 0, 8.8], [x, 2.5, 8.8], 0.17, iron);
       for (const h of [0.26, 1, 3.9]) paintRing(x, h, 8.8, 0.26, brass);
       put("ring", iron, x, 3.8, 9, 0.38, 0.38, 0.38);
-      const angle = sign * (level + lift) * 4;
+      // The left pulley is driven by the reservoir, the right by the fire brake.
+      const drive=sign>0?hot:level;
+      const angle=sign*(drive+lift)*4;
+      put("brassPole",iron,x,3.8,8.93,.95,.12,.95,Math.PI/2);
+      put("brassRing",brass,x,3.8,9.08,.445,.445,.57);
+      put("brassPole",brass,x,3.8,9.12,.178,.24,.178,Math.PI/2);
+      const gaugeX=x+sign*.41;
+      rod([x,2.72,8.81],[gaugeX,2.72,8.81],.12,iron);
+      put("brassPole",iron,gaugeX,2.72,8.92,.56,.19,.56,Math.PI/2);
+      put("brassRing",brass,gaugeX,2.72,9.04,.236,.236,.48);
+      const needle=2.75-drive*2.37;
+      rod([gaugeX,2.72,9.05],[gaugeX+.205*Math.cos(needle),2.72+.205*Math.sin(needle),9.05],.04,color);
       for (let j = 0; j < 3; j++)
         put(
           "board",
@@ -82,6 +93,17 @@ export function gantry({ put, rod, paintRing, low }) {
         }
     }
     put("board", 0x75402a, 0, 4.05, 8.8, 6.7, 0.24, 0.38);
+    // Paired curved braces carry the crossbeam without closing the central lane.
+    for(const s of [-1,1]){
+      let last=[s*3,2.95,8.8];
+      for(let j=1;j<=6;j++){
+        const a=j*Math.PI/12;
+        const pt=[s*(1.84+1.16*Math.cos(a)),2.95+Math.sin(a),8.8];
+        rod(last,pt,.155,0x713f24);
+        if(j%2===0)put("brassPole",brass,pt[0],pt[1],8.91,.085,.09,.085,Math.PI/2);
+        last=pt;
+      }
+    }
     // Open staves expose the actual water surface and a narrow sight glass.
     put("pole", 0x573429, -3, y - 0.39, 9.15, 0.79, 0.08, 0.79);
     for (let j = 1; j < 16; j++) {

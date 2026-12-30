@@ -17,6 +17,33 @@ export function automaton({ box, rod, put, low }) {
     const hook = k.phase === "hook",
       brake = k.phase === "brake";
     const glow = hook ? 0xff6b32 : light;
+    // Paired exhaust stacks fold back as the lock is released. A bank of
+    // pressure shutters on the striking side opens before the hook drops.
+    const vent = k.phase==="steam" || k.phase==="vent";
+    for (const side of [-1,1]) {
+      const warning = hook && side===-k.side ? ease(f/.68)*(1-drop) : 0;
+      const spread = .26 + .47*warning + .56*lift;
+      const base = [side*1.64,y+.23,depth-.78];
+      const top = [side*(2.18+spread),y+2.89-.85*lift,depth-.96];
+      rod(base,top,.48,iron);
+      for(let j=0;j<3;j++) {
+        const u=.74+.12*j;
+        put("brassPole",j===1?enamel:brass,base[0]+(top[0]-base[0])*u,
+          base[1]+(top[1]-base[1])*u,depth-.78-.18*u,.81,.17,.81,0,0,-side*spread*.61);
+      }
+      for(let j=0;j<5;j++) {
+        const a=.23+j*.23+spread;
+        const x=side*(1.66+Math.sin(a)*1.12), h=y+.51+Math.cos(a)*1.14;
+        box(j%2?enamel:copper,x,h,depth+.21,.45,1.43,.42,0,0,-side*a);
+        box(warning>.34?0xff6622:brass,x+side*Math.sin(a)*.57,
+          h+Math.cos(a)*.57,depth+.46,.42,.11,.1,0,0,-side*a);
+      }
+      if(vent)for(let j=0;j<7;j++) {
+        const u=(k.time/39+j/7)%1;
+        const size=.46*Math.sin(Math.PI*u);
+        put("ball",0xb9ded8,top[0]+side*u*.78,top[1]+u*1.66,top[2]-.16*u,size,size*1.45,size);
+      }
+    }
     const blink = 1 - 0.94 * Math.pow(Math.max(0, Math.cos(t * 1.8)), 72);
     // Spun enamel hull, copper diving hood, fluted shoulder armour.
     put("housing", enamel, 0, y, depth, 1, 1, 0.93);
@@ -103,6 +130,22 @@ export function automaton({ box, rod, put, low }) {
         0,
         -s * (hook ? 0.25 : -0.12),
       );
+      // Split copper cheek guards close before contact and unlock
+      // in succession as the two players free the pressure core.
+      const guard = hook ? ease((f-.22)/.46)*(1-drop) : slam;
+      const recoil = .22*back + .14*drop;
+      for (let j=0;j<4;j++) {
+        const a=.24+j*.24+.18*guard;
+        const cx=s*(1.36+.36*Math.cos(a)+.23*lift);
+        const cy=y+.32-.385*j+.36*guard-recoil;
+        const cz=depth+1.38+.24*Math.sin(a);
+        box(j%2?enamel:iron,cx,cy,cz,.61,.43,.48,0,s*.54,s*(a-.71));
+        box(brass,cx,cy+.16,cz+.22,.56,.057,.082,0,s*.54,s*(a-.71));
+      }
+      const brow=[s*1.38,y+1.31+lift*.22,depth+1.52];
+      const tip=[s*(2.18+.56*guard),y+1.8+.66*guard,depth+.56];
+      rod(brow,tip,.18,brass);
+      rod(tip,[tip[0],tip[1]-.51,tip[2]],.13,iron);
       // Piston rods slide inside thicker sleeves. Caps rotate with the elbow.
       put("ball", iron, ...joint, 1.91, 1.91, 1.91);
       const mix = (a, b, u) => a.map((v, i) => v + (b[i] - v) * u);
@@ -249,6 +292,12 @@ export function automaton({ box, rod, put, low }) {
       : brass;
     put("pole", iron, 0, y - 1.26, depth + 1.94, 2.21, 0.44, 2.21, Math.PI / 2);
     put("ring", ring, 0, y - 1.26, depth + 2.26, 1, 1, 1);
+    for(let leaf=0;leaf<6;leaf++) {
+      const open=ease((r.step+lift)/3);
+      const a=leaf*Math.PI/3+open*.69;
+      box(leaf%2?enamel:copper,Math.cos(a)*(.43+open*.39),
+        y-1.26+Math.sin(a)*(.43+open*.39),depth+2.24,.52,.24,.11,0,0,a+.78);
+    }
     for (let j = 0; j < 12; j++) {
       const a = (j * Math.PI) / 6 + Math.min(k.turn, 84 - k.turn) * 0.066;
       box(

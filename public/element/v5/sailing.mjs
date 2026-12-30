@@ -1,3 +1,4 @@
+import {lockworks, gather} from "./lockworks.mjs";
 import { inlay } from "./inlay.mjs";
 import { wheelAngle } from "./sea-motion.mjs";
 import { automaton } from "./keeper-art.mjs";
@@ -33,15 +34,18 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     grid,
     new T.ShaderMaterial({
       side: T.DoubleSide,
-      uniforms: { lift: { value: 0 }, wind: { value: 0 }, clock: { value: 0 } },
+      uniforms: { reefed:{value:0}, lift: { value: 0 }, wind: { value: 0 }, clock: { value: 0 } },
       vertexShader: `varying vec2 cloth; varying float belly;
- uniform float lift,wind,clock;
+ uniform float lift,wind,clock,reefed;
  void main(){
  cloth=uv; float a=uv.x*2.-1.;
  belly=sin(uv.y*3.14159)*(1.-a*a);
  float fold=sin(uv.y*37.+.5*sin(clock*3.+a))*(1.-lift)*.17;
  vec3 p=vec3(a*(.86+.45*uv.y),.28+uv.y*(1.03+3.28*lift),fold-belly*(.4+.48*lift)+a*wind*.19);
  p.y+=.09*a*wind+.04*sin(clock*5.+a*6.)*belly;
+ float yard=1.31+3.28*lift;
+ vec3 folded=vec3(a*1.28,yard-.22*(1.-uv.y)+.032*sin(a*15.),.071*cos(uv.y*18.));
+ p=mix(p,folded,reefed);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
  }`,
       fragmentShader: `varying vec2 cloth;varying float belly;
@@ -49,14 +53,21 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
  vec2 p=cloth-.5;
  float edge=max(abs(p.x),abs(p.y));
  float emblem=abs(p.x)*1.1+abs(p.y);
- vec3 c=vec3(1.,.79,.42);
+ vec3 c=vec3(.87,.671,.397);
  if(abs(abs(p.x)-.34)<.006)c*=.47;
  if(edge>.45||abs(p.y)>.33&&abs(p.y)<.36)c=vec3(.73,.115,.055);
- if(emblem<.28)c=vec3(.04,.23,.28);
- if(emblem<.18)c=vec3(1.,.49,.13);
- if(emblem<.095)c=vec3(.85,1.,.87);
+ float rose=atan(p.y,p.x);
+ float compass=length(p)-.038*cos(8.*rose)-.019*cos(4.*rose);
+ if(compass<.239)c=vec3(.025,.151,.148);
+ if(abs(length(p)-.295)<.004)c=vec3(.41,.15,.042);
+ if(compass<.167)c=vec3(1.,.49,.13);
+ if(compass<.086)c=vec3(.85,1.,.87);
  float seam=abs(fract(cloth.y*6.+.035*sin(cloth.x*5.))-.5);
- c*=.82+.22*belly+.045*sin(cloth.x*62.);
+ float fold=sin(23.*p.x+2.2*sin(4.*p.y))+.37*sin(p.x*47.-p.y*5.);
+ c*=.79+.24*belly+.089*fold;
+ float yarn=sin(437.*cloth.x)*sin(347.*cloth.y);
+ c*=1.+.12*yarn/(1.+fwidth(cloth.x)*437.);
+ c*=1.-.23*smoothstep(.397,.5,edge);
  c*=1.-.23*(1.-smoothstep(.004,.028,seam));
  if(seam<.012&&fract(cloth.x*37.)<.52)c+=vec3(.22,.16,.09);
  gl_FragColor=vec4(c,1.);
@@ -107,7 +118,11 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       float edge=x-part*(.92-.28*v.y+.03*sin(y*12.));
       if(edge<0.) discard;
       float u=v.x+.003*sin(y*9.+x*12.)+.015*part*sin(7.*v.y);
-      float flow=sin(u*180.)*.28+sin(u*312.+sin(14.*y))*.15+sin(y*18.+u*79.)*.14;
+      float chute=sin(u*52.+.65*sin(y*6.));
+      float ribbons=sin(242.*u+.66*sin(9.*y+chute))+sin(u*467.+3.*chute);
+      float flow=.16*chute+.084*ribbons+.12*sin(y*17.+u*62.+chute);
+      float spray=smoothstep(.59,1.,1.-v.y+.044*ribbons);
+      flow+=.16*spray+.11*sin(u*97.-2.*y);
       vec3 col=mix(vec3(.006,.055,.145),vec3(.06,.5,.55),.48+flow);
       col=mix(col,vec3(.58,1.,1.),smoothstep(.74,1.,1.-v.y+flow*.27)+.4*part*(1.-smoothstep(0.,.06,edge)));
       gl_FragColor=vec4(col,1.);
@@ -192,6 +207,17 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
   function waterfall(b, t, z) {
     const r = b.prism,
       part = Math.min(1, (r?.open || 0) / 60);
+    // Remains of the floodgate behind the curtain, outside the steering lanes.
+    for(const side of [-1,1]){
+      const x=side*6.78;
+      put("brassPole",0x29464c,x,4.17,z+1.5,1.27,9.3,1.27);
+      for(const y of [.5,2.9,6.6,8.68])
+        put("brassPole",0xbd8043,x,y,z+1.5,1.52,.25,1.52);
+      const hinge=[x,6.6,z+1.5];
+      rod(hinge,[side*4.92,9.21,z+1.5],.41,0x263c43);
+      rod([x,8.7,z+1.5],[side*.12,9.73,z+1.5],.46,0x7e492d);
+      put("brassRing",0xb47b40,x,6.6,z+2.17,.68,.68,.68);
+    }
     veil.visible = true;
     veil.position.set(0, 4.4, z);
     veil.material.uniforms.clock.value = t;
@@ -345,7 +371,12 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
       put("pole", iron, edge, 1.65, z, 0.8, 4.9, 0.8);
       for (let j = 0; j < 4; j++)
         put("pole", j % 2 ? gold : hue, edge, 0.32 + j * 0.9, z, 1, 0.26, 1);
-      put("gem", good ? foam : hue, edge, 4.55, z, 0.9, 1.75, 0.9, 0, t);
+      put("brassPole",iron,edge,3.97,z,1.46,.26,1.46);
+      put("lamp",good ? foam : hue,edge,4.61,z,.69,1.18,.69);
+      for(const k of [-1,1])
+        box(gold,edge+k*.46,4.6,z+.1,.08,1.11,.12);
+      put("cone",iron,edge,5.41,z,1.36,.78,1.36);
+      put("brassPole",gold,edge,5.84,z,.13,.58,.13);
       if (mill(index) === null || side === Math.sign(x))
         for (let j = 0; j < 6; j++)
           rock(
@@ -384,37 +415,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
           );
         }
     }
-    if (arch) {
-      box(wood, x, 3.1, z, 9.6, 0.81, 1.22);
-      for (let j = -4; j <= 4; j++)
-        box(
-          j % 2 ? gold : bonus ? foam : red,
-          x + j,
-          3.1,
-          z + 0.62,
-          0.45,
-          0.78,
-          0.1,
-          0,
-          0,
-          0.39,
-        );
-    } else {
-      put("ring", hue, x, 2.3, z, 2.65, 2.65, 2.65);
-      for (let j = 0; j < 12; j++) {
-        const angle = (j * Math.PI) / 6 + t;
-        put(
-          "gem",
-          foam,
-          x + 2.65 * Math.cos(angle),
-          2.3 + 2.65 * Math.sin(angle),
-          z,
-          0.22,
-          0.35,
-          0.22,
-        );
-      }
-    }
+    lockworks({put,box,rod,low},{x,z,index,arch,hue,good,t,active});
   }
   function draw(a, t) {
     const b = a.skiff;
@@ -467,6 +468,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     canvas.position.set(x, y, -1.72);
     const u = canvas.material.uniforms;
     u.lift.value = b.sail;
+    u.reefed.value=gather(b);
     const side = windSide(b),
       gust = crosswind(b);
     u.wind.value = b.wheel * 0.85 + gust * 0.88 + side * 0.34;
@@ -523,6 +525,11 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
         0.035,
         gold,
       );
+    if(b.prism){
+      // The targeting lantern now sits at the origin of the sight line.
+      put("brassRing",gold,x,y+h+.2,-1.72,.23,.23,.23);
+      put("lamp",aim(b)?.vertical?jade:0xffad54,x,y+h+.2,-1.72,.29,.29,.22);
+    }
     const wheel =
       x +
       ((b.prism?.keeper?.phase === "brake" ? 1 - b.prism.keeper.fire : helm)

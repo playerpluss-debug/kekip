@@ -1,3 +1,5 @@
+import { vines } from "./orchard-bank.mjs";
+import { aqueduct, millworks, weathered } from "./mill.mjs";
 import * as T from "three";
 
 // Bake local-space façades into one opaque batch and one lit window batch.
@@ -6,15 +8,20 @@ export function inlet(scene, low) {
   scene.add(village);
   const solid = [],
     glass = [],
+    vinesAt = [],
     vents = [];
+  const works = millworks(solid,low);
+  let structure;
   for (const side of [-1, 1])
     for (let k = 0; k < 8; k++) {
+      if (side<0 && k===5) continue; // Reserved for the lighthouse foundation.
+      const type = (k + (side>0 ? 1 : 0)) % 4;
       const rear = k >= 5,
         yaw = rear ? -side * 0.26 : -side * 1.34;
       const x =
           side *
-          (rear ? 5 + (k - 5) * 4.45 : 13 + 1.7 * Math.sin(k * 7 + side)),
-        z = rear ? -19 - 0.9 * (k - 5) : 15 - k * 5.1;
+          (rear ? 5 + (k - 5) * 4.45 : (side<0 && k<3?17.6:14.3) + 1.05 * Math.sin(k * 7 + side)),
+        z = rear ? -19.85 - 0.9 * (k - 5) : 15 - k * 5.1;
       const cosine = Math.cos(yaw),
         sine = Math.sin(yaw);
       const local = (u, y, v) => [
@@ -22,14 +29,14 @@ export function inlet(scene, low) {
         y,
         z + v * cosine - u * sine,
       ];
-      const dark = 0x302235,
-        beam = 0x5f3840,
+      const dark = 0x232b32,
+        beam = 0x543123,
         trim = 0xd7a775;
-      const wall = [0x28737a, 0xad5341, 0xe0a463, 0x456083][(k + side + 1) % 4];
-      const roof = [0x205465, 0x73333c, 0x393b60][k % 3];
+      const wall = [0x397677, 0xaf6144, 0xc79c67, 0x677576][(k + side + 1) % 4];
+      const roof = [0x214748, 0x773d31, 0x344653][k % 3];
       const h = 3.3 + ((k * 5 + side + 1) % 4) * 0.87,
         w = 1.52 + 0.12 * (k % 3),
-        peak = 1.5 + 0.44 * (k % 4);
+        peak = [2.42,1.17,1.8,1.36][type];
       const put = (c, u, y, v, a, b, d, r = 0, lit = false) => {
         const obj = new T.Object3D();
         obj.position.set(...local(u, y, v));
@@ -38,12 +45,15 @@ export function inlet(scene, low) {
         obj.updateMatrix();
         (lit ? glass : solid).push([obj.matrix, c]);
       };
+      if (k!==5 && type!==3)
+        vinesAt.push(local(side*w*.83,h-.16,1.82));
+      works.build(put,local,yaw,h,w,type,side);
       put(wall, 0, h / 2 + 0.1, 0, 2 * w, h - 0.2, 3.1);
       put(beam, 0, 0.13, 0, 2 * w + 0.7, 0.3, 4.6);
       if (!low) {
         for (let j = 1; j < h / 0.31; j++)
           put(j % 3 ? wall : beam, 0, j * 0.31, 1.557, 2 * w, 0.024, 0.023);
-        if (h > 4.6) {
+        if (type!==2 && h > 4.6) {
           put(dark, 0, 1.14, 1.63, 0.89, 1.86, 0.13);
           put(roof, 0, 1.12, 1.71, 0.73, 1.72, 0.08);
           put(trim, 0.25, 1.09, 1.79, 0.08, 0.08, 0.11);
@@ -81,7 +91,18 @@ export function inlet(scene, low) {
         }
         put(dark, sign * (w - 0.16), -0.45, 1.95, 0.21, 1.7, 0.21);
         put(beam, sign * w, h / 2, 1.56, 0.14, h, 0.16);
-        const rows = low ? 5 : 12;
+        // Structural braces below the gable and a projecting drip edge.
+        const span=w+.35, slope=Math.atan2(peak,w);
+        put(beam,sign*span*.5,h+peak*(1-span/(2*w)),2.01,
+          span/Math.cos(slope),.17,.18,-sign*slope);
+        put(trim,sign*span*.5,h+peak*(1-span/(2*w))+.072,2.105,
+          span/Math.cos(slope),.035,.025,-sign*slope);
+        put(dark,sign*span,h-peak*.35/w,0,.18,.14,4.33);
+        if(type===2||type===3) {
+          put(beam,sign*w*.53,h+peak*.24,1.62,
+            Math.hypot(w*.78,peak*.48),.105,.11,-sign*Math.atan2(peak*.48,w*.78));
+        }
+        const rows = low ? 4 : 8;
         for (let j = 0; j < rows; j++) {
           const u = j / rows;
           if (sign === 1)
@@ -96,9 +117,9 @@ export function inlet(scene, low) {
             );
           const pitch = Math.atan2(peak, w);
           const angle = -sign * pitch;
-          const fall = 0.27 * Math.sin(u * Math.PI);
+          const fall = 0.085 * Math.sin(u * Math.PI);
           put(
-            j % 3 ? roof : dark,
+            j === rows-1 ? dark : roof,
             sign * (u + 0.5 / rows) * (w + 0.33),
             h + peak * (1 - (u + 0.5 / rows) * (1 + 0.33 / w)) - fall,
             0,
@@ -112,30 +133,37 @@ export function inlet(scene, low) {
           const y = h - 1.05 - floor * 2.12,
             U = sign * w * 0.48;
           put(dark, U, y, 1.59, 0.97, 1.42, 0.15);
-          put(0xffb963, U, y, 1.68, 0.74, 1.13, 0.06, 0, true);
+          put((k+floor+sign+1)%3===0?0x675446:floor?0xf39d58:0xffcf8d, U, y, 1.68, 0.74, 1.13, 0.06, 0, true);
           put(beam, U, y, 1.73, 0.064, 1.21, 0.08);
           put(beam, U, y + 0.1, 1.74, 0.83, 0.062, 0.08);
+          if(!low && (type===0 || type===2)){
+            put(roof,U+sign*.605,y,1.7,.239,1.34,.11);
+            for(const dy of [-.41,.41])
+              put(dark,U+sign*.605,y+dy,1.77,.25,.066,.05);
+          }
           put(trim, U, y - 0.72, 1.72, 1.13, 0.12, 0.36);
         }
       }
       put(dark, 0, h, 1.6, w * 2, 0.16, 0.21);
-      put(0xffd185, 0, h + 0.48, 1.58, 0.49, 0.49, 0.12, Math.PI / 4, true);
-      if (k % 2) {
+      if(type>1)put(0xffd185, 0, h + 0.48, 1.58, 0.49, 0.49, 0.12, Math.PI / 4, true);
+      if (type===1) {
         put(beam, 0, h - 1.86, 1.96, w * 2, 0.16, 0.95);
         put(beam, 0, h - 1.24, 2.37, w * 2, 0.09, 0.11);
         for (let j = -4; j <= 4; j++)
           put(dark, j * w * 0.24, h - 1.56, 2.37, 0.06, 0.66, 0.06);
       }
+      put(dark,0,h+peak+.05,0,.27,.2,4.24);
       const top = h + peak + 0.18;
       put(beam, -0.87, top - 1, -0.39, 0.54, 2, 0.59);
       put(trim, -0.87, top, -0.39, 0.69, 0.18, 0.72);
       vents.push(local(-0.87, top, -0.39));
     }
+  aqueduct(solid,glass,low);
   for (const batch of [solid, glass]) {
     const mesh = new T.InstancedMesh(
       new T.BoxGeometry(),
       batch === glass
-        ? new T.MeshBasicMaterial({ color: new T.Color(2.6, 1.6, 0.86) })
+        ? new T.MeshBasicMaterial({ color: new T.Color(1.57, 1.12, 0.78) })
         : new T.MeshStandardMaterial({ roughness: 0.81 }),
       batch.length,
     );
@@ -143,9 +171,18 @@ export function inlet(scene, low) {
       mesh.setMatrixAt(j, mat);
       mesh.setColorAt(j, new T.Color(c));
     });
+    if(batch===solid){
+      structure=mesh;
+      weathered(mesh.material);
+      mesh.receiveShadow=true;
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      mesh.computeBoundingSphere();
+      mesh.boundingSphere.radius+=2;
+    }
     village.add(mesh);
   }
   vents.unshift([0, 0, 0], [0, 0, 0]);
+  const wind = vines(village,low,vinesAt);
   const n = low ? 4 : 10,
     geo = new T.BufferGeometry(),
     pos = new T.Float32BufferAttribute(
@@ -171,6 +208,9 @@ export function inlet(scene, low) {
   return (active, t, winch) => {
     village.visible = active;
     if (!active) return;
+    structure.instanceMatrix.clearUpdateRanges();
+    works.turn(structure,t);
+    wind(t);
     const pressure =
       winch && !winch.open ? Math.min(winch.heat, winch.water) / 48 : 0;
     for (let j = 0; j < pos.count; j++) {

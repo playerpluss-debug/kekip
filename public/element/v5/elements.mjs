@@ -204,7 +204,7 @@ export function elements(scene, actors, low) {
         side = j % 2;
       const u = (t * (hot ? 1.76 : 1.31) + j * 0.618) % 1;
       const radius =
-        scale * (0.043 + 0.12 * u) * (0.75 + 0.33 * Math.cos(seed));
+        (hot ? 1-.43*u : 1+.55*strength*u) * scale * (0.043 + 0.12 * u) * (0.75 + 0.33 * Math.cos(seed));
       const size =
         scale *
         (hot ? 0.012 : 0.029) *
@@ -225,13 +225,16 @@ export function elements(scene, actors, low) {
             0.34 * u -
             0.06);
       tmp.scale.set(size, size * (hot ? 2.2 : 1 + u * 0.8), size);
-      tmp.rotation.z = 0.26 * Math.cos(phi);
+      // Droplets turn into their falling arc. Embers rise with a cross draft.
+      tmp.rotation.z = hot ? .32*Math.cos(phi)+.21*Math.sin(t*8+seed)
+        : Math.atan2(.16*Math.sin(phi),.32+Math.abs(1-2*u))*(1-2*u)*2;
+      if(hot) tmp.position.x += .096*scale*u*u*Math.sin(t*5+seed);
       tmp.updateMatrix();
       spray.setMatrixAt(j, tmp.matrix);
       spray.setColorAt(
         j,
         tint.setHex(
-          hot ? (j % 3 ? 0xff8c24 : 0xffe184) : j % 4 ? 0x46ccff : 0xdeffff,
+          hot ? (u>.64 ? 0xdc4017 : j % 3 ? 0xff8c24 : 0xffe184) : j % 4 ? 0x46ccff : 0xdeffff,
         ),
       );
     }

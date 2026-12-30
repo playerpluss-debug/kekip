@@ -162,7 +162,15 @@ export function optics({ put, box, rod, low }) {
           angle(q - 0.47) - Math.PI / 2,
         );
       }
-      const spin = -angle(k) * 0.5 + (j ? 1 : -1) * t * 0.15;
+      const spin = -angle(k) * 0.5;
+      // The iris exposes the crystal as the pointer seats in its detent.
+      const aperture=d.angles[j]===targets[j]?progress:0;
+      for(let leaf=0;leaf<6;leaf++){
+        const a=leaf*Math.PI/3+spin;
+        const r=.48+.18*aperture;
+        box(leaf%2?0x2e666a:0x7e482f,x+Math.cos(a)*r,y+Math.sin(a)*r,
+          -15.69,.38,.19,.052,0,0,a+.84);
+      }
       dial(x, y, -15.76, 0.82, 0xb8733b);
       for (let tooth = 0; tooth < 16; tooth++) {
         const theta = spin + (tooth * Math.PI) / 8;

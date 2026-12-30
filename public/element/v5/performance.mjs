@@ -31,6 +31,8 @@ export function acting(a, i) {
   const g = d.sluice;
   const working = g?.held & (1 << i);
   const strain = working ? 0.5 + 0.5 * Math.sin(t * 0.15 + i) : 0;
+  const brace = g?.stage==="push" && working ? ease(g.slide/38) : 0;
+  const settle = g?.stage==="return" ? pulse(100-g.rise,100) : 0;
   const smile = Math.max(
     0.53 * response,
     0.78 * relief,
@@ -56,9 +58,9 @@ export function acting(a, i) {
     smile,
     shock: Math.max(shock, strain * 0.32),
     blink: Math.max(blink, flash),
-    tilt: (i ? 1 : -1) * (0.092 * response + 0.105 * relief),
+    tilt: (i ? 1 : -1) * (0.092 * response + 0.105 * relief + .047*brace),
     nod:
-      0.095 * strain +
+      0.095 * strain + .065*brace - .045*settle +
       0.116 * aligned -
       0.08 * flash +
       0.105 * nod -
