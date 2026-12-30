@@ -8,7 +8,7 @@ const brass = 0xe6a44b,
   enamel = 0x16616a,
   light = 0x8effed,
   rope = 0xd39c67;
-export function automaton({ box, rod, put, low }) {
+export function automaton({ box, rod, put, low, mist }) {
   return (b, t, z) => {
     const r = b.prism,
       k = r?.keeper;
@@ -38,11 +38,7 @@ export function automaton({ box, rod, put, low }) {
         box(warning>.34?0xff6622:brass,x+side*Math.sin(a)*.57,
           h+Math.cos(a)*.57,depth+.46,.42,.11,.1,0,0,-side*a);
       }
-      if(vent)for(let j=0;j<7;j++) {
-        const u=(k.time/39+j/7)%1;
-        const size=.46*Math.sin(Math.PI*u);
-        put("ball",0xb9ded8,top[0]+side*u*.78,top[1]+u*1.66,top[2]-.16*u,size,size*1.45,size);
-      }
+      mist?.exhaust(top,side,t,vent);
     }
     const blink = 1 - 0.94 * Math.pow(Math.max(0, Math.cos(t * 1.8)), 72);
     // Spun enamel hull, copper diving hood, fluted shoulder armour.
@@ -91,6 +87,7 @@ export function automaton({ box, rod, put, low }) {
     put("lamp", glow, 0, y + 2.98, depth, 0.65, 0.84, 0.65);
     put("brassPole", brass, 0, y + 3.41, depth, 0.94, 0.19, 0.94);
     for (const { s, joint, elbow, end } of arms) {
+      mist?.impact(end,slam,t);
       const eye = s * 0.72,
         ex = eye + b.x * 0.028,
         ey = y + 0.44 - 0.1 * drop;

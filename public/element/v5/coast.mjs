@@ -1,3 +1,4 @@
+import { front, squall, whitewater } from "./weather.mjs";
 import { boatyard } from "./drydock.mjs";
 import { shale, landmarks } from "./headlands.mjs";
 import { weathered } from "./mill.mjs";
@@ -58,6 +59,8 @@ function shader(geometry, vertexShader, fragmentShader, uniforms) {
 }
 function atmosphere(scene) {
   const uniforms = {
+    frontWeight: { value: 0 },
+    brake: { value: new T.Vector4() },
     zen: { value: new T.Color() },
     sun: { value: new T.Color() },
     sea: { value: new T.Color() },
@@ -72,7 +75,8 @@ function atmosphere(scene) {
  varying vec3 dir;
  void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     `
- uniform vec3 zen,sun,dock;uniform float time;varying vec3 dir;
+ uniform vec3 zen,sun,dock;uniform float time,frontWeight;varying vec3 dir;
+ ${squall}
  void main(){
  vec3 v=normalize(dir);float h=smoothstep(-.09,.6,v.y);
  float az=atan(v.x,-v.z);
@@ -97,6 +101,9 @@ function atmosphere(scene) {
    float cloud=sin(v.y*24.+sin(v.x*6.+time*.027)*1.2)+.43*sin(v.y*61.+v.x*12.+time*.08);
    c=mix(c,mix(zen,sun,.58),smoothstep(.26,1.43,cloud)*.32*(1.-h));
  }
+ c=cloudbank(c,v,d);
+ float cloudCover=frontWeight*smoothstep(.02,.23,v.y);
+ c=mix(c,vec3(.065,.118,.218)+min(c,vec3(.65))*.26,cloudCover*.86);
  gl_FragColor=vec4(c,1.);
  #include <colorspace_fragment>
  }`,
@@ -109,7 +116,7 @@ function atmosphere(scene) {
  void main(){vec3 p=position;p.z=.055*sin(p.x*1.9+time*2.)+.065*cos(p.y*1.3-time*1.6);
  vec4 w=modelMatrix*vec4(p,1.);pt=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     `
- varying vec3 pt;uniform float time;uniform vec3 sea,sun,dock;uniform vec4 voyage; uniform vec2 danger;
+ varying vec3 pt;uniform float time;uniform vec3 sea,sun,dock;uniform vec4 voyage;uniform float frontWeight; uniform vec2 danger;
  ${shoreline}
  void main(){
  vec3 v=normalize(cameraPosition-pt);
@@ -157,6 +164,7 @@ function atmosphere(scene) {
    float bow=length(vec2((q.x-voyage.x)*.68,q.y*.5));
    c*=.42+.58*smoothstep(.62,1.74,bow+.06*micro);
    c=mix(c,vec3(.58,.94,.92),wash*froth*(.38+.57*voyage.z));
+   ${whitewater}
    if(abs(danger.x)>.1){
      float lane=3.4-danger.x*q.x;
      float mask=smoothstep(-.1,.1,lane)*(1.-smoothstep(3.4,4.,abs(q.y+1.9)));
@@ -290,7 +298,7 @@ export function coast(scene, s, local, rigs, low) {
                 side: T.DoubleSide,
               })
             : id === "board"
-              ? timber()
+              ? timber(u)
               : id.startsWith("brass")
                 ? new T.MeshStandardMaterial({
                     roughness: 0.31,
@@ -912,11 +920,7 @@ export function coast(scene, s, local, rigs, low) {
     stormSea = new T.Color(0x113951),
     caveLight = palettes[1].map((c) => new T.Color(c));
   function crossing(b, t) {
-    const distance = b.index + 1 - b.d / 27;
-    const storm = Math.max(
-      0,
-      Math.min(1, (distance - 4) / 2, (12 - distance) / 1.6),
-    );
+    const storm = front(b);
     u.zen.value.setHex(palettes[0][0]).lerp(stormSky, storm);
     u.sun.value.setHex(palettes[0][1]).lerp(stormMist, storm);
     u.sea.value.setHex(palettes[0][2]).lerp(stormSea, storm);
@@ -1018,6 +1022,11 @@ export function coast(scene, s, local, rigs, low) {
     cranePending = true;
     u.time.value = t;
     const sk = a.skiff;
+    u.frontWeight.value = sk ? front(sk) : 0;
+    const w = n === 12 && !sk && !a.gate && a.dock?.winch;
+    if (w && !w.open)
+      u.brake.value.set(w.water / 48, w.heat / 48, w.turn / 30, w.jammed ? 1 : 0);
+    else u.brake.value.set(0,0,0,0);
     const attack = sk?.prism?.keeper;
     u.danger.value.set(
       attack?.phase === "hook" ? attack.side : 0,

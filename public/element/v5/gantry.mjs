@@ -1,3 +1,4 @@
+import { tideClock } from "./tide-clock.mjs";
 // The suspended net lifts clear of the throw lane. No separate render clock for progress.
 export function gantry({ put, rod, paintRing, low }) {
   const brass = 0xf6b850,
@@ -9,6 +10,7 @@ export function gantry({ put, rod, paintRing, low }) {
       lift = u * u * (3 - 2 * u);
     const level = (w?.water || 0) / 48,
       hot = (w?.heat || 0) / 48;
+    tideClock({put,rod,low},w,lift,t);
     const y = 2.6 - 1.35 * level;
     const boomY = 3.42 + 0.66 * lift,
       boomZ = 6 + 0.25 * lift;
