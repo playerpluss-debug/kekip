@@ -199,7 +199,8 @@ export function elements(scene, actors, low) {
     if (!active) return;
     spray.material.emissive.setHex(hot ? 0xff6409 : 0x0478b5);
     spray.material.emissiveIntensity = hot ? 1.42 : 0.72;
-    for (let j = 0; j < count; j++) {
+    spray.count = document.body.classList.contains("noFX") ? Math.ceil(count * .35) : count;
+    for (let j = 0; j < spray.count; j++) {
       const seed = j * 2.39996,
         side = j % 2;
       const u = (t * (hot ? 1.76 : 1.31) + j * 0.618) % 1;

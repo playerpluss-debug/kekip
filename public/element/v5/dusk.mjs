@@ -42,6 +42,7 @@ export function dusk(scene, { put, rod, low, focusPoint }) {
   const fill = new T.DirectionalLight(0xffe0c4, 0);
   fill.position.set(7, 6, 16);
   scene.add(fill);
+  const stormTint=new T.Color(0x91c6ff),fogTint=new T.Color(0x759ab3);
   const duskSky = new T.Color(0x436d87),
     horizon = new T.Color(0xffce9c),
     sea = new T.Color(0x115761);
@@ -66,6 +67,10 @@ export function dusk(scene, { put, rod, low, focusPoint }) {
         const storm=reach*(1-release);
         scene.fog.density=.016+.003*storm;
         ambient.color.setHex(0xfff3ec).lerp(u.zen.value,.47*storm);
+        sun.intensity=2.55-1.19*storm+.8*release;
+        sun.color.setHex(0xffda9c).lerp(stormTint,storm);
+        scene.fog.color.setHex(0xffdfb7).lerp(fogTint,storm);
+        ambient.intensity=1.4-.26*storm;
       }
       const b = a.skiff;
       if (b?.index === 11) {

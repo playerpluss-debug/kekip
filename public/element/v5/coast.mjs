@@ -1,3 +1,4 @@
+import {watchlights} from "./watchlights.mjs";
 import { signalHouse, living, stern } from "./tide-house.mjs";
 import { stack, headlands, wreck } from "./promontory.mjs";
 import { front, squall, whitewater } from "./weather.mjs";
@@ -136,12 +137,14 @@ function atmosphere(scene) {
  if(voyage.w>0.||dock.x>0.){
    vec2 q=pt.xz;
    float flow=time*.63;q.y*=1.45;
-   float swell=sin(dot(q,vec2(.74,1.35))+flow)+.58*cos(dot(q,vec2(1.65,-.76))-flow*1.7);
+   vec2 warped=q+vec2(.68*sin(q.y*.34+flow*.57)+.25*cos(q.x*.58),.85*cos(q.x*.27-flow*.42)+.24*sin(q.y*.74));
+   float swell=sin(dot(warped,vec2(.74,1.35))+flow)+.58*cos(dot(warped,vec2(1.65,-.76))-flow*1.7);
+   float patchiness=.5+.5*sin(warped.x*.29+sin(warped.y*.52)+flow*.58);
    float micro=sin(dot(q,vec2(3.17,5.13))+flow*2.2+swell)+.63*cos(dot(q,vec2(-5.1,3.7))-flow*2.5);
    vec3 normalSea=normalize(vec3(.085*swell+.032*micro,1.,.1*cos(q.y*2.35+swell-flow)+.042*micro));
    float horizon=pow(1.-max(0.,dot(v,normalSea)),3.);
    float glimmer=pow(max(0.,dot(reflect(-v,normalSea),normalize(vec3(-.36,.25,-1.)))),49.);
-   c=mix(sea*vec3(.61,.78,.88)*(.92+.13*swell),mix(vec3(.18,.38,.45),sun,.22),horizon*.58)+glimmer*sun*.62;
+   c=mix(sea*vec3(.61,.78,.88)*(.92+.13*swell),mix(vec3(.18,.38,.45),sun,.22),horizon*.58)+glimmer*sun*(.12+.39*patchiness);
    c+=vec3(.009,.042,.062)*smoothstep(.72,1.87,micro);
    if(dock.x>0.){
      float edge=abs(pt.x)+micro*.23;
@@ -164,7 +167,7 @@ function atmosphere(scene) {
    float shore=abs(q.x)+.23*micro;
    c=mix(c,sea*.45,smoothstep(8.,15.,shore)*.68);
    float scud=smoothstep(1.03,1.67,micro+.3*swell)*smoothstep(6.,13.,shore);
-   c=mix(c,vec3(.51,.78,.73),scud*.66);
+   c=mix(c,vec3(.51,.78,.73),scud*(.23+.41*patchiness));
    float wake=dx-1.72-.32*max(q.y,0.)+.14*micro;
    float wash=(1.-smoothstep(.01,.63,abs(wake)))*smoothstep(-2.,.15,q.y)*(1.-smoothstep(1.,8.,q.y));
    float froth=sin(q.y*9.-time*6.+micro*2.)*.19+.56;
@@ -178,7 +181,7 @@ function atmosphere(scene) {
    float core=(1.-smoothstep(.2,1.49,dx))*smoothstep(1.85,3.,q.y)*(1.-smoothstep(3.,12.,q.y));
    float foam=voyage.z*(prow*(.4+.54*prowBubbles)+core*(.13+.55*prowBubbles));
    float cap=smoothstep(1.05,1.58,swell+.25*micro)*frontWeight;
-   c=mix(c,vec3(.62,.91,.88),clamp(foam+cap*.46,0.,.96));
+   c=mix(c,vec3(.62,.91,.88),clamp(foam+cap*(.11+.32*patchiness),0.,.96));
    c+=vec3(.02,.095,.095)*(1.-smoothstep(2.,7.,bow))*voyage.z;
    ${whitewater}
    if(abs(danger.x)>.1){
@@ -1036,6 +1039,7 @@ export function coast(scene, s, local, rigs, low) {
     sunset(a, t, u, sun, ambient);
     if(n===12) {
       living({put,rod,box,low},a,t);
+      watchlights({put,rod,low},a,t);
       for (const p of P) {
         const on=p.floor && !p.ride && !a.skiff;
         u.feet.value.setComponent(2*p.seat,on?p.x:100);
@@ -1052,6 +1056,7 @@ export function coast(scene, s, local, rigs, low) {
     u.time.value = t;
     const sk = a.skiff;
     u.frontWeight.value = sk ? front(sk) : 0;
+    spray.visible=!document.body.classList.contains("noFX");
     spray.material.size=.07+u.frontWeight.value*.32;
     spray.material.opacity=.82-.42*u.frontWeight.value;
     spray.material.color.setHex(sk?0xb7efff:0xffe6a9);
@@ -1645,7 +1650,7 @@ export function coast(scene, s, local, rigs, low) {
         const wave=keeper?.phase==="wave"?keeper.time/deadline(keeper):0;
         const widen=T.MathUtils.smoothstep(wave,0,.23)*(1-T.MathUtils.smoothstep(wave,.43,.94));
         const contact=Math.max(0,wave-.21);
-        const impact=Math.sin(contact*31)*Math.exp(-contact*11)*(1-T.MathUtils.smoothstep(contact,.28,.63));
+        const impact=document.body.classList.contains("noShake")?0:Math.sin(contact*31)*Math.exp(-contact*11)*(1-T.MathUtils.smoothstep(contact,.28,.63));
         const travel=(1-nearFalls)*Math.min(1,(b.lastSpeed||0)*5);
         lens.position.z+=1.22*widen-.28*travel;
         lens.position.y+=.54*widen-.19*impact-.5*travel;

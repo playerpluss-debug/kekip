@@ -53,7 +53,7 @@ export function command(b, i, key, jump) {
     case "vent":
       return "Fren kızdı · Soğuyor";
     case "steam":
-      return "Makara serbest!";
+      return k.balanced >= 65 ? "Dengeli fren · Buhar hazır" : "Makara serbest!";
     case "wave":
       if (k.grace && !b.braced[i]) return jump + " · Buhar süre kazandırdı!";
       return b.braced[i] ? "Tutundun · Eşine bak" : jump + " · Tutun";
@@ -163,15 +163,22 @@ export function rescue(a, b, K) {
       b.sail *= 0.94;
       k.heat = clamp(k.heat + (K[k.fire].use ? 1 : -0.55), 0, 100);
       if (k.heat >= 100) {
+        k.balanced = 0;
         k.turn = k.turn >= 42 ? 42 : 0;
         retry("vent");
         break;
       }
       if (k.heat >= 32 && k.heat <= 76) {
         const reverse = k.turn >= 42;
-        if ((reverse ? 1 : -1) * b.wheel > 0.48) k.turn++;
+        if ((reverse ? 1 : -1) * b.wheel > 0.48) {
+          k.turn++;
+          if (k.heat >= 41 && k.heat <= 67) k.balanced = (k.balanced || 0) + 1;
+        }
       }
-      if (k.turn >= 84) unlock("steam");
+      if (k.turn >= 84) {
+        if (k.balanced >= 65) b.reserve = true;
+        unlock("steam");
+      }
       break;
     }
     case "vent":
@@ -217,6 +224,7 @@ export function rescue(a, b, K) {
         }
       }
       if (k.taps.every(Boolean)) {
+        if (Math.abs(k.taps[0]-k.taps[1]) <= 8) k.inTime = (k.inTime || 0) + 1;
         k.taps = [0, 0];
         k.ready = [false, false];
         k.pulls++;

@@ -340,12 +340,13 @@ export function overlay(actor) {
         glance = 0,
         impact = 0,
       } = crew || {};
+      const reach = Math.abs(glance) * release;
       const weight = crouch + 0.06 * load + 0.04 * breath + .17*impact + (hot?.13:.24)*prepare;
       pose(
         "spine",
         0.39 * weight - 0.66 * pull,
         (helm ? 0.14 * balance : 0) + 0.2 * glance,
-        -0.18 * balance + roll,
+        -0.18 * balance + roll + .15 * glance * release,
       );
       pose("chest", 0.035 * breath - 0.11 * pull - .065*impact, 0.15 * glance + (seat?-.17:.17)*prepare, -0.38 * roll);
       pose(
@@ -358,11 +359,11 @@ export function overlay(actor) {
         const suffix = sign < 0 ? "_L" : "_R";
         pose(
           "shoulder" + suffix,
-          -1.1 + 0.72 * release + 0.12 * sign * balance,
-          0,
-          0.15 * sign,
+          -1.1 + 0.72 * release + 0.12 * sign * balance - .52 * reach,
+          .3 * glance * release,
+          sign * (.15 + (sign === (seat ? -1 : 1) ? .83 * reach : .16 * impact)),
         );
-        pose("elbow" + suffix, -0.48 - 0.57 * pull);
+        pose("elbow" + suffix, -0.48 - 0.57 * pull + .28 * reach - .18 * impact);
         pose(
           "hip" + suffix,
           -0.6 * weight - 0.14 * sign - 0.1 * sign * pull,
