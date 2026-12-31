@@ -17,6 +17,12 @@ export function transitions() {
     const target = b?.prism && aim(b);
     const now = {
       age: a.age,
+      shipBell: d.bellAt,
+      pawl: !!d.winch?.open,
+      relief: !!d.winch?.jammed,
+      lens: r?.round,
+      impact: b?.prism?.keeper?.phase === "recoil",
+      spray: !!b?.surf && !!b?.surge,
       horn: !!b?.prism?.keeper,
       gear: b?.prism?.keeper?.phase==="brake" && b.prism.keeper.turn>=42,
       vent: b?.prism?.keeper?.phase==="vent",

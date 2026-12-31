@@ -18,7 +18,7 @@ export const titles = [
   "Gece ve Gölge",
   "Zafer",
 ];
-export const tracks = [0, 1, 0, 1, 2, 2, 0, 4, 5, 3, 2, 4, 2, 4, 3, 5, 0, 5];
+export const tracks = titles.map((_, i) => i + 6);
 export function sceneCue(a) {
   if (a.finished) return 17;
   const b = a.skiff,
@@ -226,6 +226,19 @@ for (const [event, index] of Object.entries({
     source: null,
   };
 }
+// Separate from the legacy bank to preserve old recordings and provenance.
+export const deckEvents = {
+  wood: "İskelede adım", steel: "Metal adım", splashStep: "Islak adım",
+  sail: "Yelken gerildi", rope: "Halat gerildi", pawl: "Vinç mandalı",
+  lens: "Mercek hizalandı", relief: "Buhar tahliyesi", impact: "Kanca darbesi",
+  crack: "Tahta yarıldı", shipBell: "İskele çanı", spray: "Dalga serpintisi",
+};
+Object.entries(deckEvents).forEach(([event, title], i) => {
+  const id = "deck" + i;
+  effects[event] = id;
+  bank[id] = { title, file: "deck/" + i + ".mp3", author: "OpenAI Sound",
+    source: null, license: "Kopuk Halat için özgün üretim · 24 sn kayıttan kesit" };
+});
 export const urlFor = (id) =>
   bank[id].source
     ? "/party-lab/kekipoly-audio/" + bank[id].file

@@ -198,7 +198,17 @@ export function setup() {
       effect("ui");
     }
   });
+  // Long stereo cues decode to tens of MB. Keep only the last two.
+  const recent = new Set();
   function load(url) {
+    if (url.includes("/score/") && !cache.has(url)) {
+      recent.add(url);
+      if (recent.size > 2) {
+        const oldest = recent.values().next().value;
+        recent.delete(oldest);
+        cache.delete(oldest);
+      }
+    }
     if (!cache.has(url))
       cache.set(
         url,
@@ -241,32 +251,21 @@ export function setup() {
     document.body.dataset.cue = id;
     const ticket = ++serial,
       track = tracks[id];
-    if (playing?.track === track && id !== 17) {
-      playing.src.playbackRate.setTargetAtTime(
-        speed(id),
-        ctx.currentTime,
-        0.45,
-      );
-      return;
-    }
+    if (playing?.track === track && id !== 17) return;
     const data = await load(
       new URL("./score/" + track + ".mp3", import.meta.url).href,
     );
     if (ticket !== serial) return;
     if (!data) {
-      current = null;
+      // No per-frame download storm if a cue is unavailable.
+      setTimeout(() => { if (ticket === serial) current = null; }, 8000);
       return;
     }
     playing?.fade(1.2);
-    playing = source(data, "music", 0, id !== 17, 0, speed(id));
+    playing = source(data, "music", 0, id !== 17);
     playing.track = track;
     playing.gain.gain.setTargetAtTime(0.58, ctx.currentTime, 0.32);
   }
-  const speed = (id) =>
-    [
-      1, 0.86, 1.05, 1, 0.94, 1.08, 0.9, 1.04, 1.08, 1, 0.9, 0.96, 0.8, 1.06,
-      1.05, 0.94, 0.88, 1,
-    ][id];
   async function effect(key, pan = 0, volume = 0.36, rate = 1) {
     if (!ctx || document.hidden || (ended && key !== "ui")) return;
     const token = epoch,
@@ -277,7 +276,7 @@ export function setup() {
       if (!loops.has(key)) loops.set(key, source(data, "amb", volume, true));
       return;
     }
-    const priority = ["wood", "stone", "ui"].includes(key) ? 0 : 1;
+    const priority = ["wood", "stone", "steel", "splashStep", "ui"].includes(key) ? 0 : 1;
     if (voices.size >= 10) {
       const victim = [...voices].find((v) => v.priority < priority);
       if (!victim) return;
@@ -405,7 +404,10 @@ export function harbor(button, signal, seat) {
           if (!p.floor && prev.floor && p.vy > 0) play("jump");
           const v = Math.hypot(p.vx, p.vz);
           if (p.floor && v > 0.8 && age >= next) {
-            play(p.floor.startsWith?.("tower") ? "stone" : "wood", 0.46);
+            const surface = p.floor.startsWith?.("sluice") ? "steel"
+              : p.floor === "pool" ? "splashStep"
+              : p.floor.startsWith?.("tower") ? "stone" : "wood";
+            play(surface, 0.58);
             next = age + Math.max(12, 32 - 3 * v);
           }
         }
