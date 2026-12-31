@@ -348,7 +348,11 @@ export function setup() {
       stop();
       level = 1;
       sync();
-      change(17);
+      // The presentation may switch directly to the epilogue in this turn.
+      const finishTicket = serial;
+      queueMicrotask(() => {
+        if (ended && finishTicket === serial) change(17);
+      });
     },
     reset() {
       active = false;

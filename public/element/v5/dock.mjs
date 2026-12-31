@@ -385,7 +385,11 @@ export function dockHint(a, p, other, key) {
   }
   if (!d.winch?.open) {
     const target = station(hot);
+    if (d.offer && d.offer.seat !== p.seat)
+      return [[other.x,other.z], key + " · Eşinin selamına karşılık ver"];
     if (d.winch?.jammed) return [target, hot ? "Fren sıkıştı · Isıyı kes" : "Kovayı doldur · Freni soğut"];
+    if (at(p, target) && d.winch?.active === 3)
+      return [target, key + " tut · " + (d.winch.paired ? "Birlikte kaldırıyorsunuz" : "Zinciri ger")];
     return [
       target,
       at(p, target)

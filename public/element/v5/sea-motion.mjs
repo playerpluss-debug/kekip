@@ -23,7 +23,7 @@ export function crew(b, i, age) {
   const impact = b.surge ? Math.sin((Math.PI * b.surge) / 48) : 0;
   return {
     prepare: b.primeTicks ? Math.sin(Math.PI*b.primeTicks/54) : 0,
-    roll,
+    roll: roll - .12 * (b.v || 0) - .07 * (b.wheel || 0) * load,
     breath,
     load,
     pull,

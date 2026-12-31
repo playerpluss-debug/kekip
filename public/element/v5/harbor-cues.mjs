@@ -17,6 +17,7 @@ export function transitions() {
     const target = b?.prism && aim(b);
     const now = {
       age: a.age,
+      unitedHands: d.greeting?.at,
       shipBell: d.bellAt,
       pawl: !!d.winch?.open,
       relief: !!d.winch?.jammed,

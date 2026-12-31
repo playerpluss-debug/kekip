@@ -1,3 +1,4 @@
+import { usesLeverAxes } from "./sluice.mjs";
 // Only the local rig reads camera input. Position corrections are visual.
 import { deck } from "./story.mjs";
 export function reconcile(s, data, base, dt) {
@@ -230,7 +231,7 @@ export function enter(mode, code, chapter) {
             seat: 0,
             yaw:
               s.tale?.skiff ||
-              s.tale?.dock?.sluice?.stage === "push" ||
+              usesLeverAxes(s.tale?.dock?.sluice, state.seat) ||
               s.tale?.chapter === 4 ||
               ["throw", "carry"].includes(s.players[state.seat].ride?.kind)
                 ? 0
@@ -287,3 +288,4 @@ export function enter(mode, code, chapter) {
     };
   });
 }
+

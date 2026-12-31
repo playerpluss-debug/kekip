@@ -15,7 +15,12 @@ export function acting(a, i) {
   // Answer one another after alignment; shield eyes on the first lighthouse sweep.
   const aligned = d.alignedAt == null ? 0 : pulse(t - d.alignedAt - i * 11, 47);
   const flash = d.litAt == null ? 0 : pulse(t - d.litAt - 6 - i * 3, 13);
+  const bell = d.bellAt ? pulse(t - d.bellAt - (i === d.bellSeat ? 0 : 12), 36) : 0;
+  const recoil = k?.phase === "recoil" || k?.phase === "wash" ? pulse(k.time - i * 3, 39) : 0;
+  const answer = k?.phase === "pull" && k.taps[1-i] ? ease(k.taps[1-i] / 16) : 0;
   const relief = Math.max(
+    bell * .8,
+    d.greeting ? pulse(t-d.greeting.at-i*7,82) : 0,
     aligned,
     rescue,
     wish,
@@ -61,19 +66,19 @@ export function acting(a, i) {
   return {
     promise,
     smile: Math.max(smile,.62*surge),
-    shock: Math.max(shock, strain * 0.32),
-    blink: Math.max(blink, flash, heat ? .29*exert : 0),
+    shock: Math.max(recoil, shock, strain * 0.32),
+    blink: Math.max(recoil ** 5, blink, flash, heat ? .29*exert : 0),
     tilt: (i ? 1 : -1) * ((heat?.042:-.065)*exert + 0.092 * response + 0.105 * relief + .047*brace),
     nod:
       (heat?.104:.063)*exert-.18*surge + 0.095 * strain + .065*brace - .045*settle +
       0.116 * aligned -
       0.08 * flash +
-      0.105 * nod -
+      0.105 * nod + .1 * bell - .16 * recoil -
       0.071 * shock -
       0.084 * wish,
     look:
       (i ? 1 : -1) *
-      (0.107 * glance +
+      (0.24 * answer + .22 * bell + 0.107 * glance +
         0.17 * close +
         0.19 * aligned +
         0.33 * rescue +

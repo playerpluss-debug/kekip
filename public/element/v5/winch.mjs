@@ -60,6 +60,24 @@ export function winchTick(a, P, K, signal) {
       }
     }
   }
+  // Optional two-person greeting on the safe end of the jetty.
+  // Preserve all movement, lever and bell inputs.
+  const close = !w.open && !visitors.some(Boolean) &&
+    P.every(p => p.floor === "jetty" && !p.ride && p.z > 12) &&
+    Math.hypot(P[0].x-P[1].x,P[0].z-P[1].z) < 2.5;
+  if (!close) delete d.offer;
+  else if (!d.greeting || a.age - d.greeting.at > 100) {
+    if (d.offer && a.age - d.offer.at > 72) delete d.offer;
+    for (const p of P) {
+      if (!K[p.seat].press) continue;
+      if (!d.offer) d.offer = {seat:p.seat,at:a.age};
+      else if (p.seat !== d.offer.seat) {
+        d.greeting = {at:a.age, x:(P[0].x+P[1].x)/2, z:(P[0].z+P[1].z)/2};
+        delete d.offer;
+        break;
+      }
+    }
+  }
   if (w.open || P.some((p) => p.ride)) return;
   for (const p of P) {
     if (K[p.seat].use && at(p, station(p.seat === a.fire))) {
@@ -97,7 +115,12 @@ export function winchTick(a, P, K, signal) {
   }
   if (!w.jammed && w.heat >= 36 && w.water >= 36) w.turn++;
   else w.turn = Math.max(0, w.turn - 1);
+  // A matched lift charges an emergency bypass for the next machine.
+  if (w.turn && w.active === 3 && Math.abs(w.heat - w.water) <= 5)
+    w.paired = Math.min(w.turn, (w.paired || 0) + 1);
+  else w.paired = 0;
   if (w.turn === 30) {
+    w.bypass = w.paired >= 24;
     w.open = true;
     w.flow = false;
     w.active = 0;

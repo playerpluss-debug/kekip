@@ -1,3 +1,4 @@
+import { signals } from "./signals.mjs";
 import {watchlights} from "./watchlights.mjs";
 import { signalHouse, living, stern } from "./tide-house.mjs";
 import { stack, headlands, wreck } from "./promontory.mjs";
@@ -328,7 +329,7 @@ export function coast(scene, s, local, rigs, low) {
                     roughness: 0.84,
                     flatShading: true,
                   }),
-      id === "brassCog" ? 8 : id === "box" ? 1280 : 1024,
+      id === "brassCog" ? 8 : id === "box" ? 1600 : 1024,
     );
     if (["hood","housing","brassPole","brassRing"].includes(id)) weathered(m.material,true);
     if (id === "hawser") {
@@ -1040,6 +1041,7 @@ export function coast(scene, s, local, rigs, low) {
     if(n===12) {
       living({put,rod,box,low},a,t);
       watchlights({put,rod,low},a,t);
+      if (!document.body.classList.contains("noFX")) signals({put,rod,low},a,t);
       for (const p of P) {
         const on=p.floor && !p.ride && !a.skiff;
         u.feet.value.setComponent(2*p.seat,on?p.x:100);

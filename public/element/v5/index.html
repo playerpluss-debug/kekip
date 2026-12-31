@@ -360,6 +360,14 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
 #finish small{display:block;margin:.75em auto;line-height:1.5} #finish p{max-width:38em;margin:1em auto}
 @keyframes arrival{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){#finish:not([hidden]){animation:none}}
+#coda:not([hidden]){position:fixed;inset:0;z-index:39;display:grid;place-content:end center;padding:8vh 7vw;text-align:center;isolation:isolate;overflow:hidden;background:#102435;color:#fff5da}
+#coda:before,#coda:after{content:"";position:absolute;inset:-7%;z-index:-1}
+#coda:before{background:linear-gradient(0deg,#041929 6%,transparent 68%),url(./horizon.jpg) center/cover;animation:sailHome 24s ease-in-out both}
+#coda:after{background:radial-gradient(ellipse at 64% 36%,#ffd38b70,transparent 46%);opacity:0;transition:opacity 3s}
+#coda[data-frame="2"]:after,#coda[data-frame="3"]:after{opacity:1}
+#coda p{font:italic clamp(19px,3.2vw,38px)/1.45 Georgia,serif;max-width:32em;text-shadow:0 2px 9px #061219}
+#coda button{justify-self:center;font-size:14px}
+@keyframes sailHome{from{transform:translateX(-4%) scale(1.16);filter:brightness(.43) saturate(.55)}to{transform:translateX(3%);filter:brightness(1.12)}}
 </style>
   <link rel="stylesheet" href="./quay.css">
   <script type="importmap">
@@ -422,7 +430,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
       <span id="tip" hidden>İki kişi tek telefonda oynarken ekranı yatay çevirin.</span>
       <label><input id="score" type="checkbox" checked> Müzik</label>
 <label><input id="still" type="checkbox"> Hareketi azalt</label>
-<details><summary>Kontroller</summary><div id="moves">Etkileşim · Gece F / Gölge L · Çevrim içi F<br>Kamera · Ekranını sürükle · Tekerlekle yakınlaş · R / Enter ile ortala<br>Havada ikinci zıplama veya element gücü seç.<br>Atıl tuşu havada Ateş için alev atılışı, Su için süzülme sağlar.<br>Yerde atıl · Gece C / Gölge K · Çevrim içi C</div>
+<details><summary>Kontroller</summary><div id="moves">Etkileşim · Gece F / Gölge L · Çevrim içi F<br>İskelede yan yana F ve L ile selamlaşın.<br>Kamera · Ekranını sürükle · Tekerlekle yakınlaş · R / Enter ile ortala<br>Havada ikinci zıplama veya element gücü seç.<br>Atıl tuşu havada Ateş için alev atılışı, Su için süzülme sağlar.<br>Yerde atıl · Gece C / Gölge K · Çevrim içi C</div>
     </details></details>
       <a href="/party-lab/city.html">← KEKIP City’ye dön</a></div>
       <div id="lobby" hidden>
@@ -434,7 +442,8 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
         <button id="launch">Oyunu başlat</button>
         <button class="exit">Lobiden çık</button>
       </div></div></main>
-      <div id="finish" hidden><small>BÖLÜM 01 TAMAMLANDI</small><h1>Kopuk Halat</h1><p>Gece · Halat koptuğunda beni nasıl buldun?</p><p>Gölge · Feneri iki kez yaktın. İlk buluşmamızdaki gibi.</p><div id="souvenir"></div><p><button>Menüye dön</button> <button id="again">Tekrar oyna</button></p></div>
+      <section id="coda" hidden aria-label="Kıyıya dönüş"><p aria-live="polite"></p><button>Finali geç</button></section>
+      <div id="finish" hidden><small>BÖLÜM 01 TAMAMLANDI</small><h1>Kopuk Halat</h1><p>Gece · Bir dahaki sefere düğümü ben atayım.</p><p>Gölge · Olur. Ama elimi bırakmadan.</p><div id="souvenir"></div><p><button>Menüye dön</button> <button id="again">Tekrar oyna</button></p></div>
     <div id="partner" hidden><b>↑</b> <span></span></div>
     <div id="room" hidden>
       <span></span><button id="back">Lobiye dön</button><button class="exit">Odadan çık</button>
@@ -449,6 +458,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
         mode=15-mode;
         $("#roleMode").textContent=mode===7?"Gece · Ateş　 ⇄　 Gölge · Su":"Gece · Su　 ⇄　 Gölge · Ateş";
       };
+      import {homecoming} from "./homecoming.mjs";
       import {logbook} from "./logbook.mjs";
       import {setup} from "./harbor.mjs";
       const audio=setup()
@@ -547,7 +557,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
           book.complete=(a,ticks)=>{
             $("#again").hidden=!!net
             $("#souvenir").replaceChildren(...logbook(a,ticks).map(text=>{const row=document.createElement("small");row.textContent=text;return row}))
-            $("#finish").hidden=false;
+            homecoming(a,audio,()=>{$("#finish").hidden=false});
             if(net) $("#finish button").textContent="Lobiye dön";
             try{localStorage.setItem("kekip.halat.done."+user.username,"1")}catch{}
           };
@@ -556,7 +566,11 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
             gl = canvas.getContext("webgl2", {
               antialias: false, // cinema.mjs smooths edges after the linear-light pass
             });
-          if (!gl) throw Error(msg);
+          if (!gl) {
+            msg="WebGL 2 kullanılamıyor. Tarayıcıda grafik hızlandırmayı açıp yeniden başlat veya WebGL 2 destekleyen başka bir cihaz dene.";
+            throw Error(msg);
+          }
+          if (gl.isContextLost()) throw Error(msg);
           step("context","Sahne hazırlanıyor…");
           if (type) {
             msg = "Oda bağlantısı kurulamadı.";

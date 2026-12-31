@@ -39,12 +39,15 @@ export function sceneCue(a) {
     return d.gallery.phase === "clear" ? 8 : 7;
   if (d.lit) return 8;
   if (d.gallery || d.relay || d.bridge >= 84) return 6;
-  if (d.sluice) return d.sluice.stage === "done" ? 5 : 4;
-  return a.age < 110 ? 2 : 3;
+  if (d.sluice) return 5;
+  if (d.winch?.open) return 3;
+  if (d.winch?.active || d.winch?.jammed || d.winch?.heat || d.winch?.water) return 4;
+  return a.age < 45 ? 2 : 3;
 }
 export const effects = {
   swim: "bubble",
   cast: "swing",
+  unitedHands: "chimes",
   grip: "lock_01",
   save: "heal",
   heat: "magic3",

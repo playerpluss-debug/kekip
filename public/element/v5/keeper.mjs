@@ -60,6 +60,7 @@ export function command(b, i, key, jump) {
     case "wash":
       return "Dalga geri çekiliyor";
     case "pull":
+      if (k.taps[1 - i] && k.ready[i]) return key + " şimdi · Halatı yakala";
       return k.taps[i]
         ? "Eşini bekle"
         : !k.ready[i]
@@ -107,7 +108,7 @@ export function meter(b, i) {
       return [
         "Çekiş " + (k.pulls + 1) + "/2",
         k.taps[1 - i] ? "Şimdi çek" : k.taps[i] ? "Eşini bekle" : "Birlikte",
-        Math.max(...k.taps) / 54,
+        Math.max(...k.taps) / (k.slips >= 2 ? 72 : 54),
         null,
         !!k.taps[1 - i],
       ];
@@ -215,11 +216,11 @@ export function rescue(a, b, K) {
       break;
     case "pull":
       for (let i = 0; i < 2; i++) {
-        if (k.taps[i]) k.taps[i]--;
+        if (k.taps[i] && !--k.taps[i]) k.slips = (k.slips || 0) + 1;
         if (!k.taps[i] && k.time > 26 && !K[i].use && !K[i].press)
           k.ready[i] = true;
         if (!k.taps[i] && k.ready[i] && K[i].press) {
-          k.taps[i] = 54;
+          k.taps[i] = k.slips >= 2 ? 72 : 54;
           k.ready[i] = false;
         }
       }
@@ -243,6 +244,6 @@ export function rescue(a, b, K) {
 // on slower renderers and on clients that receive only every third tick.
 export function pullWeight(k, i) {
   if (!k || !["pull", "free"].includes(k.phase)) return 0;
-  if (k.taps[i]) return Math.min(1, (54 - k.taps[i]) / 8);
+  if (k.taps[i]) return Math.min(1, ((k.slips >= 2 ? 72 : 54) - k.taps[i]) / 8);
   return k.pulls && k.time < 26 ? Math.sin((Math.PI * k.time) / 26) : 0;
 }
