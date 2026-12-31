@@ -5,18 +5,22 @@ import * as T from "three";
 export function timber(u) {
   const mat = new T.MeshStandardMaterial({ roughness: 0.64 });
   mat.onBeforeCompile = (shader) => {
+    shader.uniforms.feet=u.feet;
     shader.uniforms.brake = u.brake;
     shader.uniforms.harborTime = u.time;
     const vary =
       "varying vec3 dockPoint; varying vec3 grainPoint; varying vec3 plankSize; varying float seed;\n";
     shader.vertexShader =
-      vary +
+      "uniform vec4 feet;\n" + vary +
       shader.vertexShader.replace(
         "#include <begin_vertex>",
         `
  #include <begin_vertex>
  plankSize=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
  dockPoint=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+ vec2 deltaA=dockPoint.xz-feet.xy, deltaB=dockPoint.xz-feet.zw;
+ float weight=exp(-1.4*dot(deltaA,deltaA))+exp(-1.4*dot(deltaB,deltaB));
+ if(plankSize.y<.42) transformed.y-=.026*weight/max(.04,plankSize.y);
  grainPoint=position*plankSize;
  seed=fract(dot(instanceMatrix[3].xz,vec2(.137,.327)));
  `,
@@ -81,7 +85,8 @@ export function timber(u) {
       // Damp seams and wind streaks catch the low sun.
       float wet=.5*smoothstep(-.4,.8,sin(row*1.6+seed*9.)+.48*sin(lines*.11));
       vec2 q=dockPoint.xz;float pool=smoothstep(1.24,1.44,sin(q.x*1.45+sin(q.y*2.))+.56*cos(q.y*3.6)+.21*sin(q.x*3.6+q.y*5.)+.05*sin(lines*.25))*bevel;
-      wet=max(pool,wet);roughnessFactor=mix(.79,.26,wet*bevel);
+      float cooling=(1.-smoothstep(.35,2.15,length(q-vec2(-3.,10.))))*brake.x;
+      wet=max(cooling,max(pool,wet));roughnessFactor=mix(.79,.26,wet*bevel);
       roughnessFactor=mix(roughnessFactor,.39,brassMark);
       diffuseColor.rgb*=1.-.23*wet;
     `,

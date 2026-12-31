@@ -1,3 +1,4 @@
+import { load } from "./undertow.mjs";
 import { ease } from "./sea-motion.mjs";
 
 const pulse = (n, d) =>
@@ -33,6 +34,10 @@ export function acting(a, i) {
   const strain = working ? 0.5 + 0.5 * Math.sin(t * 0.15 + i) : 0;
   const brace = g?.stage==="push" && working ? ease(g.slide/38) : 0;
   const settle = g?.stage==="return" ? pulse(100-g.rise,100) : 0;
+  const force = load(a);
+  const exert = force*(.55+.45*Math.sin(t*.19+i*.72));
+  const heat = a.fire===i;
+  const surge = a.skiff?.surf ? force : 0;
   const smile = Math.max(
     0.53 * response,
     0.78 * relief,
@@ -55,12 +60,12 @@ export function acting(a, i) {
       : 0;
   return {
     promise,
-    smile,
+    smile: Math.max(smile,.62*surge),
     shock: Math.max(shock, strain * 0.32),
-    blink: Math.max(blink, flash),
-    tilt: (i ? 1 : -1) * (0.092 * response + 0.105 * relief + .047*brace),
+    blink: Math.max(blink, flash, heat ? .29*exert : 0),
+    tilt: (i ? 1 : -1) * ((heat?.042:-.065)*exert + 0.092 * response + 0.105 * relief + .047*brace),
     nod:
-      0.095 * strain + .065*brace - .045*settle +
+      (heat?.104:.063)*exert-.18*surge + 0.095 * strain + .065*brace - .045*settle +
       0.116 * aligned -
       0.08 * flash +
       0.105 * nod -

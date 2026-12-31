@@ -69,7 +69,7 @@ export function guide(a, P, i) {
       return card(
         4,
         title,
-        (b.lights ? "Fener ×" + b.lights + " · " : "") +
+        (b.reserve ? "Buhar · " : b.lights ? "Fener ×" + b.lights + " · " : "") +
           (b.braced[1 - i] ? "Eşin hazır" : "Dalga"),
         (b.d - crest) / 15,
         null,

@@ -331,6 +331,7 @@ export function overlay(actor) {
     }
     if (action === "sail") {
       const {
+        prepare = 0,
         roll = 0,
         breath = 0,
         load = 0,
@@ -339,18 +340,18 @@ export function overlay(actor) {
         glance = 0,
         impact = 0,
       } = crew || {};
-      const weight = crouch + 0.06 * load + 0.04 * breath;
+      const weight = crouch + 0.06 * load + 0.04 * breath + .17*impact + (hot?.13:.24)*prepare;
       pose(
         "spine",
         0.39 * weight - 0.66 * pull,
         (helm ? 0.14 * balance : 0) + 0.2 * glance,
         -0.18 * balance + roll,
       );
-      pose("chest", 0.035 * breath - 0.11 * pull, 0.15 * glance, -0.38 * roll);
+      pose("chest", 0.035 * breath - 0.11 * pull - .065*impact, 0.15 * glance + (seat?-.17:.17)*prepare, -0.38 * roll);
       pose(
         "neck",
         -0.29 * crouch + 0.13 * pull - 0.14 * release,
-        0.68 * glance,
+        0.68 * glance + (seat?-.35:.35)*prepare,
         0.07 * balance - 0.57 * roll,
       );
       for (const sign of [-1, 1]) {

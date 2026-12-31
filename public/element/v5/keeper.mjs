@@ -15,11 +15,12 @@ export function keeper(fire, x) {
   };
 }
 export const deadline = (k) =>
-  (k.phase === "hook" ? 174 : 128) + (k.miss >= 2 ? 70 : 0);
+  (k.phase === "hook" ? 174 : 128) + (k.miss >= 2 ? 70 : 0) + (k.phase === "wave" && k.grace ? 55 : 0);
 export const safeLane = (b, k) => b.x * k.side >= 3.4;
 const clamp = (v, l, h) => Math.min(h, Math.max(l, v));
 export function begin(b, phase) {
   const k = b.prism.keeper;
+  delete k.grace;
   Object.assign(k, { phase, time: 0 });
   b.braced = [false, false];
   b.v = 0;
@@ -54,6 +55,7 @@ export function command(b, i, key, jump) {
     case "steam":
       return "Makara serbest!";
     case "wave":
+      if (k.grace && !b.braced[i]) return jump + " · Buhar süre kazandırdı!";
       return b.braced[i] ? "Tutundun · Eşine bak" : jump + " · Tutun";
     case "wash":
       return "Dalga geri çekiliyor";
@@ -185,6 +187,12 @@ export function rescue(a, b, K) {
     case "wave":
       for (let i = 0; i < 2; i++) if (K[i].jump) b.braced[i] = true;
       if (k.time >= deadline(k)) {
+        // The boiler buys time, never a free pass for the missing player.
+        if (b.reserve && !k.grace && b.braced.filter(Boolean).length === 1) {
+          b.reserve = false;
+          k.grace = true;
+          return;
+        }
         b.surge = 48;
         b.surf = b.braced.every(Boolean);
         if (b.surf) {

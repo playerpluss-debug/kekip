@@ -1,3 +1,4 @@
+import { prime } from "./undertow.mjs";
 import { keeper, begin, rescue } from "./keeper.mjs";
 // The boat stays at z=0. Distance along the channel advances past it.
 export const cuts = [-5, 4, -3, 6, -6, 0, 5, -5, 3, -6, 5, 0];
@@ -175,6 +176,7 @@ export function sail(s, K) {
       1,
       Math.max(0, b.sail + (K[1 - helm].use ? 0.035 : -0.045)),
     );
+    if (waveAhead(b)) prime(b, a.fire, K);
     if (waveAhead(b))
       for (let i = 0; i < 2; i++) if (K[i].jump) b.braced[i] = true;
     const before = b.d;
@@ -185,8 +187,11 @@ export function sail(s, K) {
     b.d -= b.lastSpeed;
     if (breakers.includes(b.index) && before > crest && b.d <= crest) {
       b.surf = b.braced.every(Boolean);
-      b.guard = !!(b.lights && !b.surf && b.braced.some(Boolean));
-      if (b.guard) b.lights--;
+      b.guard = !!((b.reserve || b.lights) && !b.surf && b.braced.some(Boolean));
+      b.steamGuard = b.guard && !!b.reserve;
+      if (b.steamGuard) b.reserve = false;
+      else if (b.guard) b.lights--;
+      b.primeTicks = 0;
       b.surge = 48;
       if (b.surf) {
         b.medals |= 1 << breakers.indexOf(b.index);

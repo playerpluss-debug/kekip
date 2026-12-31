@@ -22,6 +22,7 @@ export function crew(b, i, age) {
     k?.phase === "free" ? Math.sin(Math.PI * clamp((k.time - 18) / 82)) : 0;
   const impact = b.surge ? Math.sin((Math.PI * b.surge) / 48) : 0;
   return {
+    prepare: b.primeTicks ? Math.sin(Math.PI*b.primeTicks/54) : 0,
     roll,
     breath,
     load,

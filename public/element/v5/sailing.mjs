@@ -629,7 +629,7 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
     const k = b.prism?.keeper;
     const giant = k?.phase === "wave";
     if (giant || (breakers.includes(b.index) && b.d > crest - 4)) {
-      const waveTime = giant ? k.time / deadline(k) : 0;
+      const waveTime = giant ? (k.grace ? 1 : k.time / deadline(k)) : 0;
       const z = giant
         ? -8.52 * Math.min(1, (1 - waveTime) / 0.79)
         : (crest - b.d) * 1.5;
@@ -686,7 +686,12 @@ export function sailing(scene, { put, box, rod, rock, paintRing, low }) {
   }
   return draw;
 }
-export function sailingHint(b, i, key, jump) {
+import { braceHint } from "./undertow.mjs";
+export function sailingHint(b, i, key, jump, fire) {
+  if (!b.prism && fire != null && waveAhead(b)) {
+    const hint = braceHint(b, i, fire, jump);
+    if (hint) return hint;
+  }
   const { helm, x, low } = route(b);
   const task = command(b, i, key, jump);
   if (task) return task;
@@ -747,6 +752,7 @@ export function sailingHint(b, i, key, jump) {
     return "Dalga geliyor · " + jump + " ile tutun";
   if (waveAhead(b) && b.braced[i] && !b.braced[1 - i])
     return "Tutundun · Eşini bekle";
+  if (b.steamGuard && b.guard && b.surge) return "Buhar korudu · Hız kaybı yok";
   if (b.guard && b.surge) return "Fener korudu · Hız kaybı yok";
   if (b.surge > 24)
     return b.surf
