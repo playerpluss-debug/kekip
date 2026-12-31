@@ -21,18 +21,32 @@ export function controls(keyboard, local, signal) {
   home.onclick = () => location.reload();
   if (!mobile) return keyboard;
   document.body.classList.add("touch");
-  const held = new Map(),
-    edges = new Set();
+  // Each contact owns one control for its entire lifetime. An action edge
+  // survives a quick tap between two network samples, but never a cancel.
+  const held = new Map(), edges = new Map(), sticks = [null, null];
+  function release(id, cancel = false) {
+    const contact = held.get(id);
+    if (!contact) return;
+    held.delete(id);
+    const { button, seat, code } = contact;
+    if (cancel && edges.get(code) === contact) edges.delete(code);
+    if (sticks[seat] === contact) {
+      sticks[seat] = null;
+      button.style.removeProperty("--dx");
+      button.style.removeProperty("--dy");
+    }
+    button.classList.remove("pressed");
+  }
   function clear() {
-    held.clear();
+    for (const id of held.keys()) release(id);
     edges.clear();
     keyboard.clear();
   }
-  function hold(id, codes) {
-    const old = held.get(id) || [];
-    for (const code of codes) if (!old.includes(code)) edges.add(code);
-    held.set(id, codes);
-  }
+  const end = (e) => release(e.pointerId, e.type !== "pointerup");
+  for (const type of ["pointerup", "pointercancel"])
+    window.addEventListener(type, end, {signal, capture:true});
+  window.addEventListener("pagehide", clear, {signal});
+  window.addEventListener("orientationchange", clear, {signal});
   const zones = local == null ? [0, 1] : [0];
   for (const i of zones) {
     const pad = document.createElement("div");
@@ -65,28 +79,35 @@ export function controls(keyboard, local, signal) {
       );
       pad.append(b);
       function track(e) {
-        if (index !== -1) return hold(e.pointerId, [row[index]]);
-        const r = b.getBoundingClientRect(),
-          x = e.clientX - r.left - r.width / 2,
-          y = e.clientY - r.top - r.height / 2;
-        const d = Math.max(9, Math.hypot(x, y) * 0.38);
-        hold(e.pointerId, [
-          ...(Math.abs(x) > d ? [row[x < 0 ? 2 : 3]] : []),
-          ...(Math.abs(y) > d ? [row[y < 0 ? 0 : 1]] : []),
-        ]);
+        const v = held.get(e.pointerId);
+        if (index !== -1 || v?.button !== b) return;
+        const r = b.getBoundingClientRect();
+        const x = (e.clientX-r.left-r.width/2)/(r.width/2);
+        const z = (e.clientY-r.top-r.height/2)/(r.height/2);
+        const distance = Math.hypot(x,z);
+        const speed = Math.min(1,Math.max(0,(distance-.13)/.57));
+        const scale = speed / (distance || 1);
+        v.x = x * scale;
+        v.z = z * scale;
+        b.style.setProperty("--dx", (v.x*29)+"%");
+        b.style.setProperty("--dy", (v.z*29)+"%");
       }
       b.onpointerdown = (e) => {
         e.preventDefault();
-        b.setPointerCapture(e.pointerId);
+        if (b.hidden || held.has(e.pointerId) || b.classList.contains("pressed")) return;
+        const v = {button:b,seat:i,code:row[index],x:0,z:0};
+        held.set(e.pointerId,v);
+        b.classList.add("pressed");
+        if (index === -1) sticks[i] = v;
+        else if (index !== 5 && index !== 6) edges.set(v.code,v);
+        // Window release listeners also handle browsers without capture.
+        try { b.setPointerCapture(e.pointerId); } catch {}
         track(e);
       };
-      b.onpointermove = (e) => {
-        if (b.hasPointerCapture(e.pointerId) && held.has(e.pointerId)) track(e);
+      b.onpointermove = track;
+      b.onlostpointercapture = (e) => {
+        if (held.get(e.pointerId)?.button === b) end(e);
       };
-      b.onpointerup =
-        b.onpointercancel =
-        b.onlostpointercapture =
-          (e) => held.delete(e.pointerId);
       b.oncontextmenu = (e) => e.preventDefault();
     }
   }
@@ -95,6 +116,7 @@ export function controls(keyboard, local, signal) {
   signal.addEventListener(
     "abort",
     () => {
+      clear();
       root.replaceChildren();
       document.body.classList.remove("touch");
       home.hidden = true;
@@ -118,8 +140,7 @@ export function controls(keyboard, local, signal) {
           const row = bindings[i],
             codes = n === -1 ? row.slice(0, 4) : [row[n]];
           for (const [pointer, active] of held)
-            if (active.some((code) => codes.includes(code)))
-              held.delete(pointer);
+            if (active.button === b) release(pointer, true);
           for (const code of codes) edges.delete(code);
         }
         b.hidden = !visible;
@@ -149,11 +170,10 @@ export function controls(keyboard, local, signal) {
       const k = keyboard.read(rig),
         row = bindings[rig.seat];
       function down(i) {
-        for (const codes of held.values()) if (codes.includes(row[i])) return 1;
+        for (const v of held.values()) if (v.code === row[i]) return 1;
         return 0;
       }
-      const x = down(3) - down(2),
-        z = down(1) - down(0),
+      const {x,z} = sticks[rig.seat] || {x:0,z:0},
         c = Math.cos(rig.yaw),
         s = Math.sin(rig.yaw);
       if (x || z) {

@@ -1,3 +1,4 @@
+import { goal as relayGoal } from "./relay.mjs";
 import {
   activeGallery,
   escaping,
@@ -564,6 +565,18 @@ export function tideTick(s, input) {
       // including residual dash velocity and buffered jumps, on both runtimes.
       p.vx = p.vz = p.dash = p.buffer = 0;
       return {};
+    }
+    // Brake gradually on approach. Never synthesize a catch or lock movement.
+    const relay = a.dock?.relay;
+    if (n === 12 && relay && relay.round < 3 && !a.dock.lit && p.floor === "far" && !k.jump && !k.dash) {
+      const [x,z] = relayGoal(relay,p);
+      const distance = Math.hypot(p.x-x,p.z-z);
+      if (distance < 1.85) {
+        const scale = .32 + .68 * Math.max(0,(distance-.65)/1.2);
+        const limit = 5.6 * scale / Math.max(.001,Math.hypot(p.vx,p.vz));
+        if (limit < 1) { p.vx *= limit; p.vz *= limit; }
+        return {...k, x:(k.x||0)*scale, z:(k.z||0)*scale};
+      }
     }
     if (a.carry >= 0 || p.swim)
       return { x: (k.x || 0) * 0.56, z: (k.z || 0) * 0.56 };

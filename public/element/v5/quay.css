@@ -238,3 +238,54 @@ body:not(.contrast) .voice.tideLine {
   clip-path:polygon(50% 0,100% 49%,85% 64%,61% 39%,61% 100%,39% 100%,39% 39%,15% 64%,0 49%);
   transform:rotate(var(--bearing));
 }
+
+/* Each local player has their own thumb area. Keep primary actions together. */
+body.touch #pads {
+  box-sizing:border-box;
+  padding-inline:env(safe-area-inset-left) env(safe-area-inset-right);
+  margin-bottom:env(safe-area-inset-bottom);
+  touch-action:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+#pads .pad {min-width:0}
+#pads .pad button {
+  touch-action:none;
+  -webkit-tap-highlight-color:transparent;
+  border-radius:15px;
+  font-weight:700;
+}
+#pads .pad:not(.aboard) {
+  --size:clamp(44px,7.6vw,58px);
+  grid-template-columns:repeat(3,var(--size));
+  gap:5px;
+}
+#pads .pad:not(.aboard) button {height:var(--size)}
+#pads .pad:not(.aboard) [data-index="10"] {position:static;width:auto;grid-column:1;grid-row:2}
+#pads .pad:not(.aboard) [data-index="9"] {grid-row:1;grid-column:1}
+#pads .pad:not(.aboard) [data-index="7"] {position:absolute;left:10px;bottom:108px;width:58px;height:38px}
+#pads .pad:not(.aboard) [data-index="-1"] {left:10px;width:100px;height:100px;border-radius:50%}
+#pads .pad [data-index="-1"] {background:#082936b8;border:2px solid #9cdcdf88;position:relative;isolation:isolate}
+#pads .pad:not(.aboard) [data-index="-1"] {position:absolute}
+#pads .pad [data-index="-1"]::before {
+  content:"";position:absolute;left:calc(50% + var(--dx,0%));top:calc(50% + var(--dy,0%));
+  transform:translate(-50%,-50%);width:40%;height:40%;border-radius:50%;
+  background:#b4f6ed55;border:1px solid #c2fff9aa;pointer-events:none;z-index:-1;
+}
+#pads .pad button.pressed {box-shadow:inset 0 0 0 3px #ffe2a1;background-color:#146065;color:white}
+#pads .pad [data-index="4"] {background-color:#166376;border-color:#a8f7ff}
+@media(max-width:600px) {
+  #pads .pad:not(:only-child):not(.aboard) {--size:42px;gap:3px;padding:0 4px}
+  #pads .pad:not(:only-child):not(.aboard) [data-index="-1"] {width:74px;height:74px;left:4px}
+  #pads .pad:not(:only-child):not(.aboard) [data-index="7"] {bottom:82px;left:4px}
+}
+@media(max-width:440px) {
+  #pads .pad:not(:only-child):not(.aboard) {grid-template-columns:repeat(2,40px);--size:40px;gap:2px}
+  #pads .pad:not(:only-child):not(.aboard) [data-index="-1"] {width:min(19vw,74px);height:min(19vw,74px)}
+}
+@media(max-width:600px) and (orientation:landscape) {
+  body.touch:has(.voyage):not(:has(#room:not([hidden]))) #home,
+  body.touch:has(.voyage):not(:has(#room:not([hidden]))) #sound {
+    bottom:calc(132px + env(safe-area-inset-bottom));
+  }
+}

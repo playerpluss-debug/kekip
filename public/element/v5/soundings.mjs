@@ -246,3 +246,35 @@ export const urlFor = (id) =>
   bank[id].source
     ? "/party-lab/kekipoly-audio/" + bank[id].file
     : new URL("./" + bank[id].file, import.meta.url).href;
+
+// Use chapter time, not frame count. A short interaction may end before its
+// music settles. Keep the current bed in that case. Never restart an earlier
+// theme on a released lever, a retry or an out-of-order snapshot.
+export function scoreDirector() {
+  let playing, pending, since, started, age = -1;
+  return (a) => {
+    if (a.finished) return 17;
+    if (a.age < age) return playing;
+    age = a.age;
+    const cue = sceneCue(a);
+    if (playing == null) {
+      playing = cue;
+      started = age;
+    }
+    if (cue !== pending) {
+      pending = cue;
+      since = age;
+    }
+    if (cue <= playing) return playing;
+    // The first hook and the actual release are story beats. Keep daylight
+    // through the waterfall. The epilogue controls the couple's theme.
+    if (cue === 16 && playing === 15) return playing;
+    if (cue === 14 && age - since < 120) return playing;
+    if (cue === 12 || cue === 15 ||
+        (age - since >= 36 && age - started >= 300)) {
+      playing = cue;
+      started = age;
+    }
+    return playing;
+  };
+}

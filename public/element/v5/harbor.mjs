@@ -1,4 +1,4 @@
-import { sceneCue, tracks, effects, urlFor } from "./soundings.mjs";
+import { scoreDirector, tracks, effects, urlFor } from "./soundings.mjs";
 import { transitions } from "./harbor-cues.mjs";
 import { cycle, helmsman } from "./story.mjs";
 export function release(a, i) {
@@ -36,6 +36,8 @@ export function cue(old, next, seat) {
   if (next.step !== old.step || next.phase !== old.phase) return "pass";
   if (next.fire !== old.fire || (next.joke && !old.joke)) return "click";
 }
+// Per-event trim in dB for the quiet wood/spray and loud glass/bell recordings.
+const trim = { wood: 10, spray: 12, lens: -5, shipBell: -4 };
 let mixer;
 export function setup() {
   const panel = document.querySelector("#mix"),
@@ -62,6 +64,7 @@ export function setup() {
     current,
     epoch = 0,
     serial = 0,
+    requests = 0,
     playing,
     ended = false,
     level = 1;
@@ -286,7 +289,7 @@ export function setup() {
     const v = source(
       data,
       key === "ui" ? "ui" : "sfx",
-      volume,
+      volume * 10 ** ((trim[key] || 0) / 20),
       false,
       pan,
       rate,
@@ -303,7 +306,10 @@ export function setup() {
   }
   mixer = {
     effect,
-    change,
+    change(id) {
+      requests++;
+      return change(id);
+    },
     begin() {
       active = true;
       ended = false;
@@ -349,9 +355,9 @@ export function setup() {
       level = 1;
       sync();
       // The presentation may switch directly to the epilogue in this turn.
-      const finishTicket = serial;
+      const finishTicket = requests;
       queueMicrotask(() => {
-        if (ended && finishTicket === serial) change(17);
+        if (ended && finishTicket === requests) change(17);
       });
     },
     reset() {
@@ -369,6 +375,7 @@ export function setup() {
 export function harbor(button, signal, seat) {
   if (!mixer) return;
   const audio = mixer,
+    direct = scoreDirector(),
     edges = transitions(),
     last = [{}, {}];
   let phase,
@@ -381,7 +388,7 @@ export function harbor(button, signal, seat) {
       return;
     }
     if (a.chapter !== 12) return;
-    audio.change(sceneCue(a));
+    audio.change(direct(a));
     audio.environment(a);
     for (const event of edges(a)) audio.effect(event);
     const g = a.dock.gallery?.phase;
