@@ -55,6 +55,7 @@ export function anchor(r) {
     : -1;
 }
 function clear(r) {
+  r.pending = [0, 0];
   r.extra = 0;
   r.linked = false;
   r.firstAt = null;
@@ -92,14 +93,21 @@ export function relayTick(a, P, K, signal) {
     }
     return;
   }
+  // A short early press is buffered only on the receiving tile. Leaving
+  // the tile cancels it, and holding the send key never catches a beam.
   r.clock++;
+  r.pending ??= [0, 0];
   for (const p of P) {
     const side = sideOf(r, p);
+    if (!onTile(r, p)) r.pending[side] = 0;
+    else if (K[p.seat].press && receiver(r, side) &&
+             r.clock >= windowStart(r) - 5 && r.clock < windowStart(r))
+      r.pending[side] = windowStart(r);
     if (
       receiver(r, side) &&
       r.clock >= windowStart(r) &&
       onTile(r, p) &&
-      K[p.seat].press
+      (K[p.seat].press || r.pending[side] === r.clock)
     ) {
       if (!r.caught[side]) {
         r.firstAt ??= a.age;

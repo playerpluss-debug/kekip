@@ -7,6 +7,12 @@ export const outlets = [
 export const shore = (p) => (p.z < 1 ? 1 : 0);
 export const working = (d) => !!d?.sluice && d.sluice.stage !== "done";
 const clamp = (v, max = 100) => Math.min(max, Math.max(0, v));
+// Keep the physical forward key stable across the catch and descent even
+// when the camera has turned to face the opposite bank.
+export function usesLeverAxes(g, seat) {
+  return !!g && (["push", "catch", "return"].includes(g.stage) ||
+    (g.stage === "done" && !!(g.forwardMask & (1 << seat))));
+}
 export function heights(g) {
   const h = [0, 0];
   if (g) {
@@ -139,6 +145,20 @@ export function sluiceTick(a, P, K, points, signal) {
   if (g.stage === "pump") {
     if (wet) work(W);
     g.flow = clamp(g.flow + (wet ? 1.05 : -0.62));
+    // The fire player can bleed pressure in short pulses while the other
+    // player pumps. This cannot lift a platform with an empty water line.
+    if (warm && g.flow > 58) {
+      work(F);
+      g.flow -= 1.6;
+      g.steam = 12;
+      g.bleed = (g.bleed || 0) + 1;
+    }
+    if (g.flow === 100 && a.dock.winch?.bypass) {
+      a.dock.winch.bypass = false;
+      g.flow = 48;
+      g.steam = 48;
+      g.saved = true;
+    }
     if (g.flow === 100) {
       g.stage = "reset";
       g.delay = 42;
@@ -219,7 +239,7 @@ export function sluiceHint(a, p, key, points) {
     return [
       point,
       hot
-        ? "Platformda kal · Üst rayı izle"
+        ? (g.flow > 58 ? key + " tut · Fazla basıncı boşalt" : "Platformda kal · Basıncı izle")
         : key + (g.flow > 55 ? " bırak · Taşmayı önle" : " tut · Çarkı besle"),
     ];
   const forward = key === "L" ? "↑" : key === "F" ? "W" : "ileri";

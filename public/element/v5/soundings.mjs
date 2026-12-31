@@ -18,7 +18,7 @@ export const titles = [
   "Gece ve Gölge",
   "Zafer",
 ];
-export const tracks = [0, 1, 0, 1, 2, 2, 0, 4, 5, 3, 2, 4, 2, 4, 3, 5, 0, 5];
+export const tracks = titles.map((_, i) => i + 6);
 export function sceneCue(a) {
   if (a.finished) return 17;
   const b = a.skiff,
@@ -39,12 +39,15 @@ export function sceneCue(a) {
     return d.gallery.phase === "clear" ? 8 : 7;
   if (d.lit) return 8;
   if (d.gallery || d.relay || d.bridge >= 84) return 6;
-  if (d.sluice) return d.sluice.stage === "done" ? 5 : 4;
-  return a.age < 110 ? 2 : 3;
+  if (d.sluice) return 5;
+  if (d.winch?.open) return 3;
+  if (d.winch?.active || d.winch?.jammed || d.winch?.heat || d.winch?.water) return 4;
+  return a.age < 45 ? 2 : 3;
 }
 export const effects = {
   swim: "bubble",
   cast: "swing",
+  unitedHands: "chimes",
   grip: "lock_01",
   save: "heal",
   heat: "magic3",
@@ -226,6 +229,19 @@ for (const [event, index] of Object.entries({
     source: null,
   };
 }
+// Separate from the legacy bank to preserve old recordings and provenance.
+export const deckEvents = {
+  wood: "İskelede adım", steel: "Metal adım", splashStep: "Islak adım",
+  sail: "Yelken gerildi", rope: "Halat gerildi", pawl: "Vinç mandalı",
+  lens: "Mercek hizalandı", relief: "Buhar tahliyesi", impact: "Kanca darbesi",
+  crack: "Tahta yarıldı", shipBell: "İskele çanı", spray: "Dalga serpintisi",
+};
+Object.entries(deckEvents).forEach(([event, title], i) => {
+  const id = "deck" + i;
+  effects[event] = id;
+  bank[id] = { title, file: "deck/" + i + ".mp3", author: "OpenAI Sound",
+    source: null, license: "Kopuk Halat için özgün üretim · 24 sn kayıttan kesit" };
+});
 export const urlFor = (id) =>
   bank[id].source
     ? "/party-lab/kekipoly-audio/" + bank[id].file

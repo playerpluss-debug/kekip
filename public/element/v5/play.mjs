@@ -1,3 +1,4 @@
+import { usesLeverAxes } from "./sluice.mjs";
 import { grove } from "./grove.mjs";
 import { attention } from "./duo.mjs";
 import { beacon } from "./beacon.mjs";
@@ -253,7 +254,7 @@ export async function play(
           const input = rigs.map((c) =>
             keys.read(
               s.tale?.skiff ||
-                s.tale?.dock?.sluice?.stage === "push" ||
+                usesLeverAxes(s.tale?.dock?.sluice, c.seat) ||
                 s.tale?.chapter === 4 ||
                 ["throw", "carry"].includes(s.players[c.seat].ride?.kind)
                 ? { seat: c.seat, yaw: 0 }
@@ -369,6 +370,10 @@ export async function play(
           gait.braced = p.ride?.braced;
           const relay = dock?.relay;
           let gesture = "";
+          if (docked && dock.offer?.seat === i && !p.ride) {
+            gesture = "point";
+            gait.progress = Math.min(1,(s.tale.age-dock.offer.at)/72);
+          }
           if (docked && dock.bellSeat === i && s.tale.age - dock.bellAt < 26) {
             gesture = "bell";
             gait.progress = (s.tale.age - dock.bellAt) / 26;
@@ -588,3 +593,4 @@ export async function play(
     throw e;
   }
 }
+
