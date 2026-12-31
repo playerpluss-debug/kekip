@@ -283,7 +283,8 @@ export async function play(
       )
         document.querySelector("#saveError").hidden = false;
       if (s.tale?.finished) {
-        book?.complete?.();
+        sound?.(s.tale, s.players);
+        book?.complete?.(s.tale, s.t);
         return;
       }
       animate(s.t / 60);
@@ -537,6 +538,7 @@ export async function play(
       if (paint?.photo) paint.photo(renderer, actors);
       film?.beginFrame(elapsed);
       renderer.info.reset();
+      renderer.shadowMap.enabled = !low && !document.body.classList.contains("noShadow");
       // Both cameras see the same world transforms. Render the depth pass once.
       if (mode >= 7 && !low) {
         renderer.shadowMap.autoUpdate = false;

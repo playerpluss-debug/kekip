@@ -307,6 +307,7 @@ export function tideTick(s, input) {
         ride(q, "save", x, p.y, z, long ? 64 : 44, long ? 2.05 : 1.65);
         q.ride.long = long;
         a.dock.rescueAt = a.age;
+        a.dock.rescues = (a.dock.rescues || 0) + 1;
       } else ride(q, "save", p.x, p.y, p.z, 28, 1.2);
       a.beat++;
     }

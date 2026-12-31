@@ -42,5 +42,5 @@ export const whitewater = `
  float ridge=swell+.33*micro+.09*eddy;
  float chop=smoothstep(1.18,1.84,ridge)*(.18+.68*frontWeight);
  c*=1.-.24*frontWeight*smoothstep(.3,1.4,-swell);
- c=mix(c,vec3(.64,.88,.96),chop*(.62+.28*eddy));
+ c=mix(c,vec3(.64,.88,.96),chop*(.24+.32*patchiness+.18*eddy));
 `;

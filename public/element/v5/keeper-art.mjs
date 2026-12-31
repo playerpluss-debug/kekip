@@ -285,6 +285,22 @@ export function automaton({ box, rod, put, low, mist }) {
         }
       }
     }
+    // A brass pointer sweeps across the safe enamel band. The two halves
+    // of the rim light in opposite directions as the crew reverses.
+    if(brake){
+      const face=depth+2.57,cy=y-1.26;
+      for(let i=0;i<=25;i++){
+        const angle=(i/25-.5)*3.8;
+        const safe=i>=8&&i<=19;
+        box(i>=11&&i<=16?0xffe69b:safe?light:i>19?0xff5822:brass,1.48*Math.sin(angle),cy+1.48*Math.cos(angle),face,.11,safe?.27:.15,.09,0,0,-angle);
+      }
+      const theta=(k.heat/100-.5)*3.8;
+      rod([0,cy,face+.12],[1.46*Math.sin(theta),cy+1.46*Math.cos(theta),face+.12],.105,0xffeacc);
+      for(let j=0;j<14;j++){
+        const x=(j<7?-1:1)*(.22+(j%7)*.19);
+        box(k.turn>=(j+1)*6?light:iron,x,cy-.74,face+.15,.14,.17,.11);
+      }
+    }
     const ring = brake
       ? k.heat > 76
         ? 0xff4223

@@ -25,7 +25,7 @@ export function look(canvas, seat, signal) {
     const p = active.get(e.pointerId);
     if (!p) return;
     const d = deltas[p.i],
-      scale = e.pointerType === "touch" ? 0.009 : 0.005;
+      scale = (e.pointerType === "touch" ? 0.009 : 0.005) * Number(canvas.ownerDocument?.body?.dataset.sensitivity || 1);
     d.yaw = (d.yaw || 0) + (e.clientX - p.x) * scale;
     d.pitch = (d.pitch || 0) + (e.clientY - p.y) * scale;
     p.x = e.clientX;

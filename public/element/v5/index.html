@@ -350,6 +350,16 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
 #departure progress::-webkit-progress-value{background:linear-gradient(100deg,#ff9355,#ffebae,#68ece6,#ffebae,#ff9355);background-size:200% 100%;border-radius:9px;animation:flow7 2s linear infinite}
 @keyframes flow7{to{background-position:200% 0}}
 @media(prefers-reduced-motion:reduce){#departure progress::-webkit-progress-value{animation:none}}
+#mix{position:fixed;z-index:90;left:50%;bottom:52px;transform:translateX(-50%);width:min(290px,80vw);max-height:65vh;overflow:auto;border:1px solid #ba9960;background:#09222af5;color:#fff3d6;border-radius:18px;padding:16px;font:15px system-ui}
+#mix label{display:flex;justify-content:space-between;padding:8px 0}
+#mix input[type=range]{accent-color:#ffcb78;width:56%}
+.noSpeech .tideLine{display:none!important}
+#mix button{font-size:14px;padding:6px 14px}
+#sound{z-index:40}
+#finish:not([hidden]){background:linear-gradient(115deg,#091d2bde,#0b363cbe),url(./horizon.jpg) center/cover;animation:arrival 1.8s ease both}
+#finish small{display:block;margin:.75em auto;line-height:1.5} #finish p{max-width:38em;margin:1em auto}
+@keyframes arrival{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){#finish:not([hidden]){animation:none}}
 </style>
   <link rel="stylesheet" href="./quay.css">
   <script type="importmap">
@@ -364,7 +374,8 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
   </script>
   <body>
     <canvas></canvas>
-    <button hidden id="sound" type="button">Sesi aç</button>
+    <button id="sound" type="button" aria-expanded="false" aria-controls="mix">Ses ve kamera</button>
+<section id="mix" hidden aria-label="Oyun ayarları"><button id="closeMix">Kapat</button> <button id="wide">Tam ekran</button></section>
     <aside hidden>
       <section>
         01　 GECE
@@ -410,7 +421,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
          <label><input id="contrast" type="checkbox"> Yüksek kontrast</label></p>
       <span id="tip" hidden>İki kişi tek telefonda oynarken ekranı yatay çevirin.</span>
       <label><input id="score" type="checkbox" checked> Müzik</label>
-<label><input id="still" type="checkbox"> Sabit açılış</label>
+<label><input id="still" type="checkbox"> Hareketi azalt</label>
 <details><summary>Kontroller</summary><div id="moves">Etkileşim · Gece F / Gölge L · Çevrim içi F<br>Kamera · Ekranını sürükle · Tekerlekle yakınlaş · R / Enter ile ortala<br>Havada ikinci zıplama veya element gücü seç.<br>Atıl tuşu havada Ateş için alev atılışı, Su için süzülme sağlar.<br>Yerde atıl · Gece C / Gölge K · Çevrim içi C</div>
     </details></details>
       <a href="/party-lab/city.html">← KEKIP City’ye dön</a></div>
@@ -423,7 +434,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
         <button id="launch">Oyunu başlat</button>
         <button class="exit">Lobiden çık</button>
       </div></div></main>
-      <div id="finish" hidden><small>BÖLÜM 01 TAMAMLANDI</small><h1>Kopuk Halat</h1>Gece ve Gölge şelaleyi birlikte aştı.<p><button>Menüye dön</button></p></div>
+      <div id="finish" hidden><small>BÖLÜM 01 TAMAMLANDI</small><h1>Kopuk Halat</h1><p>Gece · Halat koptuğunda beni nasıl buldun?</p><p>Gölge · Feneri iki kez yaktın. İlk buluşmamızdaki gibi.</p><div id="souvenir"></div><p><button>Menüye dön</button> <button id="again">Tekrar oyna</button></p></div>
     <div id="partner" hidden><b>↑</b> <span></span></div>
     <div id="room" hidden>
       <span></span><button id="back">Lobiye dön</button><button class="exit">Odadan çık</button>
@@ -438,11 +449,13 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
         mode=15-mode;
         $("#roleMode").textContent=mode===7?"Gece · Ateş　 ⇄　 Gölge · Su":"Gece · Su　 ⇄　 Gölge · Ateş";
       };
-      const click=new Audio("/party-lab/kekipoly-audio/audio/r2-ui-click_1-fx-b5efd18.mp3");
-      click.volume=.22;
-      $("main").addEventListener("click", e=>{
-        if(e.target.closest("button,summary")){click.currentTime=0;click.play().catch(()=>{});}
-      });
+      import {logbook} from "./logbook.mjs";
+      import {setup} from "./harbor.mjs";
+      const audio=setup()
+      const toggle=()=>{const panel=$("#mix");panel.hidden=!panel.hidden;$("#sound").setAttribute("aria-expanded",String(!panel.hidden))}
+      $("#sound").onclick=$("#closeMix").onclick=toggle
+      $("#wide").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{$("#wide").textContent="Desteklenmiyor"}}
+      window.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#mix").hidden)toggle()})
       $("#card").onclick=()=>{
         $("#card").animate([{transform:"scale(.97)"},{transform:"scale(1)"}],{duration:350});
         if(!$("#choices").hidden) $("#create").focus();
@@ -475,6 +488,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
       $("#contrast").onchange=e=>document.body.classList.toggle("contrast",e.target.checked)
       let net;
       function error(msg) {
+        audio.reset()
         $("#departure").hidden=true;
         net?.close();
         $("#choices").hidden=false; $("#lobby").hidden=true;
@@ -499,6 +513,11 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
         history.replaceState(null,"",location.pathname);
         begin(2);
       }
+      if(/^#tekrar-[78]$/.test(location.hash)){
+        mode=Number(location.hash.at(-1))
+        history.replaceState(null,"",location.pathname)
+        begin(0)
+      }
       async function begin(type){
         if($("#choices").hidden)return;
         const code=$("#invite").value.trim().toUpperCase();
@@ -506,6 +525,7 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
           $("#status").textContent = "Davet kodunu kontrol et.";
           return;
         }
+        if(type)audio.change(1)
         const step=departure($("#departure"),$("#status"));
         const engine=import("./play.mjs");
         engine.catch(()=>{}); // awaited below after account and room checks
@@ -523,7 +543,10 @@ main small{letter-spacing:.24em;color:#ffd8a1;font-weight:700}
           if (!user || user.onboarded === false) throw Error(msg);
           const book=journal(user.username,!!type), start={chapter:12};
           $("#finish button").onclick=()=>net?$("#back").click():location.reload();
-          book.complete=()=>{
+          $("#again").onclick=()=>{location.hash="tekrar-"+mode;location.reload()}
+          book.complete=(a,ticks)=>{
+            $("#again").hidden=!!net
+            $("#souvenir").replaceChildren(...logbook(a,ticks).map(text=>{const row=document.createElement("small");row.textContent=text;return row}))
             $("#finish").hidden=false;
             if(net) $("#finish button").textContent="Lobiye dön";
             try{localStorage.setItem("kekip.halat.done."+user.username,"1")}catch{}
