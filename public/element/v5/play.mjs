@@ -34,7 +34,7 @@ import { lake } from "./lake.mjs";
 export async function play(
   canvas,
   context,
-  low,
+  quality,
   signal,
   mode,
   net,
@@ -44,6 +44,7 @@ export async function play(
 ) {
   if (!selectable(mode, start?.chapter)) throw Error("Bölüm kapalı");
   signal.throwIfAborted();
+  const low = quality === 1 || quality === true;
   const renderer = new T.WebGLRenderer({ canvas, context });
   const roots = mode === 9 || mode === 10;
   const film = !roots && mode >= 7 && !low ? cinema(renderer) : null;
@@ -530,7 +531,7 @@ export async function play(
       if (w !== innerWidth || h !== innerHeight) {
         w = innerWidth;
         h = innerHeight;
-        renderer.setPixelRatio(low ? 0.7 : Math.min(1.15, devicePixelRatio));
+        renderer.setPixelRatio(low ? 0.7 : quality === 2 ? Math.min(1.6, Math.max(1.25, devicePixelRatio)) : Math.min(1.15, devicePixelRatio));
         renderer.setSize(w, h);
       }
       if (paint?.photo) paint.photo(renderer, actors);

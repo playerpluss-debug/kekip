@@ -1,3 +1,4 @@
+import { soundings } from "./soundings.mjs";
 import { transitions } from "./harbor-cues.mjs";
 import { windSide } from "./passage.mjs";
 import { cycle, helmsman } from "./story.mjs";
@@ -44,6 +45,7 @@ export function harbor(button, signal, seat) {
     previous,
     enabled = false;
   const options = { signal };
+  const samples=soundings(signal,seat);
   const birds = new Audio(
     "/party-lab/kekipoly-audio/audio/field-forest3-c1e502d.mp3",
   );
@@ -59,6 +61,7 @@ export function harbor(button, signal, seat) {
   signal.addEventListener("abort", () => birds.pause(), { once: true });
   button.hidden = false;
   const sync = () => {
+    samples.sync(enabled && !document.hidden);
     if (enabled && !document.hidden) birds.play().catch(() => {});
     else birds.pause();
     if (bus)
@@ -169,7 +172,7 @@ export function harbor(button, signal, seat) {
         spray(1520, 0.13, 0.19);
       }
       if (cue === "cool" || cue === "heat" || cue === "grab")
-        note(1120, 0.24, 0.078);
+        samples.strike(a);
       if (cue === "tether") {
         spray(490, 0.29, 0.75);
         spray(1780, 0.12, 0.42);
@@ -195,7 +198,7 @@ export function harbor(button, signal, seat) {
         spray(1840, 0.17, 0.43);
       }
       if (cue === "steam") spray(1890, 0.45, 0.6);
-      if (cue === "tug") note(425, 0.34, 0.1);
+      if (cue === "tug" || cue === "crash") samples.strike(a);
       if (cue === "wish") note(1360, 0.86, 0.065);
       if (cue === "lock" && ctx.currentTime > nextLock) {
         spray(2400, 0.095, 0.5);
@@ -233,8 +236,7 @@ export function harbor(button, signal, seat) {
         spray(1100, 0.41, 0.85);
         note(460, 0.4, 0.09);
       } else if (["topLatch", "stepUp", "sluiceReady"].includes(effect)) {
-        note(370, 0.17, 0.09);
-        note(740, 0.45, 0.065);
+        samples.strike(a);
       } else if (
         ["stairLock", "walkOpen", "braceRope", "swapWalk"].includes(effect)
       ) {
@@ -322,23 +324,25 @@ export function harbor(button, signal, seat) {
   return (a, players = []) => {
     if (a.chapter >= 12) {
       if (enabled && !document.hidden) {
+        samples.tick(a);
         birds.volume = a.skiff ? 0.02 : 0.14;
         if (!a.skiff)
           players.forEach((p, i) => {
             const v = Math.hypot(p.vx, p.vz),
               foot = steps[i];
             if (
-              !["jetty", "far", "planks", "pierWest"].includes(p.floor) ||
+              (!["jetty", "far", "planks", "pierWest"].includes(p.floor) && !p.floor?.startsWith("tower")) ||
               p.ride ||
               v < 0.8 ||
               a.age < foot.next
             )
               return;
             foot.next = a.age + Math.round(Math.max(12, 32 - 3 * v));
-            foot.sound.playbackRate =
+            const stepSound=samples.floor(p,i,players,foot.sound);
+            stepSound.playbackRate =
               (i ? 0.94 : 1.04) + Math.min(0.09, v * 0.01);
-            foot.sound.currentTime = 0;
-            foot.sound.play().catch(() => {});
+            stepSound.currentTime = 0;
+            stepSound.play().catch(() => {});
           });
         tideAudio(a);
       }

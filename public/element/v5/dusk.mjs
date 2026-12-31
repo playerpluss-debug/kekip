@@ -102,6 +102,14 @@ export function dusk(scene, { put, rod, low, focusPoint }) {
     for (const [i, l] of lamps.entries()) {
       l.position.set(i ? 5.55 : -5.55, 2.7, 10);
       l.color.setHex(0xff9b40);
+      const w=a.dock.winch;
+      if(w && !w.open){
+        const strength=(i?w.heat:w.water)/48;
+        l.position.x+=(i?-2.55:2.55)*strength;
+        l.position.y-=strength;
+        l.color.lerp(new T.Color(i?0xff4a10:0x37e6ff),strength);
+        if(!low) l.intensity+=strength*16;
+      }
     }
     // The lens pair wakes with the bridge. Reuse the quay lights.
     const transfer = a.gate

@@ -1,3 +1,4 @@
+import { signalHouse, living, stern } from "./tide-house.mjs";
 import { stack, headlands, wreck } from "./promontory.mjs";
 import { front, squall, whitewater } from "./weather.mjs";
 import { boatyard } from "./drydock.mjs";
@@ -61,6 +62,7 @@ function shader(geometry, vertexShader, fragmentShader, uniforms) {
 function atmosphere(scene) {
   const uniforms = {
     frontWeight: { value: 0 },
+    feet: { value: new T.Vector4(100,100,100,100) },
     brake: { value: new T.Vector4() },
     zen: { value: new T.Color() },
     sun: { value: new T.Color() },
@@ -113,8 +115,12 @@ function atmosphere(scene) {
   const water = shader(
     new T.PlaneGeometry(145, 145, 76, 76),
     `
- varying vec3 pt; uniform float time;
+ varying vec3 pt; uniform float time, frontWeight; uniform vec4 voyage;
  void main(){vec3 p=position;p.z=.055*sin(p.x*1.9+time*2.)+.065*cos(p.y*1.3-time*1.6);
+ if(voyage.w>0.){
+   float offshore=smoothstep(2.,11.,length(p.xy-vec2(voyage.x,0.)));
+   p.z+=offshore*(.12+.32*frontWeight)*sin(dot(p.xy,vec2(.37,.73))+time*1.73);
+ }
  vec4 w=modelMatrix*vec4(p,1.);pt=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
     `
  varying vec3 pt;uniform float time;uniform vec3 sea,sun,dock;uniform vec4 voyage;uniform float frontWeight; uniform vec2 danger;
@@ -165,6 +171,15 @@ function atmosphere(scene) {
    float bow=length(vec2((q.x-voyage.x)*.68,q.y*.5));
    c*=.42+.58*smoothstep(.62,1.74,bow+.06*micro);
    c=mix(c,vec3(.58,.94,.92),wash*froth*(.38+.57*voyage.z));
+   // A split bow wave and the aerated core trail move with the tiller.
+   float waveRadius=bow+.046*micro;
+   float prow=(1.-smoothstep(.01,.24,abs(waveRadius-1.28)))*(1.-smoothstep(-1.,.44,q.y));
+   float prowBubbles=smoothstep(.32,1.61,micro+.38*sin(14.*q.y-8.*time));
+   float core=(1.-smoothstep(.2,1.49,dx))*smoothstep(1.85,3.,q.y)*(1.-smoothstep(3.,12.,q.y));
+   float foam=voyage.z*(prow*(.4+.54*prowBubbles)+core*(.13+.55*prowBubbles));
+   float cap=smoothstep(1.05,1.58,swell+.25*micro)*frontWeight;
+   c=mix(c,vec3(.62,.91,.88),clamp(foam+cap*.46,0.,.96));
+   c+=vec3(.02,.095,.095)*(1.-smoothstep(2.,7.,bow))*voyage.z;
    ${whitewater}
    if(abs(danger.x)>.1){
      float lane=3.4-danger.x*q.x;
@@ -497,10 +512,22 @@ export function coast(scene, s, local, rigs, low) {
   );
   spray.material.depthWrite = false;
   spray.material.onBeforeCompile = (shader) => {
+    shader.uniforms.rain=u.frontWeight;
+    shader.uniforms.clock=u.time;
+    shader.vertexShader="uniform float rain, clock;\n"+shader.vertexShader.replace("#include <begin_vertex>",`
+      #include <begin_vertex>
+      float fall=mod(position.y-clock*10.,12.);
+      transformed.y=mix(position.y,fall,rain);
+      transformed.x+=rain*(fall-6.)*.32;
+    `);
+    shader.fragmentShader="uniform float rain;\n"+shader.fragmentShader;
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <opaque_fragment>",
       `
-    float r=length(gl_PointCoord-.5);
+    vec2 drop=gl_PointCoord-.5;
+    drop.x+=rain*drop.y*.31;
+    drop.x*=1.+rain*6.;
+    float r=length(drop);
     diffuseColor.a*=1.-smoothstep(.08,.49,r);
     #include <opaque_fragment>
     `,
@@ -545,6 +572,7 @@ export function coast(scene, s, local, rigs, low) {
       for (const key of Object.keys(batches)) staticCounts[key] = 0;
       return;
     }
+    if(n===12) signalHouse({put,rod,box,low});
     for (let j = 0; j < 44; j++) {
       const angle = j * 2.39996,
         r = 28 + (j % 7) * 2.5,
@@ -978,6 +1006,7 @@ export function coast(scene, s, local, rigs, low) {
     headlands({put,rod,pine,rock,low},b);
     wreck({put,rod,low},b,t);
     port.hull(hull, y, 0, b.sail, s.tale.dock?.pennant, t, true);
+    stern({put,rod,low},b,y,t);
     for (const side of [-1, 1]) {
       for (let j = 0; j < 14; j++) {
         const age = (t * 1.33 + j * 0.618) % 1;
@@ -1005,6 +1034,14 @@ export function coast(scene, s, local, rigs, low) {
     }
     for (const [k, m] of Object.entries(batches)) m.count = staticCounts[k];
     sunset(a, t, u, sun, ambient);
+    if(n===12) {
+      living({put,rod,box,low},a,t);
+      for (const p of P) {
+        const on=p.floor && !p.ride && !a.skiff;
+        u.feet.value.setComponent(2*p.seat,on?p.x:100);
+        u.feet.value.setComponent(2*p.seat+1,on?p.z:100);
+      }
+    }
     foliage(a,t);
     birds(n === 12 && !a.skiff, t);
     reeds(n === 12 && !a.skiff, t);
@@ -1015,6 +1052,9 @@ export function coast(scene, s, local, rigs, low) {
     u.time.value = t;
     const sk = a.skiff;
     u.frontWeight.value = sk ? front(sk) : 0;
+    spray.material.size=.07+u.frontWeight.value*.32;
+    spray.material.opacity=.82-.42*u.frontWeight.value;
+    spray.material.color.setHex(sk?0xb7efff:0xffe6a9);
     const w = n === 12 && !sk && !a.gate && a.dock?.winch;
     if (w && !w.open)
       u.brake.value.set(w.water / 48, w.heat / 48, w.turn / 30, w.jammed ? 1 : 0);
@@ -1335,10 +1375,6 @@ export function coast(scene, s, local, rigs, low) {
       if (p.swim)
         paintRing(p.x, -0.39, p.z, 0.6 + 0.13 * Math.sin(7 * t), 0xe0ffff);
     }
-    for (const m of Object.values(batches)) {
-      m.instanceMatrix.needsUpdate = true;
-      if (m.instanceColor) m.instanceColor.needsUpdate = true;
-    }
     hud(s, local, rigs, hints, line);
   }
   let cranePending = true;
@@ -1359,6 +1395,16 @@ export function coast(scene, s, local, rigs, low) {
       for (const r of craneRanges) r.start = r.mesh.count;
       if (onPier && !rescue) pier.crane(a.dock, s.t / 60, a.age);
       for (const r of craneRanges) r.end = r.mesh.count;
+      for (const m of Object.values(batches)) {
+        if (!m.count) continue;
+        for (const attr of [m.instanceMatrix,m.instanceColor]) {
+          if (!attr) continue;
+          attr.clearUpdateRanges();
+          attr.addUpdateRange(0,m.count*attr.itemSize);
+          attr.needsUpdate=true;
+        }
+      }
+
     }
     const conceal =
       rescue ||
@@ -1588,7 +1634,7 @@ export function coast(scene, s, local, rigs, low) {
               : 0;
         const focus = zoom * (1 - exit);
         const spread = wide * focus;
-        track -= 0.29 * spread;
+        track -= 0.16 * spread;
         lens.position.y -= focus * 0.78;
         lens.position.z += spread * 1.88 - focus * 0.46;
         lens.position.x += side * focus * 0.44;
@@ -1605,6 +1651,10 @@ export function coast(scene, s, local, rigs, low) {
         lens.position.y+=.54*widen-.19*impact-.5*travel;
         lens.position.x+=side*.35*widen-.46*(b.wheel||0)*travel;
       }
+      // Keep the outer crew member inside narrow split views at full rudder.
+      const margin = 1-T.MathUtils.smoothstep(lens.aspect,.66,1.15);
+      track += (1-track)*margin*.68;
+      lens.position.z += margin*(.74+Math.abs(b.x)*.12);
       lens.position.y -= exit * 2.35;
       lens.position.x += side * exit * 0.93;
       lens.lookAt(
@@ -1801,12 +1851,14 @@ function hud(s, local, rigs, hints, line) {
       brake: "Gece · Benimle kal sevgilim. Onu birlikte kurtaralım.",
       wave: "Gölge · Kolunu kurtardı, dalga geliyor!",
       pull: "Gece · İki kısa çekiş. İlk günkü gibi.",
-      free: "Gölge · Buradayım. Fenerimiz hâlâ yanıyor.",
+      free: master?.time<52 ? "Gölge · Bak, ışığı bize çevirdi!" : "Gece · Eve giden yolu artık ikimiz de biliyoruz.",
     }[master?.phase] ||
     (a.skiff &&
       !a.skiff.prism &&
       {
         0: "Gece · Dümen bende. Yelkeni sana bırakıyorum.",
+        3: "Gölge · Önce Su, hemen ardından Ateş. Buharı saklayalım.",
+        7: a.skiff.reserve ? "Gece · Kazan dolu. Seni tutarım." : "",
         5: "Gece · Yan rüzgâr! Geçidi aşınca dümen sende.",
         2: "Sağdaki altın geçit · Yelkeni indirip fener alabiliriz.",
         6: "Gölge · Dümen bende. Soldaki fener için yelkeni aç!",
@@ -2017,6 +2069,7 @@ function hud(s, local, rigs, hints, line) {
           : second
             ? "Sağ Shift"
             : "Boşluk",
+        a.fire,
       );
     } else if (pad(a, i)) {
       target = pad(a, i);
