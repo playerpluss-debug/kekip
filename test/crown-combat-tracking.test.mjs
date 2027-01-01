@@ -34,3 +34,32 @@ test('a packet received just after the frame timestamp still tracks the arrow an
  }
  board.dispose()
 });
+
+test('alternating rolls, delayed motion and walk keep the authoritative seat in frame',async()=>{
+ const handlers={},socket={connected:true,on(k,f){handlers[k]=f},connect(){},disconnect(){},off(){}};
+ globalThis.window={io:()=>socket,addEventListener(){},removeEventListener(){}};
+ const ctx=new Proxy({createLinearGradient:()=>ctx,createRadialGradient:()=>ctx},{get:(o,k)=>o[k]??(()=>{})});
+ globalThis.document={createElement:()=>({getContext:()=>ctx}),addEventListener(){},removeEventListener(){}};
+ const controls=new T.EventDispatcher(),camera=new T.PerspectiveCamera(39,1.6,.1,500);
+ Object.assign(controls,{enabled:true,target:new T.Vector3(),update(){camera.lookAt(this.target);camera.updateMatrixWorld()}});
+ const nodes=[0,1,2,3].map(i=>({id:i+1,x:i*3,y:.34,z:i,yaw:0}));
+ const routeBetweenStops=(a,b,u)=>({x:a.x+(b.x-a.x)*u,z:a.z+(b.z-a.z)*u,y:.34});
+ const board=mountBoardSync({T,renderer:{},scene:new T.Scene(),controls,camera,nodes,onState(){},routeBetweenStops});
+ await Promise.resolve();camera.position.set(4,12,10);
+ for(const turn of [1,2,3,4]){
+  const slot=turn%2,from=slot+1,start=turn*4000;
+  const motion={slot,turn,from,startedAt:start,moveAt:start+1300,endsAt:start+2300,value:2,path:[from+1,from+2],stepMs:500};
+  handlers['board:state']({id:'roll',turn,revision:turn,round:turn,phase:'moving',motion,activeSlot:slot,you:0,
+    serverTime:start+(turn%2?0:360),players:[{slot:0,node:1},{slot:1,node:2}],
+    economy:{race:true,branching:true,players:[{slot:0,hp:100},{slot:1,hp:100}]}});
+  const t=performance.now();
+  for(let ms=0;ms<=1900;ms+=16){
+   const previous=camera.position.clone();
+   board.update(t+ms);controls.update();
+   assert.equal(board.stats.visual.followSlot,slot);
+   if(ms>320)assert.equal(board.stats.visual.cameraFraming.visible,true);
+   if(ms>32)assert(camera.position.distanceTo(previous)<1.8);
+  }
+ }
+ board.dispose?.();
+});

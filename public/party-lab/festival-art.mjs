@@ -43,6 +43,7 @@ export function studio(T, k) {
   const parts = {},
     dummy = new T.Object3D(),
     color = new T.Color();
+  let entrance;
   function shape(name, geo, count, material = mat) {
     const batch = new T.InstancedMesh(geo, material, count);
     scene.add(batch);
@@ -52,6 +53,12 @@ export function studio(T, k) {
     batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
     return (c, x, y, z, w, h = w, b = w, rx = 0, ry = 0, rz = 0) => {
       if (batch.count >= count) return;
+      if (entrance) {
+        const {x:cx,z:cz,face}=entrance, dx=x-cx,dz=z-cz;
+        x=cx+dx*cos(face)+dz*sin(face);
+        z=cz+dz*cos(face)-dx*sin(face);
+        ry+=face;
+      }
       dummy.position.set(x, y, z);
       dummy.rotation.set(rx, ry, rz, 'YXZ');
       dummy.scale.set(w, h, b);
@@ -918,7 +925,8 @@ export function studio(T, k) {
         const slide = o.green ? max(0, min(1, (r.t - r.meta.alarm) / 420, (o.close + 390 - r.t) / 390)) : 0;
         const col = o.fake ? red : o.closed ? gold : o.green ? mint : iron;
         shadow(x, z, 3.38);
-        put('hangar_round_a', x, 0, z - 0.86, 2.32, 0, 3.02, 1.28, 0x9aaad1);
+        entrance=o;
+        put('hangar_round_a', x-0.86*sin(o.face), 0, z - 0.86*cos(o.face), 2.32, o.face, 3.02, 1.28, 0x9aaad1);
         box(ink, x, 0.11, z, 2.84, 0.16, 2.33);
         box(0x285070, x, 1.13, z - 0.84, 2.63, 2.16, 0.18);
         box(0xf7ae61, x, 0.58, z - 0.5, 1.82, 0.27, 0.69);
@@ -947,7 +955,8 @@ export function studio(T, k) {
             -j * 0.145,
           );
         light(col, x, 2.68, z, 2.26, 0.15, 0.54);
-        if (o.green) {
+        if(o.green && !o.closed) {
+          for(const side of [-1,1])light(mint,x+side*.39,.16,z+2.21+.14*sin(t*5),.23,.1,1.21,0,side*.79);
           spark(col, x, 3.19 + 0.13 * sin(t * 6), z, 0.79);
           for (let j = 0; j < 4; j++)
             spark(
@@ -959,6 +968,7 @@ export function studio(T, k) {
             );
         } else if (o.fake)
           for (let a of [-1, 1]) light(red, x, 1.38, z + 1.26, 0.17, 2.13, 0.14, 0, 0, 0.78 * a);
+        entrance=null;
         halo(col, x, 0.1, z, 3.31);
         break;
       }
@@ -1130,6 +1140,12 @@ export function studio(T, k) {
       dx = sin(h),
       dz = cos(h);
     shadow(x, z, 1.1, base);
+    if(k==='swap' && r.players.find(q=>q.slot===p.driver)?.signalLock>r.t){
+      for(let j=0;j<3;j++){
+        const phase=t*5+j*2*PI/3;
+        gem(mint,x+sin(phase),y+1.05+.24*cos(phase),z+cos(phase),.26,.43,.26,0,phase);
+      }
+    }
     if (me || own || p.safe > r.t) halo(me ? mint : own ? gold : cream, x, base + 0.08, z, 1.85);
     if (own) {
       const threatened =
@@ -1212,6 +1228,7 @@ export function studio(T, k) {
     }
     if (k === 'jets') {
       const boost = p.boost > r.t;
+      if(p.parry>r.t)halo(mint,x,y+.65,z,3.6);
       rocket(x, y - 0.25, z, h, me ? gold : red, t);
       if (boost) {
         cone(blue, x - 2.06 * dx, y - 0.26, z - 2.06 * dz, 0.82, 2.5, 0.82, -PI / 2, h);
@@ -1261,6 +1278,10 @@ export function studio(T, k) {
           );
         else halo(gold, e.x, 0.12, e.z, (f + u) * 1.4);
         continue;
+      }
+      if(e.type==='attract'||e.type==='repel'){
+        const push=e.type==='repel';
+        halo(push?red:mint,e.x,.36,e.z,10*(push?u:1-u));
       }
       if (e.type === 'bank' && (k === 'market' || k === 'den' || k === 'vault'))
         for (let i = 0; i < 4; i++)

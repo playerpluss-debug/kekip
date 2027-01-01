@@ -1,3 +1,4 @@
+import {localSeat} from './kp-local-seat.mjs';
 import {games} from './festival-index.mjs?v=arc3';
 import * as T from 'three';
 import {isActiveGame} from './kekipoly-active-games.mjs?v=arc3';
@@ -47,13 +48,13 @@ function opponent(kind,game){
   }
  };
 }
-export async function train(kind,view,host){
+export async function train(kind,view,host,shared=false){
  if(!isActiveGame(kind))throw Error('Mini oyun aktif değil');
  const module=games[kind]?await import("./festival-hall.mjs?v=arc3"):await import('./arena-world-'+kind+'.mjs?v=arc3');
  const create=games[kind]?(T,o)=>module.createFestivalHall(T,kind,o):module['create'+kind[0].toUpperCase()+kind.slice(1)+'Hall'];
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
  view.append(renderer.domElement);
- const actors=[],pawns=[],labels=[],players=[{slot:0,name:'Sen'},{slot:1,name:'Mira · Bot'}];
+ const actors=[],pawns=[],labels=[],players=[{slot:0,name:'Sen'},{slot:1,name:shared?'Oyuncu 2':'Mira · Bot'}];
  const cap=()=>qualityPixelCap(innerWidth,innerHeight,devicePixelRatio,{puzzle:kind==='color'});
  let scale={scale:cap(),slow:0,fast:0},hall=null,budget=null,raf=0,closed=false;
  const abort=new AbortController(),monitor=frameMonitor();
@@ -96,7 +97,7 @@ export async function train(kind,view,host){
  }
  const field=games[kind]?module.training(kind):['fishing','monster'].includes(kind)?(await import('./kekipoly-field-hall.mjs?v=arc3')).training(kind):null;
  if(closed)return;
- const game=field?.game??engines[kind]({slots:[0,1]}),bot=field?.bot??opponent(kind,game);
+ const game=field?.game??engines[kind]({slots:[0,1]}),bot=shared?localSeat(kind,game,abort.signal):field?.bot??opponent(kind,game);
  hall=create(T,{host,getPawn:i=>pawns[i],getActor:i=>actors[i],
   move:(id,turn,x,z,done)=>done(game.move(0,{id,turn,x,z})),
   press:(id,n,done)=>done(game.press(0,{id,[kind==='reflex'?'attempt':'question']:n})),

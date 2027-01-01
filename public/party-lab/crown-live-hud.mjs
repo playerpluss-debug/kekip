@@ -41,7 +41,7 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
   else if(keepPlannedItem(p.items,selected,selectedId)===null)clearItem();
   if(planTarget!==null&&!e.crowns.includes(planTarget))planTarget=null;
   latest={s,shopping};root.hidden=false;root.dataset.shopping=String(shopping);document.body.classList.add('kp-hud-mode');
-  const key=JSON.stringify([s.rollOrder,next,s.round,s.maxRounds,e.serial,e.used,e.duel,e.offer,s.autoFinishMs,p,s.activeSlot,s.players.map(q=>[q.slot,q.name,q.online,q.node]),e.players.map(q=>[q.slot,q.cash,q.crowns,q.wins,q.shield,q.hp,q.protected]),e.crowns,e.traps,e.chaos,shopping,selected,selectedId,planOpen,planTarget,pending,guideOpen]);
+  const key=JSON.stringify([s.rollOrder,next,s.round,s.maxRounds,e.serial,e.used,e.duel,e.offer,s.autoFinishMs,p,s.activeSlot,s.players.map(q=>[q.slot,q.name,q.online,q.node]),e.players.map(q=>[q.slot,q.cash,q.crowns,q.wins,q.shield,q.hp,q.protected,q.tpPower]),e.crowns,e.traps,e.chaos,shopping,selected,selectedId,planOpen,planTarget,pending,guideOpen]);
   if(!force&&key===lastKey)return;lastKey=key;
   const priorRoster=root.querySelector('.kp-hud-seats'),previousScroll=[priorRoster?.scrollLeft??0,priorRoster?.scrollTop??0];
   const focusKey=root.contains(document.activeElement)?document.activeElement?.dataset?.hudKey:null;
@@ -65,7 +65,7 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
   const ranks=liveHudRanks(e.players);
   for(const q of [...e.players].sort((a,b)=>s.rollOrder?s.rollOrder.indexOf(a.slot)-s.rollOrder.indexOf(b.slot):a.slot-b.slot)){
    const seat=el('div','',seats,'kp-hud-seat');const location=s.players.find(a=>a.slot===q.slot)?.node;
-   seat.dataset.active=String(q.slot===s.activeSlot);seat.dataset.self=String(q.slot===s.you);seat.dataset.offline=String(s.players.find(x=>x.slot===q.slot)?.online===false);
+   seat.dataset.charged=String(!!q.tpPower);seat.dataset.active=String(q.slot===s.activeSlot);seat.dataset.self=String(q.slot===s.you);seat.dataset.offline=String(s.players.find(x=>x.slot===q.slot)?.online===false);
    const position=s.rollOrder?.indexOf(q.slot);
    if(position>=0)seat.title='Zar sırası · '+(position+1);
    const chip=el('b','',seat,'kp-hud-seat-number');chip.style.setProperty("--portrait","var(--face-"+q.slot+",none)");chip.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][q.slot]);
@@ -73,7 +73,7 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
    if(location&&s.phase!=='moving'){
     const stop=el('span',' #'+location,name,'kp-seat-stop');
     stop.title='Durak '+location;
-   }el('small',q.crowns+'  ·  '+q.cash+' KA',text,'kp-crown-count');el('small','♥ '+(q.hp??100)+(q.shield?' ⬡':q.protected?' ✧':''),text,'kp-health');
+   }el('small',q.crowns+'  ·  '+q.cash+' KA',text,'kp-crown-count');el('small',(q.tpPower?'⚡2× ':'')+'♥ '+(q.hp??100)+(q.shield?' ⬡':q.protected?' ✧':''),text,'kp-health');
    const hp=Math.max(0,Math.min(100,q.hp??100));
    const before=health.get(q.slot);
    if(before!==undefined&&before!==hp)seat.dataset.change=hp<before?'hurt':'heal';
@@ -178,7 +178,7 @@ export function createLiveHud({region,decorate,send,focus,nodes,guide}){
    const check=o.checkpoint?{checkpoint:e.serial}:{};
    if(o.buy&&p.cash<e.price&&!s.autoFinishMs)el('small','Taç için '+(e.price-p.cash)+' KA eksik.',action,'kp-hud-wait');
    if(o.buy)button('♛ Tacı al · '+e.price+' KA',()=>act('crown',check),row,'primary',pending||p.cash<e.price);
-   if(o.transfer)button('Geçiş · '+(o.transfer.cost?o.transfer.cost+' KA':'Ücretsiz'),()=>act('transfer'),row,'',pending||p.cash<o.transfer.cost||!!o.buy&&p.cash>=e.price);
+   if(o.transfer)button('Geçiş · İlk hasar 2× · '+(o.transfer.cost?o.transfer.cost+' KA':'Ücretsiz'),()=>act('transfer'),row,'',pending||p.cash<o.transfer.cost||!!o.buy&&p.cash>=e.price);
    button(o.checkpoint?'Devam et':'Sırayı bitir',()=>act('finish',check),row,'primary',pending).id='eco-finish';
   }
   restore();

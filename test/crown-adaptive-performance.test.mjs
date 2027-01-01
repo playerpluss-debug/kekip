@@ -66,3 +66,11 @@ test('automatic shadow cadence refreshes immediately on state change and limits 
  assert.equal(shadowRefresh(0,33,true),true);
  assert.equal(shadowRefresh(100,101,false,true),true);
 });
+
+test('severe GPU stalls reduce only the render buffer and recover after sustained fast frames',()=>{
+ let state={scale:1,slow:0,fast:0};
+ for(let i=0;i<9;i++)state=adaptiveScale(state,245,1);
+ assert.equal(state.scale,.5);
+ for(let i=0;i<1200;i++)state=adaptiveScale(state,16,1);
+ assert.equal(state.scale,1);
+});

@@ -37,3 +37,18 @@ test('Podium restores original parents, transforms and hidden spectators even on
  assert.throws(()=>podium.render(renderer,{getPawn:()=>pawn},100,{id:1,phase:'results',ranking:[{slot:0}]}),/render interrupted/);
  assert.equal(pawn.parent,parent);assert.equal(pawn.visible,false);assert.deepEqual(pawn.position.toArray(),[1,2,3]);podium.dispose();
 });
+test('Two portals charge only one successful attack and never stack',()=>{
+ const seats=[0,1].map(slot=>({slot,node:1}));
+ const race=createRace(seats,10,(a,b)=>b===20?11:a,65,{branching:true});
+ const [p,q]=seats;
+ assert(race.use(p,{action:'use',item:9}));race.reset();
+ for(let i=0;i<2;i++){
+  p.node=12;race.arrive(p,[12]);race.reset();
+  assert.equal(race.snapshot().players[0].tpPower,true);
+ }
+ assert(!race.use(p,{action:'use',item:10,toSlot:7}));
+ q.node=p.node;
+ assert(race.use(p,{action:'use',item:10,toSlot:1}));
+ const [a,b]=race.snapshot().players;
+ assert.equal(a.tpPower,false);assert.equal(b.hp,36);
+});

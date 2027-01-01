@@ -1,3 +1,4 @@
+import {actionLabel} from './kp-controls.mjs';
 import {games,festival,current,actions} from './festival-index.mjs?v=arc3';
 const RULES={
  ...Object.fromEntries(festival.map((k,i)=>[k,[games[k][0],games[k][2],['🚛','💣','🛒','⚒','🐓','🚦','🧲','🛟','🚀','💰','🎮','🐲'][i]]])),
@@ -10,7 +11,7 @@ const RULES={
  balance:['Denge Savaşı','İniş dalganla rakipleri it. Dalga 3 saniyede dolar. Zıplayarak savuştur.','⚖'],
  fishing:['Balıkçı Kapışması','Nişan al ve oltayı fırlat. Balıklar otomatik çekilir. Rakipleri suya düşür, bombadan kaç!','≈'],
  monster:['Dev Canavar','Herkes sırayla dev olur. Devken rakipleri yakala, kaçarken kristalleri topla ve kırmızı alanlardan çık.','◆'],
- ice:['Buz Pistinde İtişme','Rakipleri pistten it. Karşılıklı aynı anda iterseniz ikiniz de sekersiniz.','❄']
+ ice:['Buz Pistinde İtişme','Yakında it, uzakta kartopu at. Karşılıklı aynı anda iterseniz ikiniz de sekersiniz.','❄']
 };
 const el=(tag,cls,text)=>{const o=document.createElement(tag);if(cls)o.className=cls;if(text!==undefined)o.textContent=text;return o;};
 export function mountBoardSocial({send,ready}){
@@ -48,10 +49,10 @@ export function mountBoardSocial({send,ready}){
   const key=JSON.stringify([s.matchId,s.you,v.round,v.kind,v.ready,v.launchAt,s.economy?.rewards,s.players.map(p=>[p.slot,p.online,p.name,p.appearance?.character])]);if(key!==renderKey){renderKey=key;icon.textContent=rule[2];const readyCount=s.players.filter(q=>q.online&&v.ready.includes(q.slot)).length;
    eyebrow.textContent='TUR '+v.round+' · '+readyCount+' / '+s.players.length+' HAZIR';
    roster.style.setProperty('--kp-ready',100*readyCount/Math.max(1,s.players.length)+'%');
-   title.textContent=rule[0];prize.textContent=s.economy?.rewards?'♛ Birincilik  ·  '+s.economy.rewards[0]+' KA':'';description.textContent=rule[1];const keys=el('strong','kp-control-keys',games[v.kind]?'WASD · '+actions(v.kind).map((a,i)=>['Boşluk','Q','E'][i]+' '+a).join(' · '):({
-   reflex:'Dokun, E veya Boşluk',color:'1–9 veya kareye dokun',length:'1–4 veya seçeneğe dokun',timing:'Boşluk veya ekrandaki düğme',luck:'WASD / joystick · sütuna yaklaş · E veya Bas',
-   fishing:'WASD · Fareyle nişan al · Sol tık · Mobilde gölete dokun ve OLTA AT',monster:'WASD · Boşluk / Q / E · Devken R sıçra, F araç',
-   glass:'1–3 / cama dokun · WASD ve Boşluk',balance:'WASD · Shift koş · Boşluk zıpla',ice:'WASD · Shift koş · Boşluk zıpla · E it'
+   title.textContent=rule[0];prize.textContent=s.economy?.rewards?'♛ Birincilik  ·  '+s.economy.rewards[0]+' KA':'';description.textContent=rule[1];const keys=el('strong','kp-control-keys',games[v.kind]?'Oklar · '+actions(v.kind).map((a,i)=>actionLabel(v.kind,i)+' '+a).join(' · '):({
+   reflex:'Dokun, E veya Boşluk',color:'Oklar ve Enter · Sol tık · 1–9 veya kareye dokun',length:'1–4 veya seçeneğe dokun',timing:'Boşluk veya ekrandaki düğme',luck:'Oklar / joystick · sütuna yaklaş · E veya Bas',
+   fishing:'Oklar · Fareyle nişan al · Sol tık · Mobilde gölete dokun ve OLTA AT',monster:'Oklar · Dev · Sol tık yumruk, Q vur, E kükre, R sıçra, F araç · Kaçış · Boşluk zıpla, Q koş, sağ tık kalkan',
+   glass:'Oklar · Shift koş · Boşluk zıpla',balance:'Oklar · Shift koş · Boşluk zıpla',ice:'Oklar · Shift koş · Boşluk zıpla · Sol tık it veya kartopu at'
   })[v.kind]);description.append(keys);roster.replaceChildren();for(const p of s.players){const r=el('div','kp-intro-player'),badge=el('i','kp-intro-seat'),n=el('span',null,p.name||'Oyuncu '+(p.slot+1)),state=el('b',null,!p.online?'Çevrimdışı':v.ready.includes(p.slot)?'✓ Hazır':'Bekliyor');badge.style.setProperty('--portrait','var(--face-'+p.slot+',none)');badge.style.setProperty('--seat-color',['#b47aef','#62b5e8','#e6a963','#77ce9b','#e78db7','#d5c76e','#a4a3f2','#e6e2ee'][p.slot]);r.classList.toggle('is-ready',v.ready.includes(p.slot)&&p.online);r.classList.toggle('is-self',p.slot===s.you);r.append(badge,n,state);roster.append(r);}button.textContent=v.ready.includes(s.you)?'✓ Hazır · İptal':'Hazırım';button.setAttribute('aria-pressed',String(v.ready.includes(s.you)));}button.disabled=waiting||v.launchAt!==null;if(v.launchAt!==null)button.textContent='Başlıyor…';countdown();
  },dispose(){clearInterval(timer);chat.remove();cover.remove();}};
 }
