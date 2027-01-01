@@ -47,7 +47,7 @@ function permits(row, user, online, action = 'visit') {
     return false;
   return row.mode === 'public' || (row.friend && (row.mode === 'friends' || row.status === 'accepted'));
 }
-function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAPACITY) || 8 }) {
+function create({ database, rooms, cityAccessEnabled = true, capacity = Number(process.env.CITY_ISLAND_CAPACITY) || 8 }) {
   const cap = Math.max(1, Math.min(24, Math.floor(capacity)));
   let ready,
     queue = Promise.resolve();
@@ -93,6 +93,9 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
     check(p && p.scope === 'public', 'Herkese açık şehir oturumuna katıl.');
     const user = p.account,
       op = r?.op;
+    // Close only city access points; existing island sessions, house returns and data remain intact.
+    if (!cityAccessEnabled && op === 'market' && !p.visit) check(false, 'Şehir pazarı kapalı.');
+    if (!cityAccessEnabled && op === 'go' && !restore && r.home !== true) check(false, 'Ada yolculuk portalı kapalı.');
     if (['enter', 'exit', 'back'].includes(op)) {
       check(p.visit && Land.target(p, !!p.visit.cabin)?.id === op, 'Kapıya biraz daha yaklaş.');
       p.farmTool = '';
@@ -193,7 +196,7 @@ function create({ database, rooms, capacity = Number(process.env.CITY_ISLAND_CAP
           p.regions.current === 'city' &&
           !p.fishing &&
           !p.seat &&
-          (home || restore || Land.near(p, Land.hub)),
+          (home || restore || (cityAccessEnabled && Land.near(p, Land.hub))),
         'Ada Yolculuk Merkezi’ne yaklaş.',
       );
       const group = all().filter((q) => q.visit?.id === row.id);

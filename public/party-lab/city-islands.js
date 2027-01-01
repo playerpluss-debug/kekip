@@ -261,7 +261,8 @@
     }
   }
   function open(auto = false) {
-    if (busy) return;
+    // A verified residential-home route and existing island management stay available.
+    if (busy || (!auto && !L.isScene(scene))) return;
     if (!dialog) init();
     if (dialog.open) return;
     fromHome = auto;
@@ -441,6 +442,7 @@
     }
   }
   async function interact(target) {
+    if(!L.isScene(scene))return;
     if(target.id==='market04')return window.CityMarket.open('sell');
     if (target.id === 'recover') {
       await window.CityOnline.toggle();

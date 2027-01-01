@@ -3,12 +3,12 @@ const {createCityRooms,VERSION}=require('./city-motion-core');
 const {performance}=require('node:perf_hooks');
 const {normalizeStyle}=require('./public/party-lab/city-speech');
 const {clock}=require('./public/party-lab/motion-smooth-693');
-function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=false,moderation=null,readAppearance=async a=>require('./wardrobe').readSaved(await accounts.database(),a.id),readLook22=async(a,ch)=>(await require('./avatar22-wardrobe').read(await accounts.database(),a.id,ch)).active,readLook3d=async(a,ch)=>{const data=await require('./home-wardrobe').read(await accounts.database(),a,ch);return data.saved?data.look:null;},readChatStyle=async a=>{const db=await accounts.database();const q=await db.query("SELECT item_id FROM kekip_cosmetic_equipped WHERE account_id=$1 AND slot='chat'",[a.id]);return q.rows[0]?.item_id;},now=()=>performance.now(),schedule=setInterval,unschedule=clearInterval}={}){
+function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=false,cityAccessEnabled=false,moderation=null,readAppearance=async a=>require('./wardrobe').readSaved(await accounts.database(),a.id),readLook22=async(a,ch)=>(await require('./avatar22-wardrobe').read(await accounts.database(),a.id,ch)).active,readLook3d=async(a,ch)=>{const data=await require('./home-wardrobe').read(await accounts.database(),a,ch);return data.saved?data.look:null;},readChatStyle=async a=>{const db=await accounts.database();const q=await db.query("SELECT item_id FROM kekip_cosmetic_equipped WHERE account_id=$1 AND slot='chat'",[a.id]);return q.rows[0]?.item_id;},now=()=>performance.now(),schedule=setInterval,unschedule=clearInterval}={}){
  const ns=io.of('/city-motion');
  // Browser background timers may be throttled for a minute; keep the party slot
  // while stopping stale movement after 1.5s in the authoritative simulation.
  const rooms=createCityRooms({now,sessionIdleMs:120000,maxPlayers:publicCity?24:8,roomFor:(id,scope)=>{if(scope==='public'&&publicCity)return 'city:public';const party=parties.motionRoom(id);return party?'party:'+party:null;} ,keepAlive:(id,key)=>{const party=parties.motionRoom(id);if(party&&key==='party:'+party)parties.motionRoom(id,true);}});
- const islands=require('./city-islands').create({rooms,database:()=>accounts.database()});
+ const islands=require('./city-islands').create({rooms,database:()=>accounts.database(),cityAccessEnabled});
  const sessions=new WeakMap(),resumes=new Map();
  const resumeTTL=60000,resumeLimit=64;
  function clearResumes(predicate){for(const [id,r] of resumes)if(predicate(r,id))resumes.delete(id);}
