@@ -50,6 +50,7 @@ function permits(row, user, online, action = 'visit') {
 function create({ database, rooms, cityAccessEnabled = true, capacity = Number(process.env.CITY_ISLAND_CAPACITY) || 8 }) {
   const cap = Math.max(1, Math.min(24, Math.floor(capacity)));
   let ready,
+    cleanupInFlight,
     queue = Promise.resolve();
   function serial(task) {
     const p = queue.then(task);
@@ -93,9 +94,9 @@ function create({ database, rooms, cityAccessEnabled = true, capacity = Number(p
     check(p && p.scope === 'public', 'Herkese açık şehir oturumuna katıl.');
     const user = p.account,
       op = r?.op;
-    // Close only city access points; existing island sessions, house returns and data remain intact.
-    if (!cityAccessEnabled && op === 'market' && !p.visit) check(false, 'Şehir pazarı kapalı.');
-    if (!cityAccessEnabled && op === 'go' && !restore && r.home !== true) check(false, 'Ada yolculuk portalı kapalı.');
+    // Feature disabled in production: deny every operation before any data access,
+    // including forged home requests, reconnect restoration, listings and invites.
+    if (!cityAccessEnabled) check(false, 'Bu işlem kullanılamıyor.');
     if (['enter', 'exit', 'back'].includes(op)) {
       check(p.visit && Land.target(p, !!p.visit.cabin)?.id === op, 'Kapıya biraz daha yaklaş.');
       p.farmTool = '';
@@ -196,7 +197,7 @@ function create({ database, rooms, cityAccessEnabled = true, capacity = Number(p
           p.regions.current === 'city' &&
           !p.fishing &&
           !p.seat &&
-          (home || restore || (cityAccessEnabled && Land.near(p, Land.hub))),
+          (home || restore || Land.near(p, Land.hub)),
         'Ada Yolculuk Merkezi’ne yaklaş.',
       );
       const group = all().filter((q) => q.visit?.id === row.id);
@@ -334,6 +335,13 @@ function create({ database, rooms, cityAccessEnabled = true, capacity = Number(p
     };
   }
   function bind(s, session) {
+    if (!cityAccessEnabled) {
+      // Keep stale clients from hanging without exposing any feature name or data.
+      s.on('city:islands', (_request, ack) => {
+        if (typeof ack === 'function' && session.joined) ack({ error: 'Bu işlem kullanılamıyor.' });
+      });
+      return;
+    }
     s.on('city:join', () => queueMicrotask(() => {
       const member = rooms.islandMember(s.id);
       if(member?.scope!=='public')return;
@@ -363,6 +371,14 @@ function create({ database, rooms, cityAccessEnabled = true, capacity = Number(p
   }
   // Only active guests need friendship revalidation.
   function audit() {
+    if (!cityAccessEnabled) {
+      // Existing order escrow can expire/refund normally without reopening the market.
+      if (!cleanupInFlight) cleanupInFlight = Promise.resolve().then(database)
+        .then(db => market.cleanup(db)).catch(() => {}).finally(() => { cleanupInFlight = null; });
+      return serial(async () => {
+        for (const member of all()) if (member.visit) rooms.travel(member.id, null);
+      });
+    }
     void market.sweep().catch(() => {});
     return serial(async () => {
       const guests = all().filter((p) => p.visit && p.visit.owner !== p.account);

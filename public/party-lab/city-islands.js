@@ -12,8 +12,12 @@
     page = 0,
     disposeTimer,
     failed = false;
-  let fromHome = false;
-  let home = new URLSearchParams(location.search).get('islandHome') === '1';
+  // Discard bookmarks from the retired home travel link without opening any UI.
+  const url = new URL(location.href);
+  if (url.searchParams.has('islandHome')) {
+    url.searchParams.delete('islandHome');
+    history.replaceState(null, '', url);
+  }
   const prepare = () =>
     (loading ??= import('./city-island-view.mjs?v=market04')
       .then((m) => (view = m.createView()))
@@ -51,7 +55,6 @@
     window.CityMarket?.scene(next);
     window.CityFarm?.state(next);
     if (L.isScene(next)) {
-      fromHome = false;
       clearTimeout(disposeTimer);
       prepare();
       pulse();
@@ -60,15 +63,6 @@
       dialog?.close();
       pulse();
       releaseWhenAway();
-    }
-    if (home && scene === 'city') {
-      home = false;
-      const url = new URL(location.href);
-      url.searchParams.delete('islandHome');
-      history.replaceState(null, '', url);
-      setTimeout(() => {
-        if (scene === 'city') open(true);
-      }, 220);
     }
   }
   function element(parent, type, value, cls) {
@@ -127,15 +121,13 @@
     releaseWhenAway();
     if (!dialog.open) return;
     if (!view) throw Error('3D ada yüklenemedi. WebGL desteğini kontrol et.');
-    await call('go', { id, home: fromHome && !id });
+    await call('go', { id });
     dialog.close();
   }
-  async function refresh(tab = 'travel', auto = false) {
+  async function refresh(tab = 'travel') {
     const data = await call('list', { page }),
       { mine, contacts, visitors, destinations } = data;
     if (!dialog.open) return;
-    if (auto && mine.name) return go();
-    if (!mine.name && auto) tab = 'manage';
     content.replaceChildren();
     const inside = L.isScene(scene);
     const nav = element(content, 'nav');
@@ -260,17 +252,16 @@
         element(list, 'small', 'Şehirde arkadaş ekleyerek adana davet edebilirsin.');
     }
   }
-  function open(auto = false) {
-    // A verified residential-home route and existing island management stay available.
-    if (busy || (!auto && !L.isScene(scene))) return;
+  function open() {
+    // No City or residence route can open this retained island-only dialog.
+    if (busy || !L.isScene(scene)) return;
     if (!dialog) init();
     if (dialog.open) return;
-    fromHome = auto;
     window.CityAudioStopInput?.();
     page = 0;
     content.replaceChildren();
     dialog.showModal();
-    run(() => refresh(L.isScene(scene) ? 'guests' : 'travel', auto));
+    run(() => refresh('guests'));
   }
   function preview(g) {
     const grad = g.createLinearGradient(0, 0, 0, 116);

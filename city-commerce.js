@@ -574,6 +574,8 @@ function create({ members, allowed }) {
       )
     ).rows.map((row) => row.item);
   }
-  return { handle, sweep, summary, display };
+  // Background cleanup remains available while player-facing commerce is disabled.
+  async function cleanup(db) { if (!db) return; await migrate(db); await sweep(db); }
+  return { handle, sweep, summary, display, cleanup };
 }
 module.exports = { create, MarketError };

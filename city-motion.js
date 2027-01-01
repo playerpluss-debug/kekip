@@ -32,14 +32,14 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
  ns.on('connection',s=>{
   const session=sessions.get(s);if(!session){s.disconnect();return;}
   islands.bind(s,session);
-  s.on('city:suspend',()=>{if(session.joined&&rooms.islandMember(s.id)?.visit){remember(session,s.id);session.joined=false;islands.departed(session.account);}});
+  s.on('city:suspend',()=>{if(cityAccessEnabled&&session.joined&&rooms.islandMember(s.id)?.visit){remember(session,s.id);session.joined=false;islands.departed(session.account);}});
   s.on('city:join',(request,ack)=>{
    if(typeof ack!=='function')return;
    if(isDraining())return fail(ack,'Sunucu yeniden başlatılıyor.');
    if(request?.version!==VERSION)return fail(ack,'Şehir sürümü güncel değil.');
    if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
    try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume:resume?.visit?null:resume,look3d:session.look3d});resumes.delete(session.account);session.joined=true;session.scope=scope;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});
-   if(resume?.visit&&scope==='public')void islands.handle(s.id,{op:'go',id:resume.visit.id},resume).catch(()=>{});
+   if(cityAccessEnabled&&resume?.visit&&scope==='public')void islands.handle(s.id,{op:'go',id:resume.visit.id},resume).catch(()=>{});
    }
    catch(e){fail(ack,e.message);}
   });
