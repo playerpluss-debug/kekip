@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
+    "postinstall": "node city-models.cjs",
     "test": "node --test"
   },
   "dependencies": {
