@@ -9,9 +9,14 @@
   gece:Object.freeze({skin:'#eebda9',shadow:'#bd817f',light:'#ffe8d8',eye:'#9861bc',suit:'#9782a7',suitDark:'#574762'}),
   golge:Object.freeze({skin:'#e7b49d',shadow:'#b47b72',light:'#ffe1cc',eye:'#bd8436',suit:'#7d7b91',suitDark:'#48465a'})
  });
- function render(ctx,{character='gece',dir='front',mode='idle',phase=0,height=200,x=0,y=0,guides=false,shadow=true,motion=null,selection=null}={}){
+ function render(ctx,{character='gece',dir='front',mode='idle',phase=0,height=200,x=0,y=0,guides=false,shadow=true,motion=null,selection=null,residentColors=null}={}){
   const base=skins[character];if(!base)throw Error('Unknown base avatar');
-  const look=cosmetics?.resolve(character,selection)||{},skin=cosmetics?cosmetics.palette(base,look):{...base,brow:'#654650',bottom:base.suitDark,shoe:'#81788c',shoeDark:'#4d455d'};
+  let look=cosmetics?.resolve(character,selection)||{},skin=cosmetics?cosmetics.palette(base,look):{...base,brow:'#654650',bottom:base.suitDark,shoe:'#81788c',shoeDark:'#4d455d'};
+  if(residentColors){
+   const [top,bottom,hair]=residentColors;
+   Object.assign(skin,{suit:top,suitDark:bottom,bottom,shoe:top,shoeDark:bottom});
+   if(look.hair)look={...look,hair:{...look.hair,color:hair,light:top}};
+  }
   const r=core.rig(dir,mode,phase,height,motion),j=r.joints,H=height;
   const yaw=-r.angle,forward=Math.cos(yaw),facing=Math.sin(yaw),ink='#403449';
   const fit=cosmetics?.fit(look,r.angle)||{forward,facing,face:Math.max(0,forward),noseX:facing*.87,mouthX:facing*.74,ears:[-1,1].map(side=>({side,x:side*forward*.91,y:.13,visibility:1,depth:-side*facing})),hairTop:1.13,hairWidth:1.015,hairBack:1.12,hatLift:0,browVisibility:1,neckVisibility:Math.max(0,forward),hatBrimWidth:1.075};

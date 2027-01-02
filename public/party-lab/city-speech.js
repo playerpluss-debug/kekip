@@ -307,7 +307,7 @@
    }
    g.restore();
   }
-  return {accept,setScene,setRoster,reset,syncUI,draw,get active(){return active;}};
+  return {open,accept,setScene,setRoster,reset,syncUI,draw,get active(){return active;}};
  }
  const api={create,products,concepts,normalizeStyle,preview,motionAt};if(typeof module==='object'&&module.exports)module.exports=api;else root.CitySpeech=api;
 })(globalThis);

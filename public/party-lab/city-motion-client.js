@@ -89,6 +89,9 @@
      report('online');send(true);timer=schedule(()=>send(),50);
     });
    });
+   s.on('city:outfits',rows=>{if(socket===s)globalThis.CityResidents?.dress(rows)});
+   s.on('city:residents',v=>{if(socket===s&&v.self===s.id&&state?.scene===v.scene)globalThis.CityResidents?.frame(v)});
+   s.on('city:residentReply',v=>{if(socket===s&&state?.scene===v.scene&&status==='online')onChat(v)});
    s.on('city:market',action=>{if(socket===s)globalThis.CityMarket?.notice(action)});
    s.on('city:farm',event=>{if(socket===s&&status==='online')globalThis.CityFarm?.event(event)});
    s.on('city:state',v=>{if(status==='online')accept(v,s);});
@@ -118,7 +121,7 @@
     });
    });
   }
-  return {islands,suspend(){if(globalThis.IslandLand?.isScene(state?.scene))socket?.emit('city:suspend');disconnect();},connect,disconnect,setInput,setFacing,setCharacter,shop,seat,chat,emote,jump,get state(){return state;},get status(){return status;}};
+  return {resident(req,done){if(status==='online')socket?.timeout(4000).emit('city:resident',req,(err,ok)=>done(!err&&ok));},islands,suspend(){if(globalThis.IslandLand?.isScene(state?.scene))socket?.emit('city:suspend');disconnect();},connect,disconnect,setInput,setFacing,setCharacter,shop,seat,chat,emote,jump,get state(){return state;},get status(){return status;}};
  }
  return {VERSION,create};
 });

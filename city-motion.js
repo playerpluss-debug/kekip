@@ -9,6 +9,20 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
  // while stopping stale movement after 1.5s in the authoritative simulation.
  const rooms=createCityRooms({now,sessionIdleMs:120000,maxPlayers:publicCity?24:8,roomFor:(id,scope)=>{if(scope==='public'&&publicCity)return 'city:public';const party=parties.motionRoom(id);return party?'party:'+party:null;} ,keepAlive:(id,key)=>{const party=parties.motionRoom(id);if(party&&key==='party:'+party)parties.motionRoom(id,true);}});
  const islands=require('./city-islands').create({rooms,database:()=>accounts.database()});
+ const residents=require('./city-residents');
+ const world=publicCity&&residents.config.max?residents.create():null;
+ const social=world&&require('./city-resident-chat').chat(world,rooms,accounts,now);
+ const outfits=residents.cast.map(({id,look3d,character},index)=>{
+  const look22={...require('./public/party-lab/avatar-cosmetics-22').sample(character)};
+  if(index%4)delete look22.hat;
+  if(look3d.items.glasses==='none')delete look22.glasses;
+  if(index%2)delete look22.neck;
+  const collection=require('./public/party-lab/runway')[look3d.items.top];
+  const accent='#'+collection.color.toString(16).padStart(6,'0');
+  const residentColors=[accent,['#603d54','#273655','#333446','#404c46','#58463e'][index%5],['#462d2c','#282337','#703d32','#97422a','#966833'][index%5]];
+  return {id,look3d,character,look22,residentColors,look3dRevision:1};
+ });
+ const epoch=now();
  const sessions=new WeakMap(),resumes=new Map();
  const resumeTTL=60000,resumeLimit=64;
  function clearResumes(predicate){for(const [id,r] of resumes)if(predicate(r,id))resumes.delete(id);}
@@ -39,6 +53,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    if(request?.version!==VERSION)return fail(ack,'Şehir sürümü güncel değil.');
    if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
    try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume:resume?.visit?null:resume,look3d:session.look3d});resumes.delete(session.account);session.joined=true;session.scope=scope;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});
+   if(world&&scope==='public'){session.residentStamp=null;s.emit('city:outfits',outfits)}
    if(resume?.visit&&scope==='public')void islands.handle(s.id,{op:'go',id:resume.visit.id},resume).catch(()=>{});
    }
    catch(e){fail(ack,e.message);}
@@ -66,6 +81,11 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
   s.on('city:emote',(request,ack)=>{
    if(!session.joined||isDraining()||!rooms.emote(s.id,request?.kind,request?.visualYaw))return fail(ack,'Hareket şu anda kullanılamıyor.');
    if(typeof ack==='function')ack({ok:true});
+  });
+  s.on('city:resident',(req,ack)=>{
+   if(typeof ack!=='function')return;
+   if(!social||!session.joined||session.scope!=='public'||isDraining())return ack(false);
+   social.action(s,session,req,ack);
   });
   s.on('city:chat',async(request,ack)=>{
    if(!session.joined||isDraining())return fail(ack,'Şehir bağlantısı yok.');
@@ -95,6 +115,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    const event={kind,text,channel,...(isAdmin?{admin:true}:{}),...(kind==='message'&&channel==='nearby'?{style:session.chatStyle}:{}),sender:audience.sender,senderName:audience.senderName,scene:audience.scene,target:audience.target,targetName:audience.targetName};
    const recipients=audience.recipients.filter(id=>sessions.get(ns.sockets.get(id))?.joined);const messageId=moderation?.record(event,session,recipients);if(messageId)event.messageId=messageId;
    for(const id of recipients){ns.sockets.get(id)?.emit('city:chat',event);}
+   if(social&&session.scope==='public'&&channel==='nearby'&&kind==='message')void social.send(s,session,text).catch(()=>{});
    if(typeof ack==='function')ack({ok:true});
   });
   s.on('city:seat',(request,ack)=>{
@@ -114,12 +135,24 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
  function tick(){
   const t=now();clearResumes(r=>r.expires<=t);for(const dt of clock(t-last))rooms.tick(dt);last=t;
   if(t-lastAudit>=5000){lastAudit=t;void islands.audit().catch(()=>{});}
+  const hour=(8+(t-epoch)/30000)%24;
+  if(world&&rooms.size)world.step(t,rooms.islandMembers().filter(p=>p.scope==='public'),hour);
   const frameCache=new Map(),sceneMeta=new Map();
   for(const s of ns.sockets.values()){
    const session=sessions.get(s);if(!session?.joined)continue;
    const state=rooms.view(s.id,frameCache);
    if(!state||isDraining()){
     rooms.leave(s.id);session.joined=false;session.scene=null;s.emit('city:ended',{message:'Şehir oturumu sona erdi.'});continue;
+   }
+   if(world&&session.scope==='public'){
+    const p=rooms.islandMember(s.id);
+    if(session.target&&session.until>t&&!residents.near(world.all.find(n=>n.id===session.target),p)){
+     session.until=0;session.group=false;session.ticket={};
+    }
+    if(session.residentStamp==null||t-session.residentStamp>=residents.config.step||session.scene!==state.scene){
+     session.residentStamp=t;
+     if(['city','cafe-interior'].includes(state.scene))s.volatile.emit('city:residents',{scene:state.scene,self:s.id,hour,players:world.snapshot(p,t)});
+    }
    }
    // Every snapshot is complete. Region changes are reliable, motion frames may be dropped.
    const changed=session.scene!==state.scene;session.scene=state.scene;
