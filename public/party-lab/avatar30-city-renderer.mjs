@@ -343,8 +343,22 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
     stats.geometries=renderer.info.memory.geometries;stats.textures=renderer.info.memory.textures;
    }
    if(id==='local'&&stats.localFirstRenderMs===undefined)stats.localFirstRenderMs=performance.now()-rasterStarted;
-   // Synchronize the WebGL readback before copying the first frame after a resize.
-   {
+   // Keep the first exact silhouette for speech placement. On slow devices
+   // copy ordinary locomotion on the compositor, without a CPU pixel roundtrip.
+   const locomotion=['walk','run'].includes(animationFrame?.animation?.mode);
+   if(stats.slowRead && raster?.head && raster.canvas.width===desired && locomotion &&
+      !seatAnchor && !fishActive && !animationFrame.animation.action && renderer.domElement){
+    if(!raster.fast){
+     raster.fast=document.createElement('canvas');
+     raster.fast.width=raster.fast.height=desired;
+     raster.fastContext=raster.fast.getContext('2d');
+    }
+    raster.fastContext.globalCompositeOperation='copy';
+    raster.fastContext.drawImage(renderer.domElement,0,0);
+    raster.direct=true;
+    raster.key=raster.headKey=key;
+    stats.directFrames=(stats.directFrames||0)+1;
+   }else{
     const gl=renderer.getContext(),n=rasterResolution,bytes=n*n*4;
     if(!readback||readback.length!==bytes)readback=new Uint8Array(bytes);
     // Synchronous readPixels also resolves the multisampled default framebuffer.
@@ -352,6 +366,8 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
     const beforeRead=performance.now();
     gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,readback);
     stats.readMs=performance.now()-beforeRead;
+    if(stats.readMs>8)stats.slowRead=true;
+    if(raster){raster.direct=false;if(raster.canvas.width!==n){raster.fast=null;raster.fastContext=null;}}
     stats.totalReadMs=(stats.totalReadMs||0)+stats.readMs;
     if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=n;raster={canvas,ctx:canvas.getContext('2d',{willReadFrequently:true}),key:null,pixels:null};rasters.set(id,raster);}
     if(raster.canvas.width!==n){raster.canvas.width=raster.canvas.height=n;raster.pixels=null;}
@@ -402,7 +418,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    }
   }
   }
-  const image=raster.canvas;
+  const image=raster.direct?raster.fast:raster.canvas;
   // Read the same raster used on screen, not the player's collision/approach point.
   if(!raster.head||raster.headKey!==raster.key||raster.key===null){let top=0,mid=raster.canvas.width/2;const n=raster.canvas.width,pixels=raster.pixels?.data;if(pixels){outer:for(let row=0;row<n;row++){let lo=n,hi=-1,count=0;for(let col=0;col<n;col++)if(pixels[(row*n+col)*4+3]>100){lo=Math.min(lo,col);hi=Math.max(hi,col);count++;}if(count>=3){top=row/n;mid=(lo+hi)/2;break outer;}}}raster.head={x:mid/n-.5,y:top};raster.headKey=raster.key;}
   speechAnchors.set(rig,{x:x+raster.head.x*size,y:y-footY+raster.head.y*size});
