@@ -98,6 +98,7 @@
     launch.hidden = true;
   }
   function open(next) {
+    if (!window.IslandLand?.isScene(sceneId) || window.IslandLand.cabin(sceneId)) return;
     init();
     if (!dialog.open) {
       window.CityAudioStopInput?.();
@@ -117,7 +118,7 @@
     refresh();
   }
   function near(p, island) {
-    if (!window.CityOnline?.online || party) return;
+    if (!island || !window.IslandLand?.isScene(sceneId) || window.IslandLand.cabin(sceneId) || !window.CityOnline?.online || party) return;
     init();
     const close = Math.hypot(p.x - (island ? 18 : 14), p.y - (island ? 22.3 : 19)) < 2.48;
     if (!close) return;
@@ -142,6 +143,7 @@
     if (action === 'refresh') return;
     if (action === 'fill' || action === 'end' || action === 'confirm')
       window.CityFarm?.event?.({ kind: 'inventory' });
+    if (!window.IslandLand?.isScene(sceneId) || window.IslandLand.cabin(sceneId)) return;
     const sales = action?.sales;
     if (sales) action = 'fill';
     init();
@@ -674,7 +676,9 @@
     },
     scene(next) {
       if (sceneId !== next) {
-        if (next === 'city') this.items = [];
+        if (!window.IslandLand?.isScene(next)) this.items = [];
+        pending = false;
+        clearTimeout(noticeTimer);
         dialog?.close();
         if (launch) launch.hidden = true;
         sceneId = next;
