@@ -8,7 +8,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
  const ns=io.of('/city-motion');
  // Browser background timers may be throttled for a minute; keep the party slot
  // while stopping stale movement after 1.5s in the authoritative simulation.
- const rooms=createCityRooms({now,sessionIdleMs:120000,maxPlayers:publicCity?24:8,roomFor:(id,scope)=>{if(scope==='public'&&publicCity)return 'city:public';const party=parties.motionRoom(id);return party?'party:'+party:null;} ,keepAlive:(id,key)=>{const party=parties.motionRoom(id);if(party&&key==='party:'+party)parties.motionRoom(id,true);}});
+ const rooms=createCityRooms({now,sessionIdleMs:120000,maxPlayers:publicCity?24:8,roomFor:(id,scope)=>{if(scope==='public'&&publicCity)return 'city:public';const party=parties.motionRoom(id);return party?'party:'+party:null;} ,keepAlive:(id,key)=>{if(key==='city:public')return;const party=parties.motionRoom(id);if(party&&key==='party:'+party)parties.motionRoom(id,true);}});
  const islands=require('./city-islands').create({rooms,database:()=>accounts.database(),cityAccessEnabled});
  const residents=require('./city-residents');
  const world=publicCity&&residents.config.max?residents.create():null;

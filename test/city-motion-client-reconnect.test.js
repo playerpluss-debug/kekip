@@ -35,3 +35,15 @@ test('ack timings are scoped to one connection and older acknowledgements cannot
  assert.equal(f.c.state,state);assert.equal(f.c.metrics.stale,1);
  f.c.disconnect();assert.equal(f.c.metrics.pending,0);assert.equal(f.c.metrics.ackMs,0);
 });
+test('prediction replays pending turns with collision and never mutates the last snapshot',()=>{
+ const f=fake();f.c.connect();f.connected();f.advance(50);
+ f.c.setInput(1,0,true);f.advance(50);f.c.setInput(0,1,true);f.advance(50);
+ const target={id:'one',x:0,y:0,mode:'run'};
+ f.handlers.get('city:state')({...f.c.state,ack:1,players:[target]});
+ const world={move(p,x,y){p.x=Math.min(.04,p.x+x);p.y+=y}};
+ const next=f.c.predict(target,world);
+ assert.equal(next.x,.04);assert.ok(Math.abs(next.y-.21)<.001);
+ assert.equal(target.x,0);assert.equal(target.y,0);
+ f.advance(300);assert.equal(f.c.predict(target,world),target);
+ f.c.disconnect();assert.equal(f.c.predict(target,world),target);
+});

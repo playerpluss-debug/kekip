@@ -26,11 +26,12 @@
   if(typeof io!=='function')throw Error('Socket.IO bulunamadı.');
   let receivedAt=0,socket=null,timer=null,seq=0,status='offline',state=null,input={x:0,y:0,run:false},lastSent=-Infinity,lastInput=null,generation=0,visualYaw=null;
   const sent=new Map();
+  let lastAck=null;
   let ackMs=0,jitter=0,interval=0,stale=0;
   const zero=()=>({x:0,y:0,run:false});
   function report(next,message=''){status=next;onStatus({status:next,message});}
   function stopTimer(){if(timer!==null){unschedule(timer);timer=null;}}
-  function resetTransport(){generation++;sent.clear();ackMs=jitter=interval=0;stopTimer();state=null;input=zero();receivedAt=0;lastSent=-Infinity;lastInput=null;visualYaw=null;}
+  function resetTransport(){generation++;sent.clear();lastAck=null;ackMs=jitter=interval=0;stopTimer();state=null;input=zero();receivedAt=0;lastSent=-Infinity;lastInput=null;visualYaw=null;}
   function valid(v,s){return v?.version===VERSION&&v.self===s.id&&(globalThis.IslandLand?.isScene(v.scene)||['city','forest','shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(v.scene))&&Number.isSafeInteger(v.ack)&&Array.isArray(v.players)&&v.players.length<=24&&v.players.some(p=>p.id===v.self)&&v.players.every(p=>typeof p.id==='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y));}
   function accept(v,s){v=expand(v,state);if(socket!==s||!valid(v,s))return false;
    if(state&&v.ack<state.ack){stale++;return false;}
@@ -40,18 +41,43 @@
     if(interval)jitter+=(Math.abs(gap-interval)-jitter)*.125;
     interval=interval?interval+(gap-interval)*.125:gap;
    }
+   if(state&&state.scene!==v.scene){sent.clear();lastAck=null;ackMs=0;}
    if(sent.has(v.ack)){
-    const elapsed=Math.max(0,t-sent.get(v.ack));
+    lastAck=sent.get(v.ack);
+    const elapsed=Math.max(0,t-lastAck.t);
     ackMs=ackMs?ackMs+(elapsed-ackMs)*.2:elapsed;
     for(const id of sent.keys()){if(id>v.ack)break;sent.delete(id);}
    }
    state=v;receivedAt=t;onState(v);return true;}
+  function predict(target,world){
+   if(!lastAck||!state||target.seat||target.fishing||target.emote||target.id!==state.self)return target;
+   const t=now(),age=t-receivedAt;
+   if(age>250||(!sent.size&&target.mode==='idle'))return target;
+   // Acknowledgements include the scheduling delay to the next tick.
+   // Reconstruct at most 320 ms of local travel using the world collision
+   // solver. Only a copy is advanced. Server snapshots stay authoritative.
+   let from=Math.max(t-320,receivedAt-Math.min(260,Math.max(0,ackMs-25)));
+   const out={x:target.x,y:target.y,mode:target.mode};
+   let frame=target.mode==='idle'?null:lastAck;
+   function advance(until){
+    if(frame&&until>from){
+     const d=(frame.run?4.2:2.45)*(until-from)/1000;
+     if(frame.x||frame.y)world.move(out,frame.x*d,frame.y*d);
+    }
+    from=Math.max(from,until);
+   }
+   for(const pending of sent.values()){
+    advance(Math.min(t,pending.t));frame=pending;
+   }
+   advance(t);
+   return out;
+  }
   function send(force=false){
    if(!socket?.connected||status!=='online')return;
    const t=now(),moving=!!(input.x||input.y),dirty=!lastInput||input.x!==lastInput.x||input.y!==lastInput.y||input.run!==lastInput.run||(visualYaw!==null&&Math.abs(Math.atan2(Math.sin(visualYaw-(lastInput.visualYaw??0)),Math.cos(visualYaw-(lastInput.visualYaw??0))))>.05);
    const interval=dirty?50:moving?100:1000;
    if(!force&&t-lastSent<interval)return;
-   sent.set(seq,t);
+   sent.set(seq,{t,...input});
    if(sent.size>64)sent.delete(sent.keys().next().value);
    lastSent=t;lastInput={...input,...(visualYaw===null?{}:{visualYaw})};socket.emit('city:input',{seq:seq++,...lastInput});
   }
@@ -159,7 +185,7 @@
     });
    });
   }
-  return {get metrics(){return {ackMs,jitter,interval,stale,pending:sent.size,seq}},get ackDelay(){return ackMs},get sampleAge(){return Math.max(0,now()-receivedAt)},resident(req,done){if(status==='online')socket?.timeout(4000).emit('city:resident',req,(err,ok)=>done(!err&&ok));},islands,suspend(){if(globalThis.IslandLand?.isScene(state?.scene))socket?.emit('city:suspend');disconnect();},connect,disconnect,setInput,setFacing,setCharacter,shop,seat,chat,emote,jump,get state(){return state;},get status(){return status;}};
+  return {predict,get metrics(){return {ackMs,jitter,interval,stale,pending:sent.size,seq}},get ackDelay(){return ackMs},get sampleAge(){return Math.max(0,now()-receivedAt)},resident(req,done){if(status==='online')socket?.timeout(4000).emit('city:resident',req,(err,ok)=>done(!err&&ok));},islands,suspend(){if(globalThis.IslandLand?.isScene(state?.scene))socket?.emit('city:suspend');disconnect();},connect,disconnect,setInput,setFacing,setCharacter,shop,seat,chat,emote,jump,get state(){return state;},get status(){return status;}};
  }
  return {VERSION,create,compactPlayers,expand};
 });
