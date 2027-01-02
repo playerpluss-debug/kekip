@@ -397,10 +397,12 @@ function create() {
     }
     return true;
   }
-  function snapshot(p, t) {
+  function snapshot(p, t, frameCache) {
+    const scene = me(p);
     return all
-      .filter((n) => !n.sleep && n.scene === me(p) && dist(n, p) < 19)
+      .filter((n) => !n.sleep && n.scene === scene && dist(n, p) < 19)
       .map((n) => {
+        if (frameCache?.has(n)) return frameCache.get(n);
         const { id, name, x, y, mode, phase, yaw, seat, activity, mood } = n;
         const v = {
           id,
@@ -438,6 +440,7 @@ function create() {
           v.goal=n.goal?.kind;
           v.route=n.path.slice(0,12).map(({x,y})=>[x,y]);
         }
+        frameCache?.set(n, v);
         return v;
       });
   }

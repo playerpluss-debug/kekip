@@ -129,7 +129,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
   if(t-lastAudit>=5000){lastAudit=t;void islands.audit().catch(()=>{});}
   const hour=(8+(t-epoch)/30000)%24;
   if(world&&rooms.size)world.step(t,rooms.islandMembers().filter(p=>p.scope==='public'),hour);
-  const frameCache=new Map(),sceneMeta=new Map();
+  const residentFrame=new Map(),frameCache=new Map(),sceneMeta=new Map();
   for(const s of ns.sockets.values()){
    const session=sessions.get(s);if(!session?.joined)continue;
    const state=rooms.view(s.id,frameCache);
@@ -143,7 +143,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
     }
     if(session.residentStamp==null||t-session.residentStamp>=residents.config.step||session.scene!==state.scene){
      session.residentStamp=t;
-     if(['city','cafe-interior'].includes(state.scene))s.volatile.emit('city:residents',{scene:state.scene,self:s.id,hour,players:world.snapshot(p,t)});
+     if(['city','cafe-interior'].includes(state.scene))s.volatile.emit('city:residents',{scene:state.scene,self:s.id,hour,players:world.snapshot(p,t,residentFrame)});
     }
    }
    // Every snapshot is complete. Region changes are reliable, motion frames may be dropped.
