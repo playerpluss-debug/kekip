@@ -6628,8 +6628,8 @@ for(const o of view.ponds)paintPond(o,t);paintWaterReflections(t,lighting);paint
 const seat=activity?.kind==='sit'?W.objects.find(o=>o.id===activity.id):null;const seatLayer=seat?.kind==='cafeSeat'?W.objects.find(o=>o.id===seat.tableId):seat;const actor={id:'@actor',x:p.x,y:p.y};paintStreetContactShadows(t,lighting,frameLamps,actor,!!seat);
 root.CityLivingWorld?.footfall(t,quality,fxReduced,weatherFrame);
 if(tracing){traceParts[3]=performance.now()-traceAt;traceAt=performance.now();}root.CityHouseDeeds?.beginFrame(W);const visible=sceneVisualLayers(objQuery.items,bedQuery.items,visiblePiers,actor,seatLayer,o=>lightVisible(P(o.x,o.y),width,height,(o.kind==='flowerbed'?65:objectMargin(o))*zoom));root.CityLivingWorld?.gardensInView(visible,quality);
-if(W.sceneId==='city'&&root.CityMarket&&Math.hypot(p.x-14,p.y-19)<=21)visible.push({id:'@city-commerce',kind:'marketKiosk',x:14,y:19});
-if(W.sceneId==='city'&&root.CityIslands&&Math.hypot(p.x-12,p.y-17)<=21)visible.push({id:'@island-hub',kind:'islandHub',...root.IslandLand.hub});
+// The City market kiosk is hidden; island shops are rendered by the island scene.
+// The City travel portal is hidden; the island return gate remains.
 const remote=root.CityOnline?.renderRemotes(dt)||[];
 if(root.CityLivingWorld){
  actorEnvironment.sun=lighting;
@@ -6829,8 +6829,8 @@ function miniMapLocations(world,layout,markerScale=1,includeOverlapping=false){
   const name=region?item.name:miniMapBuildingNames[item.id];
   locations.push({id:item.id,name,icon,x,y,region});
  };
- if(root.IslandLand&&(world.sceneId==='city'||root.IslandLand.isScene(world.sceneId)))add({id:'island-hub',name:'Ada Yolculuk Merkezi',...(world.sceneId==='city'?root.IslandLand.hub:root.IslandLand.gate)},miniMapRegionIcons,true);
- for(const item of world.objects)add(item,miniMapBuildingIcons,false);
+ if(root.IslandLand?.isScene(world.sceneId))add({id:'island-hub',name:'Şehre dön',...root.IslandLand.gate},miniMapRegionIcons,true);
+ for(const item of world.objects)if(world.sceneId!=='city'||item.id!=='market-stall')add(item,miniMapBuildingIcons,false);
  for(const item of world.lifePlaces||[])add(item,miniMapRegionIcons,true);
  return locations;
 }

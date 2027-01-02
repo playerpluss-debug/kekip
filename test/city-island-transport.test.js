@@ -24,6 +24,7 @@ test(
       { motionRoom: () => null },
       {
         publicCity: true,
+        cityAccessEnabled: true, // Exercise the preserved island subsystem with its legacy portal enabled.
         readAppearance: async (a) => ({ character: a.id === 'B' ? 'golge' : 'gece' }),
         readLook22: async () => ({}),
         readLook3d: async () => null,

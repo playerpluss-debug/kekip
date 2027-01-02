@@ -86,6 +86,11 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   if(id==='local'&&typeof localClothingFactory==='function'&&alive()){
    stageStart=performance.now();try{rig.cityClothing=await localClothingFactory(rig,{signal:job.controller.signal,lookRead:job.lookRead});}catch(error){if(alive()){stats.clothingError=String(error);console.warn('Optional city clothing unavailable',error);}}record('clothing',stageStart);if(alive())stats.localLookMounted=!!rig.cityClothing?.look;
   }
+  const resident=String(id).startsWith('@remote:resident-');
+  if(resident){
+   const look=remoteLooks.get(id)?.look;
+   if(![look?.hair?.style,look?.items?.top,look?.items?.bottom,look?.items?.shoes].every(v=>v&&v!=='none'))throw Error('Missing resident outfit');
+  }
   if(id!=='local'&&remoteLooks.get(id)?.look&&alive()){
    try{
     const {createHomeLook}=await import('./home-wardrobe.mjs?v=atelier2');
@@ -94,7 +99,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
     if(!alive()){control.dispose();return false;}
     rig.cityClothing=control;
     stats.remoteLookMounts=(stats.remoteLookMounts||0)+1;
-   }catch(error){if(alive()){stats.remoteLookError=String(error);console.warn('Remote city outfit unavailable',error);}}
+   }catch(error){if(alive()){stats.remoteLookError=String(error);if(resident)throw error;console.warn('Remote city outfit unavailable',error);}}
   }
   if(id==='local'&&typeof localFaceFactory==='function'&&alive()&&!rig.cityClothing?.look?.face){
    stageStart=performance.now();try{rig.cityFace=await localFaceFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.faceCosmeticError=String(error);console.warn('Optional city face cosmetics unavailable',error);}}record('face',stageStart);
@@ -332,6 +337,10 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    illuminate(portrait,night,()=>withThreads(rig,env,portrait,()=>
     renderPose(T,rig,fishActive||seatAnchor?null:living,yaw,animationFrame,()=>farmGear.render(scene,rig,farm,yaw,()=>renderer.render(scene,camera),camera,76*sizeFactor))));
    stats.renders++;
+   if(id==='@remote:resident-gallery'&&renderer.info){
+    stats.calls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;
+    stats.geometries=renderer.info.memory.geometries;stats.textures=renderer.info.memory.textures;
+   }
    if(id==='local'&&stats.localFirstRenderMs===undefined)stats.localFirstRenderMs=performance.now()-rasterStarted;
    // Synchronize the WebGL readback before copying the first frame after a resize.
    {

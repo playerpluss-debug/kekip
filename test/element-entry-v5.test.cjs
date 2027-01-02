@@ -5,10 +5,12 @@ const entry = require("../element-entry");
 const server = fs.readFileSync("server.js", "utf8");
 
 test("City accepts only the current Element entry", async () => {
-  const { games, gameSceneHref } =
+  const { games, hiddenCityGames, gameSceneHref } =
     await import("../public/party-lab/game-center-games.mjs");
-  const card = games.find((g) => g.id === "element");
-  assert.equal(gameSceneHref(card), "/element/v5/index.html");
+  assert.equal(games.some((g) => g.id === "element"), false);
+  const card = hiddenCityGames.find((g) => g.id === "element");
+  assert.equal(card.scene, "/element/v5/index.html");
+  assert.equal(gameSceneHref(card), null);
   assert.equal(gameSceneHref({ ...card, scene: "/element/index.html" }), null);
   const html = fs.readFileSync("public" + card.scene, "utf8");
   assert.match(html, /Kopuk Halat/);
