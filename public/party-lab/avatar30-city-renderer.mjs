@@ -162,6 +162,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function prepareJumping(rig,id){if(typeof jumpingFactory!=='function')return;try{rig.jumper=jumpingFactory(rig);stats.jumpingReady++;stats.jumpProfiles=rig.jumper.profile;stats.jumpClipErrors=rig.jumper.errors;}catch(error){stats.jumpingFailures++;stats.jumpingError=String(error);console.warn('Shared jump calibration fallback',error);}}
  const stats={seatingReady:0,seatingFailures:0,seatingFrames:0,idleTurnReady:0,idleTurnFailures:0,idleFrames:0,turnFrames:0,jumpingReady:0,jumpingFailures:0,jumpingFrames:0,runningReady:0,runningFailures:0,runningFrames:0,golgeLoads:0,golgeFailures:0,golgeMixamoFrames:0,renders:0,hits:0,poseUpdates:0,materialUpdates:0,resolution,resizes:0,geceLoads:0,geceFailures:0,mixamoFrames:0,mixamoFailures:0,geceMixamoFrames:0,geceMixamoFailures:0};
  // P113: retain the requested baseline but increase raster resolution at close zoom.
+ const directTrial=['127.0.0.1','localhost'].includes(globalThis.location?.hostname) && new URLSearchParams(globalThis.location.search).has('directTrial');
  let rasterResolution=resolution;
  // P159: reuse a CPU readback buffer, so the first raster after a resize and
  // every cached raster have the same pixel representation.
@@ -346,7 +347,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    // Keep the first exact silhouette for speech placement. On slow devices
    // copy ordinary locomotion on the compositor, without a CPU pixel roundtrip.
    const locomotion=['walk','run'].includes(animationFrame?.animation?.mode);
-   if(stats.slowRead && raster?.head && raster.canvas.width===desired && locomotion &&
+   if(directTrial && stats.slowRead && raster?.head && raster.canvas.width===desired && locomotion &&
       !seatAnchor && !fishActive && !animationFrame.animation.action && renderer.domElement){
     if(!raster.fast){
      raster.fast=document.createElement('canvas');

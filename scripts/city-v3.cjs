@@ -25,7 +25,7 @@ const percentile=(a,p)=>a.slice().sort((x,y)=>x-y)[Math.max(0,Math.ceil(a.length
    page.on('requestfailed',r=>failed.push({url:r.url(),failure:r.failure()?.errorText}));
    await page.route(/^https?:\/\//,r=>r.request().url().startsWith(origin)?r.continue():r.abort());
    try{
-    await page.goto(origin+'/party-lab/city.html?solo=1',{waitUntil:'domcontentloaded',timeout:90000});
+    await page.goto(origin+'/party-lab/city.html?solo=1'+(process.env.CITY_DIRECT==='1'?'&directTrial':''),{waitUntil:'domcontentloaded',timeout:90000});
     await page.waitForFunction(()=>window.KEKIPCity30Pilot?.stats?.draws>2,null,{timeout:180000});
     await page.waitForTimeout(2500);
     await page.keyboard.down('ArrowRight');
