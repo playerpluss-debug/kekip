@@ -7,6 +7,17 @@ const app=express();app.use(express.json());
 app.get('/api/city-motion/features',(_q,r)=>r.json({enabled:false}));
 app.post('/api/account/avatar',(q,r)=>r.json({appearance:{character:q.get('x-city-qa-character')==='golge'?'golge':'gece',items:{}}}));
 app.post('/api/account/avatar22-wardrobe',(q,r)=>r.json({character:q.body.character,active:{},slots:[]}));
+if(process.env.DRESSED)app.post('/api/account/home-wardrobe-read',async(q,r,next)=>{
+ try{
+  const ch=q.body.character,id=ch==='gece'?'meadow':'harbor';
+  const {collectionPreviewLook}=await import('../public/party-lab/avatar-collection-preview.mjs');
+  const set=collectionPreviewLook('preview.set.'+id);
+  const owned=(await require('../city-fashion-shop').saleCatalog()).filter(p=>p.collection===id).map(p=>p.id);
+  const wardrobe=require('../home-wardrobe');
+  const look=wardrobe.cleanLook(ch,{...wardrobe.defaults(),items:set.items,hair:{style:set.hair,color:'original'}},owned);
+  r.json({character:ch,saved:true,look,owned});
+ }catch(e){next(e);}
+});
 app.use('/api',(_q,r)=>r.status(401).json({error:'QA fixture, no account'}));
 app.use('/vendor/three/0.170.0',express.static(vendor));
 if(process.env.V4)app.use(require('../city-models.cjs').serve);
@@ -20,23 +31,59 @@ const percentile=(a,p)=>a.slice().sort((x,y)=>x-y)[Math.max(0,Math.ceil(a.length
   browser=await chromium.launch({...(process.env.CITY_CHROMIUM?{executablePath:process.env.CITY_CHROMIUM}:{}),args:['--proxy-server=http://127.0.0.1:1','--proxy-bypass-list=127.0.0.1','--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
   const devices=[{name:'desktop',width:1280,height:800},{name:'mobile',width:390,height:844,isMobile:true,hasTouch:true}];
   for(const cfg of devices.filter(d=>d.name===(process.env.DEVICE||'desktop')).flatMap(device=>[process.env.CHARACTER||'gece'].map(character=>({...device,character})))){
-   const page=await browser.newPage({viewport:{width:cfg.width,height:cfg.height},isMobile:!!cfg.isMobile,hasTouch:!!cfg.hasTouch,extraHTTPHeaders:{'x-city-qa-character':cfg.character}});
+   const page=await browser.newPage({viewport:{width:Number(process.env.WIDTH)||cfg.width,height:Number(process.env.HEIGHT)||cfg.height},isMobile:!!cfg.isMobile,hasTouch:!!cfg.hasTouch,extraHTTPHeaders:{'x-city-qa-character':cfg.character}});
+   if(process.env.KBPS){
+    const cdp=await page.context().newCDPSession(page);
+    await cdp.send('Network.enable');
+    await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:90,downloadThroughput:Number(process.env.KBPS)*125,uploadThroughput:200000});
+   }
    const errors=[],failed=[];
    page.on('pageerror',e=>errors.push(String(e)));
    page.on('requestfailed',r=>failed.push({url:r.url(),failure:r.failure()?.errorText}));
    await page.addInitScript(()=>{
+    performance.setResourceTimingBufferSize(1500);
     window.tasks=[];
     new PerformanceObserver(list=>{for(const e of list.getEntries())tasks.push([Math.round(e.startTime),Math.round(e.duration)])}).observe({type:'longtask',buffered:true});
    });
    try{
     for(let pass=0;pass<Number(process.env.PASSES||1);pass++){
-    await page.goto(origin+'/party-lab/city.html?solo=1',{waitUntil:'domcontentloaded',timeout:90000});
+    errors.length=failed.length=0;
+    await page.goto(origin+'/party-lab/city.html?solo=1'+(process.env.SOAK?'&perf4=1':''),{waitUntil:'domcontentloaded',timeout:90000});
     await page.waitForFunction(()=>window.KEKIPCity30Pilot?.stats?.draws>2,null,{timeout:180000});
     console.log(JSON.stringify(await page.evaluate(()=>{
       const s=KEKIPCity30Pilot.stats,r=performance.getEntriesByType('resource');
       return {marks:performance.getEntriesByType('mark').map(e=>[e.name,e.startTime]),tasks:tasks.sort((a,b)=>b[1]-a[1]).slice(0,6),requests:r.length,bytes:r.reduce((a,v)=>a+v.transferSize,performance.getEntriesByType('navigation')[0].transferSize),models:r.filter(v=>v.name.includes('.glb')).map(v=>[v.transferSize,v.responseEnd]),timings:s.renderer.localModelTiming,prep:s.renderer.localPreparationStages,factory:s.renderer.localFactoryMs,triangles:s.renderer.triangles,render:s.renderer.localFirstRenderMs};
     })));
-    if(process.env.START_ONLY)continue;
+    if(process.env.SOAK){
+     const cdp=await page.context().newCDPSession(page);
+     const start=Date.now(),minutes=Number(process.env.SOAK);
+     let direction='',run=false;
+     for(let i=0;i<=minutes*6;i++){
+      if(i%6===0){
+       const counters=await cdp.send('Memory.getDOMCounters');
+       const sample=await page.evaluate(()=>({report:cityPerfReport(),location:[p.x,p.y]}));
+       console.log(JSON.stringify({minute:i/6,elapsed:Date.now()-start,counters,...sample}));
+      }
+      if(i===minutes*6)break;
+      if(i===30){await page.keyboard.down('Shift');run=true;}
+      if(i===60){await page.keyboard.up('Shift');run=false;}
+      const key=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'][i%4];
+      if(direction)await page.keyboard.up(direction);
+      await page.keyboard.down(key);direction=key;
+      await page.waitForTimeout(Math.max(0,start+(i+1)*10000-Date.now()));
+     }
+     if(direction)await page.keyboard.up(direction);
+     if(run)await page.keyboard.up('Shift');
+     console.log('Errors',errors);
+     continue;
+    }
+    if(process.env.START_ONLY){
+     if(process.env.CAPTURE){
+      await page.screenshot({path:path.join(out,process.env.CAPTURE+'-'+pass+'.png'),timeout:60000});
+     }
+     console.log(JSON.stringify({pass,errors,failed:failed.slice(-8),guide:await page.evaluate(()=>window.CityGuideModel?.status())}));
+     continue;
+    }
     await page.waitForTimeout(2500);
     let touch;
     if(cfg.hasTouch){

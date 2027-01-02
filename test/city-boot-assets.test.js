@@ -93,3 +93,15 @@ test('startup gate has explicit first-frame, input, readiness and online safegua
  assert.match(html,/function cityStartupInteracting\(\)\{[^}]*activity\|\|keys\.size\|\|pointer!==null/);
  assert.match(html,/worldVisible:cityBootMarks\.has\('world-frame'\)/);
 });
+test('verified model readers share the fetch and can cancel independently',async()=>{
+ let calls=0,release;
+ const gate=new Promise(resolve=>{release=resolve});
+ const c=setup(storage(),async(_,options)=>{
+  calls++;await gate;assert.equal(options.signal.aborted,false);
+  return new Response(data);
+ });
+ const ac=new AbortController(),one=c.fetch(url,{signal:ac.signal}),two=c.fetch(url),three=c.fetch(url);
+ ac.abort();await assert.rejects(one,/cancelled/);release();
+ const results=await Promise.all([two,three].map(async r=>bytes(await r)));
+ assert.deepEqual(results,[[...data],[...data]]);assert.equal(calls,1);
+});

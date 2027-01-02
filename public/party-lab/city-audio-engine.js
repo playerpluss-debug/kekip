@@ -75,6 +75,8 @@ function create(manifest={},options={}){
   if(!ready()||settings.muted)return false;const a=assets.get(id);if(!a||!['effects','ui'].includes(a.bus))return false;const position=toPosition(opt.position);if(position&&!attenuation(Math.hypot(position.x-listener.x,position.z-listener.z),position.near,position.far))return false;
   const k=id+':'+String(opt.emitter||'local').slice(0,64),now=ctx.currentTime;if(now-(cooldowns.get(k)??-Infinity)<clamp(num(opt.cooldown,.09),0,10))return false;cooldowns.set(k,now);if(cooldowns.size>256)cooldowns.delete(cooldowns.keys().next().value);
   const e=epoch,b=await bufferFor(id,a);if(!b||!ready()||e!==epoch||settings.muted)return false;
+  // Movement during decode can put the source outside hearing range.
+  if(position&&!attenuation(Math.hypot(position.x-listener.x,position.z-listener.z),position.near,position.far))return false;
   if(voices.size>=limit){if(opt.priority!==true)return false;endVoice(voices.values().next().value)}
   const source=ctx.createBufferSource(),gain=ctx.createGain(),pan=wire(source,gain,a.bus,position),v={source,gain,pan,position,volume:a.volume*clamp(num(opt.volume,1))};source.buffer=b;spatial(v,0);voices.add(v);source.onended=()=>endVoice(v);try{source.start();return true}catch(e){endVoice(v);report(e);return false}
  }

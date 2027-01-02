@@ -60,7 +60,42 @@
    const task=Promise.resolve().then(()=>cache.put(key,response)).then(()=>{stats.writes++;}).catch(()=>{stats.unavailable++;});
    writes.add(task);task.finally(()=>writes.delete(task));
   }
+  const inflight=new Map();
   async function load(input,options={}){
+   const signal=options.signal;cancelled(signal);
+   // Only coalesce default public model GETs. Explicit request options,
+   // account APIs and non-manifest URLs retain their own transport.
+   if(Object.keys(options).some(k=>k!=='signal')||typeof input!=='string')return read(input,options);
+   let url;
+   try{url=new URL(input,origin);}catch{return read(input,options);}
+   if(url.origin!==origin||url.hash||url.username||url.password||!records.has(url.pathname+url.search))return read(input,options);
+   const key=keyFor(url);
+   let job=inflight.get(key);
+   if(!job){
+    const controller=new AbortController();
+    job={controller,count:0};inflight.set(key,job);
+    job.task=read(input,{signal:controller.signal}).finally(()=>{
+     if(inflight.get(key)===job)inflight.delete(key);
+    });
+   }else stats.joined=(stats.joined||0)+1;
+   job.count++;
+   let abort;
+   try{
+    const result=signal?await Promise.race([job.task,new Promise((_,reject)=>{
+     abort=()=>reject(Error('Model loading cancelled'));
+     signal.addEventListener('abort',abort,{once:true});
+     if(signal.aborted)abort();
+    })]):await job.task;
+    cancelled(signal);
+    // Only the last waiter takes the original body. Earlier readers
+    // receive independent streams without transferring shared buffers.
+    return job.count>1?result.clone():result;
+   }finally{
+    if(abort)signal.removeEventListener('abort',abort);
+    if(--job.count===0&&inflight.get(key)===job){inflight.delete(key);job.controller.abort();}
+   }
+  }
+  async function read(input,options={}){
    const signal=options.signal;cancelled(signal);
    let url,asset;try{url=new URL(input,origin);asset=url.origin===origin&&records.get(url.pathname+url.search);}catch{}
    // Do not intercept API/account requests, unknown digests, other origins, ranges, or explicit cache bypasses.
