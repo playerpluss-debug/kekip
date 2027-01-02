@@ -26,3 +26,12 @@ test('transient loss clears state, rejoins with fresh sequence and no stale moti
  f.s.active=false;f.s.connected=false;f.handlers.get('disconnect')('io server disconnect');assert.equal(f.c.status,'ended');
 });
 test('retry exhaustion ends reconnect cleanly',()=>{const f=fake();f.c.connect();f.handlers.get('connect_error')(Error('network'));assert.equal(f.c.status,'reconnecting');f.manager.get('reconnect_failed')();assert.equal(f.c.status,'error');});
+test('ack timings are scoped to one connection and older acknowledgements cannot rewind state',()=>{
+ const f=fake();f.c.connect();f.connected();f.advance(90);
+ const state={...f.c.state,ack:0};
+ f.handlers.get('city:state')(state);
+ assert.equal(f.c.metrics.ackMs,90);
+ f.handlers.get('city:state')({...state,ack:-1});
+ assert.equal(f.c.state,state);assert.equal(f.c.metrics.stale,1);
+ f.c.disconnect();assert.equal(f.c.metrics.pending,0);assert.equal(f.c.metrics.ackMs,0);
+});

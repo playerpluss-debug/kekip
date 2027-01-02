@@ -1,4 +1,5 @@
 'use strict';
+const {compactPlayers}=require('./public/party-lab/city-motion-client');
 const {createCityRooms,VERSION}=require('./city-motion-core');
 const {performance}=require('node:perf_hooks');
 const {normalizeStyle}=require('./public/party-lab/city-speech');
@@ -44,7 +45,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    if(isDraining())return fail(ack,'Sunucu yeniden başlatılıyor.');
    if(request?.version!==VERSION)return fail(ack,'Şehir sürümü güncel değil.');
    if(session.joined)return fail(ack,'Zaten şehirde bağlısın.');
-   try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume:resume?.visit?null:resume,look3d:session.look3d});resumes.delete(session.account);session.joined=true;session.scope=scope;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});
+   try{const scope=publicCity&&request.scope!=='party'?'public':'party';const saved=resumes.get(session.account);const resume=saved?.token===session.token&&saved.expires>now()?saved.p:null;const state=rooms.join(s.id,session.account,session.name,session.character,session.look22,{scope,resume:resume?.visit?null:resume,look3d:session.look3d});resumes.delete(session.account);session.compact=request.compact===1;session.joined=true;session.scope=scope;session.scene=state.scene;session.lastSnapshot=-Infinity;session.lastRoster=null;session.wasActive=false;session.lastMotion=null;ack({ok:true,state});
    if(world&&scope==='public'){session.residentStamp=null;s.emit('city:outfits',outfits)}
    if(cityAccessEnabled&&resume?.visit&&scope==='public')void islands.handle(s.id,{op:'go',id:resume.visit.id},resume).catch(()=>{});
    }
@@ -148,7 +149,7 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    }
    // Every snapshot is complete. Region changes are reliable, motion frames may be dropped.
    const changed=session.scene!==state.scene;session.scene=state.scene;
-   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.lookRevision,p.look3dRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing||p.emote||p.jump),motion:JSON.stringify(state.players.map(p=>[p.id,p.mode,p.fishing?.phase||null,p.emote?.kind||null,p.jump?.id||null,p.seat?.id||null,p.mode==='idle'?p.yaw:null]))};sceneMeta.set(state.players,meta);}
+   let meta=sceneMeta.get(state.players);if(!meta){meta={roster:JSON.stringify(state.players.map(p=>[p.id,p.name,p.character,p.lookRevision,p.look3dRevision])),active:state.players.some(p=>p.mode!=='idle'||p.fishing||p.emote||p.jump),motion:JSON.stringify(state.players.map(p=>[p.id,p.mode,p.fishing?.phase||null,p.emote?.kind||null,p.jump?.id||null,p.seat?.id||null,p.mode==='idle'?p.yaw:null]))};sceneMeta.set(state.players,meta);}
    const {roster,active,motion}=meta,rosterChanged=roster!==session.lastRoster,motionChanged=motion!==session.lastMotion;
    const stopped=session.wasActive&&!active;
    // Full snapshots stay compatible. Idle scenes need only 5 Hz; moving
@@ -156,7 +157,15 @@ function attachCityMotion(io,accounts,parties,{isDraining=()=>false,publicCity=f
    if(!changed&&!rosterChanged&&!motionChanged&&!stopped&&!active&&t-session.lastSnapshot<200)continue;
    session.lastSnapshot=t;session.lastRoster=roster;session.wasActive=active;session.lastMotion=motion;
    // Individual walk/run/idle transitions must arrive even while another player is moving.
-   (changed||rosterChanged||motionChanged||stopped?s:s.volatile).emit('city:state',state);
+   const reliable=changed||rosterChanged||motionChanged||stopped;
+   if(session.compact&&!reliable&&t-session.fullAt<2000){
+    meta.poses??=compactPlayers(state.players);
+    const {players,...header}=state;
+    s.volatile.emit('city:state',{...header,poses:meta.poses});
+   }else{
+    session.fullAt=t;
+    (reliable?s:s.volatile).emit('city:state',state);
+   }
   }
  }
  const timer=schedule(tick,50);timer?.unref?.();

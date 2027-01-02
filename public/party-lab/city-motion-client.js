@@ -1,6 +1,27 @@
 /* City Multiplayer 05: bounded reconnect and adaptive input cadence. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CityMotionClient=api;})(globalThis,()=>{
  const VERSION=1;
+ // Absolute motion, never deltas from a volatile frame. Only wardrobe
+ // and identity fields depend on the previous reliable roster.
+ function compactPlayers(players){
+  return players.map(p=>[p.id,p.x,p.y,p.dir,p.yaw,p.mode,p.phase,p.avatar22,p.seat,p.jump,p.emote,p.fishing]);
+ }
+ function expand(snapshot,previous){
+  if(!Array.isArray(snapshot?.poses))return snapshot;
+  if(!previous||previous.scene!==snapshot.scene||previous.self!==snapshot.self||
+    previous.players.length!==snapshot.poses.length)return null;
+  const players=[];
+  for(const row of snapshot.poses){
+   const base=previous.players[players.length];
+   if(!Array.isArray(row)||row.length!==12||base.id!==row[0])return null;
+   const [id,x,y,dir,yaw,mode,phase,avatar22,seat,jump,emote,fishing]=row;
+   const {name,character,look22,lookRevision,look3d,look3dRevision}=base;
+   players.push({id,x,y,dir,yaw,mode,phase,avatar22,name,character,look22,lookRevision,look3d,look3dRevision,
+    ...(seat&&{seat}),...(jump&&{jump}),...(emote&&{emote}),...(fishing&&{fishing})});
+  }
+  const {poses,...state}=snapshot;
+  return {...state,players};
+ }
  function create({io,onState=()=>{},onStatus=()=>{},onChat=()=>{},schedule=setInterval,unschedule=clearInterval,now=()=>performance.now(),scope='public'}={}){
   if(typeof io!=='function')throw Error('Socket.IO bulunamadı.');
   let receivedAt=0,socket=null,timer=null,seq=0,status='offline',state=null,input={x:0,y:0,run:false},lastSent=-Infinity,lastInput=null,generation=0,visualYaw=null;
@@ -11,7 +32,7 @@
   function stopTimer(){if(timer!==null){unschedule(timer);timer=null;}}
   function resetTransport(){generation++;sent.clear();ackMs=jitter=interval=0;stopTimer();state=null;input=zero();receivedAt=0;lastSent=-Infinity;lastInput=null;visualYaw=null;}
   function valid(v,s){return v?.version===VERSION&&v.self===s.id&&(globalThis.IslandLand?.isScene(v.scene)||['city','forest','shop-interior','fish-shop-interior','game-center-interior','butcher-interior','grocery-interior','cafe-interior'].includes(v.scene))&&Number.isSafeInteger(v.ack)&&Array.isArray(v.players)&&v.players.length<=24&&v.players.some(p=>p.id===v.self)&&v.players.every(p=>typeof p.id==='string'&&Number.isFinite(p.x)&&Number.isFinite(p.y));}
-  function accept(v,s){if(socket!==s||!valid(v,s))return false;
+  function accept(v,s){v=expand(v,state);if(socket!==s||!valid(v,s))return false;
    if(state&&v.ack<state.ack){stale++;return false;}
    const t=now();
    if(state){
@@ -100,7 +121,7 @@
    const s=io('/city-motion',{autoConnect:false,reconnection:true,reconnectionAttempts:6,reconnectionDelay:800,reconnectionDelayMax:5000,randomizationFactor:.5,timeout:10000});socket=s;
    s.on('connect',()=>{
     if(socket!==s)return;resetTransport();seq=0;const epoch=generation;
-    s.timeout(5000).emit('city:join',{version:VERSION,scope:scope==='party'?'party':'public'},(error,result)=>{
+    s.timeout(5000).emit('city:join',{version:VERSION,compact:1,scope:scope==='party'?'party':'public'},(error,result)=>{
      if(socket!==s||epoch!==generation||!s.connected)return;
      if(error||!result?.ok||!accept(result.state,s)){close('error',result?.error||'Şehir bağlantısı kurulamadı.');return;}
      report('online');send(true);timer=schedule(()=>send(),50);
@@ -140,5 +161,5 @@
   }
   return {get metrics(){return {ackMs,jitter,interval,stale,pending:sent.size,seq}},get ackDelay(){return ackMs},get sampleAge(){return Math.max(0,now()-receivedAt)},resident(req,done){if(status==='online')socket?.timeout(4000).emit('city:resident',req,(err,ok)=>done(!err&&ok));},islands,suspend(){if(globalThis.IslandLand?.isScene(state?.scene))socket?.emit('city:suspend');disconnect();},connect,disconnect,setInput,setFacing,setCharacter,shop,seat,chat,emote,jump,get state(){return state;},get status(){return status;}};
  }
- return {VERSION,create};
+ return {VERSION,create,compactPlayers,expand};
 });
