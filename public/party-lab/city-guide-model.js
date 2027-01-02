@@ -13,6 +13,26 @@ function cleanup(renderer,scene){try{scene?.traverse(o=>{o.geometry?.dispose();f
 async function prepare(){
  if(task||disposed)return task;status='loading';
  task=(async()=>{let renderer=null,scene=null;try{
+  // Use the same nine poses baked offline. Never create a second GPU
+  // context on the startup path when the atlas is available.
+  if(!root.bakingGuide)try{
+   const image=new Image();
+   image.src='./assets/npcs/city-guide/poses-v4.png';
+   await image.decode();
+   if(disposed)return false;
+   if(image.naturalWidth!==SIZE*3||image.naturalHeight!==SIZE*3)throw Error('Invalid guide atlas');
+   const poses=[];
+   for(let i=0;i<POSES;i++){
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=SIZE;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(image,i%3*SIZE,Math.floor(i/3)*SIZE,SIZE,SIZE,0,0,SIZE,SIZE);
+    const bounds=alphaBounds(ctx.getImageData(0,0,SIZE,SIZE).data,SIZE,SIZE);
+    if(!bounds)throw Error('Empty pose');
+    poses.push({canvas,bounds});
+   }
+   frames=poses;metrics=rasterMetrics(poses.map(p=>p.bounds));drawCount=POSES;status='ready';return true;
+  }catch{if(disposed)return false;} // Original GLB fallback for missing deployments.
   const [T,L]=await Promise.all([import('https://esm.sh/three@0.170.0'),import('https://esm.sh/three@0.170.0/examples/jsm/loaders/GLTFLoader.js?deps=three@0.170.0')]);
   const gltf=await new L.GLTFLoader().loadAsync(URL);scene=new T.Scene();const model=gltf.scene;
   if(!model)throw Error('NPC modeli boş');if(disposed){scene.add(model);return false}
