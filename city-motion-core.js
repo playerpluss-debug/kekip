@@ -41,6 +41,7 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
   room?.delete(id);if(room&&!room.size)rooms.delete(p.key);return true;
  }
  function detach(id){const p=members.get(id);if(!p)return null;leave(id);p.fishing=null;p.seat=null;p.jump=null;p.input={x:0,y:0,run:false};return p;}
+ const rosterKey=Symbol('tick roster');
  function view(id,frameCache=null){
   const p=members.get(id);if(!p)return null;
   const room=rooms.get(p.key),scene=p.regions.current;
@@ -51,7 +52,12 @@ function createCityRooms({roomFor,now=Date.now,keepAlive=()=>{},maxPlayers=8,ses
    players=[...room.values()].filter(a=>a.regions.current===scene).map(a=>({id:a.id,name:a.name,x:a.x,y:a.y,dir:a.dir,yaw:a.visualYaw??a.yaw,mode:a.mode,phase:a.phase,character:a.character,look22:a.look22,lookRevision:a.lookRevision,look3d:a.look3d,look3dRevision:a.look3dRevision,...(a.seat?{seat:a.seat}:{}),...(a.jump&&a.jump.until>now()?{jump:{id:a.jump.id,variant:a.jump.variant,age:Math.max(0,(now()-a.jump.since)/1000)}}:{}),...(a.emote&&a.emote.until>now()?{emote:{kind:a.emote.kind,yaw:a.emote.yaw,age:Math.max(0,(now()-a.emote.since)/1000)}}:{}),...(a.fishing&&a.fishing.phase!=='preparing'?{fishing:{id:a.fishing.id,phase:a.fishing.phase,age:Math.max(0,(now()-a.fishing.since)/1000),direction:a.fishing.direction,cast:a.fishing.cast,rod:a.fishing.rod,...(a.fishing.fish?{fish:a.fishing.fish}:{})}}:{}),avatar22:a.avatar22?{dir:a.avatar22.dir,angle:a.avatar22.angle,phase:a.avatar22.phase,walk:a.avatar22.walk,run:a.avatar22.run}:null}));
    scenes?.set(scene,players);
   }
-  return {version:VERSION,self:id,scene,ack:p.seq,players,chatRoster:[...room.values()].filter(a=>roomFor(a.account,a.scope)===a.key).map(a=>({id:a.id,name:a.name}))};
+  let chatRoster=scenes?.get(rosterKey);
+  if(!chatRoster){
+   chatRoster=[...room.values()].filter(a=>roomFor(a.account,a.scope)===a.key).map(a=>({id:a.id,name:a.name}));
+   scenes?.set(rosterKey,chatRoster);
+  }
+  return {version:VERSION,self:id,scene,ack:p.seq,players,chatRoster};
  }
  function join(id,account,name,character='gece',selection={},options={}){
   const scope=options.scope==='public'?'public':'party',key=roomFor(account,scope);if(!key)throw Error('Önce bir KEKIP partisine katıl.');

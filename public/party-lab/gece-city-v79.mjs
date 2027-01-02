@@ -28,7 +28,13 @@ export async function loadGeceCityActor({THREE,loader,url=GECE_MODEL_URL,signal,
  if(digest!==GECE_ASSET.sha256)throw Error('Gece asset hash mismatch');
  if(signal?.aborted)throw new Error('Gece loading cancelled');
  const verified=performance.now();
- const gltf=await loader.parseAsync(buffer,new URL('.',url).href);
+ // Only the verified V73 asset can enter this per-Three cache. Never share
+ // mixers or scene nodes. GLTFLoader's plugin hook runs before track decoding.
+ const plugin=options.commonFaceBody&&loader.register&&loader.unregister?cityClipPlugin(THREE):null;
+ let gltf;
+ if(plugin)loader.register(plugin);
+ try{gltf=await loader.parseAsync(buffer,new URL('.',url).href);}
+ finally{if(plugin)loader.unregister(plugin);}
  const parsed=performance.now();
  const geometryStages={};let stageStart=parsed;
  const profileStage=name=>{const t=performance.now();geometryStages[name]=t-stageStart;stageStart=t;};
@@ -49,6 +55,22 @@ export function withActorLoadTiming(actor,timing){
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const wrap=(x,n)=>((x%n)+n)%n;
 const actions=Object.freeze({idle:'IdleBreath',walk:'Walk',run:'Run',jump:'Jump',runJump:'RunJump_Straight',sit:'SitDown',seated:'SeatedIdle',stand:'StandUp',carry:'CarryHold',pickup:'PickUp',putdown:'PutDown',cast:'FishCast',wait:'FishWait',reel:'FishReel',fishEnd:'FishEnd',wave:'Wave',clap:'Clap',cheer:'Cheer',dance:'Dance'});
+const cityClips=new WeakMap();
+const usedClips=new Set(['Gece_Idle_Gaze_Blink']);
+for(const action of Object.keys(actions))for(let d=0;d<8;d++)usedClips.add(clipName(action,d*Math.PI/4));
+function cityClipPlugin(THREE){
+ let cache=cityClips.get(THREE);
+ if(!cache)cityClips.set(THREE,cache=new Map());
+ return parser=>({name:'KEKIP_city_clips',loadAnimation(index){
+  const name=parser.json.animations[index].name;
+  if(!usedClips.has(name))return Promise.resolve(null);
+  if(!cache.has(name)){
+   const task=parser.loadAnimation(index).catch(error=>{cache.delete(name);throw error;});
+   cache.set(name,task);
+  }
+  return cache.get(name);
+ }});
+}
 const loops=new Set(['idle','walk','run','seated','carry','wait']);
 export function clipName(action,yaw){
  if(!Object.hasOwn(actions,action)||!Number.isFinite(yaw))throw new RangeError('Invalid Gece action or yaw');
@@ -204,8 +226,8 @@ export function smoothSeamNormals(THREE,source,groups,target,threshold){
 }
 export function createGeceCityActor({THREE,gltf,modelHeight=1.75,transition=.16,commonFaceBody=false,profileStage=()=>{}}){
  if(!THREE?.AnimationMixer||!gltf?.scene||!Array.isArray(gltf.animations)||!Number.isFinite(modelHeight)||modelHeight<=0)throw new TypeError('Invalid Gece GLB adapter');
- const model=gltf.scene,avatar=new THREE.Group(),clips=new Map(gltf.animations.map(c=>[c.name,c]));
- if(clips.size!==288)throw Error('Expected 288 distinct Gece clips');
+ const model=gltf.scene,avatar=new THREE.Group(),clips=new Map(gltf.animations.filter(Boolean).map(c=>[c.name,c]));
+ if(clips.size!==288&&!(commonFaceBody&&clips.size===usedClips.size))throw Error('Expected 288 distinct Gece clips');
  for(const name of Object.keys(actions))for(let d=0;d<8;d++)if(!clips.has(clipName(name,d*Math.PI/4)))throw Error('Missing Gece clip '+name);
  const facial=clips.get('Gece_Idle_Gaze_Blink');if(!facial)throw Error('Missing facial clip');
  const boneNames=new Set();model.traverse(o=>{if(o.isBone)boneNames.add(o.name);});

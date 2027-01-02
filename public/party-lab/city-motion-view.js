@@ -60,12 +60,15 @@
   if(!localVisible||candidates.some(a=>started.has(a.id)&&status(a.id)==='loading'))return null;
   return candidates.find(a=>!started.has(a.id))||null;
  }
- function reconcile(p,target,world,dt,moving,age=0){
+ function reconcile(p,target,world,dt,moving,age=0,ackDelay=0){
   // A stale sample cannot establish a teleport while input is held.
   if(moving&&age>250)return;
   const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
   if(d>1.25){if(world.free(target.x,target.y)){p.x=target.x;p.y=target.y;}return;}
-  const keep=moving?.20+Math.min(.35,Math.max(0,age)*.001*(target.mode==="run"?4.2:2.45)):0;if(d<=keep)return;
+  // Input acknowledgement includes server scheduling. Bound the extra
+  // prediction window and converge without a dead zone when stopped.
+  const lead=target.mode==='idle'?0:Math.min(100,Math.max(0,ackDelay)*.5);
+  const keep=moving?.20+Math.min(.35+lead*.003,(Math.max(0,age)+lead)*.001*(target.mode==="run"?4.2:2.45)):0;if(d<=keep)return;
   const k=(1-Math.exp(-Math.max(0,Math.min(.125,dt))*18))*(d-keep)/d;
   world.move(p,dx*k,dy*k);
  }
