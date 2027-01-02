@@ -85,6 +85,7 @@ test('shop, independent slots, saved outfits and two-player appearance updates',
   const db=database((sql,v)=>{
    if(sql.startsWith('SELECT id FROM'))return [account];
    if(sql.startsWith('SELECT 1 FROM'))return items.has(v[1])?[{}]:[];
+   if(sql.includes('AS items,')&&sql.includes('FROM kekip_home_wardrobe')){assert.deepEqual(v,[account.id,ch]);return [{items:[...items],look:saved??null}];}
    if(sql.startsWith('SELECT item_id'))return Array.from(items,item_id=>({item_id}));
    if(sql.includes('AS balance'))return [{balance:coins}];
    if(sql.startsWith('INSERT INTO kekip_cosmetic_inventory'))items.add(v[1]);
