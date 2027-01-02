@@ -269,7 +269,6 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const targetPixels=size*Math.max(1,pixelScale);
   const desired=rig.geceGLB?Math.min(384,Math.max(160,Math.ceil(targetPixels/32)*32)):targetPixels>resolution*.95?Math.min(512,Math.max(resolution,Math.ceil(targetPixels/64)*64)):resolution;
   // Deterministic 64px resolution buckets: returning to the same zoom must restore the same raster size.
-  if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
   let raster=rasters.get(id);
   let env=environments.get(rig);if(!env){const bindings=[];rig.avatar.traverse(o=>{if(o.material?.isMeshPhysicalMaterial&&!o.material.userData?.kekipCityHair&&!o.material.userData?.kekipClothingColor)bindings.push({mesh:o,dry:o.material});});env={wet:null,bindings,variants:new Map()};environments.set(rig,env);}
   let posed=false,seatState=null;const ensurePose=()=>{if(posed)return;rig.socialEmotes?.restore();rig.fishing?.restore();rig.seater?.restore();rig.idleTurn?.restore();rig.jumper?.restore();rig.runner?.restore();const anim=animationFrame?.animation;const standingStill=anim?.mode==='idle'&&!anim.action&&!animationFrame?.mixamoTurn&&!fishActive;if(standingStill&&(rig.geceGLB||rig.golgeGLB)){rig.locomotionBlend=null;rig.jumpBlend=null;rig.jumpVisualMode='idle';rig.locomotionMode=null;rig.locomotionSnapshot=null;rig.jumpSnapshot=null;}const useEmote=!!(anim?.mode==='idle'&&Number.isFinite(anim.actionTime)&&rig.socialEmotes?.has(anim.action));if(fishActive){try{const ft=anim?.time??pose.faceTime??0;if(rig.geceGLB)rig.update({action:'idle',yaw,phase:0,faceTime:ft,dt,immediate:true});else rig.update({pose:golgeIdlePose(ft),yaw,faceTime:ft,standingIdle:true,idlePose:golgeIdlePose(ft)});const result=rig.fishing.apply(fishingState,{yaw,dt});const tip=result.prop?.tipWorld?.clone().project(camera);rig.fishingVisual={line:!!result.prop?.frame.line,progress:result.prop?.frame.waterProgress??0,tip:tip?[x+tip.x*size/2,y+(ground.y-tip.y)*size/2]:null};stats.activeClip='Fishing '+fishingState.phase;stats.fishingFrames=(stats.fishingFrames||0)+1;posed=true;stats.poseUpdates++;return;}catch(error){rig.fishing.restore();rig.fishingError=String(error);stats.fishingError=String(error);}}const useSeat=!!(rig.seater&&animationFrame?.mixamoSeat&&['sitting','seated','standing'].includes(anim?.action));const requestedJump=anim?.action==='jump'&&Number.isFinite(anim.actionTime)?(anim.jumpVariant==='run'?'runJump':'jump'):null;const jumpKind=requestedJump&&rig.jumper?.has(requestedJump)?requestedJump:null;let useJump=!!jumpKind;const exitJump=rig.wasJumping&&!useJump;const runClock=animationFrame?.mixamoRunning;const runPhase=rig.runner&&anim?.mode==='run'&&!anim.action?(runClock?.active?runClock.phase:anim.gaitPhase):null;const useRun=Number.isFinite(runPhase);const exitRun=rig.wasRunning&&!useRun;if(rig.golgeGLB){const a=animationFrame.animation;const walking=a?.mode==='walk'&&!a.action;const phase=walking?(animationFrame.mixamoWalking?.active?animationFrame.mixamoWalking.phase:a.gaitPhase):null;const standingIdle=a?.mode==='idle'&&(!a.action||useEmote);const faceTime=a?.time??pose.faceTime??0;rig.update({pose:useEmote?golgeIdlePose(faceTime):pose,yaw,faceTime,walkPhase:phase,standingIdle:standingIdle||useRun||useJump||useSeat,idlePose:standingIdle||useRun||useJump||useSeat?golgeIdlePose(faceTime):null,calibratedWalk:!!animationFrame.mixamoWalking?.active,skipWalkEntryBlend:!!(walking&&(exitJump||(rig.runner&&rig.locomotionMode==='run')))});if(walking)stats.golgeMixamoFrames++;}else if(rig.geceGLB){const frame=cityFrameToGece({...animationFrame,yaw},dt);const last=rig.lastAnimationTime,walk=geceWalks.get(id),walking=animationFrame?.mixamoWalking;
@@ -310,9 +309,11 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const seatKey=rig.seater&&animationFrame?.mixamoSeat&&['sitting','seated','standing'].includes(animationFrame?.animation?.action)?animationFrame.animation.action:null;
   const mixamoKey=seatKey??(jumpActive?'jump':runActive?'run':idleKey??((rig.golgeGLB||walkingClips.has(id)||geceWalks.has(id))&&animationFrame?.animation?.mode==='walk'&&!animationFrame.animation.action&&animationFrame?.mixamoWalking?.active?'mixamo':'standard'));
   const portrait=portraitKey(living||portraitEnv);
-  const key=fishActive||cacheKey==null?null:(rig.geceGLB?'glb:':rig.golgeGLB?'golge-glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+portrait+':'+power+':'+side+':'+wet+':'+night+':'+rasterResolution+':'+appearance+':'+!!living?.motion+':'+mixamoKey+':'+(animationFrame?.animation?.mode??'legacy')+':'+(animationFrame?.animation?.action??'none');
+  const key=fishActive||cacheKey==null?null:(rig.geceGLB?'glb:':rig.golgeGLB?'golge-glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+portrait+':'+power+':'+side+':'+wet+':'+night+':'+desired+':'+appearance+':'+!!living?.motion+':'+mixamoKey+':'+(animationFrame?.animation?.mode??'legacy')+':'+(animationFrame?.animation?.action??'none');
   if(key!==null&&raster?.key===key){stats.hits++;}
   else{
+   // Cache hits must never resize the shared WebGL surface.
+   if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
    ensurePose();
    const hairAnim=animationFrame?.animation;
@@ -337,7 +338,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    illuminate(portrait,night,()=>withThreads(rig,env,portrait,()=>
     renderPose(T,rig,fishActive||seatAnchor?null:living,yaw,animationFrame,()=>farmGear.render(scene,rig,farm,yaw,()=>renderer.render(scene,camera),camera,76*sizeFactor))));
    stats.renders++;
-   if(id==='@remote:resident-gallery'&&renderer.info){
+   if(renderer.info){
     stats.calls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;
     stats.geometries=renderer.info.memory.geometries;stats.textures=renderer.info.memory.textures;
    }
@@ -348,7 +349,10 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
     if(!readback||readback.length!==bytes)readback=new Uint8Array(bytes);
     // Synchronous readPixels also resolves the multisampled default framebuffer.
     // WebGL rows are bottom-up and premultiplied; ImageData is top-down and straight alpha.
+    const beforeRead=performance.now();
     gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,readback);
+    stats.readMs=performance.now()-beforeRead;
+    stats.totalReadMs=(stats.totalReadMs||0)+stats.readMs;
     if(!raster){const canvas=document.createElement('canvas');canvas.width=canvas.height=n;raster={canvas,ctx:canvas.getContext('2d',{willReadFrequently:true}),key:null,pixels:null};rasters.set(id,raster);}
     if(raster.canvas.width!==n){raster.canvas.width=raster.canvas.height=n;raster.pixels=null;}
     if(!raster.pixels)raster.pixels=raster.ctx.createImageData(n,n);
