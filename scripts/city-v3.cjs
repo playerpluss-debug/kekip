@@ -34,7 +34,7 @@ const percentile=(a,p)=>a.slice().sort((x,y)=>x-y)[Math.max(0,Math.ceil(a.length
     await page.waitForFunction(()=>window.KEKIPCity30Pilot?.stats?.draws>2,null,{timeout:180000});
     console.log(JSON.stringify(await page.evaluate(()=>{
       const s=KEKIPCity30Pilot.stats,r=performance.getEntriesByType('resource');
-      return {marks:performance.getEntriesByType('mark').map(e=>[e.name,e.startTime]),tasks:tasks.sort((a,b)=>b[1]-a[1]).slice(0,6),requests:r.length,bytes:r.reduce((a,v)=>a+v.transferSize,performance.getEntriesByType('navigation')[0].transferSize),models:r.filter(v=>v.name.includes('.glb')).map(v=>[v.transferSize,v.responseEnd]),timings:s.renderer.localModelTiming,prep:s.renderer.localPreparationStages,factory:s.renderer.localFactoryMs,render:s.renderer.localFirstRenderMs};
+      return {marks:performance.getEntriesByType('mark').map(e=>[e.name,e.startTime]),tasks:tasks.sort((a,b)=>b[1]-a[1]).slice(0,6),requests:r.length,bytes:r.reduce((a,v)=>a+v.transferSize,performance.getEntriesByType('navigation')[0].transferSize),models:r.filter(v=>v.name.includes('.glb')).map(v=>[v.transferSize,v.responseEnd]),timings:s.renderer.localModelTiming,prep:s.renderer.localPreparationStages,factory:s.renderer.localFactoryMs,triangles:s.renderer.triangles,render:s.renderer.localFirstRenderMs};
     })));
     if(process.env.START_ONLY)continue;
     await page.waitForTimeout(2500);

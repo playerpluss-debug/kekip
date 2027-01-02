@@ -46,6 +46,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
  function cancelLoad(id){const job=pending.get(id);if(job){job.controller.abort();pending.delete(id);}failed.delete(id);}
  // Keep the final actor unpublished until all approved motion profiles are
  // ready. Yield between calibration stages so the city remains responsive.
+ let detail;
  async function prepareNativeActor(rig,id,job){
   const alive=()=>!disposed&&pending.get(id)===job&&!job.controller.signal.aborted;
   const timings=id==='local'?(stats.localPreparationStages={}):null;
@@ -106,6 +107,16 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   }
   if(id==='local'&&typeof localHairFactory==='function'&&alive()){
    stageStart=performance.now();try{rig.cityHair=await localHairFactory(rig,{THREE:T,signal:job.controller.signal});}catch(error){if(alive()){stats.hairError=String(error);console.warn('Optional city hair unavailable',error);}}record('hair',stageStart);
+  }
+  if(alive()&&typeof Worker!=='undefined'){
+   stageStart=performance.now();
+   try{
+    const {cityDetail}=await import('./city-detail.mjs?v=1');
+    if(!alive())return false;
+    detail??=cityDetail(stats);
+    rig.detail=await detail.prepare(rig.avatar,job.controller.signal,id==='local');
+   }catch{stats.detailFallback=true;}
+   record('detail',stageStart);
   }
   return alive();
  }
@@ -188,7 +199,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
    gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,0);
    job.sync=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
    if(!job.sync){dropTransfer(id);return false;}
-   Object.assign(job,{key,n,mode,at:performance.now()});
+   Object.assign(job,{key,n,mode,at:performance.now(),resumeAt:0});
    gl.flush();
    stats.submitted=(stats.submitted||0)+1;
    return true;
@@ -344,16 +355,16 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const portrait=portraitKey(living||portraitEnv);
   const key=fishActive||cacheKey==null?null:(rig.geceGLB?'glb:':rig.golgeGLB?'golge-glb:':'legacy:')+character+':'+(rig.geceGLB?Math.round(yaw*4/Math.PI):yaw)+':'+cacheKey+':'+portrait+':'+power+':'+side+':'+wet+':'+night+':'+desired+':'+appearance+':'+!!living?.motion+':'+mixamoKey+':'+(animationFrame?.animation?.mode??'legacy')+':'+(animationFrame?.animation?.action??'none');
   const modeKey=animationFrame?.animation?.mode;
-  const asyncPose=key!==null&&raster?.canvas.width===desired&&!fishActive&&!seatAnchor&&
+  const asyncPose=key!==null&&(!raster||raster.canvas.width===desired)&&!fishActive&&!seatAnchor&&
    !animationFrame?.animation?.action&&['walk','run','idle'].includes(modeKey);
   const job=transfers.get(id);
-  let waiting=false;
+  let waiting=false,forceRead=false;
   if(job?.sync){
    const {gl,n,sync}=job;
-   if(!asyncPose||job.n!==desired||job.mode!==modeKey)dropTransfer(id);
+   if(!asyncPose||job.n!==desired||(raster&&job.mode!==modeKey))dropTransfer(id);
    else{
     const status=gl.clientWaitSync(sync,0,0);
-    if(status===gl.TIMEOUT_EXPIRED&&performance.now()-job.at<5000){
+    if(status===gl.TIMEOUT_EXPIRED&&performance.now()-job.at<10000){
      waiting=true;stats.reused=(stats.reused||0)+1;
     }else if(status===gl.CONDITION_SATISFIED||status===gl.ALREADY_SIGNALED){
      gl.deleteSync(sync);job.sync=null;
@@ -362,15 +373,21 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
      try{gl.getBufferSubData(gl.PIXEL_PACK_BUFFER,0,readback);}
      finally{gl.bindBuffer(gl.PIXEL_PACK_BUFFER,null);}
      publish(n,job.key,gl);
+     const lag=performance.now()-job.at;
+     stats.lastFenceMs=lag;
+     // Give input and the compositor a turn before resubmitting to a saturated GPU.
+     if(lag>90){job.resumeAt=performance.now()+Math.min(110,lag*.2);waiting=true;}
      stats.completed=(stats.completed||0)+1;
-    }else dropTransfer(id);
+    }else{dropTransfer(id);forceRead=true;}
    }
   }
+  if(asyncPose&&job?.mode===modeKey&&raster&&job.resumeAt>performance.now())waiting=true;
   if(waiting||(key!==null&&raster?.key===key)){stats.hits++;}
   else{
    // Cache hits must never resize the shared WebGL surface.
    if(desired!==rasterResolution){rasterResolution=desired;renderer.setSize(desired,desired,false);stats.resolution=desired;stats.resizes++;}
    if(active!==rig){if(active)active.avatar.visible=false;active=rig;rig.avatar.visible=true;}
+   detail?.select(rig.detail,targetPixels<=300);
    ensurePose();
    const hairAnim=animationFrame?.animation;
    const hairFrame={time:pose?.faceTime??hairAnim?.time??0,yaw,mode:fishActive?'idle':hairAnim?.mode??'idle',action:fishActive?'fishing':hairAnim?.action??null,phase:hairAnim?.gaitPhase??0};
@@ -395,13 +412,13 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
     renderPose(T,rig,fishActive||seatAnchor?null:living,yaw,animationFrame,()=>farmGear.render(scene,rig,farm,yaw,()=>renderer.render(scene,camera),camera,76*sizeFactor))));
    stats.renders++;
    if(renderer.info){
-    stats.calls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;
+    stats.programs=renderer.info.programs?.length;stats.calls=renderer.info.render.calls;stats.triangles=renderer.info.render.triangles;
     stats.geometries=renderer.info.memory.geometries;stats.textures=renderer.info.memory.textures;
    }
    if(id==='local'&&stats.localFirstRenderMs===undefined)stats.localFirstRenderMs=performance.now()-rasterStarted;
    const gl=renderer.getContext(),n=rasterResolution;
    const beforeRead=performance.now();
-   if(!asyncPose||!submit(id,gl,n,key,modeKey)){
+   if(forceRead||!asyncPose||!submit(id,gl,n,key,modeKey)){
     if(readback?.length!==n*n*4)readback=new Uint8Array(n*n*4);
     gl.readPixels(0,0,n,n,gl.RGBA,gl.UNSIGNED_BYTE,readback);
     publish(n,key,gl);
@@ -441,6 +458,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
     }
     raster.ctx.putImageData(raster.pixels,0,0);raster.key=completedKey;
   }
+  if(!raster)return false;
   if(seatAnchor){ensurePose();const hip=rig.pelvis.getWorldPosition(new T.Vector3()).project(camera);const sx=x-hip.x*size/2,sy=y-(ground.y-hip.y)*size/2-(seatState?height*.035:0);if(seatGround&&animationFrame?.mixamoSeat&&[seatGround.x,seatGround.y].every(Number.isFinite)){const w=seatState?.anchor??(animationFrame.animation.action?1:0);x=T.MathUtils.lerp(seatGround.x,sx,w);y=T.MathUtils.lerp(seatGround.y,sy,w);}else{x=sx;y=sy;}}
   // Soft projected ground contact; independent of the cached avatar raster.
   const scale=size/3, lift=Math.max(0,Number(pose.root?.[1])||0),spread=1+Math.min(.7,lift),opacity=Math.max(.12,.42-lift*.5);
@@ -480,7 +498,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   if(character==='gece')requestGece('local');else requestGolge('local');return false;
  }
  function prepareGece(id){if(disposed)return false;let rig=actors.get(id);if(rig?.geceGLB)return true;if(!rig){if(actors.size>=maxActors-(actors.has('local')?0:1))return false;rig=typeof geceFactory==='function'?createWaitingRig('gece'):createAvatar30Rig('gece');actors.set(id,rig);scene.add(rig.avatar);rig.avatar.visible=false;}requestGece(id);return false;}
- function dispose(){if(disposed)return;for(const id of transfers.keys())dropTransfer(id);farmGear.dispose();disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();disposeParked(parkedLocal);parkedLocal=null;renderer.dispose();renderer.forceContextLoss();}
+ function dispose(){if(disposed)return;detail?.stop();for(const id of transfers.keys())dropTransfer(id);farmGear.dispose();disposed=true;for(const id of pending.keys())cancelLoad(id);for(const id of actors.keys())remove(id);failed.clear();disposeParked(parkedLocal);parkedLocal=null;renderer.dispose();renderer.forceContextLoss();}
  function getFishing(character){const a=actors.get('local');return a?.character===character&&!a.fishingError?a.fishing??null:null;}
  function getFishingStatus(character){const a=actors.get('local');if(!a||a.character!==character)return {status:'loading'};if(a.fishingError)return {status:'error',error:a.fishingError};return {status:a.fishing?'ready':'loading'};}
  function getFishingVisual(id='local'){return actors.get(id)?.fishingVisual??null;}
@@ -492,6 +510,7 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const rig=actors.get('local');
   if(disposed||!rig||!ctx||!Number.isFinite(angle)||renderer.getContext().isContextLost()||(character&&rig.character!==character))return false;
   if(!posedYaw.has(rig))return false;
+  detail?.select(rig.detail,false);
   const n=Math.max(512,Math.min(640,Math.ceil(Math.max(ctx.canvas.width,ctx.canvas.height)/64)*64)),lights=[hemi,mainLight,fill,rim,lamp],intensities=lights.map(l=>l.intensity),exposure=renderer.toneMappingExposure;
   const visibility=Array.from(actors.values(),a=>[a.avatar,a.avatar.visible]);
   const target=renderer.getRenderTarget(),oldSize=renderer.getSize(new T.Vector2());
@@ -527,5 +546,5 @@ export function createAvatar30CityRenderer({resolution=256,maxActors=24,geceFact
   const r=rasters.get('local');if(disposed||!r?.canvas||!ctx||![x,y,width,height].every(Number.isFinite)||width<=0||height<=0)return false;
   const size=Math.min(width,height);ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';ctx.drawImage(r.canvas,x+(width-size)/2,y+(height-size)/2,size,size);ctx.restore();return true;
  }
- return Object.freeze({draw,drawPreview,drawShopPreview,remove,switchLocalCharacter,invalidateLocalLook,dispose,getSpeechAnchor(id='local'){return speechAnchors.get(actors.get(id))??null;},getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareLocal,prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats};}});
+ return Object.freeze({draw,drawPreview,drawShopPreview,remove,switchLocalCharacter,invalidateLocalLook,dispose,getSpeechAnchor(id='local'){return speechAnchors.get(actors.get(id))??null;},getActorStatus(id='local'){const a=actors.get(id);return failed.has(id)?'error':a?.geceGLB||a?.golgeGLB?'ready':'loading';},prepareLocal,prepareGece,prepareRemote,getFishing,getFishingStatus,getFishingVisual,setEyeStyle,getEyeStyle,getWalkingProfile,getRunningProfile,get actorCount(){return actors.size;},get stats(){return {...stats,actors:actors.size,pending:pending.size,failed:failed.size,queue:[...transfers.values()].filter(j=>j.sync).length};}});
 }
