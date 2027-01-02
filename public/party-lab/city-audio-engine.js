@@ -48,7 +48,7 @@ function create(manifest={},options={}){
  function retire(l,fade){if(!l)return;if(!fade){destroy(l);return}retiring.add(l);ramp(l.gain.gain,0,fade);l.timer=root.setTimeout(()=>destroy(l),fade*1000+100)}
  function toPosition(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.z)?{x:p.x,z:p.z,near:num(p.near,2),far:num(p.far,18)}:null}
  function spatial(v,fade=.07){const p=v.position,dx=p?p.x-listener.x:0,dz=p?p.z-listener.z:0;const g=p?attenuation(Math.hypot(dx,dz),p.near,p.far):1;ramp(v.gain.gain,v.volume*g,fade);if(v.pan)ramp(v.pan.pan,p?clamp(dx/Math.max(1,p.far),-1,1):0,fade)}
- function setListener(x,z){listener={x:num(x,0),z:num(z,0)};if(!ready())return;for(const v of voices)if(v.position)spatial(v);for(const l of layers.values())if(l.position)spatial(l)}
+ function setListener(x,z){x=num(x,0);z=num(z,0);if(listener.x===x&&listener.z===z)return;listener={x,z};if(!ready())return;for(const v of voices)if(v.position)spatial(v);for(const l of layers.values())if(l.position)spatial(l)}
  function wire(source,gain,bus,position){const pan=position&&ctx.createStereoPanner?ctx.createStereoPanner():null;source.connect(gain);if(pan){gain.connect(pan);pan.connect(nodes.get(bus))}else gain.connect(nodes.get(bus));return pan}
  async function setLayer(slot,id,opt={}){
   if(!ready()||typeof slot!=='string'||!slot||slot.length>64)return false;

@@ -28,3 +28,18 @@ for(const file of ['city.html','city-art-1501.js']){
   });
  }
 }
+
+test('delayed snapshots do not pull a running player back to a stale location',()=>{
+ const {reconcile}=require('../public/party-lab/city-motion-view');
+ const world={free:()=>true,move(p,x,y){p.x+=x;p.y+=y}};
+ const p={x:2,y:0},server={x:0,y:0,mode:'run'};
+ reconcile(p,server,world,.04,true,300);
+ assert.equal(p.x,2);
+ reconcile(p,server,world,.04,true,0);
+ assert.equal(p.x,0);
+ p.x=.4;
+ reconcile(p,server,world,.04,true,100);
+ assert.equal(p.x,.4);
+ for(let i=0;i<60;i++)reconcile(p,server,world,.016,false,100);
+ assert.ok(p.x<.001);
+});

@@ -10,7 +10,7 @@
    for(const id of actors.keys())if(!ids.has(id))actors.delete(id);
   }
   function step(dt,world){
-   const k=1-Math.exp(-Math.max(0,Math.min(.05,dt))*20);
+   const k=1-Math.exp(-Math.max(0,Math.min(.125,dt))*20);
    for(const a of actors.values()){
     const p=a.state,dx=p.x-a.x,dy=p.y-a.y,ox=a.x,oy=a.y;let snapped=false;
     if(Math.hypot(dx,dy)>1.5){if(world.free(p.x,p.y)){a.x=p.x;a.y=p.y;snapped=true;}}
@@ -19,7 +19,7 @@
     const mode=['walk','run'].includes(p.mode)&&!p.seat&&!p.fishing&&!p.emote?p.mode:'idle';
     const legacyYaw=Number.isFinite(p.avatar22?.angle)?-p.avatar22.angle:0;
     const target=Number.isFinite(p.emote?.yaw)?p.emote.yaw:Number.isFinite(p.yaw)?p.yaw:legacyYaw;
-    const elapsed=Math.max(0,Math.min(.05,dt)),old=a.nativeMotion;
+    const elapsed=Math.max(0,Math.min(.125,dt)),old=a.nativeMotion;
     const delta=old?Math.atan2(Math.sin(target-old.yaw),Math.cos(target-old.yaw)):0;
     const yaw=!old||snapped||p.emote?target:old.yaw+Math.sign(delta)*Math.min(Math.abs(delta),elapsed*14);
     let phase=old?.phase??(Number(p.phase)||0);
@@ -60,11 +60,13 @@
   if(!localVisible||candidates.some(a=>started.has(a.id)&&status(a.id)==='loading'))return null;
   return candidates.find(a=>!started.has(a.id))||null;
  }
- function reconcile(p,target,world,dt,moving){
+ function reconcile(p,target,world,dt,moving,age=0){
+  // A stale sample cannot establish a teleport while input is held.
+  if(moving&&age>250)return;
   const dx=target.x-p.x,dy=target.y-p.y,d=Math.hypot(dx,dy);
   if(d>1.25){if(world.free(target.x,target.y)){p.x=target.x;p.y=target.y;}return;}
-  const keep=moving?.20:0;if(d<=keep)return;
-  const k=(1-Math.exp(-Math.max(0,Math.min(.05,dt))*18))*(d-keep)/d;
+  const keep=moving?.20+Math.min(.35,Math.max(0,age)*.001*(target.mode==="run"?4.2:2.45)):0;if(d<=keep)return;
+  const k=(1-Math.exp(-Math.max(0,Math.min(.125,dt))*18))*(d-keep)/d;
   world.move(p,dx*k,dy*k);
  }
  function frameKey(a){

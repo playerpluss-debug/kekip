@@ -5552,7 +5552,7 @@ function paintFishingLine(t,activity){
  ellipse(bx,by,3.4,2.1,'#e9b19d');ellipse(bx,by-1.5*zoom,1.8,1.8,'#b86370');g.restore();
 }
 
-const qualityNames=['Düşük','Dengeli','Yüksek'];
+const qualityNames=['Performans','Dengeli','Yüksek','Ultra'];
 function qualityGovernor(initial=2,ceiling=2){
  let level=Math.min(initial,ceiling),ema=0,interval=0,count=0,bad=0,good=0,slowStreak=0,slowRatio=0;
  return {
@@ -5607,7 +5607,8 @@ function cityRenderDpr(w,h,device,level,automatic){
  const budget=[2073600,3000000,4200000][level];
  return Math.min(desired,Math.max(.75,Math.floor(Math.sqrt(budget/(w*h))*20)/20));
 }
-function applyQuality(t,ms){if(!governor)governor=qualityGovernor(width<600?0:1,automaticQualityCeiling());quality=qualityOverride<0?governor.level:qualityOverride;const next=cityRenderDpr(width,height,root.devicePixelRatio||1,quality,qualityOverride<0);const cw=Math.round(width*next),ch=Math.round(height*next);if(dpr!==next||g.canvas.width!==cw||g.canvas.height!==ch){dpr=next;g.canvas.width=cw;g.canvas.height=ch;}if(qualityLabel){const label=(qualityOverride<0?'Otomatik · ':'')+qualityNames[quality];if(qualityLabel.textContent!==label)qualityLabel.textContent=label;}}
+function applyQuality(t,ms){if(!governor)governor=qualityGovernor(width<600?0:1,automaticQualityCeiling());quality=qualityOverride<0?governor.level:Math.min(2,qualityOverride);const native=cityRenderDpr(width,height,root.devicePixelRatio||1,quality,qualityOverride<0);
+ const next=qualityOverride===3?Math.min(2.5,root.devicePixelRatio||1,Math.sqrt(12582912/Math.max(1,width*height))):qualityOverride===0?Math.min(native,Math.max(.65,Math.sqrt(2073600/Math.max(1,width*height)))):native;const cw=Math.round(width*next),ch=Math.round(height*next);if(dpr!==next||g.canvas.width!==cw||g.canvas.height!==ch){dpr=next;g.canvas.width=cw;g.canvas.height=ch;}if(qualityLabel){const label=(qualityOverride<0?'Otomatik · ':'')+qualityNames[qualityOverride===3?3:quality];if(qualityLabel.textContent!==label)qualityLabel.textContent=label;}}
 
 function cameraBounds(world,camera,w,h,z){
  if(!Number.isFinite(z)||z<=0||!Number.isFinite(w)||!Number.isFinite(h)||!Number.isFinite(camera.x)||!Number.isFinite(camera.y))return world.visible({x:0,y:0},0,0,1);
@@ -6388,7 +6389,9 @@ function renderFrame(t){if(t===frameStamp)return;
  if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0;}}
  const work=performance.now()-start;
  recordFrameTiming(ms,work);
- governor.sample(work,ms);
+ // Intentional pacing is not GPU overload.
+ const cap=root.cityFrameCap;
+ governor.sample(work,cap&&cap<60&&ms<=1000/cap+12?Math.max(work,16.67):ms);
  const district=document.getElementById('district'),name=root.IslandLand.cabin(W.sceneId)?'Kulübe':'Özel Ada';
  if(district&&district.textContent!==name)district.textContent=name;
  return;
@@ -6651,7 +6654,9 @@ if(typeof prepareGeceRemotes==='function')prepareGeceRemotes(remote);remoteBuild
 if(tracing){traceParts[4]=performance.now()-traceAt;traceAt=performance.now();}
 ambientNature(t,visible);if(cityAmbience.status().on)cityAmbience.update(t,ambienceMix(W.districtAt?.(p.x,p.y)||'streets',weatherFrame,lighting?.night||0,W.sceneId==='forest'),document.hidden);if(activity?.kind==='fish')paintFishingLine(t,activity);paintUnifiedAtmosphere(t,lighting,frameLamps,frameFacades,view,visible);paintLighthouseLight(lighting);
 if(lighting)root.CityLivingWorld?.finish(t,lighting,weatherFrame,quality,fxReduced);
-paintWeatherScreen(g,weatherFrame,t,width,height,quality,width<600,!!reducedQuery?.matches,lighting?.night||0);const arrival=root.CityRegions1601?.arrivalAt??-Infinity;if(t-arrival<420&&!reducedQuery?.matches){g.fillStyle="rgba(25,20,35,"+Math.max(0,.88*(1-(t-arrival)/420))+")";g.fillRect(0,0,width,height);}if(!document.getElementById('mini').hidden)miniMap(t);else document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);const near=typeof cityInteractionTarget==='function'?cityInteractionTarget():W.nearby(p);updateCityInteraction(t,near);const gate=W.gates?.find(g=>Math.hypot(p.x-(g.x+g.w/2),p.y-(g.y+g.h/2))<4);if(gate&&!activity&&!near&&t>=noticeUntil)msg.textContent=gate.label+" yönüne doğru yürü";refreshHUD(near,activity,t<noticeUntil||!!gate);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0;}}paintCount++;const work=performance.now()-start;recordFrameTiming(ms,work);governor.sample(work,ms);if(tracing){traceParts[5]=performance.now()-traceAt;frameTrace.record(t,ms,work,traceParts,quality);}}
+paintWeatherScreen(g,weatherFrame,t,width,height,quality,width<600,!!reducedQuery?.matches,lighting?.night||0);const arrival=root.CityRegions1601?.arrivalAt??-Infinity;if(t-arrival<420&&!reducedQuery?.matches){g.fillStyle="rgba(25,20,35,"+Math.max(0,.88*(1-(t-arrival)/420))+")";g.fillRect(0,0,width,height);}if(!document.getElementById('mini').hidden)miniMap(t);else document.getElementById('district').textContent=W.lifePlaceAt?.(p.x,p.y)?.name||W.districtName(p.x,p.y);const near=typeof cityInteractionTarget==='function'?cityInteractionTarget():W.nearby(p);updateCityInteraction(t,near);const gate=W.gates?.find(g=>Math.hypot(p.x-(g.x+g.w/2),p.y-(g.y+g.h/2))<4);if(gate&&!activity&&!near&&t>=noticeUntil)msg.textContent=gate.label+" yönüne doğru yürü";refreshHUD(near,activity,t<noticeUntil||!!gate);if(ms){frames++;elapsed+=ms;if(elapsed>=1000){document.getElementById('fps').textContent=Math.round(frames*1000/elapsed)+' FPS';frames=elapsed=0;}}paintCount++;const work=performance.now()-start;recordFrameTiming(ms,work);// Intentional pacing is not GPU overload.
+ const cap=root.cityFrameCap;
+ governor.sample(work,cap&&cap<60&&ms<=1000/cap+12?Math.max(work,16.67):ms);if(tracing){traceParts[5]=performance.now()-traceAt;frameTrace.record(t,ms,work,traceParts,quality);}}
 
 // Stage 08: compact HUD, retaining the existing controls and their event handlers.
 let hud=null,diagnosticLabel=null,diagnosticRetry=null,diagnosticAt=-Infinity,performanceOverlay=null,performanceOverlayAt=-Infinity;
@@ -6740,7 +6745,14 @@ function installHUD(){
   caption.textContent=label;
   row.append(caption,control);container.append(row);
  }
- appendSettingLabel(visuals,'Aydınlatma',light);avatarSettings.append(character);qualityLabel=doc.createElement('button');qualityLabel.type='button';qualityLabel.setAttribute('aria-label','Grafik kalitesi');qualityLabel.textContent='Otomatik';qualityLabel.addEventListener('click',()=>{qualityOverride=qualityOverride===-1?2:qualityOverride===2?1:qualityOverride===1?0:-1;});appendSettingLabel(visuals,'Grafik kalitesi',qualityLabel);
+ appendSettingLabel(visuals,'Aydınlatma',light);avatarSettings.append(character);qualityLabel=doc.createElement('button');qualityLabel.type='button';qualityLabel.setAttribute('aria-label','Grafik kalitesi');qualityLabel.textContent='Otomatik';try{
+  const saved=root.localStorage.getItem('cityGraphicsV4');
+  if(['0','1','2','3'].includes(saved))qualityOverride=Number(saved);
+ }catch{}
+ qualityLabel.addEventListener('click',()=>{
+  qualityOverride=qualityOverride===3?-1:qualityOverride+1;
+  try{root.localStorage.setItem('cityGraphicsV4',String(qualityOverride))}catch{}
+ });appendSettingLabel(visuals,'Grafik kalitesi',qualityLabel);
  const limits=[0,30,45,60,90,120],limitButton=doc.createElement('button');
  limitButton.type='button';
  function setLimit(n){
@@ -6802,8 +6814,12 @@ function refreshHUD(near,activity,noticeActive){if(!hud)return;const now=perform
   if(frameTrace.finished&&!traceReport){traceReport={...traceMeta,...frameTrace.report(),objectTrace:objectTrace.report(),facadeRaster:facadeRasterStatus(),propRaster:propRasterStatus(),avatarPerf:{...(typeof cityAvatarPerf==='object'?cityAvatarPerf:{}),display:{...actorDisplayPerf},light:{...actorLightPerf}},terrainCache:terrainTileCacheStatus(),groundCache:optimizationStatus(),wetGrass:{fast:wetGrassStats.fast-(traceWetStart?.fast||0),readback:wetGrassStats.readback-(traceWetStart?.readback||0)}};if(traceCopy){traceCopy.hidden=false;traceCopy.textContent='Test sonucunu kopyala';}}
   if(traceButton)traceButton.textContent=frameTrace.active?'Testi bitir':'15 sn performans testi';
   performanceOverlay.textContent=f.samples?
-   Math.round(f.fps)+' FPS · P99 FPS: '+Math.round(1000/f.p99Ms)+'\nP95: '+f.p95Ms.toFixed(1)+' ms · En kötü: '+f.worstMs.toFixed(0)+' ms\n'+(qualityOverride<0?'Oto · ':'')+qualityNames[quality]+' · DPR '+dpr.toFixed(2)+' · >33 ms: '+f.over33ms+'/'+f.samples+'\nCPU P95: '+f.workP95Ms.toFixed(1)+' ms'+(typeof cityAvatarPerf==='object'?' · Avatar: '+cityAvatarPerf.lastMs.toFixed(1)+' ms':'')
+   Math.round(f.fps)+' FPS · P99 FPS: '+Math.round(1000/f.p99Ms)+'\nP95: '+f.p95Ms.toFixed(1)+' ms · En kötü: '+f.worstMs.toFixed(0)+' ms\n'+(qualityOverride<0?'Oto · ':'')+qualityNames[qualityOverride===3?3:quality]+' · DPR '+dpr.toFixed(2)+' · >33 ms: '+f.over33ms+'/'+f.samples+'\nCPU P95: '+f.workP95Ms.toFixed(1)+' ms'+(typeof cityAvatarPerf==='object'?' · Avatar: '+cityAvatarPerf.lastMs.toFixed(1)+' ms':'')
    :'FPS ölçülüyor…';
+  if(['localhost','127.0.0.1'].includes(root.location?.hostname)){
+   const r=root.KEKIPCity30Pilot?.stats?.renderer;
+   if(r)performanceOverlay.textContent+='\nGPU okuma '+(r.readMs||0).toFixed(2)+' ms · Hazır '+(r.completed||0)+' / '+(r.submitted||0)+' · Tekrar '+(r.reused||0)+'\nSon model '+(r.calls||0)+' çizim · '+(r.triangles||0)+' üçgen · '+(r.textures||0)+' doku';
+  }
   if(frameTrace.active)performanceOverlay.textContent+='\nTest: '+Math.ceil(frameTrace.remaining(now)/1000)+' sn';
   else if(traceReport)performanceOverlay.textContent+='\nTest hazır · Ayarlar → Görünüm';
  }if(diagnosticLabel&&now-diagnosticAt>=1000){diagnosticAt=now;const s=releaseStatus(),mismatches=retryableDimensionSources().size;diagnosticLabel.textContent='Görseller: '+s.ready+'/'+s.requested+(s.failed?' · '+s.failed+' hata':'')+(mismatches?' · '+mismatches+' boyut uyuşmazlığı':'')+(s.loading+s.queued?' · yükleniyor':'');diagnosticRetry.hidden=s.failed+mismatches===0;}const state=hudState(near,activity,noticeActive);if(hud.message.hidden===state.message)hud.message.hidden=!state.message;const ready=/^(Gece|Gölge) hazır$/.test(hud.status.textContent.trim());const debug=new URLSearchParams(root.location.search).get('cityDebug')==='1';hud.status.hidden=!debug||ready;}
