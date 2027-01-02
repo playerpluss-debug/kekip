@@ -59,15 +59,15 @@
     polarity: [
       'Manyetik Felaket',
       80,
-      'Mıknatısa karşı koş. Zil çaldığında yıldızlı alandaysan +1. En çok puan kazanır.',
-      'Atıl',
+      'Sol tık çek, Q it, E atıl. Zil çaldığında yıldızlı alandaysan +1. En çok puan kazanır.',
+      'Çek', 'İt', 'Atıl',
       '#75dbff',
       7,
     ],
     stalls: [
       'Son Kabin',
       91,
-      'Yeşil kapıya en yakın oyuncu yeri kapar. Rakibini it. Son kalan kazanır.',
+      'Yeşil oka önden gir. İlk giren kapıyı kilitler. Rakibini it. Son kalan kazanır.',
       'İt',
       '#46ffac',
       5,
@@ -75,8 +75,8 @@
     jets: [
       'Kontrolsüz Roketler',
       70,
-      'Yön ver, turbo ile rakibe çarp. Her turbo vuruşu +1. En çok puan kazanır.',
-      'Turbo',
+      'Sol tık turbo, sağ tık gelen roketi sektir. Her turbo vuruşu +1. En çok puan kazanır.',
+      'Turbo', 'Savuştur',
       '#ff8564',
       8,
     ],
@@ -91,8 +91,8 @@
     swap: [
       'Kumanda Kimde?',
       90,
-      'Halkalı karakteri yönet. Yıldız senin. Duvarı yandan geç, çukuru atla.',
-      'Atla',
+      'Yıldız senin. Boşlukla atla. Değişimde sol tıkla kumandanı geri al, E ile kilitle.',
+      'Atla', 'Geri al', 'Kilitle',
       '#ac95ff',
       6,
     ],
@@ -279,7 +279,7 @@
       next = t + 13000;
       for (const o of all('door')) o.dead = true;
       const angle = random();
-      for (let i = 0; i < count; i++) add('door', ring(i + angle, count, 6.6), { close: meta.wave });
+      for (let i = 0; i < count; i++) add('door', ring(i + angle, count, 6.6), { close: meta.wave, face: Math.atan2(-ring(i + angle,count,6.6).x,-ring(i + angle,count,6.6).z) });
       shuffle(a).forEach((p, i) => {
         Object.assign(p, ring(i + angle, a.length, 2.1), {
           lock: false,
@@ -295,21 +295,18 @@
     }
     function closeDoors(a) {
       // Each occupied entrance has priority. Spare seats rescue the closest runner, so only one drops.
-      const doors = all('door').filter((o) => o.green),
-        waiting = new Set(a);
-      const pool = shuffle(a.slice()).flatMap((p) =>
+      const doors = all('door').filter((o) => o.green && !o.closed),
+        waiting = new Set(a.filter(p => !p.lock));
+      const pool = shuffle([...waiting]).flatMap((p) =>
         doors.map((o) => ({ p, o, gap: d(p, o), available: p.online && p.lastMotion >= meta.alarm - 5400 })),
       );
       pool.sort((u, v) => Number(v.available) - Number(u.available) || u.gap - v.gap);
       for (const { o, p } of pool) {
         if (o.closed || !waiting.has(p)) continue;
+        // A spare life keeps the elimination cadence, without entering a cabin.
         waiting.delete(p);
         o.closed = true;
-        o.slot = p.slot;
-        p.lock = true;
-        p.vx = p.vz = p.mx = p.mz = 0;
-        p.score++;
-        fx('bank', o);
+        fx('pulse', p);
       }
       for (const p of waiting) kill(p);
       fx('wave', { x: 0, z: 0 });
@@ -800,6 +797,30 @@
           const cycle = floor(t / 10000),
             u = t % 10000;
           controls(cycle, t < 80000 && u >= 6200);
+          // Keep a bijection even when two players reclaim on the same tick.
+          if (t < 80000 && u >= 6200) {
+            for (const body of a) {
+              const pilot=by(body.driver), edge=inputs.get(body.driver).edge;
+              if (edge & 4 && !(pilot.lockCD > t)) {
+                pilot.signalLock=t+850; pilot.lockCD=t+12500;
+                fx('pulse',body);
+              }
+            }
+            for (const pilot of a) {
+              if (pilot.driver===pilot.slot || !(inputs.get(pilot.slot).edge & 2) || pilot.takeCD>t) continue;
+              const body=a.find(q=>q.driver===pilot.slot);
+              if (!body) continue;
+              if (by(pilot.driver).signalLock>t) {
+                pilot.takeCD=t+950;
+                fx('clang',pilot);
+                continue;
+              }
+              body.driver=pilot.driver;
+              pilot.driver=pilot.slot;
+              pilot.takeCD=t+14500;
+              fx('pass',pilot);
+            }
+          }
 
           if (t < 80000 && (u === 6200 || !u)) fx('alarm', P[0]);
           for (const o of all('bar')) o.x = sin(s * 1.7 + o.id) * (R - o.w);
@@ -959,12 +980,16 @@
       }
       if (valid && (x || z || c.keys)) p.lastMotion = t;
       if (k === 'jets') {
+        if (!(p.boost > t) && use(1, 2400)) {
+          p.parry = t + 300;
+          fx('pulse', p);
+        }
         if (valid && (x || z)) {
           const delta = Math.atan2(x, z) - p.h;
           p.turn = clamp(Math.atan2(sin(delta), cos(delta)), -0.48, 0.48);
           p.h += p.turn;
         } else p.turn = 0;
-        if (use(0, 2950)) {
+        if (!(p.parry > t) && use(0, 2950)) {
           p.boost = t + 650;
           fx('pulse', p);
         }
@@ -978,7 +1003,21 @@
       }
       p.y = max(0, p.y + 0.05 * p.vy);
       p.vy = p.y ? p.vy - 1 : 0;
-      if (k === 'polarity' && use(0, 3100)) {
+      if (k === 'polarity' && !(p.fieldUntil > t) && (use(0, 2400) || use(1, 2400))) {
+        p.fieldUntil = t + 2400;
+        p.cd[0] = p.cd[1] = p.fieldUntil;
+        const push = p.skill === 1;
+        for (const q of rivals) {
+          const gap = d(p,q);
+          if (gap > 5 || gap < .01 || q.insulated > t) continue;
+          const force = (push ? 12 : -10) * (1-gap/8) / gap;
+          q.vx += (q.x-p.x)*force;
+          q.vz += (q.z-p.z)*force;
+          q.insulated = t + 600;
+        }
+        fx(push ? 'repel' : 'attract', p);
+      }
+      if (k === 'polarity' && use(2, 3100)) {
         const h = x || z ? p.h : Math.atan2(meta.zone.x - p.x, meta.zone.z - p.z);
         p.vx = sin(h) * 12;
         p.vz = cos(h) * 12;
@@ -1268,6 +1307,26 @@
         }
         case 'stalls': {
           if (t >= meta.wave || p.lock) break;
+          for (const o of all('door')) {
+            const dx=p.x-o.x, dz=p.z-o.z, a=sin(o.face), b=cos(o.face);
+            const front=dx*a+dz*b, side=dx*b-dz*a;
+            if (abs(side)>1.55 || abs(front)>1.52) continue;
+            if (o.green && !o.closed && front>0.75 && abs(side)<1.04 && p.online &&
+                p.stun<=t && c.until>=t && c.x*a+c.z*b < -.18) {
+              o.closed=true; o.close=t; o.slot=p.slot;
+              p.lock=true; p.score++;
+              p.mx=p.mz=p.vx=p.vz=0;
+              fx('bank',o);
+              return;
+            }
+            if (abs(front)>=abs(side)) {
+              const shift=Math.sign(front||1)*1.53-front;
+              p.x+=shift*a; p.z+=shift*b;
+            } else {
+              const shift=Math.sign(side)*1.56-side;
+              p.x+=shift*b; p.z-=shift*a;
+            }
+          }
           const q = near(
             p,
             a.filter((q) => q !== p && !q.lock),
@@ -1312,6 +1371,27 @@
         }
       }
     }
+    const jetContacts=[];
+    function resolveJets(){
+      for(let i=jetContacts.length-1;i>=0;i--){
+        const {u,v,deadline}=jetContacts[i];
+        if(v.parry>t){
+          v.parry=0;
+          u.h=Math.atan2(u.x-v.x,u.z-v.z);
+          u.safe=t;
+          hit(u,v,16,320);
+          v.safe=t+400;
+          fx('clang',v);
+        }else if(t<deadline)continue;
+        else if(hit(v,u,19,370)){
+          u.score++;
+          u.safe=t+420;
+          fx('blast',v);
+          fx('bank',u);
+        }
+        jetContacts.splice(i,1);
+      }
+    }
     function step() {
       t += 50;
       events = events.filter((e) => t - e.t < 650).slice(-16);
@@ -1342,13 +1422,9 @@
             } else if (left || right) {
               const u = left ? p : q,
                 v = left ? q : p;
-              if (hit(v, u, 19, 370)) {
-                u.score++;
-                u.boost = 0;
-                u.safe = t + 420;
-                fx('blast', v);
-                fx('bank', u);
-              }
+              // Hold a contact for two ticks. Never trust a client timestamp.
+              u.boost = 0;
+              jetContacts.push({u,v,deadline:min(duration,t+100)});
             }
           }
           if (r > 1.38 || p.level !== q.level || p.lock || q.lock || abs(p.y - q.y) > 1) continue;
@@ -1378,6 +1454,7 @@
             q.z -= cos(h) * m;
           }
         }
+      if (jetContacts.length) resolveJets();
       // A crowd can push the outer runner past the rim after movement is resolved.
       if (['polarity', 'jets', 'stalls'].includes(k)) {
         const limit = k === 'stalls' ? 7.35 : R - 0.65;
@@ -1389,7 +1466,9 @@
           }
         }
       }
-      for (const p of live()) interact(p, live());
+      // Resolve same-tick ties without a permanent seat advantage.
+      const order=live();
+      for (const p of k==='stalls'?shuffle(order):order) interact(p, live());
       if (k === 'coop')
         for (const p of P) {
           p.score = all('hen')

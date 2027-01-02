@@ -186,7 +186,7 @@ for (let n = 2; n <= 8; n++)
       assert.equal(doors(5400).filter((o) => o.green).length, n - i - 1);
       const locked = doors(11400).filter((o) => o.closed);
       assert.equal(locked.length, n - i - 1);
-      assert.equal(new Set(locked.map((o) => o.slot)).size, locked.length);
+      assert(locked.every(o => o.slot == null), "idle players never enter through a wall");
       assert.equal(at(i * 13000 + 11450).players.filter((p) => !p.out).length, n - i - 1);
     }
     assert.equal(at((n - 1) * 13000).phase, 'results');
@@ -275,3 +275,51 @@ for (let n = 2; n <= 8; n++) {
     assert.equal(at(72000).phase, 'results');
   });
 }
+test('Jet parry accepts a 100ms delayed action once and rejects repeat attempts',()=>{
+ const {at,steer}=round('jets');
+ let r=at(1300);
+ for(let t=1350;t<=5000;t+=50){
+  const [a,b]=r.players,dx=b.x-a.x,dz=b.z-a.z;
+  steer(dx,dz,Math.hypot(dx,dz)<5?1:0);
+  const prev=a.boost;
+  r=at(t);
+  if(prev>t && !r.players[0].boost){
+   at(t+50);steer(0,0,2,6);r=at(t+100);
+   assert(r.events.some(e=>e.type==='clang'));
+   const cd=r.players[1].cd[1];
+   steer(0,0,0,6);at(t+150);steer(0,0,2,6);r=at(t+200);
+   assert.equal(r.players[1].cd[1],cd);
+   assert.equal(r.players[0].score,0);
+   return;
+  }
+ }
+ assert.fail('no jet contact');
+});
+test('Cabin entry locks immediately through its marked face',()=>{
+ const {at,steer}=round('stalls');
+ let r=at(5400);
+ const o=r.objects.find(o=>o.green);
+ for(let t=5450;t<10800;t+=50){
+  const p=r.players[0];
+  steer(o.x-p.x,o.z-p.z);r=at(t);
+  if(r.players[0].lock)break;
+ }
+ assert(r.players[0].lock);
+ assert.equal(r.objects.find(d=>d.id===o.id).slot,7);
+ assert.equal(at(11400).players[0].score,1);
+});
+test('Swap lock counters reclaim and preserves one pilot per body',()=>{
+ const {at,steer}=round('swap');
+ at(6200);steer(0,0,4,6);steer(0,0,2,7);
+ let r=at(6250);assert.equal(r.players[0].driver,6);
+ steer(0,0,0,7);at(7300);steer(0,0,2,7);
+ r=at(7350);assert.deepEqual(r.players.map(p=>p.driver),[7,6]);
+});
+test('Magnet polarity shares cooldown between opposite pulses',()=>{
+ const {at,steer}=round('polarity');at(1200);
+ steer(0,0,1);const r=at(1250);
+ assert(r.events.some(e=>e.type==='attract'));
+ steer(0,0,2);assert(!at(1300).events.some(e=>e.type==='repel'));
+ at(3800);steer(0,0,0);at(3850);steer(0,0,2);
+ assert(at(3900).events.some(e=>e.type==='repel'));
+});

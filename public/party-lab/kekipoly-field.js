@@ -8,7 +8,7 @@ const towers=[-8,-3,3,8].flatMap(x=>[-8,-3,3,8].map(z=>({x,z})));
 const cars=[[-6,0],[6,0],[0,-6],[0,6],[-11,5],[11,-5]];
 // A manual guard and blue crystals share a lockout. Spawn grace is separate.
 const GUARD_CD=16000,CRYSTAL_CD=9000;
-const cooldown=[1500,5100,7300,6200,4200],wind=[470,860,680,1080,1150],radius=[2.35,4.9,7,3.5,2.8];
+const cooldown=[1290,4600,6900,5500,3900],wind=[410,775,630,990,1050],radius=[2.62,5.15,7.25,3.8,3.05];
 function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.random}){
  if(!Array.isArray(slots)||slots.length<2||slots.length>8||new Set(slots).size!==slots.length||slots.some(s=>!Number.isInteger(s)||s<0||s>7))throw Error('Invalid seats');
  const lake=kind==='fishing',n=slots.length,start=Math.floor(random()*n),startsAt=now()+3000;
@@ -245,14 +245,14 @@ function create(kind,{slots,now=Date.now,id=crypto.randomUUID(),random=Math.rand
    const locked=p.out||p.stun>t;
    if(locked||big&&attack)p.speed=0;
    else{
-    p.speed=(big?5.1+n*.09:p.boost>t?9:5.8)*(p.slow>t?.52:1);
+    p.speed=(big?5.55+n*.082:p.boost>t?9:5.8)*(p.slow>t?.52:1);
     if(c.x||c.z)p.heading=Math.atan2(c.x,c.z);else p.speed=0;
    }
    for(const axis of ['x','z']){
     const lo=-11.75,hi=11.75;
     const v='v'+axis,value=clamp(p[axis]+.05*(c[axis]*p.speed+p[v]),lo,hi);
     const x=axis==='x'?value:p.x,z=axis==='z'?value:p.z;
-    if(free(x,z,big?.84:.36))p[axis]=value;
+    if(free(x,z,big?.59:.36))p[axis]=value;
     p[v]*=.78
    }
    if(locked)continue;

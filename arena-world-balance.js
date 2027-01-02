@@ -62,12 +62,13 @@ function createBalanceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}
   for(const p of list){
    const v=t<=p.input.until?p.input:{x:0,z:0,run:false};if(v.x||v.z)p.heading=Math.atan2(v.x,v.z);
    if(p.jumpQueued&&p.grounded){p.vy=JUMP;p.grounded=false;}p.jumpQueued=false;
-   const speed=v.run?RUN:WALK,traction=p.grounded?Math.max(.40,1-Math.hypot(downhillX,downhillZ)*.85):.25;
+   const speed=v.run?RUN:WALK,traction=p.grounded?Math.max(.36,1-Math.hypot(downhillX,downhillZ)*1.23):.25;
    const response=t-(p.staggerAt??-Infinity)<310?1.15:p.grounded?7*traction:2.6;
    p.vx+=(v.x*speed-p.vx)*Math.min(1,dt*response);
    p.vz+=(v.z*speed-p.vz)*Math.min(1,dt*response);
    // Steep slopes overcome traction; airborne players still follow their momentum.
-   const slide=p.grounded?(stage==='final'?23:17):2.5;
+   const slope=Math.hypot(downhillX,downhillZ);
+   const slide=p.grounded?17+9*elapsed/DURATION+Math.min(10,Math.max(0,slope-.16)*34):2.5;
    p.vx+=Math.sin(downhillX)*slide*dt;p.vz+=Math.sin(downhillZ)*slide*dt;
    const len=Math.hypot(p.vx,p.vz);if(len>8){p.vx*=8/len;p.vz*=8/len;}
    // Downhill velocity not explained by the player's requested movement drives visual skid cues.

@@ -1,3 +1,4 @@
+import {arenaMouse,direction} from './kp-controls.mjs';
 import {fieldArt,api} from './kekipoly-field-art.mjs?v=arc3';
 import {createHallAvatarFitting} from './arena-world-hall-avatar.mjs?v=starlight1';
 import {score} from './kekipoly-score.mjs?v=field1';
@@ -55,7 +56,7 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
  const abort=new AbortController(),borrow=new Map(),poses=new Map(),keys=new Set(),pressed=new Set();
  const on=(o,e,f)=>o.addEventListener(e,f,{signal:abort.signal});
- const codes=['Space','KeyQ','KeyE','KeyR','KeyF'],labels=['Boşluk','Q','E','R','F'];
+ const codes=['Space','KeyQ','KeyE','KeyR','KeyF'],labels=['Sol tık','Q','E','R','F'];
  const pad=['KeyA','KeyW','KeyS','KeyD'];
  let state,r,me,seq=0,lastSend=-Infinity,seen=0,previous=0,received=0,shake=0,mode='',initialized=false;
  let trainingAudio,lastFoot=0;
@@ -65,12 +66,14 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
  const [info,move,actions,clock]=host.children,[title,hint,ranks]=info.children;
  const clear=()=>{keys.clear();pressed.clear();stick=null;jx=jz=0;if(knob)knob.style.transform='none'};
  function down(code){keys.add(code);pressed.add(code)}
+ arenaMouse(on,()=>state?.connected && r?.phase==='play' && !lake,
+  b=>{if(b===0&&me&&r.boss===me.slot)down('Punch');if(b===2&&me&&r.boss!==me.slot)down('Guard')},b=>keys.delete(b===0?'Punch':'Guard'));
  on(window,'blur',clear);
  on(window,'keydown',e=>{
-  if(!state?.connected||r?.phase!=='play'||e.target.closest?.('input,textarea,[contenteditable=true]')||!(!lake&&codes.includes(e.code)||pad.includes(e.code)))return;
-  e.preventDefault();if(!e.repeat)down(e.code)
+  if(!state?.connected||r?.phase!=='play'||e.target.closest?.('input,textarea,[contenteditable=true]')||!(!lake&&codes.includes((direction[e.code]||e.code))||pad.includes((direction[e.code]||e.code))))return;
+  e.preventDefault();if(!e.repeat)down((direction[e.code]||e.code))
  });
- on(window,'keyup',e=>keys.delete(e.code));
+ on(window,'keyup',e=>keys.delete((direction[e.code]||e.code)));
  function button(parent,code,label){
   const b=document.createElement('button');b.type='button';b.textContent=label;parent.append(b);
   on(b,'pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);down(code)});
@@ -107,7 +110,7 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
   });
   const b=document.createElement('button');b.type='button';b.textContent='OLTA AT';actions.append(b);
   on(b,'pointerdown',e=>{e.preventDefault();fire()})
- }else pad.forEach((c,i)=>button(move,c,['A','W','S','D'][i]));
+ }else pad.forEach((c,i)=>button(move,c,['←','↑','↓','→'][i]));
  const buttons=lake?[]:codes.map(c=>button(actions,c,''));
  const mixer=()=>globalThis.kekipolyAssetMixer?.();
  function sound(id,volume=1,rate=1){mixer()?.play(id,{owner:kind,volume,rate,limit:lake?.42:0,maxDelay:lake?180:500})}
@@ -155,12 +158,12 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
    host.dataset.hook=me.mode;
    actions.firstChild.classList.toggle('cool',me.mode!=='walk'||!!me.out);
   }
-  hint.textContent=lake?(me.out?'İskeleye dönüyorsun':r.fish.some(f=>f?.fuse&&Math.hypot(me.x-f.x,me.z-f.z)<5)?'Bomba! Uzaklaş':me.stun>r.serverTime?'Dengeni kaybettin':me.mode==='reel'?'Çekiliyor…':matchMedia('(pointer: coarse)').matches?'Gölete dokun · OLTA AT':'WASD · Fareyle nişan al · Sol tık')+(seconds(r.endsAt)<=10?' · FİNAL':''):
-   (me.out?'Dönüş '+seconds(me.out):big?'WASD yön ver · araca yaklaş':'Kristal '+(me.crystals||0)+' · Dev '+(boss?name(boss):'…')+(boss?' '+(boss.x>me.x?'sağ':'sol')+(boss.z>me.z?' altta':' üstte'):''))+' · Rol '+seconds(r.swapAt)+' sn';
+  hint.textContent=lake?(me.out?'İskeleye dönüyorsun':r.fish.some(f=>f?.fuse&&Math.hypot(me.x-f.x,me.z-f.z)<5)?'Bomba! Uzaklaş':me.stun>r.serverTime?'Dengeni kaybettin':me.mode==='reel'?'Çekiliyor…':matchMedia('(pointer: coarse)').matches?'Gölete dokun · OLTA AT':'Oklar · Fareyle nişan al · Sol tık')+(seconds(r.endsAt)<=10?' · FİNAL':''):
+   (me.out?'Dönüş '+seconds(me.out):big?'Oklar yön ver · araca yaklaş':'Kristal '+(me.crystals||0)+' · Dev '+(boss?name(boss):'…')+(boss?' '+(boss.x>me.x?'sağ':'sol')+(boss.z>me.z?' altta':' üstte'):''))+' · Rol '+seconds(r.swapAt)+' sn';
   const moves=big?['Yumruk','Vur','Kükre','Sıçra','Araç']:['Zıpla','Sprint','Kalkan'];
   buttons.forEach((b,i)=>{
    b.hidden=!moves[i];if(b.hidden)return;
-   const wait=seconds(!big&&i===2?Math.max(me.guard,me.cd[i]):me.cd[i]);b.textContent=labels[i]+' '+moves[i]+(wait?' '+wait:'');b.classList.toggle('cool',!!wait)
+   const wait=seconds(!big&&i===2?Math.max(me.guard,me.cd[i]):me.cd[i]);b.textContent=(!big&&i===0?'Boşluk':!big&&i===2?'Sağ tık':labels[i])+' '+moves[i]+(wait?' '+wait:'');b.classList.toggle('cool',!!wait)
   });
   clock.textContent=mode==='countdown'?String(seconds(r.startsAt)):mode==='results'&&!r.awards?'1. '+name(r.ranking[0])+' · '+r.ranking[0].score:'';
   actions.hidden=move.hidden=mode!=='play';info.hidden=!!r.awards
@@ -168,7 +171,7 @@ export function createFieldHall(T,kind,{host,input,getActor,getPawn}){
  function send(t,force=false){
   if(!state?.connected||mode!=='play'||!force&&t-lastSend<65)return;
   const has=c=>keys.has(c)||pressed.has(c);
-  const bits=lake?+pressed.has('Cast'):codes.reduce((v,c,i)=>v|(has(c)<<i),0);
+  const bits=lake?+pressed.has('Cast'):codes.reduce((v,c,i)=>v|(has(c)<<i),r.boss===me.slot?+has('Punch'):has('Guard')?4:0);
   input({id:r.id,seq:++seq,x:Math.sign(has('KeyD')-has('KeyA'))||jx,z:Math.sign(has('KeyS')-has('KeyW'))||jz,keys:bits,...(lake?{aim}:{})});
   pressed.clear();lastSend=t
  }

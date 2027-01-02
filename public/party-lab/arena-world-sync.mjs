@@ -304,7 +304,10 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
   const kind=cue===cardCue&&cue?'card':cue===landingCue&&cue?'landing':'crown',eventKey=cue?kind+':'+cue.turn+':'+cue.serial:null;
   // A socket packet can arrive after the browser has sampled this frame's
   // timestamp. Never consume a shot on a negative age or while a fork owns the eye.
-  if(eventKey&&eventKey!==observed&&t>=cue.start){
+  if(m&&!inHall&&!manualDragging&&!controls.kpRouteActive&&eco?.branching){
+   resetShot();manualGlide=null;focus='active';
+  }
+  if(!m&&eventKey&&eventKey!==observed&&t>=cue.start){
    if(connected&&!reduceMotion&&!manualDragging&&focus==='active'&&!inHall&&!state.opening&&controls.enabled&&!controls.kpRouteActive){
     const caster=tokens.get(cue.slot);
     if(caster){observed=eventKey;resetShot();manualGlide=null;cut={pos:camera.position.clone(),target:controls.target.clone(),start:cue.start,kind,slot:cue.slot,recipient:kind==='card'?(cue.target??cue.victims?.[0]):null,turn:state.turn,key:eventKey};}
@@ -357,7 +360,7 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
    controls.target.lerpVectors(g.fromTarget,g.target,sample.weight);camera.position.lerpVectors(g.fromEye,g.eye,sample.weight);
    if(sample.done)manualGlide=null;
   }
-  const targetSlot=followSlot(state,focus);stats.visual.followMode=focus;stats.visual.followSlot=targetSlot;stats.visual.cameraInspection=focus!=='active';stats.visual.cameraGlide=!!manualGlide;
+  const targetSlot=m&&focus==='active'?m.slot:followSlot(state,focus);stats.visual.followMode=focus;stats.visual.followSlot=targetSlot;stats.visual.cameraInspection=focus!=='active';stats.visual.cameraGlide=!!manualGlide;
   if(focus==='off')stats.visual.cameraFraming={phase:'inspection',distance:Math.round(camera.position.distanceTo(controls.target)*100)/100};
   const dt=Math.min(.1,Math.max(0,(t-followTime)/1000));followTime=t;
   if(targetSlot!==null&&!cut&&!inHall&&!manualDragging&&!manualGlide){
@@ -388,9 +391,10 @@ export function mountBoardSync({T,renderer,scene,nodes,routeBetweenStops,control
      const horizontal=Math.hypot(followOffset.x,followOffset.z),nx=horizontal>.001?followOffset.x/horizontal:.60,nz=horizontal>.001?followOffset.z/horizontal:.80;
      const planar=profile.distance*Math.sqrt(1-profile.elevation**2);
      followEye.set(x+nx*planar,y+profile.distance*profile.elevation,z+nz*planar);
-     const tracking=phase==='walk'?Math.max(ease,1-Math.exp(-dt*16)):ease;
+     const tracking=phase==='roll'?Math.max(ease,1-Math.exp(-dt*12)):phase==='walk'?Math.max(ease,1-Math.exp(-dt*16)):ease;
      controls.target.lerp(followGoal,tracking);camera.position.lerp(followEye,tracking);
-     const rescue=focus==='active'&&shouldRescueFollow({visible:visiblePawn(p),phase,age:t-reacquireAt,reduced:reduceMotion});if(rescue){controls.target.copy(followGoal);camera.position.copy(followEye);camera.lookAt(controls.target);camera.updateMatrixWorld(true);}
+     const rescue=focus==='active'&&shouldRescueFollow({visible:visiblePawn(p),phase,age:t-reacquireAt,reduced:reduceMotion});if(rescue){const catchUp=reduceMotion||!m?1:1-Math.exp(-dt*19);
+      controls.target.lerp(followGoal,catchUp);camera.position.lerp(followEye,catchUp);camera.lookAt(controls.target);camera.updateMatrixWorld(true);}
      stats.visual.cameraFraming={phase,distance:Math.round(camera.position.distanceTo(controls.target)*100)/100,visible:visiblePawn(p),rescued:rescue};
     }else{
      const dx=p.position.x-controls.target.x,dz=p.position.z-controls.target.z;

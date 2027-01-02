@@ -492,3 +492,35 @@ body.live-arena .kp-intro .kp-intro-info{line-height:1.25;min-height:2.5em;font-
  body.live-arena .kp-hud-seats{grid-auto-columns:126px}
  body.live-arena .kp-hud-seat :is(.kp-crown-count,.kp-health){white-space:nowrap}
 }
+
+body.live-arena #crown-shop[data-live=true]{
+ width:min(clamp(680px,43vw,1060px),calc(100vw - 18px));
+ max-height:calc(100dvh - 32px);box-sizing:border-box;overflow:auto;
+ padding:clamp(10px,1.2vw,30px);gap:clamp(7px,1vh,20px)
+}
+#crown-shop[data-live=true] .kp-shop-feature{padding:clamp(9px,1vw,24px);gap:clamp(6px,.8vh,16px)}
+#crown-shop[data-live=true] .kp-shop-feature-art{width:clamp(72px,10vh,168px);height:clamp(72px,10vh,168px)}
+#crown-shop[data-live=true] .kp-shop-feature-art .item-art{width:90%;height:90%}
+#crown-shop[data-live=true] :is(.kp-shop-feature p,.kp-shop-feature small,button,.kp-merchant-cash){font-size:clamp(15px,1vw,26px);line-height:1.35}
+#crown-shop[data-live=true] .kp-shop-feature strong{font-size:clamp(21px,1.6vw,38px)}
+#crown-shop[data-live=true] button{min-height:44px}
+#crown-shop .kp-merchant-cash{color:#ffe195;font-weight:900}
+@media(min-width:2300px) and (min-height:1200px){
+ body.live-arena :is(.k19-head,.k19-buttons,.k19-stats,.kf-info,.kf-actions,.glass-actions,.glass-note,.kp-hud-slot){zoom:1.3}
+}
+@media(min-width:3400px) and (min-height:1800px){
+ body.live-arena :is(.k19-head,.k19-buttons,.k19-stats,.kf-info,.kf-actions,.glass-actions,.glass-note,.kp-hud-slot){zoom:1.65}
+}
+.kp-hud-seats [data-charged=true] .kp-health{color:#ffe49c;text-shadow:0 0 8px #ff942e}
+.kp-hud-seats [data-charged=true]{outline:2px solid #ffc861;outline-offset:-2px}
+#crown-shop[data-live=true] :is(.kp-card-timing,.kp-shop-feature b,.kp-shop-feature span,.kp-shop-strip small){font-size:clamp(13px,.91vw,23px);line-height:1.3}
+.kp-local-note{grid-column:1/-1;padding:4px 9px;color:#fff2c9;background:#211a38e8;border-radius:8px;text-align:center;max-width:80vw}
+@media(min-width:2300px) and (min-height:1200px){
+ body.live-arena :is(.kp-hud-roster,.kp-hud-action,.kp-intro,.kp-exit,.kp-lessons,#roll-dice){zoom:1.25}
+}
+@media(min-width:3400px) and (min-height:1800px){
+ body.live-arena :is(.kp-hud-roster,.kp-hud-action,.kp-intro,.kp-exit,.kp-lessons,#roll-dice){zoom:1.6}
+}
+.kp-second-color{position:fixed;z-index:14;right:2vw;top:34%;width:min(23vw,40vh);padding:8px;color:#fff;text-align:center;border-radius:12px;background:#1c1b34;pointer-events:none}
+.kp-second-color img{display:block;width:100%;image-rendering:pixelated}
+.kp-second-color::after{content:"";position:absolute;inset:auto 8px 8px;aspect-ratio:1;background:linear-gradient(to right,#1c1b34 2px,transparent 2px),linear-gradient(#1c1b34 2px,transparent 2px);background-size:33.3333% 33.3333%}

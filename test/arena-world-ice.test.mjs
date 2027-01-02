@@ -12,7 +12,7 @@ function setup(slots=[0,1]){
 }
 test('three second countdown and server-only inputs',()=>{const h=setup();assert.equal(h.g.snapshot().phase,'countdown');assert.equal(h.input(0,1).ok,false);h.tick(COUNTDOWN);assert.equal(h.g.snapshot().phase,'play');assert.equal(h.g.input(0,{id:'ice',seq:99,x:0,z:0,run:false,push:false,jump:false,target:1}).ok,false);assert.equal(h.input(0,2).ok,false);assert.equal(h.input(0).ok,true);assert.equal(h.g.input(0,{id:'ice',seq:3,x:0,z:0,run:false,push:false,jump:false}).ok,false);});
 test('ice preserves momentum after release and reverses gradually',()=>{const h=setup();h.tick(COUNTDOWN);for(let i=0;i<24;i++){h.input(0,0,1,true);h.tick();}const before=h.read(0);h.input(0);h.tick(250);const after=h.read(0);assert.ok(after.z>before.z+.5);assert.ok(after.vz>before.vz*.75);h.input(0,0,-1,true);h.tick();assert.ok(h.read(0).vz>0);});
-test('missed push lunges and server enforces three second cooldown',()=>{const h=setup();h.tick(COUNTDOWN);h.input(0,0,0,false,true);h.tick();const a=h.read(0);assert.equal(a.pushTarget,null);assert.ok(a.speed>2);assert.equal(a.pushReadyAt-a.pushAt,COOLDOWN);for(let i=0;i<25;i++){h.input(0,0,0,false,true);h.tick();}assert.equal(h.read(0).pushAt,a.pushAt);h.tick(COOLDOWN);h.input(0,0,0,false,true);h.tick();assert.ok(h.read(0).pushAt>a.pushAt);});
+test('missed push lunges and server enforces three second cooldown',()=>{const h=setup();h.tick(COUNTDOWN);h.input(0,0,1,false,true);h.tick();const a=h.read(0);assert.equal(a.pushTarget,null);assert.ok(a.speed>2);assert.equal(a.pushReadyAt-a.pushAt,COOLDOWN);for(let i=0;i<25;i++){h.input(0,0,0,false,true);h.tick();}assert.equal(h.read(0).pushAt,a.pushAt);h.tick(COOLDOWN);h.input(0,0,0,false,true);h.tick();assert.ok(h.read(0).pushAt>a.pushAt);});
 test('forward push transfers momentum and assigns elimination credit',()=>{const h=setup();h.tick(COUNTDOWN);for(let i=0;i<160;i++){const a=h.read(0),b=h.read(1);if(Math.hypot(a.x-b.x,a.z-b.z)<1.6){h.input(0,-1,0,false,true);h.tick();break;}h.input(0,-1,0,true);h.tick();}assert.equal(h.read(0).pushTarget,1);assert.ok(h.read(1).vx< -5);for(let i=0;i<300&&h.g.snapshot().phase==='play';i++){h.input(0);h.input(1);h.tick();}const r=h.g.result();assert.equal(r[0].slot,0);assert.equal(r[0].kills,1);assert.equal(r[1].eliminatedBy,0);});
 test('jump preserves inertia and does not allow aerial pushes',()=>{const h=setup();h.tick(COUNTDOWN);h.input(0,0,1,true,false,true);h.tick();assert.equal(h.read(0).grounded,false);assert.ok(h.read(0).y>0);h.input(0,0,0,false,true);h.tick();assert.equal(h.read(0).pushAt,null);for(let i=0;i<40;i++)h.tick();assert.equal(h.read(0).grounded,true);});
 test('head-on collisions exchange momentum and separate players',()=>{const h=setup();h.tick(COUNTDOWN);let min=Infinity,rebound=false;for(let i=0;i<70;i++){h.input(0,-1,0,true);h.input(1,1,0,true);h.tick();const a=h.read(0),b=h.read(1);min=Math.min(min,Math.hypot(a.x-b.x,a.z-b.z));if(a.vx>0&&b.vx<0)rebound=true;}assert.ok(min>=2*BODY-.01);assert.ok(min<2*BODY+.05);assert.ok(rebound);});
@@ -34,4 +34,12 @@ test('facing simultaneous shoves rebound and spend both cooldowns',()=>{
  assert.ok(a.clashAt>0);assert.equal(a.clashAt,b.clashAt);
  assert.ok(a.vx>0&&b.vx<0);
  for(const q of [a,b]){assert.equal(q.pushReadyAt,q.clashAt+COOLDOWN);assert.equal(q.pushTarget,null)}
+});
+test('Snowball flies across the rink, transfers momentum and does not restart cooldown',()=>{
+ const h=setup();h.tick(COUNTDOWN);h.input(0,0,0,false,true);h.tick();
+ assert.equal(h.g.snapshot().balls.length,1);
+ const ready=h.read(0).pushReadyAt;
+ h.tick(450);assert.equal(h.g.snapshot().balls.length,0);
+ assert.equal(h.read(0).pushTarget,1);assert(h.read(1).vx< -5);
+ assert.equal(h.read(0).pushReadyAt,ready);
 });

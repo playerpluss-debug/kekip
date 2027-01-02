@@ -32,10 +32,14 @@ function raceReward(index,count,chaos=false){
  return Math.round([12,9,7,5,4,3,2,1][Math.round(index*7/Math.max(4,count-1))]*(chaos?1.5:1));
 }
 function createRace(seats,max,random,price=60,{branching=false,stockRandom}={}){
+ const boardTiles=tiles.slice();
+ if(branching)for(const node of [21,35])boardTiles[node-1]='safe';
  const people=seats.map(({slot})=>({slot,cash:20,crowns:0,wins:0,items:[9],dice:0,steps:0,chests:0,hits:0,uses:0,rise:0,worst:1}));
  function impact(source,victim,seat,power){
   const before=victim.hp,wasSafe=victim.protected;
-  const message=vitality.hurt(victim,seat,power,round);
+  const charged=source?.tpPower && !wasSafe && !victim.shield && power>0;
+  const message=vitality.hurt(victim,seat,charged?2*power:power,round);
+  if(charged && (victim.protected || victim.hp<before))source.tpPower=false;
   if(source&&!wasSafe){
    source.damage+=victim.protected?before:Math.max(0,before-victim.hp);
    if(victim.protected)source.knockouts++;
@@ -73,10 +77,9 @@ function createRace(seats,max,random,price=60,{branching=false,stockRandom}={}){
   if(!branching)return [];
   return [
    {from:3,to:24,cost:6,name:'Kraliyet vapuru'},
-   {from:11,to:round%2?32:40,cost:0,name:'Peri patikası'},
    {from:16,to:18,cost:0,name:'Buz kaydırağı'},
-   {from:24,to:38,cost:4,name:'Saray tüneli'},
    ...(round%2?[{from:30,to:6,cost:8,name:'Lav köprüsü'}]:[]),
+
    {from:40,to:9,cost:5,name:'Antik kapı'}
   ];
  }
@@ -233,13 +236,13 @@ function createRace(seats,max,random,price=60,{branching=false,stockRandom}={}){
   }
   // A loop may pass a crown, but cannot cash the same tile twice on this roll.
   const loop=branching&&(walk?.visited.has(landed)||landed===p.origin||path.slice(0,-1).includes(landed));
-  const tile=tiles[seat.node-1];
+  const tile=boardTiles[seat.node-1];
   let delta=0;
   if(loop)events.push('Dönüş · ek durak ödülü yok');
   if(!loop&&tile==='gain')delta=random(3,6);
   if(tile==='loss')delta=-random(3,7);
   if(!loop&&tile==='luck'){delta=p.charm?8:pick([-5,2,4,7]);p.charm=false}
-  if(tile==='portal'){if(branching)p.contract=null;seat.node=jump(seat.node+11);events.push('Portal → '+seat.node);if(!buy&&crowns.includes(seat.node))buy=seat.node}
+  if(tile==='portal'){if(branching){p.contract=null;p.tpPower=true;}seat.node=jump(seat.node+11);events.push('Portal → '+seat.node);if(!buy&&crowns.includes(seat.node))buy=seat.node}
   if(!loop&&tile==='chest'){p.chests++;if(p.items.length<3&&random(0,2)){const i=branching?draw():random(0,10);p.items.push(i);events.push('Sandık · '+catalog[i].name)}else delta=6}
   if(!loop&&tile==='duel'){
    const q=pick(people.filter(x=>x!==p));
@@ -271,7 +274,7 @@ function createRace(seats,max,random,price=60,{branching=false,stockRandom}={}){
    const link=offer?.transfer;
    if(!link||seat.node!==link.from||p.cash<link.cost||(offer.buy&&p.cash>=price))return false;
    p.cash-=link.cost;
-   seat.node=link.to;p.contract=null;
+   p.tpPower=true;seat.node=link.to;p.contract=null;
    offer.transfer=null;
    offer.buy=crowns.includes(link.to)?link.to:null;
    say('Portal · '+link.name+' → #'+link.to+(link.cost?' · −'+link.cost+' KA':''));
@@ -295,6 +298,6 @@ function createRace(seats,max,random,price=60,{branching=false,stockRandom}={}){
   return rows.map(p=>({...p,rank:rows.findIndex(q=>!compare(p,q))+1,titles:Object.entries({damage:'Fırtına',knockouts:'Liman Kaptanı',wins:'Mini Oyun Ustası',dice:'Şans Tanrısı',hits:'Kaos Ustası',cash:'Zengin Baron',rise:'Geri Dönüş Kralı',steps:'Gezgin',chests:'Hazine Avcısı',uses:'Strateji Ustası'}).filter(([key])=>p[key]&&p[key]===Math.max(...people.map(q=>q[key]))).map(([,v])=>v)}))
  }
  return {resume(){offer=arrival=null},play,settleDuel,dueling:()=>!!duel,needsChoice,settle,reward,roll,use,arrive,purchase,standings,reset(){settleDuel();collision=itemCue=itemTarget=null;arrival=null;used=fast=false;boost=offer=null},
- snapshot:()=>structuredClone({race:true,branching,...(branching?{junctions,contracts,hazards,links:links()}:{}),itemCue,itemTarget,...(collision!=null?{collision}:{}),arrival,duel:duel?{slots:duel.slots,ready:[...duel.moves.keys()]}:null,rewards:people.map((_,i)=>reward(i)),players:branching?people.map((p,i)=>({...p,targets:Object.fromEntries(Object.keys(vitality.ranges).map(id=>[id,vitality.targets(seats,people,seats[i],id).map(q=>q.slot)]))})):people,crowns,price,chaos:chaos(),traps,used,fast,offer,event,serial,boost,catalog:deck,tiles,forks:branching?forks:forks.filter(n=>!skyways.has(n)),properties:[]})};
+ snapshot:()=>structuredClone({race:true,branching,...(branching?{junctions,contracts,hazards,links:links()}:{}),itemCue,itemTarget,...(collision!=null?{collision}:{}),arrival,duel:duel?{slots:duel.slots,ready:[...duel.moves.keys()]}:null,rewards:people.map((_,i)=>reward(i)),players:branching?people.map((p,i)=>({...p,targets:Object.fromEntries(Object.keys(vitality.ranges).map(id=>[id,vitality.targets(seats,people,seats[i],id).map(q=>q.slot)]))})):people,crowns,price,chaos:chaos(),traps,used,fast,offer,event,serial,boost,catalog:deck,tiles:boardTiles,forks:branching?forks:forks.filter(n=>!skyways.has(n)),properties:[]})};
 }
 module.exports={createRace,compare,forks,jump,raceReward};

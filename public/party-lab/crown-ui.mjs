@@ -169,7 +169,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    if(!guideVisible)return;
    collapsed=false;host.dataset.collapsed='false';
   }
-  const toggle=button('♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?' · Aç ＋':'−'),()=>{if(modern){guideVisible=false;hud?.hide();}else collapsed=!collapsed;update(s,true)},!!(pendingFork||responding));
+  const toggle=button((p.tpPower?'⚡ 2× hasar · ':'')+'♛ '+p.crowns+'  ·  '+p.cash+' KA   '+(e.chaos?' ✦ Final Kaosu':'')+'   '+(collapsed?' · Aç ＋':'−'),()=>{if(modern){guideVisible=false;hud?.hide();}else collapsed=!collapsed;update(s,true)},!!(pendingFork||responding));
   toggle.className='eco-collapse';if(modern)toggle.hidden=true;toggle.setAttribute('aria-expanded',String(!collapsed));
   if(collapsed)return;
   if(final){
@@ -250,7 +250,7 @@ export function crownUI({host,shopHost,send,nodes,focus}){
    }else if(!modern&&mine&&s.phase==='property-action'&&!shopping){
     if(e.offer.buy)button(p.cash>=e.price?'♛ Tacı al · '+e.price+' KA':'Taç için '+(e.price-p.cash)+' KA eksik',()=>act('crown'),p.cash<e.price);
     const link=e.offer.transfer;
-    if(link)button(link.name+' → '+zones[zone(link.to)]+' #'+link.to+(e.crowns.includes(link.to)?' ♛':'')+(link.cost?' · '+link.cost+' KA':' · Ücretsiz'),()=>act('transfer'),p.cash<link.cost||!!e.offer.buy&&p.cash>=e.price);
+    if(link)button('⚡ 2× · '+link.name+' → '+zones[zone(link.to)]+' #'+link.to+(e.crowns.includes(link.to)?' ♛':'')+(link.cost?' · '+link.cost+' KA':' · Ücretsiz'),()=>act('transfer'),p.cash<link.cost||!!e.offer.buy&&p.cash>=e.price);
     button('Sırayı bitir',()=>act('finish')).id='eco-finish';
     if(e.offer.shop)for(const i of available){decorateItem(button(i.name+' · '+i.price+' KA',()=>act('shop',{item:i.id}),p.cash<i.price||p.items.length>=3),i);el('small',i.rarity+' · '+i.info)}
    }

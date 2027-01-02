@@ -1,3 +1,4 @@
+import {arenaMouse,direction,primaryAction,actionLabel} from './kp-controls.mjs';
 import { games, create, actions } from './festival-index.mjs?v=arc3';
 import { studio } from './festival-art.mjs?v=arc3';
 import { createHallAvatarFitting } from './arena-world-hall-avatar.mjs?v=starlight1';
@@ -47,7 +48,7 @@ export function training(k) {
           keys = p.risk && r.meta.wake < 100 ? 1 : 0;
           break;
         case 'stalls':
-          goal = find('door', (o) => o.green) || { x: 0, z: 0 };
+          goal = find('door', (o) => o.green && !o.closed) || { x: 0, z: 0 };
           keys = t > r.meta.alarm && distance(p, q) < 2.36 && seq % 2 ? 1 : 0;
           break;
         case 'fuse':
@@ -133,7 +134,7 @@ body.kp-rehearsal .k19 .k19-head{max-width:58%}
 @media(max-height:510px){.k19 .k19-stats{display:none}.k19 .map{top:25%;width:62px}}
 `;
 const sounds = {
-  pass: 'board:ricochet',
+  repel:'ice:push', attract:'board:note', pass: 'board:ricochet',
   pickup: 'color:ok',
   wave: 'balance:wave',
   horn: 'balance:final',
@@ -161,9 +162,9 @@ const effects = {
   highway: { hit: 'board:hit', pulse: 'board:click' },
   polarity: { pulse: 'board:impactPulse', hit: 'board:deflect' },
   stalls: { bank: 'board:contract', alarm: 'ice:final' },
-  jets: { blast: 'board:impactBlast', gem: 'board:recover' },
+  jets: { clang:'board:deflect', blast: 'board:impactBlast', gem: 'board:recover' },
   vault: { gem: 'board:contract', bank: 'board:crown' },
-  swap: { alarm: 'board:passage', fall: 'balance:fall' },
+  swap: { pass:'board:recover', pulse:'board:deflect', alarm: 'board:passage', fall: 'balance:fall' },
   den: { gem: 'board:reveal', roar: 'ice:kill', alarm: 'board:trap' },
 };
 // Restore local offsets before the wardrobe rig samples its next clip, even on hall exit.
@@ -240,19 +241,23 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
     jx = jz = 0;
     pad.firstChild.style.transform = 'none';
   };
+  const attack = primaryAction(k);
+  const mouse = button=>button===0 ? attack : k==='jets' ? 1 : -1;
+  arenaMouse(on,()=>s?.connected && r?.phase==='play',
+    b=>{if(mouse(b)>=0)down('mouse'+mouse(b))},b=>held.delete('mouse'+mouse(b)));
   on(window, 'blur', clear);
   on(window, 'keydown', (e) => {
     if (
       r?.phase !== 'play' ||
       !s.connected ||
       e.target.closest?.('input,textarea,[contenteditable=true]') ||
-      !codes.concat(['KeyW', 'KeyA', 'KeyS', 'KeyD']).includes(e.code)
+      !codes.concat(['KeyW', 'KeyA', 'KeyS', 'KeyD']).includes((direction[e.code]||e.code))
     )
       return;
     e.preventDefault();
-    if (!e.repeat) down(e.code);
+    if (!e.repeat) down((direction[e.code]||e.code));
   });
-  on(window, 'keyup', (e) => held.delete(e.code));
+  on(window, 'keyup', (e) => held.delete((direction[e.code]||e.code)));
   const buttons = actions(k).map((label, i) => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -293,7 +298,7 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
     const x = jx + Number(held.has('KeyD')) - Number(held.has('KeyA')),
       z = jz + Number(held.has('KeyS')) - Number(held.has('KeyW')),
       m = max(1, hypot(x, z));
-    const keys = codes.reduce((v, key, i) => (held.has(key) || edge.has(key) ? v | (1 << i) : v), 0);
+    const keys = codes.reduce((v, key, i) => (held.has(key) || edge.has(key) || held.has('mouse'+i) || edge.has('mouse'+i) ? v | (1 << i) : v), 0);
     edge.clear();
     input({ id: r.id, x: x / m, z: z / m, keys, seq: ++seq });
   }
@@ -372,16 +377,16 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
           : t < meta.alarm
             ? 'Kapılar ' + ceil((meta.alarm - t) / 1000) + ' sn sonra'
             : r.objects.some((o) => o.green && distance(o, own) < 1.65)
-              ? 'Yerini koru!'
-              : 'Yeşile koş!') +
+              ? 'Ok yönünde gir!'
+              : 'Yeşil oka koş!') +
         (t >= meta.alarm && t < meta.wave ? ' ' + ((meta.wave - t) / 1000).toFixed(1) : ''),
-      jets: own.boost > t ? 'TURBO!' : own.cd[0] > t ? 'Yön ver' : 'Turbo ile vur',
+      jets: own.parry>t?'SAVUŞTURMA':own.boost > t ? 'TURBO!' : own.cd[0] > t ? 'Yön ver' : 'Turbo ile vur',
       vault:
         sec <= 17 && sec > 15
           ? 'Kasa patlıyor!'
           : own.bag + ' / 10 · ' + (meta.route ? 'Araç taşınıyor' : 'Araca götür'),
       swap:
-        (t < 80000 && t % 10000 > 5200 && t % 10000 < 6200 ? 'Değişim! ' : '') +
+        (own.signalLock>t?'Kilitli · ':own.driver!==own.slot?'Sol tık geri al · ':'') + (t < 80000 && t % 10000 > 5200 && t % 10000 < 6200 ? 'Değişim! ' : '') +
         'Yönettiğin ' +
         name(me) +
         ' · Seni yöneten ' +
@@ -399,6 +404,7 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
             Math.round(meta.wake || 0)),
     };
     header.firstChild.textContent = info[0] + ' · ' + sec + ' sn';
+    if(k==='market')header.lastChild.style.fontSize='clamp(21px,2vw,48px)';
     header.lastChild.textContent = own.out
       ? k === 'fuse' && !own.used
         ? 'Hayalet · Boşluk'
@@ -412,7 +418,8 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
     if (['market', 'coop', 'jets', 'vault', 'den', 'polarity'].includes(k))
       header.lastChild.textContent += ' · ' + own.score + ' ★';
     buttons.forEach((b, i) => {
-      b.firstChild.textContent = me.cd[i] > t ? ((me.cd[i] - t) / 1000).toFixed(1) : ['Boşluk', 'Q', 'E'][i];
+      const ready=k==='swap' && i ? (i===1?own.takeCD:own.lockCD) : me.cd[i];
+      b.firstChild.textContent = ready > t ? ((ready - t) / 1000).toFixed(1) : actionLabel(k,i);
     });
     message.hidden = r.phase === 'play' || (r.phase === 'results' && !host.closest('.kp-rehearsal'));
     if (r.phase === 'results')
@@ -514,7 +521,7 @@ export function createFestivalHall(T, k, { host, input, getPawn, getActor }) {
         if (['horn', 'brake', 'growl', 'roar'].includes(e.type)) mix()?.cue?.(k, e.type);
         if (sounds[e.type] && e.type !== 'horn')
           sound(effects[k]?.[e.type] || sounds[e.type], k === 'coop' ? 1.33 : k === 'den' ? 0.74 : 1);
-        if (['blast', 'hit', 'hammer', 'roar', 'splinter'].includes(e.type) && distance(me, e) < 5)
+        if (!reduced && ['blast', 'hit', 'hammer', 'roar', 'splinter', 'clang'].includes(e.type) && distance(me, e) < 5)
           shake = 0.24;
       }
     hud();

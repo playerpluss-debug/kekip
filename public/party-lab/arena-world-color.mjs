@@ -70,7 +70,20 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
    busy=false;pendingChoice=null;
   });
  }
- function keyboard(e){if(!state?.color||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]')||!/^(Digit|Numpad)[1-9]$/.test(e.code))return;e.preventDefault();submit(Number(e.code.slice(-1))-1);}
+ let cursor=4,pointing=false;
+ const reticle=new T.LineSegments(new T.EdgesGeometry(new T.PlaneGeometry(1.95,1.95)),new T.LineBasicMaterial({color:0xffdb69,depthTest:false}));
+ reticle.visible=false;reticle.renderOrder=30;scene.add(reticle);
+ function keyboard(e){
+  if(state?.color?.phase!=='lit'||e.repeat||e.altKey||e.ctrlKey||e.metaKey||e.target?.closest?.('input,textarea,select,[contenteditable]'))return;
+  if(/^(Digit|Numpad)[1-9]$/.test(e.code)){e.preventDefault();submit(Number(e.code.slice(-1))-1);return}
+  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter','Space'].includes(e.code))return;
+  e.preventDefault();
+  if(e.code==='Space'||e.code==='Enter'){if(pointing)submit(cursor);return}
+  const x=cursor%3,z=Math.floor(cursor/3);
+  cursor=3*Math.max(0,Math.min(2,z+Number(e.code==='ArrowDown')-Number(e.code==='ArrowUp')))+
+    Math.max(0,Math.min(2,x+Number(e.code==='ArrowRight')-Number(e.code==='ArrowLeft')));
+  pointing=true;
+ }
  const flash=new T.Mesh(new T.PlaneGeometry(1.95,1.95),new T.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:0}));
  scene.add(flash);flash.visible=false;
  let shown='',flashAt=0;
@@ -96,7 +109,7 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  previousId=r.id;wasConnected=!!s.connected;
  const k=r.id+':'+r.question+':'+r.phase+':'+s.connected+':'+!!r.colorImage;
  if(s.connected&&r.colorImage&&imageKey===null&&k===key)setImage(r.colorImage);
- if(k!==key){if(pendingChoice&&r.completed>pendingChoice.completed){pendingChoice=null;}key=k;busy=false;lastRoster='';setImage(s.connected?r.colorImage??null:null);host.dataset.phase=r.phase;host.replaceChildren();
+ if(k!==key){cursor=4;pointing=false;if(pendingChoice&&r.completed>pendingChoice.completed){pendingChoice=null;}key=k;busy=false;lastRoster='';setImage(s.connected?r.colorImage??null:null);host.dataset.phase=r.phase;host.replaceChildren();
  const title=el('h2','RENK FARKI · '+r.completed+'/'+r.questionCount);const hint=el('p',!s.connected?'Bağlantı bekleniyor':r.phase==='prepare'?'Sorular hazırlanıyor…':r.phase==='results'?'SONUÇLAR':r.phase==='waiting'?'10 soru tamamlandı · Diğer oyuncular bekleniyor':'Soru '+r.question+' / '+r.questionCount+' · Farklı kareyi seç');hint.setAttribute('aria-live','polite');host.append(title,hint);
  if(r.phase==='lit'){const timer=el('strong','4.0 sn','color-timer');timer.id='color-timer';host.append(timer);const meter=el('progress',null,'color-clock');meter.max=4000;meter.value=4000;meter.setAttribute('aria-label','Soru için kalan süre');meter.style.cssText='width:100%;height:5px;accent-color:#9ddcd1';host.append(meter);}
  const progress=el('div',null,'color-progress');for(let i=0;i<r.questionCount;i++){const dot=el('i',null,i<r.completed?'done':i===r.completed?'current':'');progress.append(dot);}host.append(progress);
@@ -107,6 +120,8 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  }
  const impactFx=hallAction(T,scene,'color');
  function render(renderer,t=performance.now()){impactFx.begin();if(!state?.color)return false;activeCamera=hallCamera.frame(renderer,state.players);if(canvas!==renderer.domElement){canvas?.removeEventListener?.('pointerdown',pick);canvas=renderer.domElement;canvas?.addEventListener?.('pointerdown',pick);}const r=state.color,timer=host.querySelector('#color-timer');if(timer&&r.endsAt!==null){const remaining=colorTimeLeft(r,received,performance.now());timer.textContent=(remaining/1000).toFixed(1)+' sn';const meter=host.querySelector('.color-clock');if(meter)meter.value=remaining;}for(const p of state.color.players){const pawn=getPawn?.(p.slot),g=stations.get(p.slot);if(pawn&&!borrowed.has(p.slot)){borrowed.set(p.slot,{pawn,parent:pawn.parent,pos:pawn.position.clone(),rot:pawn.rotation.clone()});g.add(pawn);}if(pawn){pawn.position.set(0,.35,.12);impactFx.ground(p.slot,pawn,.315);pawn.rotation.set(0,Math.PI,0);fitting.fit(p.slot,pawn,getActor?.(p.slot));const cap=g.userData.answerKey,progress=stationProgress.get(p.slot),age=performance.now()-(progress?.at??-Infinity);cap.material.emissiveIntensity=.23+(!reduced&&state.connected&&age>=0&&age<500?.58*(1-age/500):0);style.respond(g,getActor?.(p.slot),r.id+':'+epoch,p.slot===state.you&&!reduced?localPresses:0);}}
+ reticle.visible=pointing&&r.phase==='lit'&&!!texture&&!busy;
+ if(reticle.visible){reticle.position.copy(mosaic.pieces[cursor].position);reticle.position.z+=.16}
  const stamp=r.id+':'+r.completed;
  if(stamp!==shown){
   const i=r.feedback?.choice;
@@ -125,5 +140,5 @@ export function createColorHall(T,{host,choose,getPawn,getActor}){
  host.dataset.avatarHeights=JSON.stringify(fitting.heights());host.dataset.avatarCount=String(state.color.players.filter(p=>getActor?.(p.slot)).length);(animateSet??=decorate(T,scene,'color'))(performance.now());impactFx.draw();renderer.render(scene,activeCamera);return true;}
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'color'))(performance.now());return scene
- },dispose(){restore();impactFx.dispose();flash.geometry.dispose();flash.material.dispose();mosaic.dispose();animateSet?.dispose?.();setImage(null);window.removeEventListener('keydown',keyboard);canvas?.removeEventListener?.('pointerdown',pick);batch.dispose();cube.dispose();cyl.dispose();screenGeo.dispose();screenMat.dispose();dividerMat.dispose();for(const g of stations.values())g.userData.answerKey.material.dispose();style.dispose();materials.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren();}};
+ },dispose(){restore();impactFx.dispose();reticle.geometry.dispose();reticle.material.dispose();flash.geometry.dispose();flash.material.dispose();mosaic.dispose();animateSet?.dispose?.();setImage(null);window.removeEventListener('keydown',keyboard);canvas?.removeEventListener?.('pointerdown',pick);batch.dispose();cube.dispose();cyl.dispose();screenGeo.dispose();screenMat.dispose();dividerMat.dispose();for(const g of stations.values())g.userData.answerKey.material.dispose();style.dispose();materials.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren();}};
 }

@@ -271,3 +271,10 @@
  .living-city body #kekipFashionShop nav button{flex-direction:column;gap:1px}
  .living-city body #kekipFashionShop nav svg{width:13px;height:13px}
 }
+
+@media(min-width:2300px) and (min-height:1200px){
+ .living-city body.city-hud-08 :is(#cityBrand,#zoomControls,#cityAudioToggle,#district,#msg,#act){zoom:1.25}
+}
+@media(min-width:3400px) and (min-height:1800px){
+ .living-city body.city-hud-08 :is(#cityBrand,#zoomControls,#cityAudioToggle,#district,#msg,#act){zoom:1.65}
+}

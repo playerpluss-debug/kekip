@@ -108,7 +108,17 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
   pad.onpointerdown=e=>{if(pointer!==null)return;pointer=e.pointerId;pad.setPointerCapture(pointer);apply(e,true)};pad.onpointermove=e=>{if(pointer===e.pointerId)apply(e)};
   const stop=e=>{if(pointer!==e.pointerId)return;pointer=null;joy={x:0,z:0};knob.style.transform='none';send(performance.now(),true);};pad.onpointerup=stop;pad.onpointercancel=stop;pad.onlostpointercapture=stop;return pad;
  }
- function restore(){impactFx.reset();effects.reset();audio.reset();fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();cameraReady=false;spectatorSlot=null;lastFrame=0;}
+ const landing=new Map(),disk=new T.CircleGeometry(.59,32);
+ function shadowAt(slot,x,y,z,visible){
+  if(!landing.has(slot)){
+   const shade=new T.Mesh(disk,new T.MeshBasicMaterial({color:0x081632,transparent:true,depthWrite:false}));
+   shade.rotation.x=-Math.PI/2;scene.add(shade);landing.set(slot,shade);
+  }
+  const shade=landing.get(slot),height=Math.min(1,Math.max(0,y/2));
+  shade.visible=visible;shade.position.set(x,.045,z);
+  shade.scale.setScalar(1-.38*height);shade.material.opacity=.77-.34*height;
+ }
+ function restore(){for(const shade of landing.values())shade.visible=false;impactFx.reset();effects.reset();audio.reset();fitting.clear();for(const {pawn,parent,pos,rot,visible} of borrowed.values()){parent?.add(pawn);pawn.position.copy(pos);pawn.rotation.copy(rot);pawn.visible=visible}borrowed.clear();poses.clear();clear();cameraReady=false;spectatorSlot=null;lastFrame=0;}
  function update(s){state=s;received=performance.now();const r=s?.glass;host.hidden=!r;
   if(!r){if(gameId){restore();gameId='';key='';host.replaceChildren()}return;}
   if(gameId!==r.id){restore();gameId=r.id;seq=0;lastSend=-Infinity;lastSignature='';key='';}
@@ -134,7 +144,7 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
    let old=poses.get(p.slot);if(!old||old.status!==p.status&&(p.status==='racing'||p.status==='finished'))old={x:p.x,y:p.y,z:p.z,status:p.status,grounded:p.grounded,airAt:null,landAt:null};
    const blend=1-Math.exp(-dt*20),dx=p.x-old.x,dz=p.z-old.z,x=Math.abs(dx)<.01?p.x:old.x+dx*blend,z=Math.abs(dz)<.01?p.z:old.z+dz*blend,y=Math.abs(p.y-old.y)<.01?p.y:old.y+(p.y-old.y)*blend;
    const airAt=!p.grounded&&p.status==='racing'?(old.airAt??t):null,landAt=p.grounded&&p.status==='racing'?(old.grounded===false?t:old.landAt):null;
-   poses.set(p.slot,{x,y,z,status:p.status,grounded:p.grounded,airAt,landAt});pawn.position.set(x,y+.02,z);pawn.visible=y>-7.5;impactFx.ground(p.slot,pawn,.018,p.grounded&&p.status!=='falling');const actor=getActor?.(p.slot),moving=p.status==='racing'&&p.grounded&&(p.speed??(Math.hypot(dx,dz)>.045?4.6:0))>.12,mode=moving?((p.speed??4.6)>5.1?'run':'walk'):'idle';
+   poses.set(p.slot,{x,y,z,status:p.status,grounded:p.grounded,airAt,landAt});shadowAt(p.slot,x,y,z,!p.grounded&&y>0&&p.status==='racing');pawn.position.set(x,y+.02,z);pawn.visible=y>-7.5;impactFx.ground(p.slot,pawn,.018,p.grounded&&p.status!=='falling');const actor=getActor?.(p.slot),moving=p.status==='racing'&&p.grounded&&(p.speed??(Math.hypot(dx,dz)>.045?4.6:0))>.12,mode=moving?((p.speed??4.6)>5.1?'run':'walk'):'idle';
    if(landAt!=null)impactFx.contact(p.slot,pawn,Math.max(0,1-(t-landAt)/390));
    const airborne=p.status==='racing'&&!p.grounded,falling=p.status==='falling',tilt=falling?Math.min(.5,Math.max(0,-y*.10)):airborne?-.10:0;pawn.rotation.set(Math.cos(p.heading)*tilt,actor?0:p.heading,-Math.sin(p.heading)*tilt);if(actor){fitting.fit(p.slot,pawn,actor);const air=falling?{kind:'fall',progress:Math.min(1,-y/4)}:airborne?{kind:'jump',progress:p.jumpProgress??Math.min(1,Math.max(0,(t-airAt)/820))}:landAt!==null&&landAt!==undefined&&t-landAt<180?{kind:'land',progress:(t-landAt)/180}:null;actor.update({dt,mode,heading:p.heading,speed:moving?(p.speed??4.6):0,air,choreography:{brace:stillCamera?0:airborne?.72:landAt?.68*Math.max(0,1-(t-landAt)/260):0}});if(p.slot===state.you)host.dataset.pose=air?.kind??mode;}
   }
@@ -155,5 +165,5 @@ export function createGlassHall(T,{host,input,getPawn,getActor}){
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'glass'))(performance.now());return scene
- },dispose(){restore();impactFx.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);effects.dispose();audio.dispose();for(const batch of sceneryBatches){scene.remove(batch);batch.dispose()}cube.dispose();cyl.dispose();rock.dispose();crystal.dispose();for(const l of labels){l.map.dispose();l.geo.dispose();l.m.dispose()}mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ },dispose(){restore();disk.dispose();for(const shade of landing.values()){scene.remove(shade);shade.material.dispose()}landing.clear();impactFx.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',up);window.removeEventListener('blur',blur);effects.dispose();audio.dispose();for(const batch of sceneryBatches){scene.remove(batch);batch.dispose()}cube.dispose();cyl.dispose();rock.dispose();crystal.dispose();for(const l of labels){l.map.dispose();l.geo.dispose();l.m.dispose()}mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

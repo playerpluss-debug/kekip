@@ -27,6 +27,10 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
  scene.add(new T.HemisphereLight(0xe5f7ff,0x28445c,2.15));const sun=new T.DirectionalLight(0xd9eeff,2.8);sun.position.set(-8,18,9);scene.add(sun);
  const geo=[],mats=[],R=8.4;
  const make=(g,c,opt={})=>{geo.push(g);const mat=new T.MeshStandardMaterial({color:c,roughness:.54,metalness:.10,...opt});mats.push(mat);return new T.Mesh(g,mat)};
+ const projectiles=Array.from({length:8},()=>{
+  const m=make(new T.SphereGeometry(.245,12,8),0xffffff,{emissive:0x91d9ff});
+  m.visible=false;scene.add(m);return m;
+ });
  function cylinder(parent,rt,rb,h,c,y,opt){const m=make(new T.CylinderGeometry(rt,rb,h,96),c,opt);m.position.y=y;parent.add(m);return m}
  const body=cylinder(rink,R,R*.96,.52,'#609ebc',-.28,{roughness:.24,metalness:.25});
  cylinder(rink,R,R,.04,'#bcdce9',-.02,{roughness:.24,metalness:.18});
@@ -83,6 +87,8 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
  function down(e){if(!active()||['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName))return;if(e.code==='Space'||e.code==='KeyE'){e.preventDefault();if(!e.repeat)(e.code==='Space'?jump:push)();return}if(/^(Key[WASD]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)){e.preventDefault();if(e.repeat)return;keys.add(e.code);send(performance.now(),true);}}
  function keyup(e){if(keys.delete(e.code))send(performance.now(),true);}
  function blur(){clear();send(performance.now(),true);}
+ function shoot(e){if(active()&&e.button===0&&e.pointerType==='mouse'&&e.target.tagName==='CANVAS')push()}
+ window.addEventListener('pointerdown',shoot);
  window.addEventListener('keydown',down);window.addEventListener('keyup',keyup);window.addEventListener('blur',blur);
  function joystick(){const pad=el('div',null,'glass-stick ice-stick'),knob=el('i');pad.append(knob);let pointer=null;
   function apply(e,force=false){const r=pad.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/(r.width*.34),z=(e.clientY-r.top-r.height/2)/(r.height*.34),n=Math.max(1,Math.hypot(x,z));joy={x:x/n,z:z/n};knob.style.transform='translate('+joy.x*23+'px,'+joy.z*23+'px)';send(performance.now(),force);}
@@ -103,12 +109,16 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
   const head=el('div',null,'luck-heading'),title=el('div',null,'length-heading');title.append(el('small','KEKIP ARENA / BUZ PİSTİ'),el('h2','Buz Pistinde İtişme'));const sound=el('button',audio.enabled()?'Ses açık':'Ses kapalı','luck-sound ice-sound');sound.type='button';sound.setAttribute('aria-pressed',String(audio.enabled()));sound.onclick=()=>{audio.setEnabled(!audio.enabled());sound.textContent=audio.enabled()?'Ses açık':'Ses kapalı';sound.setAttribute('aria-pressed',String(audio.enabled()))};head.append(title,sound);host.append(head);
   if(r.phase!=='results'){const line=el('div',null,'glass-line');line.append(el('strong','75 sn','ice-timer glass-timer'),el('span','','ice-alive glass-progress'));host.append(line,el('p','','ice-status glass-status'));
    const stats=el('div',null,'ice-stats');stats.append(el('span','','ice-kills'),el('span','','ice-speed'));host.append(stats);const meter=el('div',null,'ice-meter');meter.append(el('i'));host.append(meter,el('small','','ice-radius'),el('div','','ice-cooldown'));
-   if(r.phase==='play'&&p.status==='active'&&s.connected){const controls=el('div',null,'glass-controls ice-controls');controls.append(joystick());const buttons=el('div',null,'glass-actions'),run=el('button','KOŞ','glass-run ice-run'),j=el('button','ZIPLA','glass-jump ice-jump'),shove=el('button','İT','ice-push');run.type=j.type=shove.type='button';run.setAttribute('aria-pressed','false');run.onclick=()=>{touchRun=!touchRun;run.setAttribute('aria-pressed',String(touchRun));send(performance.now(),true)};j.onclick=jump;shove.onclick=push;buttons.append(run,j,shove);controls.append(buttons);host.append(controls,el('small','WASD · SHIFT · BOŞLUK · E: İT','glass-note'));}
+   if(r.phase==='play'&&p.status==='active'&&s.connected){const controls=el('div',null,'glass-controls ice-controls');controls.append(joystick());const buttons=el('div',null,'glass-actions'),run=el('button','KOŞ','glass-run ice-run'),j=el('button','ZIPLA','glass-jump ice-jump'),shove=el('button','İT / AT','ice-push');run.type=j.type=shove.type='button';run.setAttribute('aria-pressed','false');run.onclick=()=>{touchRun=!touchRun;run.setAttribute('aria-pressed',String(touchRun));send(performance.now(),true)};j.onclick=jump;shove.onclick=push;buttons.append(run,j,shove);controls.append(buttons);host.append(controls,el('small','Oklar · SHIFT · BOŞLUK · Sol tık · İt / kartopu','glass-note'));}
   }else{const list=el('div',null,'length-ranking');for(const [i,p] of r.ranking.entries()){const row=el('div',null,'length-result-row'+(i===0?' winner':'')+(p.slot===s.you?' own':''));row.append(el('b',p.rank+'. '+(p.slot===s.you?'Sen':seatName(state,p.slot))),el('span',p.kills+' eleme'));if(r.previewRewards)row.append(el('span','+'+((r.prizes??[60,45,30,15])[i]||0)+' KA','length-reward'));list.append(row)}host.append(list,el('small','Ana haritaya dönüş hazırlanıyor…','glass-note'));}
  }
  const impactFx=hallAction(T,scene,'ice');
  function render(renderer,t=performance.now()){impactFx.begin();const r=state?.ice;if(!r)return false;const dt=lastFrame?Math.min(.1,Math.max(0,(t-lastFrame)/1000)):0;lastFrame=t;send(t);
   const me=own();if(!me)return false;const now=r.serverTime+Math.max(0,performance.now()-received),ratio=r.radius/R;
+  projectiles.forEach((mesh,i)=>{
+   const ball=r.balls?.[i];mesh.visible=!!ball;
+   if(ball)mesh.position.set(ball.x,.77,ball.z);
+  });
   if(state.connected)effects.update(r,t);rink.scale.set(ratio,1,ratio);
   const risk=iceEdgeDanger(me,r.radius);warning.visible=risk>.05&&state.connected;warning.material.opacity=risk*.8;warning.material.emissiveIntensity=risk*.7;
   host.dataset.edgeRisk=risk>.7?'high':risk>.2?'near':'clear';edge.material.emissive.set(r.stage==='shrink'?'#bb8058':'#527c9f');edge.material.emissiveIntensity=r.stage==='shrink'?(reduced?.65:.7+.22*Math.sin(t*.006)):.3;
@@ -148,5 +158,5 @@ export function createIceHall(T,{host,input,getPawn,getActor}){
  }
  return {update,render,preview(){
   (animateSet??=decorate(T,scene,'ice'))(performance.now());return scene
- },dispose(){engraving.dispose();props.dispose();restore();impactFx.dispose();animateSet?.dispose?.();window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();effects.dispose();for(const b of architecture){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
+ },dispose(){engraving.dispose();props.dispose();restore();impactFx.dispose();animateSet?.dispose?.();window.removeEventListener('pointerdown',shoot);window.removeEventListener('keydown',down);window.removeEventListener('keyup',keyup);window.removeEventListener('blur',blur);audio.dispose();effects.dispose();for(const b of architecture){b.removeFromParent();b.dispose()}geo.forEach(g=>g.dispose());mats.forEach(m=>m.dispose());host.hidden=true;host.replaceChildren()}};
 }

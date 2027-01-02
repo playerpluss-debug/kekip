@@ -26,13 +26,13 @@ export function createIceEffects(T,scene,{reduced=false}={}){
  let cursor=0;strokes.count=0;strokes.frustumCulled=false;scene.add(strokes);
  function reset(){strokes.count=shardBatch.count=snowBatch.count=0;for(const mark of tracks)mark.at=-Infinity;id=null;radius=0;si=ni=cursor=serial=0;seen.clear();lastSnow.clear();for(const p of [...shards,...snow])p.at=-Infinity;for(const p of [...rings,...hits]){p.at=-Infinity;p.m.visible=false;}}
  function update(r,t){
-  if(id!==r.id){reset();id=r.id;radius=r.radius;for(const p of r.players)seen.set(p.slot,{pushAt:p.pushAt,status:p.status});}
+  if(id!==r.id){reset();id=r.id;radius=r.radius;for(const p of r.players)seen.set(p.slot,{pushAt:p.snowAt??p.pushAt,status:p.status});}
   if(radius-r.radius>=.12&&r.phase==='play'){
    if(!reduced)for(let i=0;i<18;i++){const a=(serial++*2.399963),p=shards[si++%shards.length],d=(radius+r.radius)/2;Object.assign(p,{at:t,x:Math.cos(a)*d,z:Math.sin(a)*d,vx:Math.cos(a)*(.6+i%3*.24),vz:Math.sin(a)*(.6+i%3*.24),vy:.6+i%4*.3,spin:a,scale:.22+i%5*.08});}
    radius=r.radius;
   }
   for(const p of r.players){const old=seen.get(p.slot);
-   if(old&&Number.isFinite(p.pushAt)&&old.pushAt!==p.pushAt&&r.serverTime-p.pushAt<=650&&r.serverTime>=p.pushAt){
+   if(old&&Number.isFinite(p.snowAt??p.pushAt)&&old.pushAt!==(p.snowAt??p.pushAt)&&r.serverTime-(p.snowAt??p.pushAt)<=650&&r.serverTime>=(p.snowAt??p.pushAt)){
     const ring=rings[p.slot];if(ring)Object.assign(ring,{at:t,x:p.x+Math.sin(p.heading)*.55,z:p.z+Math.cos(p.heading)*.55});
     const victim=r.players.find(q=>q.slot===p.pushTarget&&q.slot!==p.slot);
     if(victim&&hits[victim.slot]){
@@ -43,7 +43,7 @@ export function createIceEffects(T,scene,{reduced=false}={}){
    if(!reduced&&r.phase==='play'&&p.status==='active'&&p.grounded&&p.speed>2.2&&t-(lastSnow.get(p.slot)??-Infinity)>95){lastSnow.set(p.slot,t);
     Object.assign(tracks[cursor++%tracks.length],{x:p.x,z:p.z,angle:Math.atan2(p.vx,p.vz),at:t,length:Math.min(.94,p.speed*.105)});
     for(let i=0;i<3;i++){const q=snow[ni++%snow.length],a=serial++*2.399963;Object.assign(q,{at:t,x:p.x+Math.cos(a)*.17,z:p.z+Math.sin(a)*.17,vx:-p.vx*.19+Math.cos(a)*.55,vz:-p.vz*.19+Math.sin(a)*.55,vy:.8+i*.23});}}
-   seen.set(p.slot,{pushAt:p.pushAt,status:p.status});
+   seen.set(p.slot,{pushAt:p.snowAt??p.pushAt,status:p.status});
   }
   strokes.count=0;
   for(const m of tracks){

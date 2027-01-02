@@ -17,14 +17,31 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
  const active=()=>[...players.values()].filter(p=>p.status==='active');
  function cap(p){const l=Math.hypot(p.vx,p.vz);if(l>MAX_SPEED){p.vx*=MAX_SPEED/l;p.vz*=MAX_SPEED/l;}}
  function hit(target,by,t){if(target!==by)target.lastHit={slot:by.slot,time:t};}
+ const balls=[];
+ function snowStep(list,t){
+  for(let i=balls.length-1;i>=0;i--){
+   const ball=balls[i],source=players.get(ball.slot);
+   ball.x+=ball.dx*.36;ball.z+=ball.dz*.36;
+   const q=list.find(p=>p!==source && p.y<.78 && Math.hypot(p.x-ball.x,p.z-ball.z)<.67);
+   if(q){
+    const closing=(source.vx-q.vx)*ball.dx+(source.vz-q.vz)*ball.dz;
+    const impulse=clamp(6+closing*.32,4.5,9.5);
+    q.vx+=impulse*ball.dx;q.vz+=impulse*ball.dz;
+    q.staggerUntil=t+360;hit(q,source,t);cap(q);
+    source.snowAt=t;source.pushTarget=q.slot;
+   }
+   if(q||t>=ball.end||source.status!=='active')balls.splice(i,1);
+  }
+ }
  function push(p,list,t){
   if(!p.grounded||t<p.pushReadyAt)return;
-  p.pushAt=t;p.pushReadyAt=t+COOLDOWN;p.pushTarget=null;
+  p.snowAt=null;p.pushAt=t;p.pushReadyAt=t+COOLDOWN;p.pushTarget=null;
   const fx=Math.sin(p.heading),fz=Math.cos(p.heading);
   // One nearest opponent in a forward cone; a missed shove still lunges.
   const candidates=list.filter(q=>q!==p&&Math.abs(q.y-p.y)<.8).map(q=>({q,d:Math.hypot(q.x-p.x,q.z-p.z)})).filter(({q,d})=>d<=2.05&&d>1e-6&&((q.x-p.x)*fx+(q.z-p.z)*fz)/d>=.45).sort((a,b)=>a.d-b.d||a.q.slot-b.q.slot);
   const target=candidates[0];p.vx+=fx*(target?.q?1.0:2.6);p.vz+=fz*(target?.q?1.0:2.6);
-  if(target){const q=target.q,nx=(q.x-p.x)/target.d,nz=(q.z-p.z)/target.d;const force=8.8+Math.min(2.7,Math.max(0,p.vx*nx+p.vz*nz)*.24);q.staggerUntil=t+310;q.vx+=nx*force;q.vz+=nz*force;hit(q,p,t);p.pushTarget=q.slot;cap(q);}
+  if(!target)balls.push({slot:p.slot,x:p.x,z:p.z,dx:fx,dz:fz,end:t+525});
+  if(target){const q=target.q,nx=(q.x-p.x)/target.d,nz=(q.z-p.z)/target.d;const force=9.5+Math.min(3,Math.max(0,(p.vx-q.vx)*nx+(p.vz-q.vz)*nz)*.32);q.staggerUntil=t+310;q.vx+=nx*force;q.vz+=nz*force;hit(q,p,t);p.pushTarget=q.slot;cap(q);}
   cap(p);
  }
  // Opposing grounded shoves on the same server step rebound symmetrically.
@@ -45,7 +62,7 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
    if(!p.pushQueued||!q.pushQueued)continue;
    for(const a of [p,q]){
     const sign=a===p?-1:1;
-    a.pushQueued=false;a.pushAt=a.clashAt=t;a.pushTarget=null;a.pushReadyAt=t+COOLDOWN;
+    a.pushQueued=false;a.snowAt=null;a.pushAt=a.clashAt=t;a.pushTarget=null;a.pushReadyAt=t+COOLDOWN;
     a.vx=a.vx*.22+sign*x*5.2;a.vz=a.vz*.22+sign*z*5.2;
     cap(a);hit(a,a===p?q:p,t);
    }
@@ -91,6 +108,7 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
    cap(p);
   }
   // Rotate action processing order, rather than favoring the lowest seat.
+  snowStep(list,t);
   clashes(list,t);
   const offset=Math.floor(elapsed/STEP)%list.length;
   for(let i=0;i<list.length;i++){const p=list[(i+offset)%list.length];if(p.pushQueued)push(p,list,t);p.pushQueued=false;}
@@ -118,7 +136,7 @@ function createIceGame({slots,now=Date.now,random=randomInt,id=randomUUID()}){
   if(r.push&&p.grounded&&!p.jumpQueued&&now()>=p.pushReadyAt)p.pushQueued=true;
   return {ok:true};
  }
- function snapshot(){return {id,kind:'ice',phase,revision,serverTime:now(),startsAt,endsAt,radius,stage:radius<RADIUS?'shrink':'normal',players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,vx:p.vx,vz:p.vz,heading:p.heading,grounded:p.grounded,status:p.status,kills:p.kills,eliminatedMs:p.eliminatedMs,eliminatedBy:p.eliminatedBy,inputSeq:p.seq,pushReadyAt:p.pushReadyAt,pushAt:p.pushAt,contactAt:p.contactAt??null,clashAt:p.clashAt??null,pushTarget:p.pushTarget,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
+ function snapshot(){return {id,kind:'ice',balls:balls.map(({x,z})=>({x,z})),phase,revision,serverTime:now(),startsAt,endsAt,radius,stage:radius<RADIUS?'shrink':'normal',players:[...players.values()].map(p=>({slot:p.slot,x:p.x,y:p.y,z:p.z,vx:p.vx,vz:p.vz,heading:p.heading,grounded:p.grounded,status:p.status,kills:p.kills,eliminatedMs:p.eliminatedMs,eliminatedBy:p.eliminatedBy,inputSeq:p.seq,pushReadyAt:p.pushReadyAt,pushAt:p.pushAt,snowAt:p.snowAt??null,contactAt:p.contactAt??null,clashAt:p.clashAt??null,pushTarget:p.pushTarget,speed:Math.hypot(p.vx,p.vz),jumpProgress:p.grounded?0:clamp((JUMP-p.vy)/(2*JUMP),0,1)})),...(ranking?{ranking:ranking.map(p=>({...p}))}:{})};}
  // Disconnect cancels intent, not existing physical momentum or game time.
  function clearInput(slot){const p=players.get(slot);if(!p)return;tick();p.input={x:0,z:0,run:false,until:now()};p.jumpQueued=false;p.pushQueued=false;}
  return {tick,input,clearInput,snapshot,result:()=>ranking?.map(p=>({...p}))??null};
